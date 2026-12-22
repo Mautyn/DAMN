@@ -125,3 +125,12 @@ test('the client and the server start a shot at the same point', () => {
   world.tick();
   expect([...instance.projectiles][0]?.flight.shot).toEqual(predicted);
 });
+
+test('tells who stopped a projectile, once', () => {
+  const projectiles = createProjectiles(new TileMap(20, 20));
+  projectiles.add({ ...shot, hostile: true });
+  const stopped: number[] = [];
+  const player = { id: 7, kind: Kind.player, x: 7, y: 5, health: 1 };
+  for (let i = 0; i < 2; i++) projectiles.update(0.25, [player], ({ id }) => stopped.push(id));
+  expect(stopped).toEqual([7]);
+});

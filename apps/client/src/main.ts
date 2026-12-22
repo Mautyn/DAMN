@@ -22,11 +22,11 @@ try {
 
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
-  const world = createWorldScene(atlas);
+  const settings = createSettings(() => localStorage);
+  const world = createWorldScene(atlas, () => settings.get().shake);
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
-  const settings = createSettings(() => localStorage);
   const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);

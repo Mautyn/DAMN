@@ -34,6 +34,7 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - `apps/client/src/ui/ui.css` styles every `<button>` and `<input>`, so none can look native. `components.ts` creates icons, bars, ratings, slots and item descriptions. Every component can be seen at `/gallery.html` under `pnpm dev`; that page is not in the production build.
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
+- Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`. The screen shakes when the client sees a monster's projectile hit the player.
 - Forms turn off the browser's own validation messages and show the server's instead.
 
 ## The server decides everything
@@ -51,7 +52,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - What a monster is like (speed, ranges, attack pattern) is data in `packages/shared/src/monster.ts`. How it behaves is `apps/server/src/monsters.ts`. A monster walks straight when it can and otherwise searches for a way around the walls 4 times per second.
 - Monsters are drawn 2 ticks in the past, but their projectiles as soon as the server reports them, because the player dodges in the present.
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for the monsters a projectile can hit in a spatial grid.
-- Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`. The setting itself arrives in M7.
+- Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`, which the client sends again on every entry when the setting is on.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
 - Every tick each player gets a full snapshot: 24 bytes about the player's own position and 10 bytes per nearby object. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
@@ -64,7 +65,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
 - `worldSounds.ts` derives hits and deaths of monsters from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
-- The effects for loot, levelling up and the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` is for the settings screen.
+- The effects for loot, levelling up and the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
 
 ## Instances
 
