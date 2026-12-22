@@ -31,7 +31,7 @@ beforeEach(async () => {
     db,
     async (req) => {
       const accountId = Number(req.headers['x-account']);
-      return accountId ? { id: 'session', accountId } : null;
+      return accountId ? { id: 'session', accountId, role: 'player' } : null;
     },
     (id) => deleted.push(id),
   );
