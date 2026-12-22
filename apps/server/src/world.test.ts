@@ -115,12 +115,12 @@ test('time saved while standing allows only a short jump', () => {
 test('the well stops a player, however many steps are sent', () => {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
-  Object.assign(player, { x: 32.5, y: 36 });
+  Object.assign(player, { x: 256.5, y: 260 });
   for (let i = 0; i < 100; i++) {
     for (let j = 0; j < 20; j++) instance.queueStep(player, { x: 0, y: 1 });
     world.tick();
   }
-  expect(player.y).toBeCloseTo(37);
+  expect(player.y).toBeCloseTo(261);
 });
 
 const MONSTER_HP = MONSTERS[Kind.drowner].hp;
@@ -131,6 +131,7 @@ const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] }
 function shootingRange(...distances: number[]) {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
+  instance.map.tiles.fill(Tile.grass);
   Object.assign(player, { x: 10, y: 10, weapon: WEAPONS.welldigger });
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();

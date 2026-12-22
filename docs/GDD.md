@@ -188,6 +188,10 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
 
+Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins of villages, fields of thorns. The borders of the zones are ragged. The bog is shallow and can be walked through at full speed ⚑. The map is the same for everyone and does not change, so players can learn it ⚑. A hedge of thorns closes it.
+
+![The map of the Outlands](images/outlands.png)
+
 ![Zones with their monsters](images/zones.png)
 
 There are no monsters within 8 tiles of the starting point. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.

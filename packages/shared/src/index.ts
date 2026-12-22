@@ -11,3 +11,4 @@ export * from './protocol.js';
 export * from './stats.js';
 export * from './travel.js';
 export * from './weapon.js';
+export * from './zone.js';
