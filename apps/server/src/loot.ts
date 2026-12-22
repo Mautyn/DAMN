@@ -28,7 +28,7 @@ interface Chances {
 }
 
 export const LOOT: Record<MonsterRank, Chances> = {
-  regular: { basic: 0.1, rare: 0, best: false, potion: 0.08 },
+  regular: { basic: 0.15, rare: 0, best: false, potion: 0.08 },
   elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6 },
   /** The items of a miniboss are for each of the `CHEST_ROLLS`. */
   miniboss: { basic: 1, rare: 0.05, best: true, potion: 1 },

@@ -55,15 +55,32 @@ export const ITEMS: ReadonlyMap<string, Item> = new Map(
   MODELS.flatMap(createItems).map((item) => [item.id, item]),
 );
 
-/** The items of this kind that a class can use. There is at least one of every tier. */
-export const itemsFor = (classId: ClassId, kind: ItemKind, tier: number, rarity: Rarity) =>
-  [...ITEMS.values()].filter(
-    (item) =>
-      item.kind === kind &&
-      item.tier === tier &&
-      item.rarity === rarity &&
-      (item.class ?? classId) === classId,
-  );
+const found = new Map<string, readonly Item[]>();
+
+/**
+ * The items of this kind that a class can use. There is at least one of every tier. Every roll of
+ * loot asks for them, so the answers are kept instead of searching the whole table again.
+ */
+export function itemsFor(
+  classId: ClassId,
+  kind: ItemKind,
+  tier: number,
+  rarity: Rarity,
+): readonly Item[] {
+  const key = [classId, kind, tier, rarity].join();
+  let items = found.get(key);
+  if (!items) {
+    items = [...ITEMS.values()].filter(
+      (item) =>
+        item.kind === kind &&
+        item.tier === tier &&
+        item.rarity === rarity &&
+        (item.class ?? classId) === classId,
+    );
+    found.set(key, items);
+  }
+  return items;
+}
 
 /** The plainest of `itemsFor`. */
 export function itemFor(classId: ClassId, kind: ItemKind, tier: number, rarity: Rarity): Item {

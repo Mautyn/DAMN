@@ -397,9 +397,9 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 3.6,
     distance: 4,
     pattern: [
-      fan(3, 0.2, { ...TRIDENT, pause: 0.6 }),
-      fan(3, 0.2, { ...TRIDENT, pause: 0.6 }),
-      fan(3, 0.2, { ...TRIDENT, pause: 1.2 }),
+      fan(3, 0.3, { ...TRIDENT, pause: 0.6 }),
+      fan(3, 0.3, { ...TRIDENT, pause: 0.6 }),
+      fan(3, 0.3, { ...TRIDENT, pause: 1.2 }),
       ring(14, { look: Look.bubble, motion: Motion.weave, speed: 4 }),
     ],
   },
@@ -447,9 +447,9 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 4.8,
     distance: 5,
     pattern: [
-      fan(3, 0.15, { ...FLAME, pause: 0.5 }),
-      fan(5, 0.18, { ...FLAME, pause: 0.5 }),
-      fan(7, 0.2, { ...FLAME, pause: 1.8 }),
+      fan(3, 0.3, { ...FLAME, damage: 10, pause: 0.8 }),
+      fan(5, 0.3, { ...FLAME, damage: 10, pause: 0.8 }),
+      fan(7, 0.3, { ...FLAME, damage: 10, pause: 2.2 }),
     ],
   },
 
@@ -494,10 +494,17 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 4.6,
     distance: 5,
     pattern: [
-      ring(12, { look: Look.bone, motion: Motion.cross, range: 8, pause: 0.8 }),
-      fan(3, 0.15, { look: Look.skull, speed: 9, range: 8, pause: 0.6 }),
-      fan(3, 0.15, { look: Look.skull, speed: 9, range: 8, pause: 0.8 }),
-      ring(16, { look: Look.skull, motion: Motion.boomerang, speed: 6, range: 8, pause: 1.8 }),
+      ring(12, { look: Look.bone, motion: Motion.cross, range: 8, damage: 10, pause: 1.1 }),
+      fan(3, 0.3, { look: Look.skull, speed: 9, range: 8, damage: 10, pause: 0.8 }),
+      fan(3, 0.3, { look: Look.skull, speed: 9, range: 8, damage: 10, pause: 1.1 }),
+      ring(16, {
+        look: Look.skull,
+        motion: Motion.boomerang,
+        speed: 6,
+        range: 8,
+        damage: 10,
+        pause: 2.2,
+      }),
     ],
   },
 
@@ -566,7 +573,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     pattern: [
       ring(12, { ...SPARK, damage: 13, pause: 1.2 }),
       ring(12, { ...SPARK, damage: 13, pause: 1.2 }),
-      fan(3, 0.15, { ...FLAME, speed: 9, damage: 14, pause: 1.4 }),
+      fan(3, 0.3, { ...FLAME, speed: 9, damage: 14, pause: 1.4 }),
     ],
   },
   [Kind['lesser-ember-skull']]: {
@@ -678,7 +685,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Every blow of its hammer leaves one hole to stand in. */
   [Kind['ash-smith']]: {
     ...MINIBOSS,
-    hp: 750,
+    hp: 620,
     speed: 3.8,
     distance: 4,
     pattern: [holedRing(0), holedRing(35), holedRing(-35, { pause: 2 })],
@@ -718,12 +725,12 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** A cross that turns like the arms of a mill, then everything it has. */
   [Kind['bone-priest']]: {
     ...MINIBOSS,
-    hp: 750,
+    hp: 560,
     speed: 4,
     distance: 5,
     pattern: [
-      fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.6 }),
-      fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.9 }),
+      fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.6 }),
+      fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.9 }),
       ring(14, { look: Look.bone, motion: Motion.cross, range: 9, pause: 1.6 }),
     ],
     phases: [
@@ -748,7 +755,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
             pause: 0.7,
             turn: degrees(11.25),
           }),
-          fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
+          fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
           ...spiral(5, 10, 9, { look: Look.eye }),
         ],
       },
