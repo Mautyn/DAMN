@@ -1,0 +1,13 @@
+{
+  "name": "@damn/client",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@damn/shared": "workspace:*",
+    "pixi.js": "^8.24.0"
+  }
+}
