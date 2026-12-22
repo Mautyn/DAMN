@@ -6,8 +6,17 @@ import type { TileMap } from './map.js';
  * an exactly specified result are safe here: `Math.sqrt` is, `Math.hypot` is not.
  */
 export const TICKS_PER_SECOND = 20;
-/** Tiles per second. Classes with their own speeds arrive in M3. */
+/** Tiles per second. Everyone walks like this until the classes arrive in M3. */
 export const PLAYER_SPEED = 6;
+/** Tiles per second on level 1. Levels only make characters faster. */
+export const CLASS_SPEED = {
+  warrior: 6,
+  welldigger: 5.8,
+  archer: 6.4,
+  shade: 6.8,
+  mage: 6.1,
+  herbalist: 6.2,
+};
 
 export interface Vector {
   x: number;
@@ -24,7 +33,8 @@ const EPSILON = 1e-6;
 const span = (from: number, to: number) =>
   [Math.floor(from + EPSILON), Math.ceil(to - EPSILON) - 1] as const;
 
-function isBlocked(map: TileMap, x: number, y: number) {
+/** Whether a character overlaps a solid tile when it stands on this point. */
+export function isBlocked(map: TileMap, x: number, y: number) {
   const [left, right] = span(x - HALF_WIDTH, x + HALF_WIDTH);
   const [top, bottom] = span(y - HEIGHT, y);
   for (let ty = top; ty <= bottom; ty++)
@@ -37,10 +47,10 @@ function isBlocked(map: TileMap, x: number, y: number) {
  * into a wall at an angle slides along it. A step is always shorter than a tile, so it cannot
  * jump over a wall.
  */
-export function walk(map: TileMap, from: Vector, direction: Vector): Vector {
+export function walk(map: TileMap, from: Vector, direction: Vector, speed = PLAYER_SPEED): Vector {
   // Shortened to length 1, so that walking diagonally is not faster.
   const length = Math.max(1, Math.sqrt(direction.x ** 2 + direction.y ** 2));
-  const distance = PLAYER_SPEED / TICKS_PER_SECOND / length;
+  const distance = speed / TICKS_PER_SECOND / length;
   let { x, y } = from;
 
   const dx = direction.x * distance;

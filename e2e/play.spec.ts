@@ -4,11 +4,18 @@ import { signIn } from './account.js';
 
 /** Logs in with a new account, clicks Play and tracks what the server tells this browser. */
 async function play(page: Page) {
-  const seen = { self: 0, players: [] as EntityState[], monsters: [] as EntityState[] };
+  const seen = {
+    self: 0,
+    players: [] as EntityState[],
+    monsters: [] as EntityState[],
+    /** Projectiles of monsters. */
+    threats: 0,
+  };
   page.on('websocket', (ws) =>
     ws.on('framereceived', ({ payload }) => {
       const message = decodeServerMessage(payload as Buffer);
       if (message.t === 'entered') seen.self = message.self;
+      if (message.t === 'fired' && message.shot.hostile) seen.threats++;
       if (message.t !== 'snapshot') return;
       seen.players = message.entities.filter(({ kind }) => kind === Kind.player);
       seen.monsters = message.entities.filter(({ kind }) => kind !== Kind.player);
@@ -60,27 +67,37 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
   await second.close();
 });
 
-test('holding the mouse button shoots the monster it points at', async ({ page }) => {
+test('a monster chases the player, attacks and can be shot', async ({ page }) => {
   const seen = await play(page);
   const me = () => seen.players.find(({ id }) => id === seen.self) ?? { x: NaN, y: NaN };
-  const nearest = () =>
-    seen.monsters.filter(({ x }) => x > me().x).toSorted((a, b) => a.x - b.x)[0];
+  const distance = ({ x, y }: EntityState) => Math.hypot(x - me().x, y - me().y);
+  const nearest = () => seen.monsters.toSorted((a, b) => distance(a) - distance(b))[0];
 
+  // Towards the monsters in the corner, until one of them comes close.
   await page.keyboard.down('KeyD');
-  await expect.poll(() => (nearest()?.x ?? NaN) - me().x, { intervals: [20] }).toBeLessThan(3);
+  await page.keyboard.down('KeyS');
+  await expect.poll(() => distance(nearest() as EntityState), { intervals: [20] }).toBeLessThan(7);
   await page.keyboard.up('KeyD');
-  const target = nearest();
-  if (!target) throw new Error('No monster nearby');
+  await page.keyboard.up('KeyS');
+  await expect.poll(() => seen.threats).toBeGreaterThan(0);
 
-  // The player stands in the middle of the screen, where a tile is 48 pixels.
-  const x = 640 + (target.x - me().x) * 48;
-  const y = 360 + (target.y - me().y) * 48 - 24;
-  await page.mouse.move(x, y);
-  expect(target.health).toBe(1);
-  const health = () => seen.monsters.find(({ id }) => id === target.id)?.health;
+  const id = nearest()?.id;
+  const target = () => seen.monsters.find((monster) => monster.id === id);
   await page.mouse.down();
-  await expect.poll(health).toBeLessThan(1);
   // Dead monsters are gone.
-  await expect.poll(health).toBeUndefined();
+  await expect
+    .poll(
+      async () => {
+        const monster = target();
+        if (!monster) return true;
+        // The player stands in the middle of the screen, where a tile is 48 pixels.
+        const x = 640 + (monster.x - me().x) * 48;
+        const y = 360 + (monster.y - me().y) * 48 - 24;
+        await page.mouse.move(x, y);
+        return false;
+      },
+      { intervals: [50], timeout: 15_000 },
+    )
+    .toBe(true);
   await page.mouse.up();
 });

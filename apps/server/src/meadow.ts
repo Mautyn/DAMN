@@ -1,10 +1,10 @@
 import { Tile, TileMap, type Vector } from '@damn/shared';
 
-/** Drowners to shoot at. They stand still until monsters learn to move. */
+/** Where drowners live: too far from the spawn point to notice a player who has just joined. */
 export const MEADOW_MONSTERS: Vector[] = [
-  { x: 41, y: 32 },
-  { x: 43, y: 34 },
-  { x: 23, y: 33 },
+  { x: 45, y: 37 },
+  { x: 43, y: 42 },
+  { x: 19, y: 38 },
 ];
 
 /** The test map everyone lands on until the town exists. The spawn point is its centre. */

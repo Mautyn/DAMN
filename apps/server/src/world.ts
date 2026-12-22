@@ -2,6 +2,7 @@ import {
   Flight,
   HIT_RADIUS,
   Kind,
+  MONSTERS,
   PICKAXE,
   TICKS_PER_SECOND,
   volley,
@@ -11,10 +12,12 @@ import {
   type Snapshot,
   type TileMap,
   type Vector,
+  type Volley,
   type Weapon,
 } from '@damn/shared';
 import { Grid } from './grid.js';
 import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
+import { act, createMonster, provoke, type Monster } from './monsters.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
 export const INSTANCE_CAPACITY = 60;
@@ -27,11 +30,10 @@ export const MAX_SAVED_STEPS = 5;
 export const MAX_QUEUED_STEPS = 10;
 /** Older shots still waiting to be fired are dropped. */
 export const MAX_QUEUED_SHOTS = 2;
-/** Level 1. Formulas for other levels arrive in M3. */
-export const MONSTER_HP = 70;
 export const RESPAWN_TICKS = 5 * TICKS_PER_SECOND;
 
 export interface Player extends EntityState {
+  kind: typeof Kind.player;
   /** Directions of the steps still to be taken, oldest first. */
   queue: Vector[];
   /** How many steps time allows right now. Each tick adds one, so nobody can walk faster. */
@@ -47,18 +49,14 @@ export interface Player extends EntityState {
   showsProjectiles: boolean;
 }
 
-export interface Monster extends EntityState {
-  hp: number;
-  maxHp: number;
-}
-
 interface Projectile {
+  shooter: Player | Monster;
   flight: Flight;
   damage: number;
   /** How far it has flown. */
   distance: number;
-  /** A piercing projectile hits each monster once. */
-  hit: Set<Monster>;
+  /** A piercing projectile hits each target once. */
+  hit: Set<Player | Monster>;
 }
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
@@ -70,20 +68,16 @@ export class Instance {
   readonly projectiles = new Set<Projectile>();
   private ticks = 0;
   /** Shots of the last tick. */
-  private fired: { shooter: Player; message: Fired }[] = [];
-  private respawns: { tick: number; at: Vector }[] = [];
+  private fired: { shooter: Player | Monster; message: Fired }[] = [];
+  private respawns: { tick: number; monster: Monster }[] = [];
 
   constructor(
     private readonly nextId: () => number,
     readonly map: TileMap = createMeadow(),
     monsters: Vector[] = MEADOW_MONSTERS,
   ) {
-    for (const at of monsters) this.spawn(at);
-  }
-
-  private spawn({ x, y }: Vector) {
-    const hp = MONSTER_HP;
-    this.monsters.add({ id: this.nextId(), kind: Kind.drowner, x, y, health: 1, hp, maxHp: hp });
+    for (const home of monsters)
+      this.monsters.add(createMonster(this.nextId(), Kind.drowner, MONSTERS[Kind.drowner], home));
   }
 
   queueStep(player: Player, { x, y }: Vector) {
@@ -101,8 +95,10 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
-    while (this.respawns[0] && this.respawns[0].tick <= this.ticks)
-      this.spawn((this.respawns.shift() as { at: Vector }).at);
+    while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
+      const { monster } = this.respawns.shift() as { monster: Monster };
+      this.monsters.add(createMonster(this.nextId(), monster.kind, monster.species, monster.home));
+    }
     this.moveProjectiles();
     for (const player of this.players) {
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
@@ -120,6 +116,10 @@ export class Instance {
         this.shoot(player);
       } while (player.queue.length > 1 && player.allowance >= 1);
     }
+    for (const monster of this.monsters) {
+      const attack = act(monster, this.map, this.players);
+      if (attack) this.fire(monster, attack.volley, attack.angle);
+    }
   }
 
   /** Fires the waiting shots whose turn has come. */
@@ -129,33 +129,45 @@ export class Instance {
       if (!next || next.step > player.steps || player.charge < 1) return;
       player.shots.shift();
       player.charge--;
-      for (const shot of volley(player.weapon, player, next.angle)) {
-        const { damage } = player.weapon;
-        const flight = new Flight(this.map, shot);
-        this.projectiles.add({ flight, damage, distance: 0, hit: new Set() });
-        this.fired.push({ shooter: player, message: { t: 'fired', tick: this.ticks, shot } });
-      }
+      this.fire(player, player.weapon, next.angle);
     }
   }
 
-  /** Only monsters can be hit. Players are not even checked, so they cannot hurt each other. */
+  private fire(shooter: Player | Monster, fired: Volley, angle: number) {
+    const { damage } = fired;
+    for (const shot of volley(fired, shooter, angle)) {
+      const flight = new Flight(this.map, shot);
+      this.projectiles.add({ shooter, flight, damage, distance: 0, hit: new Set() });
+      const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };
+      this.fired.push({ shooter, message });
+    }
+  }
+
+  /**
+   * The projectiles of players hit only monsters and those of monsters only players. The others
+   * are not even checked, so players cannot hurt each other.
+   */
   private moveProjectiles() {
     if (this.projectiles.size === 0) return;
-    const grid = new Grid(this.monsters);
+    const monsters = new Grid<Player | Monster>(this.monsters);
+    const players = new Grid<Player | Monster>(this.players);
     for (const projectile of this.projectiles) {
-      const { flight, damage, distance: from, hit } = projectile;
+      const { shooter, flight, damage, distance: from, hit } = projectile;
       const to = Math.min(flight.length, from + flight.shot.speed / TICKS_PER_SECOND);
       projectile.distance = to;
-      // One tile more than the radius, because a monster's position is the point under its feet.
-      const targets = grid
+      // One tile more than the radius, because a target's position is the point under its feet.
+      const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), HIT_RADIUS + 1)
-        .filter((monster) => monster.hp > 0 && !hit.has(monster))
-        .map((monster) => ({ monster, distance: flight.hit(monster, from, to) ?? Infinity }))
+        .filter((target) => target.health > 0 && !hit.has(target))
+        .map((target) => ({ target, distance: flight.hit(target, from, to) ?? Infinity }))
         .filter(({ distance }) => distance < Infinity)
         .sort((a, b) => a.distance - b.distance);
-      for (const { monster } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
-        hit.add(monster);
-        this.damage(monster, damage);
+      for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
+        hit.add(target);
+        // Players have no HP until M3, so a projectile only stops at them.
+        if (target.kind === Kind.player) continue;
+        provoke(target, shooter);
+        this.damage(target, damage);
       }
       if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
         this.projectiles.delete(projectile);
@@ -167,7 +179,7 @@ export class Instance {
     monster.health = monster.hp / monster.maxHp;
     if (monster.hp > 0) return;
     this.monsters.delete(monster);
-    this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, at: { x: monster.x, y: monster.y } });
+    this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
   }
 
   /** The only objects a player may learn about, including the player. */
@@ -184,14 +196,14 @@ export class Instance {
 
   /** The shots of the last tick a player should be told about. */
   firedNear(player: Player): Fired[] {
-    if (!player.showsProjectiles) return [];
     return this.fired
       .filter(({ shooter, message: { shot } }) => {
         // A shot from outside the view can fly into it.
         const inView =
           Math.abs(shot.x - player.x) <= VIEW.x + shot.range &&
           Math.abs(shot.y - player.y) <= VIEW.y + shot.range;
-        return shooter !== player && inView;
+        const wanted = shot.hostile || (player.showsProjectiles && shooter !== player);
+        return wanted && inView;
       })
       .map(({ message }) => message);
   }
