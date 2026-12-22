@@ -104,6 +104,22 @@ test('whoever enters after everyone has left gets a new dungeon', () => {
   expect(world.instances.has(second)).toBe(true);
 });
 
+test('death in a dungeon leads to town, and the way back into it is forgotten', () => {
+  const { world, outlands, player } = besideWell();
+  const dungeon = go(world, outlands, player);
+  // There is nothing in the way around the boss.
+  const boss = [...dungeon.monsters].find(({ home }) => home.isBoss) as Monster;
+  Object.assign(player, { x: boss.x + 2, y: boss.y });
+  for (let i = 0; i < 400 && !player.isDead; i++) {
+    player.hp = 0.001;
+    dungeon.tick();
+  }
+  expect(player.isDead).toBe(true);
+  const town = world.travel(dungeon, player, { to: Location.town });
+  expect(town.location).toBe(Location.town);
+  expect(player).toMatchObject({ isDead: false, origin: null });
+});
+
 test.each([
   ['an elite of the Deepwood opens a well when lucky', Kind.borovoy, OPENING_CHANCE - 0.01, true],
   ['an elite does not always open a well', Kind.borovoy, OPENING_CHANCE + 0.01, false],

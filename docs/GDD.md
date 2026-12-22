@@ -271,7 +271,7 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. The dead go back to town, and the teleport to town works as everywhere.
+The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
