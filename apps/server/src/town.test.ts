@@ -49,16 +49,29 @@ test.each([
 
 test('players enter a town without monsters', () => {
   const world = new World(Location.town);
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'mage');
   expect(instance.location).toBe(Location.town);
   expect(instance.monsters.size).toBe(0);
   expect(map.isSolid(Math.floor(player.x), Math.floor(player.y))).toBe(false);
   expect(instance.near(player)).toMatchObject([{ kind: Kind.player }]);
 });
 
+test('entering the town heals to full', () => {
+  const world = new World(Location.town);
+  const { instance: town, player } = world.join(newProgress(), 'mage');
+  const full = player.hp;
+  const outlands = new World(Location.outlands).join(newProgress(), 'mage').instance;
+
+  player.hp = 1;
+  outlands.enter(player);
+  expect(player.hp).toBe(1);
+  town.enter(player);
+  expect(player.hp).toBe(full);
+});
+
 test('a shot in town is ignored', () => {
   const world = new World(Location.town);
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'mage');
   instance.queueShot(player, 0);
   world.tick();
   expect(instance.projectiles.size).toBe(0);

@@ -44,6 +44,19 @@ canvas {
   display: none;
 }
 
+/* The player's health and experience, until the HUD takes them over. */
+#vitals {
+  position: fixed;
+  inset: calc(3 * var(--px)) auto auto calc(3 * var(--px));
+  display: grid;
+  gap: calc(2 * var(--px));
+  width: calc(80 * var(--px));
+}
+
+#vitals[hidden] {
+  display: none;
+}
+
 /* In the corner of every screen, until the HUD takes it over. */
 #settings {
   position: fixed;

@@ -3,11 +3,12 @@ import { Flight, Kind, type EntityState, type Shot, type TileMap, type Vector } 
 /** A longer pause, such as a hidden tab, is not made up for with a burst of shots. */
 const MAX_LATE_SECONDS = 0.05;
 
-/** Decides when to fire while the button is held. `rate` is in shots per second. */
-export function createTrigger(rate: number) {
+/** Decides when to fire while the button is held. */
+export function createTrigger() {
   /** Time until the next shot. Below zero in the frame that fires, so that no time is lost. */
   let wait = 0;
-  return (seconds: number, held: boolean) => {
+  /** `rate` is in shots per second. */
+  return (seconds: number, held: boolean, rate: number) => {
     wait -= seconds;
     if (!held || wait > 0) {
       wait = Math.max(0, wait);

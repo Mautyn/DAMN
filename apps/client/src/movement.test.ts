@@ -1,16 +1,11 @@
-import {
-  newProgress,
-  PLAYER_SPEED,
-  TICKS_PER_SECOND,
-  type Snapshot,
-  type Vector,
-} from '@damn/shared';
+import { newProgress, statsOf, TICKS_PER_SECOND, type Snapshot, type Vector } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
 import { createPrediction } from './prediction.js';
 
 const FRAME = 1 / 60;
+const { speed: SPEED } = statsOf('warrior', 1);
 
 /** Delivers messages in order after a delay in seconds, like a WebSocket. */
 function createLink<T>(delay: () => number, deliver: (message: T) => void) {
@@ -27,11 +22,11 @@ function createLink<T>(delay: () => number, deliver: (message: T) => void) {
 /** A walker and a watcher on a real server world, behind a simulated network. */
 function simulate(seconds: number, input: (time: number) => Vector, delay: () => number) {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   Object.assign(player, { x: 20, y: 30 });
-  const { player: watcher } = world.join(newProgress());
+  const { player: watcher } = world.join(newProgress(), 'warrior');
 
-  const prediction = createPrediction(instance.map, instance.snapshot(player));
+  const prediction = createPrediction(instance.map, instance.snapshot(player), () => SPEED);
   const interpolation = createInterpolation();
   const toServer = createLink<Vector>(delay, (step) => instance.queueStep(player, step));
   const toWalker = createLink<Snapshot>(delay, prediction.receive);
@@ -65,7 +60,7 @@ function speeds(path: Vector[]) {
   return path.slice(1).map((position) => {
     const distance = last ? Math.hypot(position.x - last.x, position.y - last.y) : NaN;
     last = position;
-    return distance / (PLAYER_SPEED * FRAME);
+    return distance / (SPEED * FRAME);
   });
 }
 
@@ -112,9 +107,9 @@ test('the prediction never needs a correction, also when turning and hitting tre
 
 test('a disagreement with the server is corrected gradually', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   const start = structuredClone(instance.snapshot(player));
-  const prediction = createPrediction(instance.map, start);
+  const prediction = createPrediction(instance.map, start, () => SPEED);
   const path = [prediction.update(FRAME, { x: 0, y: 0 }, () => {})];
   prediction.receive({ ...start, x: start.x + 1 });
   for (let i = 0; i < 60; i++) path.push(prediction.update(FRAME, { x: 0, y: 0 }, () => {}));
@@ -124,8 +119,8 @@ test('a disagreement with the server is corrected gradually', () => {
 
 test('without a connection the player stops instead of wandering off', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
-  const prediction = createPrediction(instance.map, instance.snapshot(player));
+  const { instance, player } = world.join(newProgress(), 'warrior');
+  const prediction = createPrediction(instance.map, instance.snapshot(player), () => SPEED);
   let sent = 0;
   for (let i = 0; i < 600; i++) prediction.update(FRAME, { x: 1, y: 0 }, () => sent++);
   expect(sent).toBe(40);

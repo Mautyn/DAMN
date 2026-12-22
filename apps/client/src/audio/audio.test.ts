@@ -85,12 +85,21 @@ describe('world sounds', () => {
       sounds.receive(message);
       return heard.map(({ name }) => name);
     };
+    const own = { x: 0, y: 0, level: 1, xp: 0, hp: 1, maxHp: 1 };
     const snapshot = (...entities: EntityState[]) =>
-      receive({ t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities });
+      receive({ t: 'snapshot', tick: 0, steps: 0, ...own, entities });
     const enter = () =>
-      receive({ t: 'entered', self: 1, location: 1, width: 0, height: 0, tiles: new Uint8Array() });
+      receive({
+        t: 'entered',
+        self: 1,
+        class: 'mage',
+        location: 1,
+        width: 0,
+        height: 0,
+        tiles: new Uint8Array(),
+      });
     enter();
-    return { heard, music, receive, snapshot, enter };
+    return { own, heard, music, receive, snapshot, enter };
   }
 
   it('plays the music of the Outlands', () => {
@@ -120,6 +129,17 @@ describe('world sounds', () => {
   it('does not take entering another location for a massacre', () => {
     const { snapshot, enter } = start();
     snapshot(player, monster);
+    enter();
+    expect(snapshot(player)).toEqual([]);
+  });
+
+  it('celebrates a new level, but not the level the player enters with', () => {
+    const { snapshot, enter, own } = start();
+    own.level = 7;
+    expect(snapshot(player)).toEqual([]);
+    own.level = 8;
+    expect(snapshot(player)).toEqual(['levelUp']);
+    expect(snapshot(player)).toEqual([]);
     enter();
     expect(snapshot(player)).toEqual([]);
   });

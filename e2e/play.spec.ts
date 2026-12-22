@@ -22,6 +22,7 @@ async function play(page: Page) {
     shots: 0,
     /** Projectiles of monsters. */
     threats: 0,
+    xp: 0,
   };
   page.on('websocket', (ws) => {
     ws.on('framesent', ({ payload }) => {
@@ -35,6 +36,7 @@ async function play(page: Page) {
       }
       if (message.t === 'fired' && message.shot.hostile) seen.threats++;
       if (message.t !== 'snapshot') return;
+      seen.xp = message.xp;
       seen.players = message.entities.filter(({ kind }) => kind === Kind.player);
       seen.monsters = message.entities.filter(({ kind }) => kind !== Kind.player);
     });
@@ -85,7 +87,7 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
   await second.close();
 });
 
-test('a monster chases the player, attacks and can be shot', async ({ page }) => {
+test('a monster chases the player, attacks and gives experience when killed', async ({ page }) => {
   const seen = await play(page);
   const me = () => seen.players.find(({ id }) => id === seen.self) ?? { x: NaN, y: NaN };
   const distance = ({ x, y }: EntityState) => Math.hypot(x - me().x, y - me().y);
@@ -119,6 +121,11 @@ test('a monster chases the player, attacks and can be shot', async ({ page }) =>
     .toBe(true);
   await page.mouse.up();
   expect(seen.shots).toBeGreaterThan(0);
+  await expect.poll(() => seen.xp).toBeGreaterThan(0);
+  await expect(page.getByText('Lv 1', { exact: true })).toBeVisible();
+  const experience = page.getByRole('progressbar', { name: 'Experience' });
+  await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));
+  await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText(/^\d+\/170$/);
 });
 
 test.describe('in town', () => {

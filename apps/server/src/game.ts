@@ -133,10 +133,11 @@ export function createGame(
       return running;
     }
     if (running) leave(running);
-    const progress = await store.load(accountId, character);
+    const loaded = await store.load(accountId, character);
     // Closed while waiting, for example by logging out or by a newer window.
-    if (!progress || ws.readyState !== ws.OPEN) return null;
-    const playing: Playing = { accountId, character, ...world.join(progress) };
+    if (!loaded || ws.readyState !== ws.OPEN) return null;
+    const joined = world.join(loaded.progress, loaded.class);
+    const playing: Playing = { accountId, character, ...joined };
     games.set(accountId, playing);
     return playing;
   }
@@ -158,7 +159,15 @@ export function createGame(
     const { instance, player } = connection.playing;
     const { location, map } = instance;
     const { width, height, tiles } = map;
-    send(ws, { t: 'entered', self: player.id, location, width, height, tiles });
+    send(ws, {
+      t: 'entered',
+      self: player.id,
+      class: player.class,
+      location,
+      width,
+      height,
+      tiles,
+    });
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */

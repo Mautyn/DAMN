@@ -8,6 +8,9 @@ import {
   type ServerMessage,
 } from './protocol.js';
 
+/** What a snapshot says about the player, apart from the position. */
+const OWN = { level: 1, xp: 0, hp: 1, maxHp: 90 };
+
 test.each<ClientMessage>([
   { t: 'hello', version: 513 },
   { t: 'join', character: 70_000 },
@@ -24,14 +27,26 @@ test.each<ClientMessage>([
 test.each<ServerMessage>([
   { t: 'outdated' },
   { t: 'online', count: 300 },
-  { t: 'entered', self: 70_000, location: 1, width: 2, height: 1, tiles: new Uint8Array([4, 0]) },
-  { t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities: [] },
+  {
+    t: 'entered',
+    self: 70_000,
+    class: 'herbalist',
+    location: 1,
+    width: 2,
+    height: 1,
+    tiles: new Uint8Array([4, 0]),
+  },
+  { t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, ...OWN, entities: [] },
   {
     t: 'snapshot',
     tick: 4_000_000_000,
     steps: 70_000,
     x: 1 / 3,
     y: 511.9999999,
+    level: 20,
+    xp: 70_000,
+    hp: 645,
+    maxHp: 1000,
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1 },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
@@ -77,7 +92,15 @@ test('an angle outside one turn means the same direction', () => {
 
 test('a monster that barely lives does not look dead', () => {
   const entities = [{ id: 1, kind: 1, x: 0, y: 0, health: 0.0001 } as const];
-  const sent = encodeServerMessage({ t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities });
+  const sent = encodeServerMessage({
+    t: 'snapshot',
+    tick: 0,
+    steps: 0,
+    x: 0,
+    y: 0,
+    ...OWN,
+    entities,
+  });
   expect(decodeServerMessage(sent)).toMatchObject({ entities: [{ health: 1 / 255 }] });
 });
 
