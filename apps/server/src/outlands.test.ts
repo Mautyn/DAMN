@@ -3,8 +3,10 @@ import {
   isBlocked,
   Location,
   MONSTER_FREE,
+  MONSTERS,
   Tile,
   TileMap,
+  zoneAt,
   ZONES,
   type Vector,
 } from '@damn/shared';
@@ -71,16 +73,40 @@ test('the farther from the starting point, the stronger and the denser the monst
     // Up to the border of the map, the last zone is a whole ring.
     const to = ZONES[i + 1]?.from ?? CENTRE;
     const inZone = monsters.filter((m) => distance(m) >= from + 1 && distance(m) < to - 1);
-    for (const { kind, level } of inZone) {
+    for (const { kind, level, group: number } of inZone) {
+      // A minion can live just across the border, so groups have their own test.
+      if (number !== undefined) continue;
       expect([...regular, elite]).toContain(kind);
       expect(level).toBeGreaterThanOrEqual(levels.min);
       expect(level).toBeLessThanOrEqual(levels.max);
     }
     expect(new Set(inZone.map(({ kind }) => kind)).size).toBeGreaterThanOrEqual(3);
-    return inZone.length / (to ** 2 - Math.max(from, MONSTER_FREE) ** 2);
+    // A group takes the place of one monster.
+    const homes = inZone.filter(({ kind }) => MONSTERS[kind].rank !== 'minion').length;
+    return homes / (to ** 2 - Math.max(from, MONSTER_FREE) ** 2);
   });
   expect(densities).toEqual(densities.toSorted((a, b) => a - b));
   expect(monsters.length).toBeGreaterThan(2000);
+});
+
+test('groups of one leader and a few minions live close together in every zone', () => {
+  const leaders = monsters.filter(({ kind }) => MONSTERS[kind].rank === 'leader');
+  expect(new Set(leaders.map(({ group }) => group)).size).toBe(leaders.length);
+  expect(leaders.length).toBeGreaterThan(100);
+  for (const leader of leaders) {
+    // The zone goes by the middle of the tile.
+    const { group } = zoneAt(Math.hypot(leader.x - CENTRE, leader.y - 0.2 - CENTRE));
+    expect(leader.kind).toBe(group.leader);
+    const minions = monsters.filter((m) => m !== leader && m.group === leader.group);
+    expect(minions.length).toBeGreaterThanOrEqual(3);
+    expect(minions.length).toBeLessThanOrEqual(5);
+    for (const minion of minions) {
+      expect(minion).toMatchObject({ kind: group.minion, level: leader.level });
+      expect(Math.hypot(minion.x - leader.x, minion.y - leader.y)).toBeLessThan(2.5);
+    }
+  }
+  const kinds = new Set(leaders.map(({ kind }) => kind));
+  expect(kinds).toEqual(new Set(ZONES.map(({ group }) => group.leader)));
 });
 
 test('no monster lives inside a wall', () => {

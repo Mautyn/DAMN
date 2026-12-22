@@ -1,0 +1,54 @@
+# Lesser toad: hops after its mother. Mire.
+size 16 16
+
+frame idle-0
+................
+................
+................
+................
+................
+................
+................
+...000....000...
+..0qq000000pp0..
+..0q00gggf00p0..
+..0ggggggggff0..
+..0g00000000f0..
+..0ghhhhhhhgf0..
+.0g0hhhhhhhg0f0.
+.0gg0ffffff0ff0.
+.00000000000000.
+
+frame idle-1 from idle-0
+7: ................
+8: ...000....000...
+9: ..0qq000000pp0..
+10: ..0q00gggf00p0..
+11: ..0ggggggggff0..
+12: ..0g00000000f0..
+
+frame walk-0 from idle-0
+5: ...000....000...
+6: ..0qq000000pp0..
+7: ..0q00gggf00p0..
+8: ..0ggggggggff0..
+9: ..0g00000000f0..
+10: ..0ghhhhhhhgf0..
+11: .0g0hhhhhhhg0f0.
+12: .0gg0ffffff0ff0.
+13: .00000000000000.
+14: ................
+15: ................
+
+frame walk-1 from idle-1
+
+frame walk-2 from walk-0
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-1
+
+frame attack-1 from idle-0
+11: ..000000000000..
+12: ..00mmnnnnmm00..
+13: .0g00mnnnnm00f0.

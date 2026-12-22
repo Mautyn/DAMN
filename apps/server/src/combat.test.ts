@@ -185,7 +185,7 @@ test('everyone who hurt a monster gets the full XP, and nobody else does', () =>
   expect(first.mustSave).toBe(false);
 });
 
-test('a monster that went home at full health forgets who hurt it', () => {
+test('a monster forgets who hurt it once it has healed at home', () => {
   const { instance, monster, addPlayer, run } = arena();
   const [first, second] = [addPlayer(), addPlayer()];
   instance.queueShot(first, 0);
@@ -193,11 +193,28 @@ test('a monster that went home at full health forgets who hurt it', () => {
   expect(monster.attackers).toContain(first);
   monster.target = null;
   monster.state = 'return';
-  run(1);
+  run(TICKS_PER_SECOND);
+  expect(monster.attackers).toContain(first);
+  run(60 * TICKS_PER_SECOND);
+  expect(monster).toMatchObject({ hp: monster.maxHp, health: 1 });
+  expect(monster.attackers.size).toBe(0);
   monster.hp = 1;
   instance.queueShot(second, 0);
   run(TICKS_PER_SECOND);
   expect([first, second].map(({ progress }) => progress.xp)).toEqual([0, 15]);
+});
+
+test('elites and leaders give more XP than a regular monster, and minions less', () => {
+  const earned = (['regular', 'leader', 'minion', 'elite'] as const).map((rank) => {
+    const { instance, monster, addPlayer, run } = arena(1);
+    const player = addPlayer('warrior', 5);
+    monster.species = { ...monster.species, rank, hp: 280 };
+    monster.hp = 1;
+    instance.queueShot(player, 0);
+    run(TICKS_PER_SECOND);
+    return player.progress.xp;
+  });
+  expect(earned).toEqual([15, 45, 6, 60]);
 });
 
 test('a far too weak monster gives little XP', () => {
@@ -248,7 +265,7 @@ test('everyone who hurt a monster gets their own loot, and nobody else does', ()
   const [mage, archer, watcher] = [addPlayer('mage'), addPlayer('archer'), addPlayer()];
   for (const player of [mage, archer]) monster.attackers.add(player);
   monster.species = { ...monster.species, rank: 'boss' };
-  monster.hp = 1;
+  monster.hp = monster.maxHp = 1;
   // Always the first kind of item, and also a rare one.
   vi.spyOn(Math, 'random').mockReturnValue(0);
   instance.queueShot(mage, 0);

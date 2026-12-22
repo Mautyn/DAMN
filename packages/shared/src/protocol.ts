@@ -12,7 +12,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 22;
+export const PROTOCOL_VERSION = 23;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -106,6 +106,16 @@ export const Kind = {
   mora: 18,
   likho: 19,
   koshchei: 20,
+  'great-ghoul': 21,
+  'lesser-ghoul': 22,
+  'great-wolf': 23,
+  'lesser-wolf': 24,
+  'great-toad': 25,
+  'lesser-toad': 26,
+  'great-ember-skull': 27,
+  'lesser-ember-skull': 28,
+  'great-bies': 29,
+  'lesser-bies': 30,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 

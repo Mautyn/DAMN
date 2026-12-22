@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { xpShare } from './formulas.js';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
 import { CLASS_STATS } from './stats.js';
 
@@ -22,4 +23,12 @@ test.each(Object.entries(MONSTERS))('the data of monster %s makes sense', (_kind
     expect(attack.pause).toBeGreaterThan(0);
     expect(attack.hostile).toBe(true);
   }
+});
+
+test('every elite is worth clearly more XP than any leader of a group', () => {
+  const shares = (rank: string) =>
+    Object.values(MONSTERS)
+      .filter((species) => species.rank === rank)
+      .map(xpShare);
+  expect(Math.min(...shares('elite'))).toBeGreaterThanOrEqual(Math.max(...shares('leader')) + 1);
 });
