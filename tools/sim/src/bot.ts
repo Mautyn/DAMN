@@ -164,11 +164,11 @@ export class Bot {
 }
 
 /** Whether a projectile gets too close to someone who moves like this. */
-function willHit({ flight, distance: flown }: Projectile, after: (seconds: number) => Vector) {
+function willHit({ flight, age }: Projectile, after: (seconds: number) => Vector) {
   for (let tick = 1; tick <= ticks(FORESIGHT); tick++) {
     const seconds = tick / TICKS_PER_SECOND;
-    const along = flown + flight.shot.speed * seconds;
-    if (along > flight.length) return false;
+    const along = flight.distanceAfter(age / TICKS_PER_SECOND + seconds);
+    if (along >= flight.length) return false;
     // A little more than the radius, because nobody sees it to the pixel.
     if (distance(flight.at(along), middleOf(after(seconds))) < HIT_RADIUS + 0.15) return true;
   }

@@ -18,6 +18,7 @@ import {
   newProgress,
   POSITIONS,
   PROTOCOL_VERSION,
+  statsOf,
   type ServerMessage,
 } from '@damn/shared';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
@@ -311,6 +312,18 @@ test('an oversized message closes only that connection', async () => {
   await expect.poll(() => good.last('online')).toEqual({ t: 'online', count: 1 });
 });
 
+test('the dead are moved to town with their progress, which is saved at once', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.outlands });
+  Object.assign(onlyPlayer().progress, { level: 3, xp: 50 });
+  Object.assign(onlyPlayer(), { hp: 0, isDead: true });
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.town });
+  await expect.poll(() => saved(me.character)).toMatchObject({ level: 3, xp: 50 });
+  await expect.poll(() => player.last('snapshot')?.hp).toBe(statsOf('mage', 3).hp);
+  expect(onlyPlayer().isDead).toBe(false);
+});
+
 /** The only player on the server, whose progress a test may change. */
 const onlyPlayer = () => {
   const players = [...app.world.instances].flatMap(({ players }) => [...players]);
@@ -322,7 +335,7 @@ const saved = async (character: number) => {
     mana_potions AS "manaPotions" FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
-const ADVANCED = { level: 7, xp: 1234, points: 56.75, luck: 90, healthPotions: 5, manaPotions: 0 };
+const ADVANCED = { level: 7, xp: 234, points: 56.75, luck: 90, healthPotions: 5, manaPotions: 0 };
 
 test('after a server restart a character returns with its level, items and points', async () => {
   const me = await addPlayer();

@@ -47,7 +47,8 @@ for (const { id: classId, name } of CLASSES)
     await page.keyboard.press('Space', { delay: 100 });
     await expect.poll(() => seen.effects, { intervals: [20] }).toMatchObject([{ class: classId }]);
     const { name: item, duration, cooldown, mana: cost } = CLASS_ITEMS[classId];
-    expect(seen.cooldown).toBe(toTicks(duration + cooldown));
+    // It comes in a message of its own, right after the effect.
+    await expect.poll(() => seen.cooldown, { intervals: [20] }).toBe(toTicks(duration + cooldown));
     await expect(page.getByRole('button', { name: item })).toBeVisible();
     // It costs mana, and a potion gives that back.
     const { mana: full } = statsOf(classId, 1);

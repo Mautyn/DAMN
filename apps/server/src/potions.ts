@@ -13,7 +13,7 @@ export function drink(player: Player, kind: PotionKind) {
   const { progress } = player;
   const { hp, mana } = playerStats(player);
   const isFull = kind === 'health' ? player.hp >= hp : player.mana >= mana;
-  if (isFull || player.potionPause > 0 || progress[COUNTS[kind]] <= 0) return;
+  if (player.isDead || isFull || player.potionPause > 0 || progress[COUNTS[kind]] <= 0) return;
   progress[COUNTS[kind]]--;
   player.potionPause = toTicks(POTION_PAUSE);
   const { share } = POTIONS[kind];

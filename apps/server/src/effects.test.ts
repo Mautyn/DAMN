@@ -209,13 +209,13 @@ test('monsters around a cloaked player stay awake', () => {
   expect(Math.hypot(monster.x - HOME.x, monster.y - HOME.y)).toBeGreaterThan(0);
 });
 
-test('a hurt monster that lost a cloaked player for good goes home', () => {
+test('a monster far from home that lost a cloaked player for good goes back', () => {
   const { monster, addPlayer, run, use } = arena();
   const shade = addPlayer('shade');
-  Object.assign(monster, { target: shade, state: 'chase', hp: 9000, x: HOME.x + 3 });
+  Object.assign(monster, { target: shade, state: 'chase', x: HOME.x + 4 });
   use(shade);
   run(toTicks(2.5));
-  expect(monster).toMatchObject({ state: 'idle', hp: 9000 });
+  expect(monster.state).toBe('idle');
   run(toTicks(1));
   expect(monster.state).not.toBe('idle');
 });
@@ -319,10 +319,11 @@ test('death ends the effects of the player, but not the cooldown', () => {
   if (!attack) throw new Error('No attack');
   monster.species = { ...monster.species, pattern: [attack], detection: 8 };
   warrior.hp = 0.001;
-  for (let i = 0; i < toTicks(2) && warrior.hp < 1; i++) {
-    warrior.hp = Math.min(warrior.hp, 0.001);
+  for (let i = 0; i < toTicks(2) && !warrior.isDead; i++) {
+    warrior.hp = 0.001;
     run(1);
   }
+  expect(warrior.isDead).toBe(true);
   expect(warrior.item).toMatchObject({ active: 0, boost: { speed: 1 } });
   expect(warrior.item.cooldown).toBeGreaterThan(0);
   run(1);

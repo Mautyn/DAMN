@@ -1,4 +1,4 @@
-import { newProgress } from '@damn/shared';
+import { newProgress, xpToNext } from '@damn/shared';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createProgressStore } from './progress.js';
 
@@ -56,6 +56,12 @@ test('a failed save is repeated, and the character cannot be loaded before that'
   failing = false;
   await store.retry();
   expect(row.xp).toBe(4);
+});
+
+test('XP saved when levels were more expensive becomes levels', async () => {
+  row = { ...newProgress(), level: 5, xp: xpToNext(5) + 7 };
+  const loaded = await createProgressStore(db).load(1, 5);
+  expect(loaded?.progress).toMatchObject({ level: 6, xp: 7 });
 });
 
 test('only the account of the character loads it', async () => {

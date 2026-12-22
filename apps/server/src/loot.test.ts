@@ -1,4 +1,12 @@
-import { ITEM_KINDS, itemFor, MAX_TIER, POTIONS, type Item, type MonsterRank } from '@damn/shared';
+import {
+  ITEM_KINDS,
+  itemFor,
+  ITEMS,
+  MAX_TIER,
+  POTIONS,
+  type Item,
+  type MonsterRank,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   addDrop,
@@ -25,10 +33,10 @@ function seeded(seed: number) {
   };
 }
 
-function simulate(rank: MonsterRank, level: number, luck = 100) {
+function simulate(rank: MonsterRank, level: number, luck = 100, rolls = ROLLS) {
   const random = seeded(17);
   const items: Item[] = [];
-  for (let i = 0; i < ROLLS; i++)
+  for (let i = 0; i < rolls; i++)
     items.push(...rollLoot({ rank, level }, { class: 'shade', luck }, random));
   return items;
 }
@@ -43,6 +51,8 @@ test.each([
   ['regular', 0.1, 0],
   ['elite', 0.5, 0.03],
   ['boss', 1, 0.2],
+  ['leader', 0.35, 0.015],
+  ['minion', 0.04, 0],
 ] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
   // The designed values, so that a change of the table has to be a decision.
   expect(LOOT[rank]).toMatchObject({ basic, rare });
@@ -59,7 +69,9 @@ test.each([
 });
 
 test.each([
-  ['regular', 0.15],
+  ['regular', 0.08],
+  ['leader', 0.4],
+  ['minion', 0.06],
   ['elite', 0.6],
   ['boss', 1],
 ] as const)('100k rolls for a %s monster match the chance of a potion', (rank, chance) => {
@@ -77,10 +89,30 @@ test('bad luck halves the chance of rare items and leaves basic ones alone', () 
 });
 
 test('stronger monsters drop better tiers', () => {
-  expect([1, 4, 8, 10, 15, 20].map(bestTier)).toEqual([1, 1, 2, 3, 5, MAX_TIER]);
+  expect([1, 4, 8, 10, 15, 20, 30, 40, 50].map(bestTier)).toEqual([
+    1,
+    1,
+    2,
+    3,
+    5,
+    6,
+    9,
+    12,
+    MAX_TIER,
+  ]);
+  expect(bestTier(60)).toBe(MAX_TIER);
   const tiers = (level: number) => new Set(simulate('elite', level).map(({ tier }) => tier));
   expect(tiers(1)).toEqual(new Set([0, 1]));
   expect(tiers(20)).toEqual(new Set([5, 6]));
+});
+
+test('everything a class can use drops somewhere', () => {
+  const found = new Set<string>();
+  for (let level = 1; level <= 50; level++)
+    for (const { type, rarity } of simulate('boss', level, 100, 3000))
+      found.add(`${rarity} ${type}`);
+  const usable = [...ITEMS.values()].filter((item) => (item.class ?? 'shade') === 'shade');
+  expect(found).toEqual(new Set(usable.map(({ type, rarity }) => `${rarity} ${type}`)));
 });
 
 const ring = itemFor('mage', 'ring', 0, 'basic');

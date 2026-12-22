@@ -1,6 +1,6 @@
 import {
   ITEM_KINDS,
-  itemFor,
+  itemsFor,
   MAX_TIER,
   POTION_KINDS,
   POTIONS,
@@ -26,9 +26,11 @@ interface Chances {
 }
 
 export const LOOT: Record<MonsterRank, Chances> = {
-  regular: { basic: 0.1, rare: 0, best: false, potion: 0.15 },
+  regular: { basic: 0.1, rare: 0, best: false, potion: 0.08 },
   elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6 },
   boss: { basic: 1, rare: 0.2, best: true, potion: 1 },
+  leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4 },
+  minion: { basic: 0.04, rare: 0, best: false, potion: 0.06 },
 };
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
@@ -37,7 +39,8 @@ export const BEST_TIER_CHANCE = 0.6;
 export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.round(0.3 * level)));
 
 /**
- * Rolls the loot of one player for one monster. Every item suits the player's class. `luck` is in
+ * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
+ * do are equally likely. `luck` is in
  * percent, like in `Progress`.
  */
 export function rollLoot(
@@ -46,15 +49,17 @@ export function rollLoot(
   random: () => number = Math.random,
 ): Item[] {
   const { basic, rare, best } = LOOT[monster.rank];
+  const loot: Item[] = [];
   const roll = (rarity: 'basic' | 'rare', isBest: boolean) => {
     const kind = ITEM_KINDS[Math.floor(random() * ITEM_KINDS.length)] ?? 'weapon';
     const top = bestTier(monster.level);
     const tier = isBest || random() < BEST_TIER_CHANCE ? top : top - 1;
-    return itemFor(player.class, kind, tier, rarity);
+    const items = itemsFor(player.class, kind, tier, rarity);
+    const item = items[Math.floor(random() * items.length)];
+    if (item) loot.push(item);
   };
-  const loot: Item[] = [];
-  if (random() < basic) loot.push(roll('basic', best));
-  if (random() < (rare * player.luck) / 100) loot.push(roll('rare', best));
+  if (random() < basic) roll('basic', best);
+  if (random() < (rare * player.luck) / 100) roll('rare', best);
   return loot;
 }
 

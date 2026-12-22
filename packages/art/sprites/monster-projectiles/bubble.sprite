@@ -1,0 +1,14 @@
+# A hollow bubble, bigger than a droplet.
+size 10 10
+
+frame fly-0
+...0000...
+..0uuuu0..
+.0uuvvuu0.
+0uuv00vuu0
+0uv0000vu0
+0uv0000vu0
+0uuv00vuu0
+.0uuvvuu0.
+..0uuuu0..
+...0000...

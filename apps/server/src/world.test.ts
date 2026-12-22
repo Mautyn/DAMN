@@ -137,7 +137,10 @@ function shootingRange(...distances: number[]) {
   instance.monsters.clear();
   monsters.forEach((monster, i) => {
     const home = { x: 10 + (distances[i] ?? 0), y: 10, level: 1, kind: Kind.drowner };
-    Object.assign(monster, createMonster(monster.id, home), { species: DUMMY });
+    Object.assign(monster, createMonster(monster.id, home), {
+      species: DUMMY,
+      group: new Set([monster]),
+    });
     instance.monsters.add(monster);
   });
   const run = (ticks: number) => {

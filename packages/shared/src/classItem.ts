@@ -88,8 +88,12 @@ export const CLASS_ITEMS = {
   },
 } as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
 
-/** A share from the table for an item of this tier. */
-export const strengthen = (share: number, tier: number) => share * (1 + 0.1 * tier);
+/**
+ * A share from the table for an item of this tier. From tier 7 on it grows more slowly, or a slowed
+ * monster would stand still and a protected player could not be hurt.
+ */
+export const strengthen = (share: number, tier: number) =>
+  share * (1 + 0.1 * Math.min(tier, 7) + 0.02 * Math.max(0, tier - 7));
 
 /** Seconds to whole server ticks. */
 export const toTicks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);

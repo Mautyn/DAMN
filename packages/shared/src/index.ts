@@ -4,6 +4,7 @@ export * from './classItem.js';
 export * from './dungeon.js';
 export * from './formulas.js';
 export * from './item.js';
+export * from './itemModels.js';
 export * from './location.js';
 export * from './map.js';
 export * from './monster.js';

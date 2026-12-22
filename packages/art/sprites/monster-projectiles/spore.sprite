@@ -1,0 +1,10 @@
+# Small, because many hang in the air at once.
+size 6 6
+
+frame fly-0
+.0000.
+0uuuu0
+0uvvu0
+0uvvu0
+0uuuu0
+.0000.

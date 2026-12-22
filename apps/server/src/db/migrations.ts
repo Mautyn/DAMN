@@ -118,7 +118,14 @@ export const migrations: readonly Migration[] = [
     sql: `ALTER TABLE characters ADD COLUMN name text NOT NULL DEFAULT ''`,
   },
   {
-    name: '003-potions',
+    name: '003-level-50',
+    sql: `
+      ALTER TABLE characters DROP CONSTRAINT characters_level_check;
+      ALTER TABLE characters ADD CONSTRAINT characters_level_check CHECK (level BETWEEN 1 AND 50);
+      `,
+  },
+  {
+    name: '004-potions',
     // Every character starts with two of each, also those created before.
     sql: `
       ALTER TABLE characters

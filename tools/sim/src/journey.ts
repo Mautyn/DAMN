@@ -13,7 +13,7 @@ import { collectPotions } from '../../../apps/server/src/potions.js';
 import { createPlayer, equip, fight, rest, withSeed } from './fight.js';
 import { LEVELS, zoneOf } from './duels.js';
 
-/** The whole way of one character from level 1 to 20, alone and with only what it finds. */
+/** The whole way of one character from level 1 to the highest, alone and with only what it finds. */
 
 /** Below this part of its HP a player stops to heal. */
 const HURT = 0.5;

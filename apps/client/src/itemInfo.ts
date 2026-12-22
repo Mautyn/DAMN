@@ -33,10 +33,11 @@ export const slotContent = ({ name, kind, type, rarity }: Item): SlotContent => 
 function numbersOf(kind: ItemKind, item: Item | undefined, classId: ClassId) {
   switch (kind) {
     case 'weapon': {
-      const { damage, projectiles, range } = weaponOf(classId, { weapon: item });
+      const { damage, projectiles, range, rate } = weaponOf(classId, { weapon: item });
       const each = playerDamage(damage, powerOf(item), NEUTRAL_ATTACK);
       return [
         { label: 'Damage', value: Math.round(each * projectiles) },
+        { label: 'Shots/s', value: rate },
         { label: 'Range', value: range },
       ];
     }
