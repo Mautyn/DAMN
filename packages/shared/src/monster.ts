@@ -7,8 +7,11 @@ export interface Attack extends Volley {
   pause: number;
 }
 
-/** Decides what a monster drops. */
-export type MonsterRank = 'regular' | 'elite' | 'boss';
+/**
+ * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
+ * a group.
+ */
+export type MonsterRank = 'regular' | 'elite' | 'boss' | 'leader' | 'minion';
 
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
@@ -40,6 +43,8 @@ const DEFAULTS = {
   leash: 20,
 } as const;
 const ELITE = { ...DEFAULTS, rank: 'elite', detection: 9 } as const;
+const LEADER = { ...DEFAULTS, rank: 'leader', detection: 9 } as const;
+const MINION = { ...DEFAULTS, rank: 'minion' } as const;
 
 const DROPLET: Attack = {
   look: Look.droplet,
@@ -256,5 +261,100 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       fan(3, 0.15, { speed: 9, range: 8, pause: 0.8 }),
       ring(16, { speed: 4, range: 8, pause: 1.8 }),
     ],
+  },
+
+  // Groups
+  /** Swipes with both arms and then stamps. */
+  [Kind['great-ghoul']]: {
+    ...LEADER,
+    hp: 230,
+    speed: 3.8,
+    distance: 2.5,
+    pattern: [
+      fan(3, 0.4, { range: 5, damage: 16, pause: 1.4 }),
+      fan(3, 0.4, { range: 5, damage: 16, pause: 1.4 }),
+      ring(8, { range: 5 }),
+    ],
+  },
+  [Kind['lesser-ghoul']]: {
+    ...MINION,
+    hp: 35,
+    speed: 4.6,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, speed: 8, range: 3.5, damage: 7, pause: 1.4 }],
+  },
+  /** Two bites and a howl. */
+  [Kind['great-wolf']]: {
+    ...LEADER,
+    hp: 180,
+    distance: 2,
+    pattern: [
+      fan(2, 0.2, { speed: 9, range: 4.5, damage: 14, pause: 0.8 }),
+      fan(2, 0.2, { speed: 9, range: 4.5, damage: 14, pause: 1.2 }),
+      fan(5, 0.35, { range: 6, pause: 1.6 }),
+    ],
+  },
+  [Kind['lesser-wolf']]: {
+    ...MINION,
+    hp: 28,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, speed: 9, range: 3.5, damage: 6, pause: 1.1 }],
+  },
+  /** Spits even wider than its young, and then all around. */
+  [Kind['great-toad']]: {
+    ...LEADER,
+    hp: 300,
+    speed: 2.8,
+    distance: 3,
+    pattern: [
+      fan(5, 0.35, { damage: 14, pause: 1.6 }),
+      fan(5, 0.35, { damage: 14, pause: 1.6 }),
+      ring(10, { speed: 4 }),
+    ],
+  },
+  [Kind['lesser-toad']]: {
+    ...MINION,
+    hp: 45,
+    speed: 3.6,
+    distance: 3,
+    pattern: [{ ...DROPLET, range: 6, damage: 7, pause: 1.5 }],
+  },
+  /** Bursts twice and then breathes fire straight ahead. */
+  [Kind['great-ember-skull']]: {
+    ...LEADER,
+    hp: 210,
+    speed: 4.6,
+    distance: 4,
+    pattern: [
+      ring(12, { damage: 13, pause: 1.2 }),
+      ring(12, { damage: 13, pause: 1.2 }),
+      fan(3, 0.15, { speed: 9, range: 8, damage: 14, pause: 1.4 }),
+    ],
+  },
+  [Kind['lesser-ember-skull']]: {
+    ...MINION,
+    hp: 26,
+    speed: 5,
+    distance: 3,
+    pattern: [ring(4, { range: 6, damage: 7, pause: 1.8 })],
+  },
+  /** Charges like the lesser ones, but takes up the whole path. */
+  [Kind['great-bies']]: {
+    ...LEADER,
+    hp: 290,
+    speed: 4.8,
+    distance: 3,
+    pattern: [
+      fan(5, 0.25, { damage: 14, pause: 1.1 }),
+      fan(5, 0.25, { damage: 14, pause: 1.1 }),
+      ring(12, { damage: 14 }),
+    ],
+  },
+  [Kind['lesser-bies']]: {
+    ...MINION,
+    hp: 40,
+    speed: 5,
+    distance: 2,
+    pattern: [{ ...DROPLET, speed: 8, range: 5, damage: 7, pause: 1.2 }],
   },
 };

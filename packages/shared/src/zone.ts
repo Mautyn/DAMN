@@ -10,6 +10,8 @@ export interface Zone {
   levels: { min: number; max: number };
   monsters: MonsterKind[];
   elite: MonsterKind;
+  /** One leader and a few minions around it, and how often they live where a regular one would. */
+  group: { leader: MonsterKind; minion: MonsterKind; share: number };
 }
 
 /** From the starting point outwards, see docs/GDD.md. */
@@ -20,6 +22,7 @@ export const ZONES = [
     levels: { min: 1, max: 4 },
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
+    group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.35 },
   },
   {
     name: 'Deepwood',
@@ -27,6 +30,7 @@ export const ZONES = [
     levels: { min: 5, max: 8 },
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
+    group: { leader: Kind['great-wolf'], minion: Kind['lesser-wolf'], share: 0.08 },
   },
   {
     name: 'Mire',
@@ -34,6 +38,7 @@ export const ZONES = [
     levels: { min: 9, max: 13 },
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
+    group: { leader: Kind['great-toad'], minion: Kind['lesser-toad'], share: 0.06 },
   },
   {
     name: 'Cinderlands',
@@ -41,6 +46,7 @@ export const ZONES = [
     levels: { min: 14, max: 17 },
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
+    group: { leader: Kind['great-ember-skull'], minion: Kind['lesser-ember-skull'], share: 0.06 },
   },
   {
     name: 'Blacklands',
@@ -48,6 +54,7 @@ export const ZONES = [
     levels: { min: 18, max: 20 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
+    group: { leader: Kind['great-bies'], minion: Kind['lesser-bies'], share: 0.06 },
   },
 ] as const satisfies Zone[];
 export type ZoneName = (typeof ZONES)[number]['name'];

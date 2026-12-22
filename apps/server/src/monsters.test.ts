@@ -10,9 +10,9 @@ import {
   type Vector,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { WANDER_RADIUS, type Monster } from './monsters.js';
+import { HEALING, HEALING_DELAY, provoke, WANDER_RADIUS, type Monster } from './monsters.js';
 import { isClear, nextWaypoint } from './route.js';
-import { Instance, VIEW, World, type Player } from './world.js';
+import { Instance, RESPAWN_TICKS, VIEW, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
 const HOME = { x: 50, y: 50, level: 1, kind: Kind.drowner };
@@ -92,7 +92,121 @@ test('a player who runs away escapes, and the monster goes home', () => {
   expect(distance(monster, player)).toBeGreaterThan(DROWNER.giveUp);
   until(() => monster.state === 'idle');
   expect(distance(monster, HOME)).toBeLessThan(0.1);
+  expect(monster.hp).toBeLessThan(DROWNER.hp / 2);
+});
+
+test('heals slowly after a fight, also with nobody around, and keeps its wounds in the next one', () => {
+  const { instance, monster, addPlayer, until, run } = arena({ pattern: [] });
+  const player = addPlayer(5);
+  until(() => monster.state === 'fight');
+  monster.hp = 10;
+  provoke(monster, player);
+  run(HEALING_DELAY + 5);
+  // Not while it fights.
+  expect(monster.hp).toBe(10);
+
+  provoke(monster, player);
+  instance.players.delete(player);
+  run(HEALING_DELAY - 0.1);
+  expect(monster.hp).toBe(10);
+  run(10.1);
+  const healed = 10 + 10 * HEALING * DROWNER.hp;
+  expect(monster.hp).toBeCloseTo(healed, 0);
+  expect(monster.health).toBeCloseTo(monster.hp / DROWNER.hp);
+
+  Object.assign(player, { x: monster.x + 3, y: monster.y });
+  instance.players.add(player);
+  run(5);
+  expect(monster.state).toBe('fight');
+  expect(monster.hp).toBeCloseTo(healed, 0);
+  instance.players.delete(player);
+  run(1 / HEALING);
   expect(monster).toMatchObject({ hp: DROWNER.hp, health: 1 });
+});
+
+test('hit on its way home, it fights back unless it is too far away', () => {
+  for (const [away, state] of [
+    [DROWNER.leash - 1, 'return'],
+    [DROWNER.leash / 2 - 1, 'chase'],
+  ] as const) {
+    const { monster, addPlayer } = arena();
+    const player = addPlayer(away + 5);
+    Object.assign(monster, { x: HOME.x + away, state: 'return' });
+    provoke(monster, player);
+    expect(monster.state).toBe(state);
+  }
+});
+
+/** A leader with two minions, and a loner of the same kind next to them. */
+function pack() {
+  let id = 0;
+  const homes = [
+    { ...HOME, kind: Kind['great-wolf'], group: 1 },
+    { ...HOME, kind: Kind['lesser-wolf'], group: 1, x: HOME.x - 2 },
+    { ...HOME, kind: Kind['lesser-wolf'], group: 1, y: HOME.y - 2 },
+    { ...HOME, kind: Kind['lesser-wolf'], y: HOME.y + 2 },
+  ];
+  const instance = new Instance(() => ++id, new TileMap(100, 100), homes);
+  const [leader, ...others] = [...instance.monsters] as [Monster, Monster, Monster, Monster];
+  const { player } = new World().join(newProgress(), 'warrior');
+  Object.assign(player, { id: ++id, x: HOME.x + 12, y: HOME.y });
+  instance.players.add(player);
+  const run = (seconds: number) => {
+    for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) instance.tick();
+  };
+  return { instance, leader, first: others[0], second: others[1], loner: others[2], player, run };
+}
+
+test('a group goes after whoever hits one of it', () => {
+  const { leader, first, second, loner, player } = pack();
+  provoke(first, player);
+  for (const monster of [leader, first, second])
+    expect(monster).toMatchObject({ state: 'chase', target: player });
+  expect(loner.state).toBe('idle');
+});
+
+test('a group that fights does not stand on one spot', () => {
+  const { instance, leader, first, second, player, run } = pack();
+  const members = [leader, first, second];
+  for (const monster of members) {
+    monster.species = { ...monster.species, pattern: MONSTERS[Kind.wolf].pattern };
+    Object.assign(monster, { x: HOME.x, y: HOME.y });
+  }
+  Object.assign(player, { x: HOME.x + 2 });
+  for (const monster of members) provoke(monster, player);
+  // Nobody dies meanwhile.
+  for (let i = 0; i < 5; i++) {
+    player.hp = 1e6;
+    run(1);
+  }
+  expect(instance.monsters.size).toBe(4);
+  for (const monster of members)
+    for (const mate of members)
+      if (mate !== monster) expect(distance(monster, mate)).toBeGreaterThan(0.5);
+});
+
+test('a killed member of a group comes back only when the fight is over', () => {
+  const { instance, leader, first, player, run } = pack();
+  leader.species = { ...leader.species, speed: 0, pattern: MONSTERS[Kind['great-wolf']].pattern };
+  first.hp = 1;
+  Object.assign(player, { x: first.x - 1.5, y: first.y });
+  instance.queueShot(player, 0);
+  run(0.5);
+  expect(instance.monsters).not.toContain(first);
+  expect(leader.group.size).toBe(2);
+
+  // As if the fight went on.
+  const respawn = RESPAWN_TICKS / TICKS_PER_SECOND;
+  for (let i = 0; i < respawn; i++) {
+    Object.assign(leader, { state: 'fight', target: player });
+    Object.assign(player, { x: leader.x + 5, y: leader.y, hp: 1e6 });
+    run(1);
+  }
+  expect(leader.group.size).toBe(2);
+  instance.players.delete(player);
+  run(respawn + 1);
+  expect(leader.group.size).toBe(3);
+  expect(instance.monsters.size).toBe(4);
 });
 
 test('does not flicker between states between the two ranges', () => {

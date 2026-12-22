@@ -210,13 +210,13 @@ test('monsters around a cloaked player stay awake', () => {
   expect(Math.hypot(monster.x - HOME.x, monster.y - HOME.y)).toBeGreaterThan(0);
 });
 
-test('a hurt monster that lost a cloaked player for good goes home', () => {
+test('a monster far from home that lost a cloaked player for good goes back', () => {
   const { monster, addPlayer, run, use } = arena();
   const shade = addPlayer('shade');
-  Object.assign(monster, { target: shade, state: 'chase', hp: 9000, x: HOME.x + 3 });
+  Object.assign(monster, { target: shade, state: 'chase', x: HOME.x + 4 });
   use(shade);
   run(toTicks(2.5));
-  expect(monster).toMatchObject({ state: 'idle', hp: 9000 });
+  expect(monster.state).toBe('idle');
   run(toTicks(1));
   expect(monster.state).not.toBe('idle');
 });
