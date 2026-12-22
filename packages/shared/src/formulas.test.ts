@@ -53,17 +53,17 @@ test('a monster more than 5 levels below gives less and less, but at least 10%',
 });
 
 test('the XP curve follows the formula and only rises', () => {
-  expect(xpToNext(1)).toBe(360);
-  expect(xpToNext(10)).toBe(8966);
-  expect(xpToNext(19)).toBe(23_431);
+  expect(xpToNext(1)).toBe(220);
+  expect(xpToNext(10)).toBe(5479);
+  expect(xpToNext(19)).toBe(14_319);
   for (let level = 2; level < MAX_LEVEL; level++)
     expect(xpToNext(level)).toBeGreaterThan(xpToNext(level - 1));
 });
 
 test('XP above what a level needs counts towards the next one', () => {
   const progress = newProgress();
-  expect(gainXp(progress, 359)).toBe(0);
-  expect(progress).toMatchObject({ level: 1, xp: 359 });
+  expect(gainXp(progress, 219)).toBe(0);
+  expect(progress).toMatchObject({ level: 1, xp: 219 });
   expect(gainXp(progress, 11)).toBe(1);
   expect(progress).toMatchObject({ level: 2, xp: 10 });
   expect(gainXp(progress, xpToNext(2) + xpToNext(3))).toBe(2);

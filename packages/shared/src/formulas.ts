@@ -39,7 +39,7 @@ export const rewardShare = (playerLevel: number, monsterLevel: number) =>
   Math.min(1, Math.max(0.1, 1 - 0.15 * (playerLevel - monsterLevel - FULL_REWARD_LEVELS)));
 
 /** XP needed to get from this level to the next one. */
-export const xpToNext = (level: number) => Math.round(180 * level ** 1.6 + 180 * level);
+export const xpToNext = (level: number) => Math.round(110 * level ** 1.6 + 110 * level);
 
 /** Adds XP and returns how many levels that gave. On the highest level XP no longer counts. */
 export function gainXp(progress: Progress, xp: number) {

@@ -110,7 +110,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 
 The maximum level is 20 ⚑. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `180 × L^1.6 + 180 × L`
+- XP to the next level: `110 × L^1.6 + 110 × L`
 - XP from a regular monster: `10 + 5 × level`
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
@@ -119,9 +119,9 @@ The maximum level is 20 ⚑. After that, progress comes from equipment and ranki
 
 | Level | 5 | 10 | 15 | 20 |
 |---|---|---|---|---|
-| Total combat time | about 9 min | about 40 min | about 1.7 h | about 3.2 h |
+| Total combat time | about 5 min | about 25 min | about 1 h | about 2 h |
 
-This is the pure combat time of the simulator's bot against regular monsters of its own level. With travel, healing and deaths it needs about 5.5 hours, and the target is 5–7 hours. People play less steadily than the bot, so it should stay in the lower half.
+This is the pure combat time of the simulator's bot against regular monsters of its own level. With travel, healing and deaths it needs about 3.3 hours, while the target is 5–7 hours. The simulator warns about it until the levels are redesigned.
 
 ## 6. Monsters
 
