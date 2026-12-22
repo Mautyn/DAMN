@@ -20,6 +20,7 @@ import {
   expireDrops,
   LOOT,
   MAX_DROPS,
+  OTHER_CLASS_CHANCE,
   reachableDrop,
   rollLoot,
   rollPotion,
@@ -47,6 +48,9 @@ function simulate(rank: MonsterRank, level: number, luck = 100, rolls = ROLLS) {
   return items;
 }
 
+/** What does not drop on top for another class. `simulate` plays a Shade. */
+const isOwn = ({ class: classId }: Item) => classId === null || classId === 'shade';
+
 /** Checks a share of `total` with a margin of 4 standard deviations. */
 function expectShare(count: number, chance: number, total = ROLLS) {
   const margin = 4 * Math.sqrt((chance * (1 - chance)) / total);
@@ -63,7 +67,8 @@ test.each([
 ] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
   // The designed values, so that a change of the table has to be a decision.
   expect(LOOT[rank]).toMatchObject({ basic, rare });
-  const items = simulate(rank, 10);
+  const all = simulate(rank, 10);
+  const items = all.filter(isOwn);
   const basics = items.filter(({ rarity }) => rarity === 'basic');
   expectShare(basics.length, basic);
   expectShare(items.length - basics.length, rare);
@@ -72,7 +77,21 @@ test.each([
     expectShare(items.filter((item) => item.kind === kind).length, 0.25, items.length);
   const best = items.filter(({ tier }) => tier === bestTier(10)).length;
   expectShare(best, LOOT[rank].best ? 1 : BEST_TIER_CHANCE, items.length);
-  expect(items.every(({ class: classId }) => classId === null || classId === 'shade')).toBe(true);
+
+  // On top of that come the items for the other classes, as good and as rare as the player's own.
+  const others = all.filter((item) => !isOwn(item));
+  expect(OTHER_CLASS_CHANCE).toBe(0.25);
+  expectShare(others.length, OTHER_CLASS_CHANCE, items.length);
+  for (const { id } of CLASSES)
+    expectShare(
+      others.filter((item) => item.class === id).length,
+      id === 'shade' ? 0 : 0.2,
+      others.length,
+    );
+  for (const kind of ['weapon', 'classItem'])
+    expectShare(others.filter((item) => item.kind === kind).length, 0.5, others.length);
+  const rares = others.filter(({ rarity }) => rarity === 'rare').length;
+  expectShare(rares, rare / (basic + rare), others.length);
 });
 
 test.each([
@@ -91,7 +110,7 @@ test.each([
 });
 
 test('bad luck halves the chance of rare items and leaves basic ones alone', () => {
-  const items = simulate('boss', 20, 50);
+  const items = simulate('boss', 20, 50).filter(isOwn);
   expectShare(items.filter(({ rarity }) => rarity === 'rare').length, 0.1);
   expect(items.filter(({ rarity }) => rarity === 'basic')).toHaveLength(ROLLS);
 });
@@ -117,23 +136,21 @@ test('stronger monsters drop better tiers', () => {
 test('the worst luck never makes a chance 0', () => {
   for (const rank of Object.keys(LOOT) as MonsterRank[]) {
     const { basic, rare } = LOOT[rank];
-    const loot = simulate(rank, 15, MIN_LUCK);
+    const loot = simulate(rank, 15, MIN_LUCK).filter(isOwn);
     expect(basic).toBeGreaterThan(0);
     expectShare(loot.filter(({ rarity }) => rarity === 'basic').length, basic);
     expectShare(loot.filter(({ rarity }) => rarity === 'rare').length, rare / 2);
   }
 });
 
-test('everything a class can use drops somewhere', () => {
+test('everything that is not part of a set drops somewhere, whatever class one plays', () => {
   const found = new Set<string>();
   for (let level = 1; level <= 50; level++)
     for (const { type, rarity } of simulate('boss', level, 100, 3000))
       found.add(`${rarity} ${type}`);
   // Parts of sets come only from their own bosses.
-  const usable = [...ITEMS.values()].filter(
-    (item) => !item.set && (item.class ?? 'shade') === 'shade',
-  );
-  expect(found).toEqual(new Set(usable.map(({ type, rarity }) => `${rarity} ${type}`)));
+  const all = [...ITEMS.values()].filter(({ set }) => !set);
+  expect(found).toEqual(new Set(all.map(({ type, rarity }) => `${rarity} ${type}`)));
 });
 
 test('only its boss drops a set, one part in 20 fights and all parts equally often', () => {
@@ -145,15 +162,17 @@ test('only its boss drops a set, one part in 20 fights and all parts equally oft
       .flat()
       .filter((item) => item.rarity === 'collector');
   };
-  const parts = crown(100, 'boss', 'crown');
+  const isOwnPart = (item: Item) => [null, 'mage'].includes(item.class);
+  const all = crown(100, 'boss', 'crown');
+  const parts = all.filter(isOwnPart);
   expectShare(parts.length, COLLECTOR_CHANCE);
-  expectShare(crown(50, 'boss', 'crown').length, COLLECTOR_CHANCE / 2);
+  expectShare(crown(50, 'boss', 'crown').filter(isOwnPart).length, COLLECTOR_CHANCE / 2);
+  expectShare(all.length - parts.length, OTHER_CLASS_CHANCE, parts.length);
   for (const kind of ITEM_KINDS)
     expectShare(parts.filter((item) => item.kind === kind).length, 0.25, parts.length);
-  expect(parts.every((item) => [null, 'mage'].includes(item.class))).toBe(true);
   expect(crown(100, 'boss')).toEqual([]);
   // The parts are as good as the best the boss drops.
-  expect(new Set(parts.map(({ tier }) => tier))).toEqual(new Set([bestTier(15)]));
+  expect(new Set(all.map(({ tier }) => tier))).toEqual(new Set([bestTier(15)]));
 });
 
 test('the parts of a set are as good as the best its boss drops, for every class', () => {
