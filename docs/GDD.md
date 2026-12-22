@@ -143,7 +143,8 @@ The give-up range is larger than the detection range so that a monster does not 
 - A safe zone: no monsters and no shooting. Entering heals to full.
 - Players see each other. The town has the well to the Outlands, the storage building and the ranking board. All three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
-- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen.
+- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. The player can walk and shoot meanwhile, and only death stops it ⚑.
+- Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
 
 ![Wellrim](images/town.png)
 

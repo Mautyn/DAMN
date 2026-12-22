@@ -11,7 +11,7 @@ const app = createApp({
   // The same relative path works from src/ (dev) and dist/ (production).
   staticDir: process.env.STATIC_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url)),
   version: process.env.APP_VERSION ?? 'dev',
-  // The only way to the monsters until the well in town works. Used by the e2e tests.
+  // Lets the e2e tests of combat start next to the monsters.
   start: process.env.START_LOCATION === 'outlands' ? Location.outlands : Location.town,
 });
 

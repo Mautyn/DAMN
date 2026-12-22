@@ -56,7 +56,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for the monsters a projectile can hit in a spatial grid.
 - Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`, which the client sends again on every entry when the setting is on.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
-- Every tick each player gets a full snapshot: 33 bytes about the player (position, level, XP and HP) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
+- Every tick each player gets a full snapshot: 34 bytes about the player (position, level, XP, HP and the teleport) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## Sound
@@ -73,7 +73,14 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and a full copy (60 players) opens another one. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
-The well in town does not work until [#20](https://github.com/Mautyn/DAMN/issues/20). Until then `START_LOCATION=outlands` starts a server whose players land on a 64 × 64 test meadow with a few drowners, which is how the end-to-end tests of combat run.
+Until the generator ([#22](https://github.com/Mautyn/DAMN/issues/22)) is ready, the Outlands are a 64 × 64 test meadow with a few drowners. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run.
+
+### Travelling
+
+- Where wells lead, how close a player must stand and how long the teleport charges is in `packages/shared/src/travel.ts`. The client uses the same code for the prompt next to a well, and `apps/server/src/travel.ts` checks every request again.
+- The client asks with `interact` or `teleport`. The player object moves to the other instance as it is, so nothing about the character is lost, and the server sends `entered` again with the new map.
+- The client answers every `entered` with `arrived`. Until then the server ignores its actions, because they were meant for the previous place.
+- Every snapshot says how much of the teleport is left. It goes on when the connection breaks, and death stops it.
 
 A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. Its darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, windows and wells.
 

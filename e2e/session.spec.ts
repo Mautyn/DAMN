@@ -51,7 +51,7 @@ test('a silent connection is replaced and the game continues in the same place',
   await expect.poll(() => y).toBeGreaterThan(0);
   const start = y;
   const self = entered;
-  // Down, where nothing stands in the way.
+  // Down, because a lamp may stand in the way on the sides.
   await page.keyboard.down('KeyS');
   await expect.poll(() => y).toBeGreaterThan(start + 3);
   await page.keyboard.up('KeyS');

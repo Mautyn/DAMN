@@ -25,7 +25,7 @@ if (!status) throw new Error('Missing #status element');
 try {
   status.textContent = 'Loading the demo…';
   if (await lockDatabase()) {
-    // The way to the monsters until the well in town works.
+    // Lets the e2e test start next to the monsters.
     const outlands = new URLSearchParams(location.search).get('start') === 'outlands';
     const { server, fetch } = await startServer(outlands ? Location.outlands : Location.town);
 

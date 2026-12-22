@@ -10,7 +10,7 @@ Every merge to `main` publishes the demo at https://mautyn.github.io/DAMN/. Unti
 2. Settings → Pages → Source: **GitHub Actions**.
 3. Actions → CI → Run workflow, or merge anything.
 
-https://mautyn.github.io/DAMN/?start=outlands starts next to the monsters. What the demo is and what it leaves out is described in [ARCHITECTURE.md](ARCHITECTURE.md#demo-on-github-pages).
+https://mautyn.github.io/DAMN/?start=outlands skips the town. What the demo is and what it leaves out is described in [ARCHITECTURE.md](ARCHITECTURE.md#demo-on-github-pages).
 
 # Setting up the server
 

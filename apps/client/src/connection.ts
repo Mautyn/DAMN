@@ -78,6 +78,7 @@ export function connect({ onState, onWorld }: Handlers) {
           return onState({ kind: 'outdated' });
         case 'entered':
           entered = true;
+          send({ t: 'arrived' });
           if (projectiles) send({ t: 'showProjectiles', show: true });
           return onWorld(message);
         case 'snapshot':
@@ -137,6 +138,14 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Walks for one tick. */
     step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
+    },
+    /** Goes through the well next to the player. */
+    interact() {
+      if (entered) send({ t: 'interact' });
+    },
+    /** Starts charging the teleport to town. */
+    teleport() {
+      if (entered) send({ t: 'teleport' });
     },
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {
