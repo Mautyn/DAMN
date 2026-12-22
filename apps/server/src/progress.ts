@@ -1,4 +1,4 @@
-import type { ClassId, Progress } from '@damn/shared';
+import { gainXp, type ClassId, type Progress } from '@damn/shared';
 import type { Db } from './db/migrate.js';
 
 const MAX_ID = 2 ** 31 - 1;
@@ -66,6 +66,8 @@ export function createProgressStore(db: Db) {
       const [row] = rows as ({ name: string; class: ClassId } & Progress)[];
       if (!row) return null;
       const { name, class: classId, ...progress } = row;
+      // Levels may have become cheaper since the XP was saved.
+      gainXp(progress, 0);
       return { name, class: classId, progress };
     },
   };

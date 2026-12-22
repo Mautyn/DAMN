@@ -115,6 +115,11 @@ test('deleting a character keeps the storage', async () => {
   expect(await rows('SELECT place FROM items')).toEqual([{ place: 'storage' }]);
 });
 
+test('a character can have level 50 at most', async () => {
+  await db.query('UPDATE characters SET level = 50');
+  await expect(db.query('UPDATE characters SET level = 51')).rejects.toThrow('level_check');
+});
+
 test('an account has three character slots', async () => {
   await expect(
     db.query("INSERT INTO characters (account_id, slot, class) VALUES (1, 4, 'mage')"),

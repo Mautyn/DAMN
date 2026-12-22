@@ -9,7 +9,6 @@ import {
   Kind,
   lairChestAt,
   Location,
-  Look,
   middleOf,
   TICKS_PER_SECOND,
   TileMap,
@@ -28,14 +27,22 @@ import {
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
+import { HEARING } from './audio/worldSounds.js';
+import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
+import { LOOKS, rotationOf } from './looks.js';
 import type { Aim } from './mouse.js';
 import { createNicknames } from './nicknames.js';
 import { createPortals } from './portals.js';
 import { createPrediction } from './prediction.js';
-import { createProjectiles, createTrigger, type FlyingProjectile } from './projectiles.js';
+import {
+  createProjectiles,
+  createTrigger,
+  type FlyingProjectile,
+  type Impact,
+} from './projectiles.js';
 import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
 import { createTownNight } from './townNight.js';
@@ -46,6 +53,10 @@ const MIN_HEIGHT = 200;
 const PANEL_WIDTH = 88;
 /** How high projectiles are drawn above the ground, so that they fly at the level of hands. */
 const PROJECTILE_HEIGHT = 0.3;
+/** Tiles between two blocks of the trail of a projectile. */
+const TRAIL_GAP = 0.6;
+/** How visible the trails and splinters of others are. */
+const OTHERS_ALPHA = 0.5;
 /** How long the attack animation lasts. */
 const ATTACK_SECONDS = 0.3;
 /** Seconds between two requests to use the class item while its key is held. */
@@ -54,16 +65,6 @@ const ITEM_INTERVAL = 0.25;
 const CLOAKED_ALPHA = 0.35;
 /** Pixels. The colours are the outline and red of the palette. */
 const HEALTH_BAR = { width: 14, height: 3, border: '#08070c', fill: '#881f2a' };
-
-const PROJECTILES: Record<Look, AnimationName> = {
-  [Look.slash]: 'projectiles/slash/fly',
-  [Look.pickaxe]: 'projectiles/pickaxe/fly',
-  [Look.arrow]: 'projectiles/arrow/fly',
-  [Look.dagger]: 'projectiles/dagger/fly',
-  [Look.bolt]: 'projectiles/bolt/fly',
-  [Look.leaf]: 'projectiles/leaf/fly',
-  [Look.droplet]: 'monster-projectiles/droplet/fly',
-};
 
 type MonsterName = Exclude<keyof typeof Kind, 'player'>;
 const MONSTER_NAMES = new Map(Object.entries(Kind).map(([name, kind]) => [kind, name]));
@@ -117,7 +118,9 @@ export function createWorldScene(
   /** Covers everything but nicknames and threats. */
   let night: Sprite | null = null;
   const actors = new Map<number, Actor>();
-  const projectileSprites = new Map<Flight, Sprite>();
+  const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
+  /** The projectiles of other players. */
+  const foreign = new WeakSet<Flight>();
 
   let self = 0;
   let location: Location = Location.town;
@@ -167,6 +170,10 @@ export function createWorldScene(
       night = camera.addChildAt(createTownNight(map), camera.getChildIndex(standing) + 1);
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
+    // Whoever stayed in the previous place did not die.
+    for (const { root } of actors.values()) root.destroy({ children: true });
+    actors.clear();
+    debris.clear();
     prediction = null;
     effects.receive([], self);
     boost = noBoost;
@@ -190,6 +197,7 @@ export function createWorldScene(
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
   const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
   const effects = createEffects(frames, marks, snap);
+  const debris = createDebris(marks, snap);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -262,32 +270,54 @@ export function createWorldScene(
 
   function drawProjectiles(visible: FlyingProjectile[], time: number) {
     const gone = new Map(projectileSprites);
-    for (const { flight, position } of visible) {
+    for (const { flight, position, heading, distance } of visible) {
       gone.delete(flight);
       const { look, hostile } = flight.shot;
-      let sprite = projectileSprites.get(flight);
-      if (!sprite) {
-        sprite = (hostile ? threats : standing).addChild(new Sprite());
+      const { name, trail } = LOOKS[look];
+      let drawn = projectileSprites.get(flight);
+      if (!drawn) {
+        const sprite = (hostile ? threats : standing).addChild(new Sprite());
         sprite.anchor.set(0.5);
-        sprite.rotation = flight.shot.angle;
-        projectileSprites.set(flight, sprite);
+        projectileSprites.set(flight, (drawn = { sprite, trail: distance }));
       }
-      const list = frames(PROJECTILES[look]);
+      if (trail && distance - drawn.trail >= TRAIL_GAP) {
+        drawn.trail = distance;
+        const { x, y } = position;
+        debris.trail({ x, y: y - PROJECTILE_HEIGHT }, trail, alphaOf(flight));
+      }
+      const { sprite } = drawn;
+      sprite.rotation = rotationOf(look, heading, time);
+      const list = frames(name);
       sprite.texture = list[Math.floor(time * 8) % list.length] as Texture;
       sprite.position.set(snap(position.x), snap(position.y - PROJECTILE_HEIGHT));
       sprite.zIndex = position.y;
     }
-    for (const [flight, sprite] of gone) {
+    for (const [flight, { sprite }] of gone) {
       sprite.destroy();
       projectileSprites.delete(flight);
     }
+  }
+
+  const alphaOf = (flight: Flight) => (foreign.has(flight) ? OTHERS_ALPHA : 1);
+
+  function drawImpact({ flight, position, heading }: Impact) {
+    debris.splinter(position, heading, LOOKS[flight.shot.look].splinters, alphaOf(flight));
+  }
+
+  /**
+   * Whether a monster that is not there any more has died. Farther away it may only be out of
+   * sight.
+   */
+  function hasDied({ health, root }: Actor, player: Vector) {
+    return health && Math.hypot(root.x / TILE - player.x, root.y / TILE - player.y) < HEARING;
   }
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
     const actor = actors.get(shooter);
     if (actor) actor.attack = { time: lastTime, angle: shot.angle };
     // The player dodges in the present, so threats are not drawn in the past like everyone else.
-    projectiles.add(shot, shot.hostile ? 0 : interpolation.secondsSince(tick));
+    if (shot.hostile) projectiles.add(shot);
+    else foreign.add(projectiles.add(shot, interpolation.secondsSince(tick)));
   }
 
   /** The direction from the middle of the character to the mouse, both as drawn. */
@@ -368,8 +398,13 @@ export function createWorldScene(
       camera.position.set(-snap(position.x), -snap(position.y));
       const others = interpolation.update(seconds).filter(({ id }) => id !== self);
       const visible = new Set([self, ...others.map(({ id }) => id)]);
-      for (const [id, { root }] of actors)
+      for (const [id, actor] of actors)
         if (!visible.has(id)) {
+          const { root, sprite } = actor;
+          if (hasDied(actor, position)) {
+            const feet = { x: root.x / TILE, y: root.y / TILE };
+            debris.shatter(sprite.texture, feet, sprite.scale.x < 0);
+          }
           root.destroy({ children: true });
           actors.delete(id);
         }
@@ -405,10 +440,12 @@ export function createWorldScene(
           .filter(({ kind }) => kind === Kind.player)
           .map(({ id, x, y }) => ({ id, x: snap(x), y: snap(y) })),
       );
-      const flying = projectiles.update(seconds, [me, ...others], (target) => {
-        if (target.id === self) hitTime = time;
+      const flying = projectiles.update(seconds, [me, ...others], (impact) => {
+        if (impact.target?.id === self) hitTime = time;
+        drawImpact(impact);
       });
       drawProjectiles(flying, time);
+      debris.update(seconds);
       drops.draw(snap);
       portals.draw(snap, time);
       if (shakes()) {

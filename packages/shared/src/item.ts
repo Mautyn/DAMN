@@ -140,10 +140,10 @@ const TYPES: Type[] = [
       name: 'Staff',
       rare: {
         name: 'Three-Eyed Staff',
-        // As wide as the two of a basic staff, so that all three can hit one target.
+        // Just wide enough to tell them apart, so that all three can hit one target.
         trait: {
           text: 'Fires a third bolt',
-          weapon: { projectiles: 3, spread: 0.06, damage: 11 },
+          weapon: { projectiles: 3, spread: 0.025, damage: 11 },
         },
       },
     },

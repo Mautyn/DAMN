@@ -1,0 +1,14 @@
+# A crescent, drawn facing right.
+size 8 10
+
+frame fly-0
+.000....
+0uuu0...
+.0uvu0..
+..0vvu0.
+..0uvu0.
+..0uvu0.
+..0vvu0.
+.0uvu0..
+0uuu0...
+.000....

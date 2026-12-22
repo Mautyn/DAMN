@@ -105,6 +105,12 @@ importers:
 
   packages/shared: {}
 
+  tools/sim:
+    dependencies:
+      '@damn/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+
 packages:
 
   '@cacheable/memory@2.2.2':
