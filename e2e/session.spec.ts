@@ -66,7 +66,8 @@ test('a silent connection is replaced and the game continues in the same place',
   );
   await expect.poll(() => entered).toBe(self);
   await expect.poll(() => y).toBeGreaterThan(start + 3);
-  await expect(page.getByRole('status')).toContainText('Online');
+  // Nothing covers the game any more.
+  await expect(page.locator('#status')).toBeHidden();
 
   // And the character still obeys.
   const reached = y;
@@ -88,5 +89,5 @@ test('playing in a second window ends the game in the first', async ({ page, con
   // The first window does not fight back.
   await page.waitForTimeout(2000);
   expect(first.entered).toHaveLength(1);
-  await expect(other.getByRole('status')).toContainText('Online');
+  await expect(other.locator('#status')).toBeHidden();
 });
