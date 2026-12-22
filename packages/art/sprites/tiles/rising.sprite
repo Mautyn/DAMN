@@ -1,0 +1,56 @@
+# The crypt floor just before a flood: puddles come up between the slabs.
+size 16 16
+
+frame base-0
+iiiiiiiiiiiiiii1
+ijjjjjjiiiiiiii1
+ijjjjjjiiiiiiii1
+ijjjjjjiiiiiiii1
+iiijjjjjjiiiiii1
+iiijjjjjjiiiiii1
+iiiiiiiiiiiiiii1
+1111111111111111
+iiiiiii1iiiiiiii
+iiiiiii1iijjjjji
+iiiiiii1iijjjjji
+iiiiiii1jjjjjjji
+iiiiiii1jjjjjjji
+iiiiiii1jjjiiiii
+iiiiiii1iiiiiiii
+1111111111111111
+
+frame base-1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiijjjjjj1
+iiiiiiijjjjjjjj1
+iiiiiiijjjjjjjj1
+iiiiiiiiijjjjjj1
+iiiiiiiiiiiiiii1
+1111111111111111
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+ijjjjjj1iiiiiiii
+ijjjjjj1iiiiiiii
+ijjjjjj1iiiiiiii
+iiijjjjjiiiiiiii
+iiijjjjjiiiiiiii
+1111111111111111
+
+frame base-2
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiijjjjjjjjiii1
+iiiijjjjjjjjiii1
+iijjjjjjjjjjiii1
+iijjjjiiiiiiiii1
+iiiiiiiiiiiiiii1
+1111111111111111
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1ijjjjjji
+iiiiiii1ijjjjjji
+ijjjjii1ijjjjjji
+ijjjjii1iiiiiiii
+iiiiiii1iiiiiiii
+1111111111111111

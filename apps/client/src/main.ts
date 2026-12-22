@@ -1,6 +1,7 @@
 import { LOCATION_NAMES } from '@damn/shared';
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
+import { createBossBar } from './bossBar.js';
 import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
@@ -50,12 +51,13 @@ try {
   const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root);
   panel.hidden = true;
   const travel = createTravel();
+  const bossBar = createBossBar();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(panel, inventory.chest, inventory.description, travel.root);
+  document.body.append(panel, inventory.chest, inventory.description, travel.root, bossBar.root);
   document.body.append(party.opener, party.invitations, party.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
@@ -134,6 +136,7 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
+      bossBar.receive(message);
       inventory.receive(message);
       panel.hidden = false;
       travel.receive(message);

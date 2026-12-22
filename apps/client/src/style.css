@@ -106,6 +106,20 @@ body:has(> .side-panel:not([hidden])) > #status {
   width: calc(60 * var(--px));
 }
 
+/* At the top of what the panel leaves free. */
+#boss {
+  position: fixed;
+  inset: calc(4 * var(--px)) calc(88 * var(--px)) auto 0;
+  margin: auto;
+  width: calc(160 * var(--px));
+  text-align: center;
+  pointer-events: none;
+}
+
+#boss[hidden] {
+  display: none;
+}
+
 /* In the corner of every screen, until the HUD takes it over. */
 #settings {
   position: fixed;

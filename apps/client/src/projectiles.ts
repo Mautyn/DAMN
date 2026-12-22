@@ -1,4 +1,12 @@
-import { Flight, Kind, type EntityState, type Shot, type TileMap, type Vector } from '@damn/shared';
+import {
+  Flight,
+  hitRadius,
+  Kind,
+  type EntityState,
+  type Shot,
+  type TileMap,
+  type Vector,
+} from '@damn/shared';
 
 /** A longer pause, such as a hidden tab, is not made up for with a burst of shots. */
 const MAX_LATE_SECONDS = 0.05;
@@ -57,7 +65,7 @@ export function createProjectiles(map: TileMap) {
           : targets.find(
               (target) =>
                 (target.kind === Kind.player) === flight.shot.hostile &&
-                flight.hit(target, from, state.distance) !== null,
+                flight.hit(target, from, state.distance, hitRadius(target.kind)) !== null,
             );
         if (stopper) onStop?.(stopper, flight.shot);
         if (stopper || state.distance >= flight.length) flying.delete(flight);

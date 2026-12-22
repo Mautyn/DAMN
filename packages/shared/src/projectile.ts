@@ -90,14 +90,16 @@ export class Flight {
 
   /**
    * Checks the part of the flight between two distances, so that a fast projectile cannot jump
-   * over a target. Returns how far the projectile is when it hits, or null when it misses.
+   * over a target. Returns how far the projectile is when it hits, or null when it misses. A
+   * target with a bigger radius is also taller, so its middle is higher above its feet.
    */
-  hit(target: Vector, from: number, to: number): number | null {
-    const middle = middleOf(target);
+  hit(target: Vector, from: number, to: number, radius = HIT_RADIUS): number | null {
+    const { x: middleX, y: middleY } = middleOf(target);
+    const middle = { x: middleX, y: middleY - (radius - HIT_RADIUS) };
     const along =
       (middle.x - this.shot.x) * this.direction.x + (middle.y - this.shot.y) * this.direction.y;
     const { x, y } = this.at(along);
-    const halfChord = Math.sqrt(HIT_RADIUS ** 2 - (x - middle.x) ** 2 - (y - middle.y) ** 2);
+    const halfChord = Math.sqrt(radius ** 2 - (x - middle.x) ** 2 - (y - middle.y) ** 2);
     // When the line misses the target completely, this is NaN and both comparisons fail.
     const touches = along - halfChord <= to && along + halfChord >= from;
     return touches ? Math.max(from, along - halfChord) : null;

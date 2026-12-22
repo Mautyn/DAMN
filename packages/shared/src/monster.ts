@@ -1,4 +1,4 @@
-import { Look, type Volley } from './projectile.js';
+import { HIT_RADIUS, Look, type Volley } from './projectile.js';
 import { Kind } from './protocol.js';
 
 /** One attack of a pattern. The middle of the volley flies towards the target. */
@@ -21,11 +21,37 @@ export interface Phase {
   pattern: Attack[];
   /** Whether the monster stands still during it, so that its pattern is easy to read. */
   stands?: boolean;
+  /** Whether it walks back to its home first, and attacks from there also those it cannot see. */
+  central?: boolean;
+  /** Only for bosses: which parts of the arena are under water, one after another. */
+  flood?: Flood;
+  /** Only for bosses: who comes to help when the phase starts. */
+  summons?: { kind: MonsterKind; count: number };
 }
+
+/** A part of an arena: a half, everything by the walls or everything but that. */
+export type FloodArea = 'left' | 'right' | 'top' | 'bottom' | 'edge' | 'middle';
+
+/** Before every part of it there is a warning of `FLOOD_WARNING` seconds. */
+export interface Flood {
+  areas: FloodArea[];
+  /** Seconds under water. */
+  wet: number;
+  /** Seconds without water before the next warning. */
+  dry: number;
+}
+/** Seconds between the first sign of water and the flood, enough to walk out of any part. */
+export const FLOOD_WARNING = 1.8;
+/** The part of the full HP that deep water takes each second. Defence does not help. */
+export const FLOOD_DAMAGE = 0.12;
 
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
   rank: MonsterRank;
+  /** Shown above the health bar at the top of the screen. Only bosses have one. */
+  name?: string;
+  /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
+  radius?: number;
   /** On level 1, like the damage of the attacks. See `monsterHp` for the other levels. */
   hp: number;
   /** Tiles per second. */
@@ -46,6 +72,10 @@ export interface Species {
 
 /** How many regular monsters of its level a miniboss is worth in XP. */
 export const MINIBOSS_XP = 8;
+/** The same for a boss. */
+export const BOSS_XP = 25;
+/** How much HP a boss gains for every player in the arena after the first one. */
+export const BOSS_HP_PER_PLAYER = 0.7;
 
 /** Below the speed of the slowest class, so that everyone can escape. A test guards it. */
 export const MAX_MONSTER_SPEED = 5.2;
@@ -65,6 +95,15 @@ const MINIBOSS = {
   detection: 10,
   giveUp: 15,
   leash: 13,
+} as const;
+
+/** Sees its whole arena, so nobody there is safe from it. */
+const BOSS = {
+  ...DEFAULTS,
+  rank: 'boss',
+  detection: 12,
+  giveUp: 24,
+  leash: 24,
 } as const;
 
 const DROPLET: Attack = {
@@ -112,6 +151,19 @@ const burst = (attack: Attack, times: number, pause: number) =>
     ...attack,
     pause: i === times - 1 ? pause : 0.15,
   }));
+
+/** The arms of water around the Drowner King. The way out turns with them. */
+const whirlpool = (arms: number, steps: number, step: number) =>
+  spiral(arms, steps, step, { speed: 4.5, range: 12, damage: 9, pause: 0.3 });
+/** A thick wave in all directions with one hole, this many degrees to the side of the target. */
+const deluge = (hole: number, pause = 0.9) =>
+  fan(21, degrees(15), {
+    speed: 4.5,
+    range: 12,
+    damage: 9,
+    pause,
+    turn: degrees(180 + hole),
+  });
 
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
 
@@ -432,4 +484,62 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       },
     ],
   },
+
+  // Bosses
+  /** Rolls waves over the arena, then floods it, and at last does both at once. */
+  [Kind['drowner-king']]: {
+    ...BOSS,
+    name: 'Drowner King',
+    radius: 1.3,
+    hp: 1400,
+    speed: 3,
+    distance: 5,
+    // Waves with room between the drops, each shifted by half of it, and then a jet to run from.
+    pattern: [
+      fan(11, degrees(14), { speed: 5, range: 12, damage: 9, pause: 0.9 }),
+      fan(10, degrees(14), { speed: 5, range: 12, damage: 9, pause: 0.9 }),
+      fan(11, degrees(14), { speed: 5, range: 12, damage: 9, pause: 1.1 }),
+      ...burst(fan(3, degrees(9), { speed: 9, range: 12, damage: 9 }), 3, 1),
+      ring(18, { speed: 4, range: 12, damage: 9, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        flood: { areas: ['left', 'right', 'top', 'bottom'], wet: 4, dry: 1.5 },
+        summons: { kind: Kind.drowner, count: 2 },
+        pattern: [
+          ...whirlpool(4, 14, 13),
+          fan(5, degrees(12), { speed: 7, range: 12, damage: 9, pause: 1 }),
+          ...whirlpool(4, 14, -13),
+          fan(5, degrees(12), { speed: 7, range: 12, damage: 9, pause: 1 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        flood: { areas: ['edge', 'middle'], wet: 4, dry: 1.5 },
+        pattern: [
+          ...whirlpool(6, 12, 8),
+          deluge(0),
+          deluge(45),
+          deluge(0, 1.4),
+          ...whirlpool(6, 12, -8),
+          deluge(0),
+          deluge(-45),
+          deluge(0, 1.4),
+        ],
+      },
+    ],
+  },
 };
+
+/** How close to the middle of this kind of character a projectile has to pass, in tiles. */
+export const hitRadius = (kind: Kind) =>
+  kind === Kind.player ? HIT_RADIUS : (MONSTERS[kind].radius ?? HIT_RADIUS);
+/** Of the biggest monster. */
+export const MAX_HIT_RADIUS = Math.max(
+  ...Object.values(MONSTERS).map(({ radius = HIT_RADIUS }) => radius),
+);

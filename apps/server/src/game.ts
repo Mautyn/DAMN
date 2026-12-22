@@ -63,6 +63,8 @@ interface Connection {
   portals: PortalState[];
   /** The list of open chests its client knows. */
   chests: readonly Vector[];
+  /** The last change of the map its client knows. */
+  changes: number;
   /** Whether its client may still show a party or an invitation that is over by now. */
   knowsParty: boolean;
 }
@@ -207,6 +209,7 @@ export function createGame(
     connection.arrived = false;
     connection.portals = [];
     connection.chests = NO_CHESTS;
+    connection.changes = instance.changes.last;
     const { location, map } = instance;
     const { width, height, tiles } = map;
     send(ws, {
@@ -356,6 +359,13 @@ export function createGame(
     send(ws, { t: 'chests', open: [...openChests] });
   }
 
+  /** Tells a player which tiles have changed, if any. */
+  function sendTiles(ws: WebSocket, connection: Connection, { changes }: Instance) {
+    if (connection.changes === changes.last) return;
+    send(ws, { t: 'tiles', tiles: changes.since(connection.changes) });
+    connection.changes = changes.last;
+  }
+
   wss.on('connection', (ws, req) => {
     const session = sessions.get(req) ?? null;
     const connection: Connection = {
@@ -368,6 +378,7 @@ export function createGame(
       known: {},
       portals: [],
       chests: NO_CHESTS,
+      changes: 0,
       knowsParty: true,
     };
     connections.set(ws, connection);
@@ -407,6 +418,7 @@ export function createGame(
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
       sendChests(ws, connection, playing.instance);
+      sendTiles(ws, connection, playing.instance);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);

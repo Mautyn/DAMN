@@ -2,6 +2,7 @@ import { CLASSES, type ClassId } from './character.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
+import type { Tile } from './map.js';
 import type { Look, Shot } from './projectile.js';
 import type { PortalState } from './travel.js';
 
@@ -12,7 +13,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -36,6 +37,7 @@ const FIRED_BYTES = 20;
 const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
 const PORTAL_BYTES = 10;
+const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
@@ -111,6 +113,7 @@ export const Kind = {
   'bog-hag': 23,
   'ash-smith': 24,
   'bone-priest': 25,
+  'drowner-king': 26,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
@@ -143,6 +146,11 @@ export interface EffectState {
   /** Where it began. */
   x: number;
   y: number;
+}
+
+/** What a tile of the map is from now on. */
+export interface TileChange extends Vector {
+  tile: Tile;
 }
 
 export interface NamedPlayer {
@@ -215,6 +223,8 @@ export type ServerMessage =
    * changes, and after `entered` if any is open.
    */
   | { t: 'chests'; open: Vector[] }
+  /** Tiles that have changed since `entered`, such as the gate of an arena or a flooded floor. */
+  | { t: 'tiles'; tiles: TileChange[] }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** What class items do to the player. Sent only when that changes. */
@@ -287,6 +297,7 @@ const SERVER = {
   party: 11,
   portals: 12,
   chests: 13,
+  tiles: 14,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -549,6 +560,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'tiles':
+      view = frame(type, message.tiles.length * TILE_BYTES);
+      message.tiles.forEach(({ x, y, tile }, i) => {
+        const at = 1 + i * TILE_BYTES;
+        view.setUint16(at, x);
+        view.setUint16(at + 2, y);
+        view.setUint8(at + 4, tile);
+      });
+      break;
     case 'status':
       view = frame(type, STATUS_BYTES);
       view.setUint16(1, message.active);
@@ -673,6 +693,16 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
     case SERVER.chests: {
       const from = new Reader(view);
       return { t: 'chests', open: from.list(() => ({ x: from.u16(), y: from.u16() })) };
+    }
+    case SERVER.tiles: {
+      const tiles: TileChange[] = [];
+      for (let at = 1; at < data.length; at += TILE_BYTES)
+        tiles.push({
+          x: view.getUint16(at),
+          y: view.getUint16(at + 2),
+          tile: view.getUint8(at + 4) as Tile,
+        });
+      return { t: 'tiles', tiles };
     }
     case SERVER.status:
       return {

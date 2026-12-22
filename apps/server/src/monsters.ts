@@ -143,7 +143,7 @@ export function act(
   players: ReadonlySet<EntityState>,
 ): { volley: Attack; angle: number } | null {
   const { species, home } = monster;
-  const { pattern, stands } = changePhase(monster);
+  const { pattern, stands, central } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
 
   if (monster.state === 'return') {
@@ -172,9 +172,9 @@ export function act(
   }
 
   const away = distance(monster, target);
-  const reach = Math.min(...pattern.map(({ range }) => range));
-  const canAttack = isInSight(map, monster, target);
-  if (monster.state === 'chase' && canAttack && away <= species.distance) {
+  const reach = central ? Infinity : Math.min(...pattern.map(({ range }) => range));
+  const canAttack = central || isInSight(map, monster, target);
+  if (monster.state === 'chase' && canAttack && (central || away <= species.distance)) {
     enter(monster, 'fight');
     monster.wait = Math.max(monster.wait, ticks(REACTION));
   } else if (monster.state === 'fight' && (!canAttack || away > reach)) {
@@ -182,7 +182,8 @@ export function act(
   }
 
   if (stands && monster.state === 'fight') {
-    // Stays where it is.
+    // Otherwise stays where it is.
+    if (central && distance(monster, home) > 0.01) follow(monster, map, home);
   } else if (monster.state === 'chase' || away > species.distance + TOLERANCE) {
     follow(monster, map, target);
   } else if (away < species.distance - TOLERANCE) {
@@ -199,8 +200,13 @@ export function act(
   return { volley, angle: aim + (volley.turn ?? 0) };
 }
 
+/** Puts a monster back at home as if nobody had ever fought it. */
+export function reset(monster: Monster) {
+  Object.assign(monster, createMonster(monster.id, monster.home));
+}
+
 /** Finds how the monster fights with the HP it has now. */
-function changePhase(monster: Monster): Pick<Phase, 'pattern' | 'stands'> {
+function changePhase(monster: Monster): Omit<Phase, 'below'> {
   const { pattern, phases = [] } = monster.species;
   const phase = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
   if (phase !== monster.phase) {

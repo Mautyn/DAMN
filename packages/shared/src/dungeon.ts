@@ -13,13 +13,13 @@ export interface Dungeon {
   zone: ZoneName;
   /** Of all its monsters. */
   level: number;
-  /** Until a dungeon gets a boss of its own, the elite monster of the zone guards the way back. */
+  /** Until a dungeon gets a boss of its own, an elite monster of the zone guards the way back. */
   boss: MonsterKind;
 }
 
 /** See docs/GDD.md. */
 export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
-  [Location.crypt]: { zone: 'Deepwood', level: 15, boss: Kind.borovoy },
+  [Location.crypt]: { zone: 'Deepwood', level: 15, boss: Kind['drowner-king'] },
   [Location.nest]: { zone: 'Cinderlands', level: 39, boss: Kind.zmey },
   [Location.bottom]: { zone: 'Blacklands', level: 50, boss: Kind.koshchei },
 };

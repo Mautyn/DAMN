@@ -6,7 +6,7 @@
  * - `o` something that stands in the way, by the look of the dungeon
  * - `m` a place for a monster
  * - `S` where players enter, with floor all around
- * - `B` the home of the boss
+ * - `B` the home of the boss, whose room is an arena with one door that can be shut
  *
  * Both sides have an odd length of at most `MAX_ROOM`, because a door can open in the middle of
  * each of them. It is 3 tiles wide and must lead to all the floor of the room. Rooms also appear
@@ -45,6 +45,25 @@ export const BOSS_ROOM = parse(`
 #...................#
 ##.................##
 ###...............###
+#####################
+`);
+
+/** The arena of the Drowner King. Its columns are narrow, so no place behind them is safe for long. */
+export const CRYPT_ARENA = parse(`
+#####################
+#...................#
+#...................#
+#...................#
+#....o.........o....#
+#...................#
+#...................#
+#.........B.........#
+#...................#
+#...................#
+#....o.........o....#
+#...................#
+#...................#
+#...................#
 #####################
 `);
 

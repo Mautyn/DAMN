@@ -57,6 +57,14 @@ export const Tile = {
   anvil: 40,
   /** Opens when the miniboss of its lair dies, see the message `chests`. */
   lairChest: 41,
+
+  // Changed during a fight with a boss, see the message `tiles`.
+  /** Bars in the door of the arena. */
+  gate: 42,
+  /** The floor that is about to be flooded. Harmless. */
+  rising: 43,
+  /** Deep water, which hurts whoever stands in it. */
+  flood: 44,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -71,6 +79,8 @@ const WALKABLE = new Set<Tile>([
   Tile.blacklands,
   Tile.crypt,
   Tile.planks,
+  Tile.rising,
+  Tile.flood,
 ]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */

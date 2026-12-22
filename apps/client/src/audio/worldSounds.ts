@@ -1,4 +1,12 @@
-import { Kind, Location, type EffectState, type EntityState, type Vector } from '@damn/shared';
+import {
+  Kind,
+  Location,
+  Tile,
+  TileMap,
+  type EffectState,
+  type EntityState,
+  type Vector,
+} from '@damn/shared';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
@@ -27,6 +35,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   /** The tiles of the open chests in lairs. */
   let chests: Vector[] = [];
   let location: Location | null = null;
+  let map = new TileMap(0, 0);
   /** Unknown until the first snapshot. */
   let level = Infinity;
   /** How many items the player carries. Unknown until the first list. */
@@ -38,6 +47,11 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
     pan: Math.max(-1, Math.min(1, (at.x - listener.x) / HEARING)) * MAX_PAN,
   });
 
+  /** The gate of an arena is shut for as long as the boss fights. */
+  const playMusic = () => {
+    if (location !== null) audio.setMusic(map.tiles.includes(Tile.gate) ? 'boss' : MUSIC[location]);
+  };
+
   return {
     receive(message: WorldMessage) {
       switch (message.t) {
@@ -48,7 +62,11 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           level = Infinity;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
-          return audio.setMusic(MUSIC[message.location]);
+          map = new TileMap(message.width, message.height, message.tiles);
+          return playMusic();
+        case 'tiles':
+          for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
+          return playMusic();
         case 'inventory':
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
