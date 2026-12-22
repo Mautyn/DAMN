@@ -54,8 +54,12 @@ try {
         label: drop.item.name,
         run: () => inventory.request(() => connection.pickUp(drop.id)),
       };
-    const portal = world.portal();
-    if (portal !== null) return { label: LOCATION_NAMES[portal], run: connection.interact };
+    const passage = world.passage();
+    if (passage) {
+      const name = LOCATION_NAMES[passage.to];
+      if (passage.isFull) return { label: `${name} is full`, run: null };
+      return { label: name, run: connection.interact };
+    }
     return drop ? { label: 'Your backpack is full', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);

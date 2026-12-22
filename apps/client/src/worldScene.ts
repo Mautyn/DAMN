@@ -9,11 +9,11 @@ import {
   Location,
   Look,
   middleOf,
-  portalAt,
   TICKS_PER_SECOND,
   TileMap,
   volley,
   weaponOf,
+  wellAt,
   type ClassId,
   type EntityState,
   type Equipment,
@@ -30,6 +30,7 @@ import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
 import type { Aim } from './mouse.js';
+import { createPortals } from './portals.js';
 import { createPrediction } from './prediction.js';
 import { createProjectiles, createTrigger, type FlyingProjectile } from './projectiles.js';
 import { shakeOffset } from './shake.js';
@@ -100,6 +101,7 @@ export function createWorldScene(
   root.visible = false;
   const camera = root.addChild(new Container());
   const ground = camera.addChild(new Container());
+  const portals = createPortals(frames, camera.addChild(new Container()));
   /** Class items at work. On the ground, so that they never cover anyone or any projectile. */
   const marks = camera.addChild(new Container());
   /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
@@ -145,6 +147,7 @@ export function createWorldScene(
     location = message.location;
     hero = { ...hero, class: message.class, level: 1 };
     drops.receive([]);
+    portals.receive([]);
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
@@ -305,6 +308,8 @@ export function createWorldScene(
           return equip(message);
         case 'drops':
           return drops.receive(message.drops);
+        case 'portals':
+          return portals.receive(message.portals);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'status':
@@ -312,8 +317,13 @@ export function createWorldScene(
           itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;
       }
     },
-    /** Where the well next to the player leads, or null without one. */
-    portal: () => prediction && portalAt(map, location, prediction.position()),
+    /** Where the portal or the well next to the player leads, or null without one. */
+    passage(): { to: Location; isFull: boolean } | null {
+      if (!prediction) return null;
+      const position = prediction.position();
+      const to = wellAt(map, location, position);
+      return portals.nearest(position) ?? (to === null ? null : { to, isFull: false });
+    },
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
       scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
@@ -371,6 +381,7 @@ export function createWorldScene(
       });
       drawProjectiles(flying, time);
       drops.draw(snap);
+      portals.draw(snap, time);
       if (shakes()) {
         const offset = shakeOffset(time - hitTime);
         camera.position.x += offset.x;

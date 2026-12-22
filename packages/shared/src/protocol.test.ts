@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { Location } from './location.js';
 import {
   decodeClientMessage,
   decodeServerMessage,
@@ -97,6 +98,14 @@ test.each<ServerMessage>([
     effects: [
       { id: 70_000, class: 'mage', player: 80_000, x: 1.5, y: 512 },
       { id: 2, class: 'warrior', player: 3, x: 0, y: 0 },
+    ],
+  },
+  { t: 'portals', portals: [] },
+  {
+    t: 'portals',
+    portals: [
+      { id: 70_000, x: 1.5, y: 511.25, to: Location.crypt, isFull: true },
+      { id: 4_000_000_000, x: 0, y: 2, to: Location.outlands, isFull: false },
     ],
   },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },

@@ -37,6 +37,13 @@ export const Tile = {
   obelisk: 27,
   ribs: 28,
   thorns: 29,
+
+  // Dungeons. The others stand on the ground of their zones.
+  wall: 30,
+  /** The floor of the Sunken Crypt and what stands on it. */
+  crypt: 31,
+  pillar: 32,
+  tomb: 33,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -49,6 +56,7 @@ const WALKABLE = new Set<Tile>([
   Tile.bog,
   Tile.cinderlands,
   Tile.blacklands,
+  Tile.crypt,
 ]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */

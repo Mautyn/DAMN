@@ -23,7 +23,7 @@ export type ConnectionState =
   | { kind: 'outdated' };
 export type WorldMessage = Extract<
   ServerMessage,
-  { t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' | 'inventory' | 'drops' }
+  { t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' | 'inventory' | 'drops' | 'portals' }
 >;
 
 interface Handlers {
@@ -88,6 +88,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'fired':
         case 'inventory':
         case 'drops':
+        case 'portals':
         case 'effects':
         case 'status':
           return onWorld(message);

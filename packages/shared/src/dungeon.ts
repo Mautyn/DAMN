@@ -1,0 +1,34 @@
+import { Location } from './location.js';
+import type { MonsterKind } from './monster.js';
+import { Kind } from './protocol.js';
+import { ZONES, type ZoneName } from './zone.js';
+
+export type DungeonLocation = Exclude<Location, typeof Location.town | typeof Location.outlands>;
+
+export interface Dungeon {
+  /** Where in the Outlands its wells open. Its monsters come from there too. */
+  zone: ZoneName;
+  /** Of all its monsters. */
+  level: number;
+  /** Until a dungeon gets a boss of its own, the elite monster of the zone guards the way back. */
+  boss: MonsterKind;
+}
+
+/** See docs/GDD.md. */
+export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
+  [Location.crypt]: { zone: 'Deepwood', level: 8, boss: Kind.borovoy },
+  [Location.nest]: { zone: 'Cinderlands', level: 15, boss: Kind.zmey },
+  [Location.bottom]: { zone: 'Blacklands', level: 20, boss: Kind.koshchei },
+};
+
+/** How many players fit in one dungeon. */
+export const DUNGEON_CAPACITY = 8;
+
+export const isDungeon = (location: Location): location is DungeonLocation => location in DUNGEONS;
+
+/** The dungeon whose well this monster may open when it dies, or null for most of them. */
+export function dungeonOpenedBy(kind: MonsterKind): DungeonLocation | null {
+  const zone = ZONES.find(({ elite }) => elite === kind);
+  const found = Object.entries(DUNGEONS).find(([, dungeon]) => dungeon.zone === zone?.name);
+  return found ? (Number(found[0]) as DungeonLocation) : null;
+}
