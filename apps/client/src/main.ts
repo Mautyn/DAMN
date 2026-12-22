@@ -1,5 +1,7 @@
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
+import { createAudio } from './audio/audio.js';
+import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
@@ -19,6 +21,9 @@ try {
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
   const world = createWorldScene(atlas);
+  const audio = createAudio();
+  audio.setMusic('town');
+  const sounds = createWorldSounds(audio);
   const direction = listenToMovement();
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
@@ -30,7 +35,7 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    world.update(lastTime / 1000, { direction: direction(), aim: aim() }, connection);
+    world.update(lastTime / 1000, { direction: direction(), aim: aim() }, actions);
   });
 
   const login = createLogin(() => connection.reconnect());
@@ -51,10 +56,18 @@ try {
     },
     onWorld(message) {
       world.receive(message);
+      sounds.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
   });
+  const actions = {
+    step: connection.step,
+    shoot(angle: number) {
+      connection.shoot(angle);
+      sounds.shoot();
+    },
+  };
   menu.querySelector('#play')?.addEventListener('click', () => connection.join());
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
