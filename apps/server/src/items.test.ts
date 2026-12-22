@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { itemFor, POSITIONS, type ItemKind } from '@damn/shared';
+import { ALL_POSITIONS, itemFor, POSITIONS, STORAGE_SLOTS, type ItemKind } from '@damn/shared';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
@@ -38,7 +38,7 @@ test('new items fill the backpack and then are refused', async () => {
   expect(Object.keys(layout(full))).toEqual(['4', '5', '6', '7', '8', '9', '10', '11']);
   expect(await add()).toEqual(full);
   expect(await count('items')).toBe(8);
-  expect(await store.load({ accountId: 1, character: 2 })).toEqual(Array(POSITIONS).fill(null));
+  expect(await store.load({ accountId: 1, character: 2 })).toEqual(Array(ALL_POSITIONS).fill(null));
 });
 
 test('one item picked up by many requests at once exists once', async () => {
@@ -127,4 +127,38 @@ test('a failed change does not block the next one', async () => {
   await flaky.idle();
   failing = false;
   expect(layout(await flaky.add(owner, randomUUID(), basic('ring')))).toEqual({ 4: 'ring-1' });
+});
+
+/** The first slot of the chest. */
+const CHEST = POSITIONS;
+
+test('an item stored by one character can be taken by another', async () => {
+  const archer = { accountId: 1, character: 2 };
+  await add();
+  expect(layout(await move(4, CHEST + 5))).toEqual({ [CHEST + 5]: 'ring-1' });
+  expect(layout(await store.load(archer))).toEqual({ [CHEST + 5]: 'ring-1' });
+  expect(layout(await store.move(archer, 'archer', CHEST + 5, 4))).toEqual({ 4: 'ring-1' });
+  expect(layout(await store.load(owner))).toEqual({});
+  expect(await count('items WHERE character_id = 2')).toBe(1);
+});
+
+test('swaps with the chest keep the class rules, and nothing is dropped from it', async () => {
+  await add(basic('weapon'));
+  await move(4, CHEST);
+  await add(basic('ring'));
+  // A ring cannot take the place of a weapon.
+  expect(layout(await move(CHEST, 4))).toEqual({ 4: 'staff-1', [CHEST]: 'ring-1' });
+  expect(layout(await move(CHEST, 3))).toEqual({ 3: 'ring-1', 4: 'staff-1' });
+  await move(4, CHEST);
+  expect((await store.remove(owner, CHEST)).removed).toBeNull();
+  expect(await count('items')).toBe(2);
+});
+
+test('a full chest does not count against the backpack', async () => {
+  for (let slot = 0; slot < STORAGE_SLOTS; slot++) {
+    await add();
+    await move(4, CHEST + slot);
+  }
+  expect(layout(await add())[4]).toBe('ring-1');
+  expect(await count('items')).toBe(STORAGE_SLOTS + 1);
 });

@@ -13,8 +13,15 @@ export type Rarity = 'basic' | 'rare' | 'collector';
 export const ITEM_KINDS = ['weapon', 'classItem', 'armour', 'ring'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export const BACKPACK_SLOTS = 8;
+/** How many positions a character carries. */
 export const POSITIONS = ITEM_KINDS.length + BACKPACK_SLOTS;
+/** The slots of the chest in the vault, which all characters of an account share. */
+export const STORAGE_SLOTS = 24;
+/** The positions of the chest follow those a character carries. */
+export const ALL_POSITIONS = POSITIONS + STORAGE_SLOTS;
 export const isEquipped = (position: number) => position < ITEM_KINDS.length;
+/** Whether the position is in the chest of the vault. */
+export const isStored = (position: number) => position >= POSITIONS;
 
 export const MAX_TIER = 6;
 /** The words that tell the tiers of basic items apart, from tier 0. */
@@ -219,7 +226,7 @@ export const startingItems = (classId: ClassId) =>
 export const fits = (item: Item, position: number, classId: ClassId) =>
   Number.isInteger(position) &&
   position >= 0 &&
-  position < POSITIONS &&
+  position < ALL_POSITIONS &&
   (!isEquipped(position) ||
     (ITEM_KINDS[position] === item.kind && (item.class ?? classId) === classId));
 

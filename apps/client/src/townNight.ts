@@ -12,6 +12,7 @@ const LIGHTS: Partial<Record<Tile, Omit<Light, 'x'> & { x?: number }>> = {
   [Tile.well]: { y: -14, radius: 40, fade: 110 },
   [Tile.vault]: { y: -4, radius: 24, fade: 70 },
   [Tile.lamp]: { y: -4, radius: 24, fade: 80 },
+  [Tile.chest]: { y: -10, radius: 20, fade: 60 },
   // Its window.
   [Tile.cottage]: { x: 8, y: -4, radius: 12, fade: 60 },
 };

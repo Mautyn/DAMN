@@ -72,6 +72,19 @@ body:has(> .side-panel:not([hidden])) > #status {
   top: calc(23 * var(--px));
 }
 
+/* The chest of the vault, on the other side of the screen from the backpack. */
+.chest {
+  position: fixed;
+  inset: 0 auto 0 0;
+  display: grid;
+  gap: calc(3 * var(--px));
+  justify-items: center;
+  width: calc(96 * var(--px));
+  height: max-content;
+  margin: auto 0;
+  text-align: center;
+}
+
 /* Just below the player, who stands in the middle of what the panel leaves free. */
 #travel {
   position: fixed;
