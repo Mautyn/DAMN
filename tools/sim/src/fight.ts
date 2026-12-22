@@ -16,7 +16,7 @@ import { createRandom } from '../../../apps/server/src/random.js';
 import { Instance, World, type Player } from '../../../apps/server/src/world.js';
 import { Bot } from './bot.js';
 
-/** Open ground, with the monster far from the middle, where the dead come back. */
+/** Open ground, with the monster far from the edges. */
 const MAP = new TileMap(200, 200);
 const HOME = { x: 50, y: 50 };
 /** The fight starts out of sight of the monster, in tiles. */
@@ -79,6 +79,7 @@ export function fight(player: Player, kind: MonsterKind, level: number): Fight {
   Object.assign(player, {
     x: HOME.x + Math.cos(angle) * START,
     y: HOME.y + Math.sin(angle) * START,
+    isDead: false,
     drops: [],
     shots: [],
     queue: [],
@@ -95,11 +96,10 @@ export function fight(player: Player, kind: MonsterKind, level: number): Fight {
   };
   for (tick = 1; tick <= TIMEOUT * TICKS_PER_SECOND; tick++) {
     bot.act();
-    const { x, y, hp } = player;
+    const { hp } = player;
     instance.tick();
     if (!started && instance.projectiles.size > 0) started = tick;
-    // The dead come back in the middle of the map at once.
-    if (Math.hypot(player.x - x, player.y - y) > 5) {
+    if (player.isDead) {
       lost += hp;
       return end('died');
     }

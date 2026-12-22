@@ -130,12 +130,12 @@ The times come from the balance simulator, whose bot fights regular monsters of 
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 12 | 15 | 1.8–2.4 s | 9 (Mage) – 43 (Welldigger) |
+| 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
 | 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 26 |
 | 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 22 |
 | 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 19 |
 
-The last two columns assume that nobody misses or dodges and that the player wears basic items of tier `0.3 × level`.
+The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
 Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
 
@@ -146,16 +146,16 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3
 | What | Range |
 |---|---|
 | Fights won against each regular monster of the own level | at least 90% |
-| Length of such a fight | 0.8–12 s |
+| Length of such a fight | 0.7–12 s |
 | HP it costs on average | at most half |
-| Hits of a regular monster that kill a player, on paper | 5–60 |
-| Fighting up to level 20, the mean of the classes | 3–4 h |
-| Everything up to level 20, the mean of the classes | 5–7 h |
-| Fighting up to level 20, the slowest class against the fastest | at most 2 × |
+| Hits of a regular monster that kill a player, on paper | 5–70 |
+| Everything up to level 50, the mean of the classes | 9–13 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2 × |
 | Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
 
 Known and left for the full balance test:
 
+- The monsters are tuned for items of tiers up to 15. Until those exist, fights above level 30 are too hard and the simulator warns about them.
 - From the Mire on, the melee classes cannot beat an elite alone, while the ranged ones can.
 - The Warrior fights the shortest but heals the longest, so its whole way takes about twice as long as that of the Archer.
 

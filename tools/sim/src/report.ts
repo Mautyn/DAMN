@@ -1,4 +1,4 @@
-import { CLASSES, Kind, type ClassId, type MonsterKind } from '@damn/shared';
+import { CLASSES, Kind, MAX_LEVEL, ZONES, type ClassId, type MonsterKind } from '@damn/shared';
 import {
   compare,
   duel,
@@ -27,9 +27,9 @@ export interface ClassReport {
 
 const SEED = 18;
 /** One in the middle of every zone. */
-const ELITE_LEVELS = [2, 7, 11, 15, 19];
+const ELITE_LEVELS = ZONES.map(({ levels }) => Math.floor((levels.min + levels.max) / 2));
 /** The rows of the table of the journey. */
-const MILESTONES = [5, 10, 15, 20];
+const MILESTONES = [5, 10, 20, 30, 40, MAX_LEVEL];
 
 const nameOf = (kind: MonsterKind) =>
   Object.entries(Kind).find(([, value]) => value === kind)?.[0] ?? String(kind);
@@ -50,7 +50,8 @@ const table = (head: string[], rows: string[][]) =>
   [head, head.map(() => '---'), ...rows].map((row) => `| ${row.join(' | ')} |`).join('\n');
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const percent = (value: number) => `${Math.round(value * 100)}%`;
-const hours = (seconds: number) => `${(seconds / 3600).toFixed(1)} h`;
+const hours = (seconds: number) =>
+  seconds < 3600 ? `${Math.round(seconds / 60)} min` : `${(seconds / 3600).toFixed(1)} h`;
 
 /** The whole report in Markdown. */
 export function render(reports: ClassReport[], warnings: string[]) {
@@ -101,7 +102,7 @@ export function render(reports: ClassReport[], warnings: string[]) {
         return `${row.seconds.toFixed(0)} s / ${percent(row.lost)} / won ${percent(row.won)}`;
       },
     ),
-    '## The way to level 20',
+    `## The way to level ${MAX_LEVEL}`,
     'Fighting / everything, with the way between monsters, healing and coming back after death.',
     byClass(MILESTONES, level, ({ journey }, wanted) => {
       const row = journey.find((other) => other.level === wanted);
@@ -112,7 +113,7 @@ export function render(reports: ClassReport[], warnings: string[]) {
       const row = journey.find((other) => other.level === wanted);
       return row ? `${row.kills} / ${row.deaths} / ${row.tier.toFixed(1)}` : 'never';
     }),
-    '## Class items and rare weapons on level 20',
+    `## Class items and rare weapons on level ${MAX_LEVEL}`,
     byClass(
       [
         ['A fight without the class item takes', 'withoutItem'],

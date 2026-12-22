@@ -69,7 +69,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 `pnpm sim` runs `tools/sim`. It imports the code of the server and calls `Instance.tick()` as fast as it can, so a change of the rules or of the data changes the report by itself. Nothing there is part of the game.
 
 - `bot.ts` plays through the same queues as a client. It reacts late, overlooks some projectiles and aims with an error, all set in `SKILL`.
-- `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 20 with only the loot it finds.
+- `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 50 with only the loot it finds.
 - `ranges.ts` holds the agreed ranges. Leaving them is a warning in CI, not a failure.
 - Every fight has a fixed seed, so the report changes only when the game or the bot does.
 
