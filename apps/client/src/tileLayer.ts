@@ -34,8 +34,8 @@ export function createTileLayer(
 
     const sprites: Sprite[] = [];
     if (isGrass(x, y)) {
-      // Flowers (the last variant) should be rare.
-      sprites.push(add(ground, 'tiles/grass/base', noise % 11 === 0 ? 3 : noise % 3));
+      // Bones (the last variant) should be rare.
+      sprites.push(add(ground, 'tiles/grass/base', noise % 41 === 0 ? 3 : noise % 3));
     } else {
       sprites.push(add(ground, 'tiles/cobble/base', noise));
       if (isGrass(x, y - 1)) sprites.push(add(ground, 'tiles/grass-edge/edge', 0));
@@ -46,7 +46,10 @@ export function createTileLayer(
     for (const sprite of sprites) sprite.position.set(x * TILE, y * TILE);
 
     if (tile === Tile.tree || tile === Tile.well) {
-      const object = add(standing, tile === Tile.tree ? 'objects/tree/idle' : 'objects/well/idle');
+      const object = add(
+        standing,
+        tile === Tile.tree ? 'objects/dead-tree/idle' : 'objects/well/idle',
+      );
       object.anchor.set(0.5, 1);
       object.position.set((x + 0.5) * TILE, (y + 1) * TILE);
       object.zIndex = y + 1;
