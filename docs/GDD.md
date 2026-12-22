@@ -608,9 +608,10 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 ## 10. Ranking
 
-Points belong to a character. The board is shared by everyone and shows nickname, class, level and points.
+Points belong to a character. The board is shared by everyone and shows the character’s name, class, level and points, and the player’s own position. It lists the best 20 ⚑ and is at most a minute behind. It opens at the board in town, and anywhere with its button or the B key ⚑.
 
-- Regular monster: `level^1.5` points. Leader of a group × 3, its minion × 0.4, elite × 5, boss × 50.
+- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, elite × 5, miniboss × 10 ⚑, boss × 50.
+- Everyone who hurt the monster gets its full points. A far too weak monster gives fewer, like XP (section 3).
 - The bonus for **equipped** gear adds up across all four slots:
 
 | Item property | Bonus per slot |

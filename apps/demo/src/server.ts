@@ -5,6 +5,7 @@ import { createCharacters } from '../../server/src/characters.js';
 import { createGame } from '../../server/src/game.js';
 import { createItemStore } from '../../server/src/items.js';
 import { createProgressStore } from '../../server/src/progress.js';
+import { createRanking } from '../../server/src/ranking.js';
 import { callApi } from './api.js';
 import { openDatabase, type Save } from './database.js';
 import { openStorage } from './storage.js';
@@ -31,6 +32,7 @@ export async function startServer() {
 
   const server: LocalServer = {};
   const characters = createCharacters(db, authenticate, (id) => game.drop(id));
+  const ranking = createRanking(db, authenticate);
   const game = createGame(
     server as unknown as Server,
     authenticate,
@@ -45,7 +47,8 @@ export async function startServer() {
   return {
     server,
     async fetch(path: string, init?: RequestInit) {
-      const response = await callApi(characters.handle, path, init);
+      const { handle } = path === '/api/ranking' ? ranking : characters;
+      const response = await callApi(handle, path, init);
       // A new character must not disappear when the player refreshes the page right away.
       if (init?.method === 'POST') await store();
       return response;

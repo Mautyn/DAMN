@@ -140,9 +140,16 @@ body:has(> .side-panel:not([hidden])) > #status {
   inset: calc(3 * var(--px)) calc(49 * var(--px)) auto auto;
 }
 
+/* In the other corner, because the panel has no room for a third button. */
+#ranking {
+  position: fixed;
+  inset: calc(3 * var(--px)) auto auto calc(3 * var(--px));
+}
+
 /* Narrower than others, so that both fit above the panel. */
 #settings,
-#party {
+#party,
+#ranking {
   padding: 0 calc(2 * var(--px));
 }
 
@@ -211,6 +218,47 @@ dialog.window .option {
   gap: calc(2 * var(--px));
   max-height: calc(60 * var(--px));
   overflow: auto;
+}
+
+/* The best characters, and below them the player's own place when it is not among them. */
+/* Wider than others, for the longest names. */
+dialog.window.ranking {
+  width: calc(248 * var(--px));
+}
+
+.ranking .board {
+  max-height: calc(96 * var(--px));
+  overflow: auto;
+}
+
+.ranking table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ranking th,
+.ranking td {
+  padding: calc(1 * var(--px)) calc(2 * var(--px));
+  font-weight: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ranking th {
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.ranking :is(th, td):is(:first-child, :nth-child(n + 4)) {
+  text-align: right;
+}
+
+.ranking tr.own {
+  color: var(--text-title);
+}
+
+.ranking p {
+  text-align: center;
 }
 
 /* What was lost: the name, what is left and the change. */

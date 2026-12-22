@@ -14,6 +14,7 @@ export * from './party.js';
 export * from './potion.js';
 export * from './projectile.js';
 export * from './protocol.js';
+export * from './ranking.js';
 export * from './stats.js';
 export * from './travel.js';
 export * from './weapon.js';
