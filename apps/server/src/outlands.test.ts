@@ -159,6 +159,12 @@ test('every zone has its lairs, which do not touch and have only their own monst
   }
 });
 
+test('new players meet weak monsters before the guards of a lair', () => {
+  const away = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
+  const guards = lairs.flatMap(({ spawns }) => spawns);
+  expect(Math.min(...guards.map(away))).toBeGreaterThan(Math.min(...monsters.map(away)) + 8);
+});
+
 test('a hedge closes the map and goes on outside of it', () => {
   for (let i = 0; i < OUTLANDS_SIZE; i++)
     for (const [x, y] of [

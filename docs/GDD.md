@@ -294,7 +294,7 @@ The first monsters live 18 tiles from the starting point, more than they can see
 
 ### Lairs ⚑
 
-Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. Closed chests are gold marks on the minimap.
+Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. The first ones are about 37 tiles from the starting point, so that new players meet weak monsters before the guards ⚑. Closed chests are gold marks on the minimap.
 
 | Zone | Lair | Number | Miniboss | Its phases, by HP left |
 |---|---|---|---|---|
