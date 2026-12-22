@@ -1,31 +1,53 @@
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { connect } from './connection.js';
+import { listenToMovement } from './keyboard.js';
 import { createStartScene } from './startScene.js';
+import { createWorldScene } from './worldScene.js';
 
 const status = document.querySelector<HTMLElement>('#status');
-if (!status) throw new Error('Missing #status element');
+const play = document.querySelector<HTMLButtonElement>('#play');
+if (!status || !play) throw new Error('Missing #status or #play element');
 
 try {
   const app = new Application();
   await app.init({ background: '#120e1a', resizeTo: window, antialias: false, roundPixels: true });
   document.body.prepend(app.canvas);
 
-  const scene = createStartScene(await loadAtlas());
-  app.stage.addChild(scene.root);
-  scene.resize(app.screen.width, app.screen.height);
-  app.renderer.on('resize', () => scene.resize(app.screen.width, app.screen.height));
-  app.ticker.add(({ lastTime }) => scene.update(lastTime / 1000));
-
-  connect((state) => {
-    scene.setOnline(state.kind === 'online');
-    status.textContent =
-      state.kind === 'online'
-        ? `Work in progress. Online: ${state.count}`
-        : state.kind === 'outdated'
-          ? 'A new version is available. Refresh the page.'
-          : 'Connecting to the server…';
+  const atlas = await loadAtlas();
+  const start = createStartScene(atlas);
+  const world = createWorldScene(atlas);
+  app.stage.addChild(start.root, world.root);
+  const resize = () => {
+    start.resize(app.screen.width, app.screen.height);
+    world.resize(app.screen.width, app.screen.height);
+  };
+  resize();
+  app.renderer.on('resize', resize);
+  app.ticker.add(({ lastTime }) => {
+    if (start.root.visible) start.update(lastTime / 1000);
+    world.update(lastTime / 1000);
   });
+
+  const connection = connect({
+    onState(state) {
+      start.setOnline(state.kind === 'online');
+      play.hidden = state.kind !== 'online' || world.root.visible;
+      status.textContent =
+        state.kind === 'online'
+          ? `Work in progress. Online: ${state.count}`
+          : state.kind === 'outdated'
+            ? 'A new version is available. Refresh the page.'
+            : 'Connecting to the server…';
+    },
+    onWorld(message) {
+      world.receive(message);
+      start.root.visible = false;
+      play.hidden = true;
+    },
+  });
+  play.addEventListener('click', () => connection.join());
+  listenToMovement(connection.move);
 } catch (error) {
   console.error(error);
   status.textContent = 'The game could not start. Check that your browser supports WebGL.';
