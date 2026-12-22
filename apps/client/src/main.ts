@@ -1,10 +1,11 @@
+import { LOCATION_NAMES } from '@damn/shared';
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
-import { createItemSlot } from './itemSlot.js';
+import { createInventory } from './inventory.js';
 import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createMinimap } from './minimap.js';
@@ -14,6 +15,7 @@ import { createSettings } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createTravel } from './travel.js';
+import { el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -36,16 +38,37 @@ try {
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
   const vitals = createVitals();
-  const travel = createTravel();
-  const itemSlot = createItemSlot(() => nameOf(settings.get().keys.item));
+  const inventory = createInventory(
+    {
+      move: (from, to) => connection.moveItem(from, to),
+      drop: (position) => connection.dropItem(position),
+    },
+    () => nameOf(settings.get().keys.item),
+  );
+  // Only what exists so far. The full HUD fills the rest.
   const minimap = createMinimap();
+  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root);
+  panel.hidden = true;
+  const travel = createTravel();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(vitals.root, itemSlot.root, travel.root, minimap.root);
+  document.body.append(panel, inventory.description, travel.root);
   document.body.append(party.opener, party.invitations, party.dialog);
+  /** What the key for interacting does now. An item comes before a well. */
+  const interaction = () => {
+    const drop = world.reachableDrop();
+    if (drop && !inventory.isFull())
+      return {
+        label: drop.item.name,
+        run: () => inventory.request(() => connection.pickUp(drop.id)),
+      };
+    const portal = world.portal();
+    if (portal !== null) return { label: LOCATION_NAMES[portal], run: connection.interact };
+    return drop ? { label: 'Your backpack is full', run: null } : null;
+  };
   const direction = listenToMovement(() => settings.get().keys);
   const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
@@ -62,7 +85,9 @@ try {
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
       : { direction: direction(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
-    travel.setPortal(world.portal(), settings.get().keys.interact);
+    const now = interaction();
+    const key = nameOf(settings.get().keys.interact);
+    travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
     minimap.update(world.position());
   });
 
@@ -98,7 +123,8 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
-      itemSlot.receive(message);
+      inventory.receive(message);
+      panel.hidden = false;
       travel.receive(message);
       minimap.receive(message);
       party.receive(message);
@@ -121,7 +147,7 @@ try {
   };
   const keys = () => settings.get().keys;
   listenToAction('interact', keys, () => {
-    if (!isWindowOpen() && world.portal() !== null) connection.interact();
+    if (!isWindowOpen()) interaction()?.run?.();
   });
   listenToAction('teleport', keys, () => {
     if (!isWindowOpen()) connection.teleport();

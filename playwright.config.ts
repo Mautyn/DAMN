@@ -5,7 +5,11 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // The tests share one server, so they would see each other's players.
   workers: 1,
-  use: { baseURL: 'http://localhost:3100', viewport: { width: 1280, height: 720 } },
+  use: {
+    baseURL: 'http://localhost:3100',
+    viewport: { width: 1280, height: 720 },
+    screenshot: 'only-on-failure',
+  },
   webServer: [
     {
       command: 'pnpm start',

@@ -4,13 +4,14 @@ import {
   isSafe,
   Kind,
   Location,
-  statsOf,
   TICKS_PER_SECOND,
   volley,
   walk,
-  WEAPONS,
+  weaponOf,
   type ClassId,
   type EntityState,
+  type Equipment,
+  type Item,
   type Progress,
   type ServerMessage,
   type Snapshot,
@@ -38,6 +39,8 @@ import {
   type ItemState,
 } from './effects.js';
 import { Grid } from './grid.js';
+import { carry, NOTHING, type Carried } from './items.js';
+import { addDrop, expireDrops, rollLoot, type Drop } from './loot.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
@@ -75,6 +78,12 @@ export interface Player extends EntityState {
   /** Steps received and already taken or dropped. */
   steps: number;
   weapon: Weapon;
+  /** Everything it carries, a copy of what is in the database. Only `carry` changes it. */
+  items: Carried;
+  /** The equipped part of `items`. */
+  equipment: Equipment;
+  /** What lies on the ground here for this player alone. */
+  drops: readonly Drop[];
   /** Shots still to be fired, oldest first, each after the step it was sent after. */
   shots: { angle: number; step: number }[];
   /** How many shots time allows right now, by the same rule as steps. */
@@ -159,6 +168,7 @@ export class Instance {
     }
     this.moveProjectiles();
     for (const player of this.players) {
+      expireDrops(player, this.ticks);
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       chargeTeleport(player);
@@ -262,6 +272,7 @@ export class Instance {
   /** Brings a player here, to the starting point. A safe place heals. */
   enter(player: Player) {
     Object.assign(player, this.startingPoint());
+    player.drops = [];
     if (isSafe(this.location)) heal(player);
     forgetTold(player);
     this.players.add(player);
@@ -283,9 +294,23 @@ export class Instance {
 
   private kill(monster: Monster) {
     this.monsters.delete(monster);
-    for (const player of this.players)
-      if (monster.attackers.has(player)) rewardKill(player, monster);
+    const { rank } = monster.species;
+    for (const player of this.players) {
+      if (!monster.attackers.has(player)) continue;
+      rewardKill(player, monster);
+      const { class: classId, progress } = player;
+      const loot = rollLoot(
+        { rank, level: monster.level },
+        { class: classId, luck: progress.luck },
+      );
+      for (const item of loot) this.drop(player, monster, item);
+    }
     this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
+  }
+
+  /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
+  drop(owner: Player, at: Vector, item: Item, itemId?: string) {
+    addDrop(owner, at, item, this.nextId(), this.ticks, itemId);
   }
 
   /** The only objects a player may learn about, including the player. */
@@ -370,20 +395,23 @@ export class World {
   }
 
   /** Puts a new player in the starting location. */
-  join(progress: Progress, classId: ClassId) {
+  join(progress: Progress, classId: ClassId, items: Carried = NOTHING) {
     const instance = this.copyOf(this.start);
     const player: Player = {
       id: this.nextId(),
       kind: Kind.player,
       class: classId,
-      hp: statsOf(classId, progress.level).hp,
+      hp: 0,
       x: 0,
       y: 0,
       queue: [],
       allowance: 0,
       steps: 0,
       health: 1,
-      weapon: WEAPONS[classId],
+      weapon: weaponOf(classId, {}),
+      items: NOTHING,
+      equipment: {},
+      drops: [],
       shots: [],
       charge: 1,
       item: createItemState(),
@@ -392,6 +420,8 @@ export class World {
       teleport: null,
       mustSave: false,
     };
+    carry(player, items);
+    heal(player);
     instance.enter(player);
     return { instance, player };
   }

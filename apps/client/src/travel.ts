@@ -1,9 +1,8 @@
-import { LOCATION_NAMES, TELEPORT_TICKS, type Location } from '@damn/shared';
+import { TELEPORT_TICKS } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
-import { nameOf } from './settingsWindow.js';
 import { createBar, el } from './ui/components.js';
 
-/** Says where the well next to the player leads and how far the teleport to town has charged. */
+/** Says what the player can do here, such as go through a well, and how far the teleport to town has charged. */
 export function createTravel() {
   const prompt = el('p');
   prompt.ariaLive = 'polite';
@@ -17,9 +16,8 @@ export function createTravel() {
 
   return {
     root,
-    /** `key` is the code of the key that goes through. */
-    setPortal(to: Location | null, key: string) {
-      const text = to === null ? '' : `${nameOf(key)}: ${LOCATION_NAMES[to]}`;
+    /** An empty text hides it. */
+    setPrompt(text: string) {
       if (text === shown) return;
       shown = text;
       prompt.textContent = text;

@@ -243,6 +243,41 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
 
 Chances apply to each player separately.
 
+### Basic and rare items ⚑
+
+| Monster | Basic item | Rare item |
+|---|---|---|
+| Regular | 10% | – |
+| Elite | 50% | 3% |
+| Boss | 100%, always of the best tier | 20%, always of the best tier |
+
+- **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 6. An item is of the best tier with a chance of 60% and otherwise one tier below.
+- **Kind:** each of the four slots is equally likely. A weapon or a class item always suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
+- **Luck** lowers only the chance of rare items.
+- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. A rare item counts as one tier higher.
+- **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed.
+- A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
+- **On the ground** an item is a sack, brown for basic and blue for rare. It lies there for 2 minutes, disappears when its owner leaves the location, and there are at most 20 per player. Picking one up takes the interact key within 1.5 tiles and a free slot in the backpack. A dropped item can be picked up again by the same player only.
+
+| Rare item | Trait |
+|---|---|
+| Headsman’s Sword | +1 range |
+| Gravebreaker (pickaxe) | +1 range |
+| Gallows Bow | arrows pierce all targets |
+| Mora’s Claws (daggers) | +10 DEX |
+| Three-Eyed Staff | fires a third bolt, each a little weaker |
+| Fern Flower Wand | leaves pierce all targets |
+| Horn of the Hunt | +4 ATK |
+| Corpse Light (lantern) | +4 DEF |
+| Raven Quiver | +8 DEX |
+| Mist Cloak | +0.3 SPD |
+| Black Tome | +5 ATK |
+| Widow’s Censer | +30 HP |
+| Drowned Mail (armour) | natural healing is twice as fast |
+| Gravedigger’s Ring | a kill restores 3% HP |
+
+### Bosses and shared rules
+
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

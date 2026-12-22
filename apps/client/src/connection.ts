@@ -24,7 +24,16 @@ export type ConnectionState =
 export type WorldMessage = Extract<
   ServerMessage,
   {
-    t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' | 'players' | 'party';
+    t:
+      | 'entered'
+      | 'snapshot'
+      | 'fired'
+      | 'effects'
+      | 'status'
+      | 'inventory'
+      | 'drops'
+      | 'players'
+      | 'party';
   }
 >;
 
@@ -88,6 +97,8 @@ export function connect({ onState, onWorld }: Handlers) {
           return onWorld(message);
         case 'snapshot':
         case 'fired':
+        case 'inventory':
+        case 'drops':
         case 'effects':
         case 'status':
         case 'players':
@@ -147,6 +158,18 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Walks for one tick. */
     step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
+    },
+    /** Puts an item from the ground in the backpack. */
+    pickUp(drop: number) {
+      if (entered) send({ t: 'pickUp', drop });
+    },
+    /** Moves an item, see `ITEM_KINDS` for the positions. */
+    moveItem(from: number, to: number) {
+      if (entered) send({ t: 'moveItem', from, to });
+    },
+    /** Puts an item on the ground. */
+    dropItem(position: number) {
+      if (entered) send({ t: 'dropItem', position });
     },
     /** Goes through the well next to the player. */
     interact() {

@@ -1,5 +1,11 @@
 import type { IncomingMessage } from 'node:http';
-import { CHARACTER_SLOTS, checkCharacterName, isClassId, type Character } from '@damn/shared';
+import {
+  CHARACTER_SLOTS,
+  checkCharacterName,
+  isClassId,
+  startingItems,
+  type Character,
+} from '@damn/shared';
 import type { Session } from './accounts.js';
 import type { Db } from './db/migrate.js';
 import { apiHandler, readJson, Refusal } from './http.js';
@@ -47,9 +53,16 @@ export function createCharacters(
       throw new Refusal(429, 'Too many new characters. Try again later.');
 
     const { rows } = await db.query(
-      `INSERT INTO characters (account_id, slot, class, name) VALUES ($1, $2, $3, $4)
-       ON CONFLICT DO NOTHING RETURNING id`,
-      [accountId, slot, classId, trimmed],
+      `WITH created AS (
+         INSERT INTO characters (account_id, slot, class, name) VALUES ($1, $2, $3, $4)
+         ON CONFLICT DO NOTHING RETURNING id, account_id
+       ), equipped AS (
+         INSERT INTO items (definition, account_id, character_id, place, slot)
+         SELECT definition, account_id, id, 'equipped', position - 1
+         FROM created, unnest($5::text[]) WITH ORDINALITY AS starting (definition, position)
+       )
+       SELECT id FROM created`,
+      [accountId, slot, classId, trimmed, startingItems(classId).map(({ id }) => id)],
     );
     const [created] = rows as { id: number }[];
     if (!created) throw new Refusal(409, 'This slot is already taken.');

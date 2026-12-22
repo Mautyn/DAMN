@@ -1,6 +1,7 @@
 import {
   CLASS_ITEMS,
   CLASSES,
+  itemFor,
   Kind,
   Location,
   MONSTERS,
@@ -18,6 +19,7 @@ import {
 import { expect, test } from 'vitest';
 import { shotsPerTick } from './combat.js';
 import { createCooldowns, createItemState, type ItemState } from './effects.js';
+import { carry } from './items.js';
 import type { Monster } from './monsters.js';
 import { Instance, World, type Player } from './world.js';
 
@@ -280,7 +282,8 @@ test('healing never gives more than full HP and does not count when nobody needs
 test('a better tier strengthens the effect, but does not shorten the cooldown', () => {
   const { addPlayer, use } = arena();
   const warrior = addPlayer('warrior');
-  warrior.item.tier = 6;
+  const item = itemFor('warrior', 'classItem', 6, 'basic');
+  carry(warrior, [null, { id: '1', item }]);
   use(warrior);
   expect(warrior.item.boost.fireRate).toBeCloseTo(1.64);
   expect(warrior.item.cooldown).toBe(toTicks(14));

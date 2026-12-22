@@ -44,44 +44,38 @@ canvas {
   display: none;
 }
 
-/* The player's health and experience, until the HUD takes them over. */
-#vitals {
-  position: fixed;
-  inset: calc(3 * var(--px)) auto auto calc(3 * var(--px));
+/* Room for the settings button, until the HUD takes it over. */
+.side-panel {
+  padding-top: calc(23 * var(--px));
+}
+
+/* The message stays in the middle of what the panel leaves free. */
+body:has(> .side-panel:not([hidden])) > #status {
+  right: calc(88 * var(--px));
+}
+
+#vitals,
+.inventory {
   display: grid;
   gap: calc(2 * var(--px));
-  width: calc(80 * var(--px));
 }
 
-#vitals[hidden] {
-  display: none;
+/* The class item at work. */
+.inventory .slot.active {
+  outline: var(--px) solid var(--text-title);
 }
 
-/* The class item, until the HUD takes it over. */
-#class-item {
+/* What the chosen item does, next to the panel. */
+.description {
   position: fixed;
-  inset: calc(38 * var(--px)) auto auto calc(3 * var(--px));
-  display: flex;
-  align-items: center;
-  gap: calc(3 * var(--px));
+  right: calc(91 * var(--px));
+  top: calc(23 * var(--px));
 }
 
-#class-item > .slot {
-  pointer-events: none;
-}
-
-#class-item[hidden] {
-  display: none;
-}
-
-#class-item.active > .slot {
-  outline: var(--px) solid var(--text);
-}
-
-/* Just below the player, who stands in the middle of the screen. */
+/* Just below the player, who stands in the middle of what the panel leaves free. */
 #travel {
   position: fixed;
-  inset: calc(50% + 6 * var(--px)) 0 auto;
+  inset: calc(50% + 6 * var(--px)) calc(88 * var(--px)) auto 0;
   margin: auto;
   display: grid;
   gap: calc(2 * var(--px));
@@ -108,14 +102,17 @@ canvas {
 /* Next to the settings. */
 #party {
   position: fixed;
-  inset: calc(3 * var(--px)) calc(55 * var(--px)) auto auto;
+  inset: calc(3 * var(--px)) calc(49 * var(--px)) auto auto;
 }
 
-/* Under the two buttons, until the HUD takes it over. */
+/* Narrower than others, so that both fit above the panel. */
+#settings,
+#party {
+  padding: 0 calc(2 * var(--px));
+}
+
 .minimap {
-  position: fixed;
-  inset: calc(23 * var(--px)) calc(3 * var(--px)) auto auto;
-  width: calc(80 * var(--px));
+  width: calc(79 * var(--px));
   height: calc(47 * var(--px));
   border: var(--px) solid var(--color-0);
 }
@@ -123,7 +120,7 @@ canvas {
 /* At the top, where they hide neither the player nor the panel. */
 .invitations {
   position: fixed;
-  inset: calc(3 * var(--px)) 0 auto;
+  inset: calc(3 * var(--px)) calc(88 * var(--px)) auto 0;
   margin: auto;
   display: grid;
   width: max-content;

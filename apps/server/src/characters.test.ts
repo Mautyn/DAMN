@@ -71,6 +71,19 @@ test('a new character appears in its slot', async () => {
   expect(await list(bob)).toEqual([]);
 });
 
+test('a new character has the weapon and the item of its class', async () => {
+  const { id } = await create(1);
+  // The slot is taken, so this one must not leave any items behind.
+  await create(1);
+  const { rows } = await db.query(
+    'SELECT character_id, definition, place, slot FROM items ORDER BY slot',
+  );
+  expect(rows).toEqual([
+    { character_id: id, definition: 'bow-0', place: 'equipped', slot: 0 },
+    { character_id: id, definition: 'quiver-0', place: 'equipped', slot: 1 },
+  ]);
+});
+
 test('there is no fourth character', async () => {
   for (const slot of [1, 2, 3]) expect((await create(slot)).status).toBe(201);
   for (const slot of [1, 2, 3])

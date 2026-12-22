@@ -1,0 +1,94 @@
+import { ITEM_KINDS, itemFor, MAX_TIER, type Item, type MonsterRank } from '@damn/shared';
+import { expect, test } from 'vitest';
+import {
+  addDrop,
+  BEST_TIER_CHANCE,
+  bestTier,
+  expireDrops,
+  LOOT,
+  MAX_DROPS,
+  reachableDrop,
+  rollLoot,
+  type Drop,
+} from './loot.js';
+
+const ROLLS = 100_000;
+
+/** A seeded random generator (mulberry32), so that the test gives the same result every time. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+  };
+}
+
+function simulate(rank: MonsterRank, level: number, luck = 100) {
+  const random = seeded(17);
+  const items: Item[] = [];
+  for (let i = 0; i < ROLLS; i++)
+    items.push(...rollLoot({ rank, level }, { class: 'shade', luck }, random));
+  return items;
+}
+
+/** Checks a share of `total` with a margin of 4 standard deviations. */
+function expectShare(count: number, chance: number, total = ROLLS) {
+  const margin = 4 * Math.sqrt((chance * (1 - chance)) / total);
+  expect(Math.abs(count / total - chance)).toBeLessThanOrEqual(margin);
+}
+
+test.each([
+  ['regular', 0.1, 0],
+  ['elite', 0.5, 0.03],
+  ['boss', 1, 0.2],
+] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
+  // The designed values, so that a change of the table has to be a decision.
+  expect(LOOT[rank]).toMatchObject({ basic, rare });
+  const items = simulate(rank, 10);
+  const basics = items.filter(({ rarity }) => rarity === 'basic');
+  expectShare(basics.length, basic);
+  expectShare(items.length - basics.length, rare);
+
+  for (const kind of ITEM_KINDS)
+    expectShare(items.filter((item) => item.kind === kind).length, 0.25, items.length);
+  const best = items.filter(({ tier }) => tier === bestTier(10)).length;
+  expectShare(best, rank === 'boss' ? 1 : BEST_TIER_CHANCE, items.length);
+  expect(items.every(({ class: classId }) => classId === null || classId === 'shade')).toBe(true);
+});
+
+test('bad luck halves the chance of rare items and leaves basic ones alone', () => {
+  const items = simulate('boss', 20, 50);
+  expectShare(items.filter(({ rarity }) => rarity === 'rare').length, 0.1);
+  expect(items.filter(({ rarity }) => rarity === 'basic')).toHaveLength(ROLLS);
+});
+
+test('stronger monsters drop better tiers', () => {
+  expect([1, 4, 8, 10, 15, 20].map(bestTier)).toEqual([1, 1, 2, 3, 5, MAX_TIER]);
+  const tiers = (level: number) => new Set(simulate('elite', level).map(({ tier }) => tier));
+  expect(tiers(1)).toEqual(new Set([0, 1]));
+  expect(tiers(20)).toEqual(new Set([5, 6]));
+});
+
+const ring = itemFor('mage', 'ring', 0, 'basic');
+
+test('only items close to their owner can be reached', () => {
+  const owner = { x: 5, y: 5, drops: [] as readonly Drop[] };
+  addDrop(owner, { x: 7, y: 5 }, ring, 1, 0);
+  addDrop(owner, { x: 9, y: 5 }, ring, 2, 0);
+  expect(reachableDrop(owner, 1)).toBe(owner.drops[0]);
+  expect(reachableDrop(owner, 2)).toBeUndefined();
+  expect(reachableDrop(owner, 3)).toBeUndefined();
+});
+
+test('items on the ground disappear after 2 minutes or when there are too many', () => {
+  const owner = { x: 5, y: 5, drops: [] as readonly Drop[] };
+  for (let id = 0; id <= MAX_DROPS; id++) addDrop(owner, owner, ring, id, id);
+  expect(owner.drops).toHaveLength(MAX_DROPS);
+  expect(owner.drops[0]?.id).toBe(1);
+  const { drops } = owner;
+  expireDrops(owner, 2400);
+  expect(owner.drops).toBe(drops);
+  expireDrops(owner, 2402);
+  expect(owner.drops[0]?.id).toBe(3);
+});

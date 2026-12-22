@@ -1,20 +1,24 @@
 import {
   CLASSES,
+  equipmentOf,
+  equippedStats,
   fireRate,
   isSafe,
+  ITEMS,
   Kind,
   Location,
   Look,
   middleOf,
   portalAt,
-  statsOf,
   TICKS_PER_SECOND,
   TileMap,
   volley,
-  WEAPONS,
+  weaponOf,
   type ClassId,
   type EntityState,
+  type Equipment,
   type Flight,
+  type Item,
   type MonsterKind,
   type Snapshot,
   type Vector,
@@ -22,6 +26,7 @@ import {
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
+import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
 import type { Aim } from './mouse.js';
@@ -34,6 +39,8 @@ import { createTownNight } from './townNight.js';
 
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 200;
+/** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
+const PANEL_WIDTH = 88;
 /** How high projectiles are drawn above the ground, so that they fly at the level of hands. */
 const PROJECTILE_HEIGHT = 0.3;
 /** How long the attack animation lasts. */
@@ -118,11 +125,16 @@ export function createWorldScene(
   let projectiles = createProjectiles(map);
   const trigger = createTrigger();
   /** What the player's own speed and fire rate depend on. */
-  let hero: { class: ClassId; level: number } = { class: CLASSES[0].id, level: 1 };
+  let hero: { class: ClassId; level: number; equipment: Equipment } = {
+    class: CLASSES[0].id,
+    level: 1,
+    equipment: {},
+  };
+  const stats = () => equippedStats(hero.class, hero.level, hero.equipment);
+  const drops = createDrops(frames, standing);
   /** What class items change in them. */
   const noBoost = { speed: 1, fireRate: 1 };
   let boost = noBoost;
-  const stats = () => statsOf(hero.class, hero.level);
   /** When the class item works again, and when the server was last asked to use it. */
   let itemReady = 0;
   let itemAsked = -Infinity;
@@ -135,7 +147,8 @@ export function createWorldScene(
   function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
     self = message.self;
     location = message.location;
-    hero = { class: message.class, level: 1 };
+    hero = { ...hero, class: message.class, level: 1 };
+    drops.receive([]);
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
@@ -157,6 +170,12 @@ export function createWorldScene(
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
     else prediction = createPrediction(map, snapshot, () => stats().speed * boost.speed);
+  }
+
+  function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
+    const carried: (Item | undefined)[] = [];
+    for (const { position, item } of items) carried[position] = ITEMS.get(item);
+    hero.equipment = equipmentOf(carried);
   }
 
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
@@ -287,6 +306,10 @@ export function createWorldScene(
           return receive(message);
         case 'fired':
           return fire(message);
+        case 'inventory':
+          return equip(message);
+        case 'drops':
+          return drops.receive(message.drops);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'status':
@@ -303,8 +326,11 @@ export function createWorldScene(
       scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
       screen = { width: width / scale / TILE, height: height / scale / TILE };
       root.scale.set(scale);
-      root.position.set(Math.floor(width / 2), Math.floor(height / 2));
+      // The player stands in the middle of what the panel leaves free.
+      root.position.set(Math.floor((width - PANEL_WIDTH * scale) / 2), Math.floor(height / 2));
     },
+    /** The item on the ground that the player can pick up now. */
+    reachableDrop: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */
     update(time: number, { direction, aim, item }: Input, actions: Actions) {
       const seconds = time - lastTime;
@@ -321,7 +347,7 @@ export function createWorldScene(
           actors.delete(id);
         }
 
-      const weapon = WEAPONS[hero.class];
+      const weapon = weaponOf(hero.class, hero.equipment);
       const rate = fireRate(weapon.rate, stats().dexterity) * boost.fireRate;
       if (trigger(seconds, aim.held && !isSafe(location), rate)) {
         const angle = angleTo(aim, position);
@@ -356,6 +382,7 @@ export function createWorldScene(
         if (target.id === self) hitTime = time;
       });
       drawProjectiles(flying, time);
+      drops.draw(snap);
       if (shakes()) {
         const offset = shakeOffset(time - hitTime);
         camera.position.x += offset.x;

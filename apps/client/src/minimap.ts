@@ -3,7 +3,7 @@ import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
 /** In art pixels. One is one tile. */
-const SIZE = { width: 80, height: 47 };
+const SIZE = { width: 79, height: 47 };
 /** Half of a marker without its middle pixel and its outline. */
 const MARKER = 1;
 
@@ -67,7 +67,6 @@ export function createMinimap() {
   const canvas = el('canvas', 'minimap');
   canvas.role = 'img';
   canvas.ariaLabel = 'Minimap';
-  canvas.hidden = true;
   const target = context(canvas, SIZE.width, SIZE.height);
   let map: HTMLCanvasElement | null = null;
   let party: Vector[] = [];
@@ -88,7 +87,6 @@ export function createMinimap() {
     receive(message: WorldMessage) {
       if (message.t === 'entered') {
         map = drawMap(new TileMap(message.width, message.height, message.tiles));
-        canvas.hidden = false;
         party = [];
         shown = '';
       }

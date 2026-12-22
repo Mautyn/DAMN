@@ -1,21 +1,28 @@
 import {
+  itemFor,
   Kind,
   MONSTERS,
   monsterDamage,
+  monsterDefence,
   monsterHp,
   newProgress,
+  playerDamage,
   reduceDamage,
   statsOf,
   TICKS_PER_SECOND,
   TileMap,
+  WEAPONS,
   xpToNext,
   type ClassId,
 } from '@damn/shared';
-import { expect, test } from 'vitest';
-import { heal, shotsPerTick } from './combat.js';
+import { afterEach, expect, test, vi } from 'vitest';
+import { heal, playerStats, shotsPerTick } from './combat.js';
+import { carry } from './items.js';
 import type { Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
 import { Instance, RESPAWN_TICKS, World } from './world.js';
+
+afterEach(() => vi.restoreAllMocks());
 
 const HOME = { x: 50, y: 20, level: 1, kind: Kind.drowner };
 
@@ -218,4 +225,66 @@ test('a higher level walks and shoots faster', () => {
   expect(paceAt(1).distance).toBeCloseTo(6.8 / TICKS_PER_SECOND);
   expect(paceAt(20).distance).toBeCloseTo(7.4 / TICKS_PER_SECOND);
   expect(paceAt(20).shots).toBeGreaterThan(paceAt(1).shots);
+});
+
+const equip = (player: Player, ...items: (ReturnType<typeof itemFor> | null)[]) =>
+  carry(
+    player,
+    items.map((item) => item && { id: item.id, item }),
+  );
+
+test('everyone who hurt a monster gets their own loot, and nobody else does', () => {
+  const { instance, monster, addPlayer, run } = arena(20);
+  const [mage, archer, watcher] = [addPlayer('mage'), addPlayer('archer'), addPlayer()];
+  for (const player of [mage, archer]) monster.attackers.add(player);
+  monster.species = { ...monster.species, rank: 'boss' };
+  monster.hp = 1;
+  // Always the first kind of item, and also a rare one.
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  instance.queueShot(mage, 0);
+  run(TICKS_PER_SECOND);
+  const loot = (player: Player) => player.drops.map(({ item }) => item.id);
+  expect(loot(mage)).toEqual(['staff-6', 'rare-staff-6']);
+  expect(loot(archer)).toEqual(['bow-6', 'rare-bow-6']);
+  expect(loot(watcher)).toEqual([]);
+  expect(mage.drops[0]).toMatchObject({ x: monster.x, y: monster.y });
+  run(121 * TICKS_PER_SECOND);
+  expect(loot(mage)).toEqual([]);
+});
+
+test('a better weapon hits harder', () => {
+  const { instance, monster, addPlayer, run } = arena();
+  const player = addPlayer('herbalist');
+  equip(player, itemFor('herbalist', 'weapon', 5, 'basic'));
+  monster.hp = monster.maxHp = 1000;
+  instance.queueShot(player, 0);
+  run(TICKS_PER_SECOND);
+  const damage = playerDamage(WEAPONS.herbalist.damage, 5, statsOf('herbalist', 1).attack);
+  expect(monster.hp).toBeCloseTo(1000 - reduceDamage(damage, monsterDefence(1)));
+});
+
+test('armour protects, a ring adds health, and rare ones also heal', () => {
+  const fight = arena();
+  const player = fight.addPlayer('mage');
+  const armour = itemFor('mage', 'armour', 3, 'rare');
+  equip(player, null, null, armour, itemFor('mage', 'ring', 3, 'rare'));
+  const { hp, defence } = playerStats(player);
+  expect({ hp, defence }).toEqual({ hp: 90 + 42, defence: 1 + 9 });
+  expect(fight.instance.snapshot(player).maxHp).toBe(132);
+
+  player.hp = 50;
+  fight.run(TICKS_PER_SECOND);
+  expect(player.hp).toBeCloseTo(50 + hp * 0.02);
+  const before = player.hp;
+  fight.monster.hp = 1;
+  fight.instance.queueShot(player, 0);
+  fight.run(10);
+  expect(fight.instance.monsters.size).toBe(0);
+  expect(player.hp).toBeCloseTo(before + hp * 0.03 + hp * 0.01);
+
+  // Taking the ring off takes its health away.
+  player.hp = hp;
+  equip(player);
+  fight.run(1);
+  expect(player.hp).toBe(90);
 });
