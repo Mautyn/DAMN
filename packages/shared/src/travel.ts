@@ -6,13 +6,22 @@ export const LOCATION_NAMES: Record<Location, string> = {
   [Location.town]: 'Wellrim',
   [Location.outlands]: 'Outlands',
   [Location.vault]: 'Vault',
+  [Location.crypt]: 'Sunken Crypt',
+  [Location.nest]: 'Striga’s Nest',
+  [Location.bottom]: 'Bottom of the Well',
 };
 
 /** How long the teleport to town charges. The player can still move, fight and die meanwhile. */
 export const TELEPORT_TICKS = 1.5 * TICKS_PER_SECOND;
 
-/** Where the passages of each location lead. The door of the vault is a well set in a wall. */
-const PORTALS: Record<Location, [Tile, Location][]> = {
+/** How long the well that an elite monster opens stays open. */
+export const PORTAL_TICKS = 60 * TICKS_PER_SECOND;
+
+/**
+ * Where the wells on the map of each location lead. The door of the vault is a well set in a wall,
+ * and dungeons have none.
+ */
+const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
   [Location.town]: [
     [Tile.well, Location.outlands],
     [Tile.vault, Location.vault],
@@ -29,6 +38,16 @@ const SIZES = {
 } as Partial<Record<Tile, { left: number; right: number; above: number }>>;
 /** From the edge of an object to the point under the player's feet, in tiles. */
 const REACH = 1;
+/** From the middle of an open portal to the point under the player's feet, in tiles. */
+const PORTAL_REACH = 1.5;
+
+/** A well that opened during play, unlike those on the map. It lies flat on the ground. */
+export interface PortalState extends Vector {
+  id: number;
+  to: Location;
+  /** Whether nobody else can enter right now. */
+  isFull: boolean;
+}
 
 const outside = (value: number, min: number, max: number) => Math.max(min - value, value - max, 0);
 
@@ -50,9 +69,22 @@ function isBy(map: TileMap, object: Tile, { x, y }: Vector) {
   return false;
 }
 
-/** Where a player standing on this point can go, or null when no passage is within reach. */
-export function portalAt(map: TileMap, location: Location, position: Vector): Location | null {
-  return PORTALS[location].find(([object]) => isBy(map, object, position))?.[1] ?? null;
+/** The nearest open portal within reach of a player standing on this point, or null. */
+export function portalAt<T extends PortalState>(portals: Iterable<T>, { x, y }: Vector): T | null {
+  let found: T | null = null;
+  let closest = PORTAL_REACH;
+  for (const portal of portals) {
+    const away = Math.hypot(portal.x - x, portal.y - y);
+    if (away > closest) continue;
+    found = portal;
+    closest = away;
+  }
+  return found;
+}
+
+/** Where a player standing on this point can go, by the wells of the map, or null without one. */
+export function wellAt(map: TileMap, location: Location, position: Vector): Location | null {
+  return WELLS[location]?.find(([object]) => isBy(map, object, position))?.[1] ?? null;
 }
 
 /** Whether a player standing on this point can open the chest of the vault. */

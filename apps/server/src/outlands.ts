@@ -5,6 +5,7 @@ import {
   TileMap,
   zoneAt,
   type MonsterKind,
+  type Vector,
   type ZoneName,
 } from '@damn/shared';
 import type { Spawn } from './monsters.js';
@@ -128,7 +129,7 @@ export function generateOutlands(seed: number) {
   map.fill(Tile.well, CENTRE, CENTRE + 7);
 
   // Places nobody can get to become part of the thicket around them.
-  const reached = reachable(map);
+  const reached = reachable(map, { x: CENTRE, y: CENTRE });
   for (let y = 0; y < OUTLANDS_SIZE; y++)
     for (let x = 0; x < OUTLANDS_SIZE; x++)
       if (!map.isSolid(x, y) && !reached[y * OUTLANDS_SIZE + x])
@@ -136,10 +137,10 @@ export function generateOutlands(seed: number) {
   return map;
 }
 
-/** Marks with 1 every tile a character can walk to from the starting point. */
-export function reachable(map: TileMap) {
+/** Marks with 1 every tile a character can walk to from this point. */
+export function reachable(map: TileMap, from: Vector) {
   const reached = new Uint8Array(map.width * map.height);
-  const start = CENTRE * map.width + CENTRE;
+  const start = Math.floor(from.y) * map.width + Math.floor(from.x);
   reached[start] = 1;
   const queue = [start];
   for (const tile of queue) {

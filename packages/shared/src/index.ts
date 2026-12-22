@@ -1,6 +1,7 @@
 export * from './account.js';
 export * from './character.js';
 export * from './classItem.js';
+export * from './dungeon.js';
 export * from './formulas.js';
 export * from './item.js';
 export * from './itemModels.js';
