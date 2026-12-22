@@ -7,12 +7,16 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
 /** The close code for playing a character that the account does not have. */
 export const CLOSE_NO_CHARACTER = 4404;
+/** The close code for a game that the same account continued in another window. */
+export const CLOSE_REPLACED = 4409;
+/** The close code a client uses when the connection went silent and it is about to open another. */
+export const CLOSE_RECONNECTING = 4000;
 
 /** Positions, ranges and speeds travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
 const POSITION_STEPS = 64;

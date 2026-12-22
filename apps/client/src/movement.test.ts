@@ -1,4 +1,10 @@
-import { PLAYER_SPEED, TICKS_PER_SECOND, type Snapshot, type Vector } from '@damn/shared';
+import {
+  newProgress,
+  PLAYER_SPEED,
+  TICKS_PER_SECOND,
+  type Snapshot,
+  type Vector,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
@@ -21,9 +27,9 @@ function createLink<T>(delay: () => number, deliver: (message: T) => void) {
 /** A walker and a watcher on a real server world, behind a simulated network. */
 function simulate(seconds: number, input: (time: number) => Vector, delay: () => number) {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   Object.assign(player, { x: 20, y: 30 });
-  const { player: watcher } = world.join();
+  const { player: watcher } = world.join(newProgress());
 
   const prediction = createPrediction(instance.map, instance.snapshot(player));
   const interpolation = createInterpolation();
@@ -106,7 +112,7 @@ test('the prediction never needs a correction, also when turning and hitting tre
 
 test('a disagreement with the server is corrected gradually', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   const start = structuredClone(instance.snapshot(player));
   const prediction = createPrediction(instance.map, start);
   const path = [prediction.update(FRAME, { x: 0, y: 0 }, () => {})];
@@ -118,7 +124,7 @@ test('a disagreement with the server is corrected gradually', () => {
 
 test('without a connection the player stops instead of wandering off', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   const prediction = createPrediction(instance.map, instance.snapshot(player));
   let sent = 0;
   for (let i = 0; i < 600; i++) prediction.update(FRAME, { x: 1, y: 0 }, () => sent++);

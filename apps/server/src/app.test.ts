@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import {
   CLOSE_LOGGED_OUT,
   CLOSE_NO_CHARACTER,
+  CLOSE_RECONNECTING,
+  CLOSE_REPLACED,
   decodeServerMessage,
   encodeClientMessage,
   Kind,
@@ -21,36 +23,54 @@ import { openPglite } from './db/open.js';
 
 let app: ReturnType<typeof createApp>;
 let port: number;
-let cookie: string;
+let dir: string;
 
 const db = await openPglite('memory://');
-beforeAll(async () => {
-  await migrate(db);
-  await db.query(`
-    INSERT INTO accounts (email, nickname, password_hash) VALUES ('a@example.com', 'Ann', 'x');
-    INSERT INTO characters (account_id, slot, class, name) VALUES (1, 1, 'mage', 'Oleg')
-  `);
-});
+beforeAll(() => migrate(db));
 afterAll(() => db.close());
 
 beforeEach(async () => {
-  cookie = await addSession('1 day');
-  const dir = await mkdtemp(join(tmpdir(), 'damn-'));
+  dir = await mkdtemp(join(tmpdir(), 'damn-'));
   await writeFile(join(dir, 'secret.txt'), 'secret');
   await mkdir(join(dir, 'dist'));
   await writeFile(join(dir, 'dist', 'index.html'), '<h1>game</h1>');
-  app = createApp({ db, staticDir: join(dir, 'dist'), version: 'test' });
-  await new Promise<void>((r) => app.server.listen(0, r));
-  port = (app.server.address() as AddressInfo).port;
+  await start();
 });
 afterEach(() => app.close());
 
-async function addSession(validFor: string) {
+async function start(saveIntervalMs?: number) {
+  app = createApp({ db, staticDir: join(dir, 'dist'), version: 'test', saveIntervalMs });
+  await new Promise<void>((r) => app.server.listen(0, r));
+  port = (app.server.address() as AddressInfo).port;
+}
+
+/** A new account with one character, logged in. */
+async function addPlayer() {
+  const { rows } = await db.query(
+    `INSERT INTO accounts (email, nickname, password_hash)
+     VALUES (gen_random_uuid(), gen_random_uuid(), 'x') RETURNING id`,
+    [],
+  );
+  const [{ id: account }] = rows as [{ id: number }];
+  const character = await addCharacter(account, 1);
+  return { account, character, cookie: await addSession(account, '1 day') };
+}
+
+async function addCharacter(account: number, slot: number) {
+  const { rows } = await db.query(
+    `INSERT INTO characters (account_id, slot, class, name) VALUES ($1, $2, 'mage', 'Oleg')
+     RETURNING id`,
+    [account, slot],
+  );
+  return (rows as [{ id: number }])[0].id;
+}
+
+async function addSession(account: number, validFor: string) {
   const token = randomBytes(8).toString('hex');
   await db.query(
     `INSERT INTO sessions (token_hash, account_id, expires_at)
-     VALUES (sha256(convert_to($1, 'UTF8')), 1, now() + $2::interval)`,
-    [token, validFor],
+     VALUES (sha256(convert_to($1, 'UTF8')), $2, now() + $3::interval)`,
+    [token, account, validFor],
   );
   return `__Host-session=${token}`;
 }
@@ -66,7 +86,6 @@ const get = (path: string) =>
       .end();
   });
 
-const connect = (...first: (Uint8Array | string)[]) => connectAs(cookie, ...first);
 const connectAs = async (cookie: string, ...first: (Uint8Array | string)[]) => {
   const ws = new WebSocket(`ws://localhost:${port}/ws`, { headers: { cookie } });
   const inbox: ServerMessage[] = [];
@@ -80,7 +99,15 @@ const connectAs = async (cookie: string, ...first: (Uint8Array | string)[]) => {
   return { ws, inbox, closed, last, players };
 };
 const hello = encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION });
-const joinGame = encodeClientMessage({ t: 'join', character: 1 });
+const joinAs = (character: number) => encodeClientMessage({ t: 'join', character });
+/** Enters the game with the character of `addPlayer`. */
+const play = ({ cookie, character }: { cookie: string; character: number }) =>
+  connectAs(cookie, hello, joinAs(character));
+/** Connects a new player. A function among the messages gets the character. */
+const connect = async (...first: (Uint8Array | string | typeof joinAs)[]) => {
+  const { cookie, character } = await addPlayer();
+  return connectAs(cookie, ...first.map((m) => (typeof m === 'function' ? m(character) : m)));
+};
 const shoot = encodeClientMessage({ t: 'shoot', angle: 0 });
 const right = encodeClientMessage({ t: 'move', x: 1, y: 0 });
 
@@ -112,17 +139,19 @@ test('an old client is told to refresh', async () => {
 });
 
 test('nobody enters the game without a valid session', async () => {
-  for (const cookie of ['', '__Host-session=made-up', await addSession('-1 second')]) {
-    const stranger = await connectAs(cookie, hello, joinGame);
+  const { account, character } = await addPlayer();
+  for (const cookie of ['', '__Host-session=made-up', await addSession(account, '-1 second')]) {
+    const stranger = await play({ cookie, character });
     expect(await stranger.closed).toBe(CLOSE_LOGGED_OUT);
     expect(stranger.inbox).toEqual([]);
   }
 });
 
 test('logging out ends the session and disconnects only its own player', async () => {
-  const other = await connect(hello, joinGame);
-  const mine = await addSession('1 day');
-  const player = await connectAs(mine, hello, joinGame);
+  const other = await connect(hello, joinAs);
+  const me = await addPlayer();
+  const mine = me.cookie;
+  const player = await play(me);
   await expect.poll(() => player.last('snapshot')).toBeDefined();
 
   const url = `http://localhost:${port}/api/logout`;
@@ -134,35 +163,35 @@ test('logging out ends the session and disconnects only its own player', async (
 });
 
 test('only an existing character of the account can be played', async () => {
-  const join = encodeClientMessage({ t: 'join', character: 2 });
-  const player = await connect(hello, join);
-  expect(await player.closed).toBe(CLOSE_NO_CHARACTER);
-  expect(player.last('entered')).toBeUndefined();
+  const { cookie } = await addPlayer();
+  const { character: foreign } = await addPlayer();
+  for (const character of [foreign, 0, 2 ** 32 - 1]) {
+    const player = await play({ cookie, character });
+    expect(await player.closed).toBe(CLOSE_NO_CHARACTER);
+    expect(player.last('entered')).toBeUndefined();
+  }
 });
 
 test('deleting the character takes it out of the game', async () => {
-  const { rows } = await db.query(
-    `INSERT INTO characters (account_id, slot, class, name) VALUES (1, 2, 'shade', 'Vesna')
-     RETURNING id`,
-  );
-  const [{ id }] = rows as [{ id: number }];
-  const other = await connect(hello, joinGame);
-  const player = await connect(hello, encodeClientMessage({ t: 'join', character: id }));
+  const me = await addPlayer();
+  const { cookie, character: id } = me;
+  const other = await connect(hello, joinAs);
+  const player = await play(me);
   await expect.poll(() => player.last('snapshot')).toBeDefined();
 
   const response = await fetch(`http://localhost:${port}/api/characters/delete`, {
     method: 'POST',
     headers: { cookie, 'content-type': 'application/json' },
-    body: JSON.stringify({ id, name: 'Vesna' }),
+    body: JSON.stringify({ id, name: 'Oleg' }),
   });
   expect(response.status).toBe(204);
   expect(await player.closed).toBe(CLOSE_NO_CHARACTER);
   expect(other.ws.readyState).toBe(WebSocket.OPEN);
 });
 
-test('players in the same place see each other joinGame, move and leave', async () => {
-  const a = await connect(hello, joinGame);
-  const b = await connect(hello, joinGame);
+test('players in the same place see each other joinAs, move and leave', async () => {
+  const a = await connect(hello, joinAs);
+  const b = await connect(hello, joinAs);
   await expect.poll(() => a.players()?.length).toBe(2);
   const id = b.last('entered')?.self;
   const seenByA = () => a.last('snapshot')?.entities.find((e) => e.id === id);
@@ -176,11 +205,11 @@ test('players in the same place see each other joinGame, move and leave', async 
 });
 
 test('other players’ projectiles are sent only to those who turned them on', async () => {
-  const byDefault = await connect(hello, joinGame);
-  const curious = await connect(hello, joinGame);
+  const byDefault = await connect(hello, joinAs);
+  const curious = await connect(hello, joinAs);
   await expect.poll(() => curious.last('entered')).toBeDefined();
   curious.ws.send(encodeClientMessage({ t: 'showProjectiles', show: true }));
-  const shooter = await connect(hello, joinGame);
+  const shooter = await connect(hello, joinAs);
   await expect.poll(() => curious.players()?.length).toBe(3);
   shooter.ws.send(shoot);
   await expect.poll(() => curious.last('fired')).toMatchObject({ shot: { angle: 0 } });
@@ -193,7 +222,7 @@ test('other players’ projectiles are sent only to those who turned them on', a
 });
 
 test('a modified client flooding the server with steps gets no farther than the well', async () => {
-  const cheater = await connect(hello, joinGame);
+  const cheater = await connect(hello, joinAs);
   await expect.poll(() => cheater.last('snapshot')).toBeDefined();
   const down = encodeClientMessage({ t: 'move', x: 0, y: 1 });
   const flood = setInterval(() => {
@@ -209,23 +238,23 @@ test('a modified client flooding the server with steps gets no farther than the 
 
 test('someone who has not joined the game gets no snapshots', async () => {
   const watcher = await connect(hello);
-  const player = await connect(hello, joinGame);
+  const player = await connect(hello, joinAs);
   await expect.poll(() => player.last('snapshot')).toBeDefined();
   expect(watcher.inbox.every((m) => m.t === 'online')).toBe(true);
 });
 
-test.each<[string, (Uint8Array | string)[]]>([
+test.each<[string, (Uint8Array | string | typeof joinAs)[]]>([
   ['text', ['garbage']],
   ['empty', [new Uint8Array()]],
   ['unknown type', [new Uint8Array([255, 1, 2])]],
   ['garbage after hello', [hello, new Uint8Array([3])]],
-  ['join before hello', [joinGame]],
+  ['join before hello', [joinAs]],
   ['move before join', [hello, right]],
   ['shot before join', [hello, shoot]],
   ['second hello', [hello, hello]],
-  ['second join', [hello, joinGame, joinGame]],
+  ['second join', [hello, joinAs, joinAs]],
 ])('an invalid message closes only that connection: %s', async (_name, messages) => {
-  const good = await connect(hello, joinGame);
+  const good = await connect(hello, joinAs);
   expect(await (await connect(...messages)).closed).toBe(1008);
 
   const received = good.inbox.length;
@@ -237,4 +266,132 @@ test('an oversized message closes only that connection', async () => {
   const good = await connect(hello);
   expect(await (await connect(hello, new Uint8Array(5000))).closed).toBe(1009);
   await expect.poll(() => good.last('online')).toEqual({ t: 'online', count: 1 });
+});
+
+/** The only player on the server, whose progress a test may change. */
+const onlyPlayer = () => {
+  const players = [...app.world.instances].flatMap(({ players }) => [...players]);
+  expect(players).toHaveLength(1);
+  return players[0] as (typeof players)[0];
+};
+const saved = async (character: number) => {
+  const sql = 'SELECT level, xp, points, luck FROM characters WHERE id = $1';
+  return (await db.query(sql, [character])).rows[0];
+};
+const ADVANCED = { level: 7, xp: 1234, points: 56.75, luck: 90 };
+
+test('after a server restart a character returns with its level, items and points', async () => {
+  const me = await addPlayer();
+  await db.query(
+    `INSERT INTO items (definition, account_id, character_id, place, slot)
+     VALUES ('sword', $1, $2, 'equipped', 0)`,
+    [me.account, me.character],
+  );
+  const before = await play(me);
+  await expect.poll(() => before.last('snapshot')).toBeDefined();
+  expect(onlyPlayer().progress).toEqual({ level: 1, xp: 0, points: 0, luck: 100 });
+  Object.assign(onlyPlayer().progress, ADVANCED);
+
+  await app.close();
+  expect(await before.closed).toBe(1012);
+  expect(await saved(me.character)).toEqual(ADVANCED);
+  await start();
+
+  const after = await play(me);
+  await expect.poll(() => after.last('snapshot')).toBeDefined();
+  expect(onlyPlayer().progress).toEqual(ADVANCED);
+  const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
+  expect((await db.query(items, [me.character])).rows).toEqual([
+    { definition: 'sword', place: 'equipped', slot: 0 },
+  ]);
+});
+
+test('progress is saved at intervals, after important events and on leaving', async () => {
+  await app.close();
+  await start(50);
+  const me = await addPlayer();
+  let player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  onlyPlayer().progress.xp = 10;
+  await expect.poll(() => saved(me.character)).toMatchObject({ xp: 10 });
+
+  await app.close();
+  await start();
+  player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  onlyPlayer().progress.xp = 20;
+  onlyPlayer().mustSave = true;
+  await expect.poll(() => saved(me.character)).toMatchObject({ xp: 20 });
+
+  onlyPlayer().progress.xp = 30;
+  player.ws.close();
+  await expect.poll(() => saved(me.character)).toMatchObject({ xp: 30 });
+  expect(app.world.instances.size).toBe(0);
+});
+
+test('after a network drop the player continues in the same place', async () => {
+  const me = await addPlayer();
+  let player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  const self = player.last('entered')?.self;
+  // The connection breaks, first without a goodbye and then noticed by the client.
+  for (const drop of [() => player.ws.terminate(), () => player.ws.close(CLOSE_RECONNECTING)]) {
+    const { x } = onlyPlayer();
+    for (let i = 0; i < 5; i++) player.ws.send(right);
+    await expect.poll(() => onlyPlayer().x).toBeGreaterThan(x + 1);
+    const { x: reached } = onlyPlayer();
+    onlyPlayer().progress.xp += 5;
+    drop();
+    await player.closed;
+    player = await play(me);
+    await expect.poll(() => player.last('snapshot')?.x).toBeGreaterThanOrEqual(reached);
+    expect(player.last('entered')?.self).toBe(self);
+  }
+  expect(onlyPlayer().progress.xp).toBe(10);
+});
+
+test('an account plays in one window, the newest', async () => {
+  const me = await addPlayer();
+  const first = await play(me);
+  await expect.poll(() => first.last('snapshot')).toBeDefined();
+  onlyPlayer().progress.xp = 40;
+
+  // The same character in another browser continues the same game.
+  const second = await play({ ...me, cookie: await addSession(me.account, '1 day') });
+  expect(await first.closed).toBe(CLOSE_REPLACED);
+  await expect.poll(() => second.last('snapshot')).toBeDefined();
+  expect(second.last('entered')?.self).toBe(first.last('entered')?.self);
+  expect(onlyPlayer().progress.xp).toBe(40);
+
+  // Another character of the account ends it, and nothing is lost.
+  const third = await play({ ...me, character: await addCharacter(me.account, 2) });
+  expect(await second.closed).toBe(CLOSE_REPLACED);
+  await expect.poll(() => third.last('snapshot')).toBeDefined();
+  expect(onlyPlayer().progress.xp).toBe(0);
+  await expect.poll(() => saved(me.character)).toMatchObject({ xp: 40 });
+});
+
+test('joining from many windows at once leaves one player', async () => {
+  const me = await addPlayer();
+  const windows = await Promise.all(Array.from({ length: 5 }, () => connectAs(me.cookie, hello)));
+  for (const { ws } of windows) ws.send(joinAs(me.character));
+  const open = () => windows.filter(({ ws }) => ws.readyState === WebSocket.OPEN);
+  await expect.poll(() => open().length).toBe(1);
+  await expect.poll(() => open()[0]?.last('snapshot')).toBeDefined();
+  onlyPlayer();
+});
+
+test('deleting a character whose player is disconnected removes it from the world', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  player.ws.terminate();
+  await expect.poll(async () => (await get('/health')).body).toContain('"online":0');
+  onlyPlayer();
+  await fetch(`http://localhost:${port}/api/characters/delete`, {
+    method: 'POST',
+    headers: { cookie: me.cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ id: me.character, name: 'Oleg' }),
+  });
+  expect(app.world.instances.size).toBe(0);
 });

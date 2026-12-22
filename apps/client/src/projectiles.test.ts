@@ -1,4 +1,12 @@
-import { Kind, PICKAXE, TICKS_PER_SECOND, TileMap, volley, type Shot } from '@damn/shared';
+import {
+  newProgress,
+  Kind,
+  PICKAXE,
+  TICKS_PER_SECOND,
+  TileMap,
+  volley,
+  type Shot,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
@@ -36,7 +44,7 @@ test('clicking quickly does not fire faster, and a pause saves no shots', () => 
 
 test('the server fires every shot of a client that holds the button', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   const watcher = { ...player, showsProjectiles: true };
   player.weapon = { ...PICKAXE, rate: 2.2 };
   const trigger = createTrigger(player.weapon.rate);
@@ -92,8 +100,8 @@ test('projectiles of players stop at monsters and those of monsters at players',
 
 test('the shot of another player starts at the character, which is drawn in the past', () => {
   const world = new World();
-  const { instance, player } = world.join();
-  const { player: watcher } = world.join();
+  const { instance, player } = world.join(newProgress());
+  const { player: watcher } = world.join(newProgress());
   Object.assign(player, { x: 25, y: 30 });
   watcher.showsProjectiles = true;
   const interpolation = createInterpolation();
@@ -119,7 +127,7 @@ test('the shot of another player starts at the character, which is drawn in the 
 
 test('the client and the server start a shot at the same point', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   const [predicted] = volley(PICKAXE, player, 1);
   instance.queueShot(player, 1);
   world.tick();

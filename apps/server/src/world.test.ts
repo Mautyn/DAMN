@@ -1,4 +1,12 @@
-import { Kind, MONSTERS, PICKAXE, PLAYER_SPEED, TICKS_PER_SECOND, Tile } from '@damn/shared';
+import {
+  Kind,
+  MONSTERS,
+  newProgress,
+  PICKAXE,
+  PLAYER_SPEED,
+  TICKS_PER_SECOND,
+  Tile,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   INSTANCE_CAPACITY,
@@ -12,27 +20,28 @@ import {
 
 test('a full instance sends the next player to another copy', () => {
   const world = new World();
-  const first = world.join();
-  for (let i = 1; i < INSTANCE_CAPACITY; i++) expect(world.join().instance).toBe(first.instance);
-  const next = world.join();
+  const first = world.join(newProgress());
+  for (let i = 1; i < INSTANCE_CAPACITY; i++)
+    expect(world.join(newProgress()).instance).toBe(first.instance);
+  const next = world.join(newProgress());
   expect(next.instance).not.toBe(first.instance);
   expect(first.instance.near(first.player)).not.toContain(next.player);
 
   world.leave(first.instance, first.player);
-  expect(world.join().instance).toBe(first.instance);
+  expect(world.join(newProgress()).instance).toBe(first.instance);
 });
 
 test('an empty instance disappears', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   world.leave(instance, player);
   expect(world.instances.size).toBe(0);
 });
 
 test('a player sees only what is near', () => {
   const world = new World();
-  const { instance, player } = world.join();
-  const { player: other } = world.join();
+  const { instance, player } = world.join(newProgress());
+  const { player: other } = world.join(newProgress());
   const playersNear = (of: Player) => instance.near(of).filter(({ kind }) => kind === Kind.player);
   Object.assign(player, { x: 32, y: 32 });
 
@@ -59,7 +68,7 @@ function progress(world: World, player: Player, ticks: number, beforeTick?: (i: 
 
 test('steps arriving unevenly become even movement', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   const arrivals = [1, 0, 2, 0, 2, 1, 1, 0, 2, 1];
   const taken = progress(world, player, arrivals.length, (i) => {
     for (let n = 0; n < (arrivals[i] ?? 0); n++) instance.queueStep(player, right);
@@ -69,7 +78,7 @@ test('steps arriving unevenly become even movement', () => {
 
 test('catches up after a network hiccup and acknowledges every step', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   progress(world, player, 20);
   for (let i = 0; i < 4; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([3, 1, 0]);
@@ -78,7 +87,7 @@ test('catches up after a network hiccup and acknowledges every step', () => {
 
 test('a client that sends more steps than time allows does not walk faster', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   let sent = 0;
   const taken = progress(world, player, 40, () => {
     for (let i = 0; i < 50; i++, sent++) instance.queueStep(player, right);
@@ -91,7 +100,7 @@ test('a client that sends more steps than time allows does not walk faster', () 
 
 test('time saved while standing allows only a short jump', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   progress(world, player, 1000);
   for (let i = 0; i < 100; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([MAX_SAVED_STEPS, 1, 1]);
@@ -99,7 +108,7 @@ test('time saved while standing allows only a short jump', () => {
 
 test('the well stops a player, however many steps are sent', () => {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   Object.assign(player, { x: 32.5, y: 36 });
   for (let i = 0; i < 100; i++) {
     for (let j = 0; j < 20; j++) instance.queueStep(player, { x: 0, y: 1 });
@@ -115,7 +124,7 @@ const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] }
 /** A shooter facing a row of monsters to the right, at these distances. */
 function shootingRange(...distances: number[]) {
   const world = new World();
-  const { instance, player } = world.join();
+  const { instance, player } = world.join(newProgress());
   Object.assign(player, { x: 10, y: 10 });
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();
@@ -178,7 +187,7 @@ test('a projectile does not fly through a wall', () => {
 
 test('players cannot damage each other, and their bodies do not stop projectiles', () => {
   const { world, instance, player, run, hp } = shootingRange(3);
-  const { player: other } = world.join();
+  const { player: other } = world.join(newProgress());
   Object.assign(other, { x: 11.5, y: 10 });
   const before = structuredClone(other);
   player.weapon = { ...PICKAXE, piercing: false };
@@ -205,7 +214,7 @@ test('a killed monster disappears and comes back at full health', () => {
 
 test('other players’ projectiles are not sent until the player asks for them', () => {
   const { world, instance, player, run } = shootingRange();
-  const { player: other } = world.join();
+  const { player: other } = world.join(newProgress());
   Object.assign(other, { x: 12, y: 10 });
   instance.queueShot(player, 0);
   run(1);

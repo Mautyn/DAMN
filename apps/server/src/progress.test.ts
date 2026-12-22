@@ -1,0 +1,64 @@
+import { newProgress } from '@damn/shared';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createProgressStore } from './progress.js';
+
+/** A database with one character, which can stop answering or fail. */
+let row = newProgress();
+let failing = false;
+let release: (() => void)[] | null = null;
+const db = {
+  async query(sql: string, params?: unknown[]) {
+    if (release) await new Promise<void>((done) => release?.push(done));
+    if (failing) throw new Error('No database');
+    if (sql.startsWith('SELECT')) return { rows: params?.[1] === 1 ? [{ ...row }] : [] };
+    const [, level, xp, points, luck] = params as number[];
+    row = { level, xp, points, luck } as typeof row;
+    return { rows: [] };
+  },
+};
+const withXp = (xp: number) => ({ ...newProgress(), xp });
+
+beforeEach(() => {
+  row = newProgress();
+  failing = false;
+  release = null;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+afterEach(() => vi.restoreAllMocks());
+
+test('the newest save wins, also when the database is slow', async () => {
+  const store = createProgressStore(db);
+  release = [];
+  const progress = withXp(1);
+  const first = store.save(5, progress);
+  // Changes after the call belong to the next save.
+  progress.xp = 2;
+  const second = store.save(5, progress);
+  expect(release).toHaveLength(1);
+  const waiting = release;
+  release = null;
+  waiting.forEach((done) => done());
+  await Promise.all([first, second]);
+  expect(row.xp).toBe(2);
+});
+
+test('a failed save is repeated, and the character cannot be loaded before that', async () => {
+  const store = createProgressStore(db);
+  failing = true;
+  await store.save(5, withXp(3));
+  await expect(store.load(1, 5)).rejects.toThrow('not saved yet');
+  failing = false;
+  expect(await store.load(1, 5)).toEqual(withXp(3));
+
+  failing = true;
+  await store.save(5, withXp(4));
+  failing = false;
+  await store.retry();
+  expect(row.xp).toBe(4);
+});
+
+test('only the account of the character loads it', async () => {
+  const store = createProgressStore(db);
+  expect(await store.load(1, 5)).toEqual(newProgress());
+  expect(await store.load(2, 5)).toBeNull();
+});

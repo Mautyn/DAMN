@@ -113,8 +113,7 @@ test('nobody touches a character of another account', async () => {
   expect((await call('/delete', bob, { id, name: 'Borys' })).status).toBe(404);
   for (const made of ['1', -1, 2 ** 40, null])
     expect((await call('/delete', ann, { id: made, name: 'Borys' })).status).toBe(404);
-  expect(await characters.owns(ann, id)).toBe(true);
-  expect(await characters.owns(bob, id)).toBe(false);
+  expect(await list(ann)).toHaveLength(1);
   expect(deleted).toEqual([]);
 });
 
