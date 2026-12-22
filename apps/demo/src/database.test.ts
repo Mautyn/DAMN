@@ -23,6 +23,21 @@ test('a database restored from a save has the same rows and gives out new IDs', 
   expect(rows).toEqual([{ id: 3 }]);
 });
 
+test('the history of items is not saved, also when an older save has it', async () => {
+  const log = `[{"id":1,"item_id":"00000000-0000-0000-0000-000000000001","definition":"sword-1",
+    "action":"create","account_id":1,"character_id":1,"place":"backpack","slot":0,
+    "created_at":"2026-12-22T12:00:00Z"}]`;
+  const first = await openDatabase();
+  const save = await first.dump();
+  if (!save) throw new Error('Nothing was dumped');
+  expect(save.tables.map(({ name }) => name)).not.toContain('item_log');
+
+  const old = { ...save, tables: [...save.tables, { name: 'item_log', rows: log }] };
+  const second = await openDatabase(old);
+  expect((await second.db.query('SELECT id FROM item_log')).rows).toEqual([]);
+  expect(await second.dump()).toEqual(save);
+});
+
 test('nothing is saved in the middle of a transaction', async () => {
   const { db, dump } = await openDatabase();
   await db.query('BEGIN');

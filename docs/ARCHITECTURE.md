@@ -22,7 +22,8 @@ apps/server      game loop, world instances, account API
 apps/demo        the client and the server in one page, for GitHub Pages
 packages/shared  formulas, protocol, class, monster and item data
 packages/art     pixel art sources and the atlas builder
-tools/sim        balance simulator (load-test bots will join it)
+tools/sim        balance simulator
+tools/load       load tests with bots
 infra            Docker Compose, Caddy, deployment, backups
 ```
 
@@ -60,10 +61,11 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - What a monster is like (speed, ranges, attack pattern) is data in `packages/shared/src/monster.ts`. How it behaves is `apps/server/src/monsters.ts`. Members of a group share the set `group`, through which one of them rouses the others. A monster walks straight when it can and otherwise searches for a way around the walls 4 times per second.
 - Monsters are drawn 2 ticks in the past, but their projectiles as soon as the server reports them, because the player dodges in the present.
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for them, and for the monsters a projectile can hit, in a spatial grid.
-- An idle monster with no player within 26 tiles stands still and only heals, if it is hurt. With 3200 monsters and 60 players spread over the Outlands, all walking and shooting, a tick takes 5 to 6 ms on average and 11 ms at the 99th percentile, of the 50 ms there are, also when every monster is hurt and healing (measured on 2026-12-22 on a development machine, with the encoding of messages but without the network).
+- An idle monster with no player within 26 tiles stands still and only heals, if it is hurt. See [Load tests](#load-tests) for what that gives.
 - Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`, which the client sends again on every entry when the setting is on.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
 - Every tick each player gets a full snapshot: 41 bytes about the player (position, level, XP, HP, mana, potions, luck and the teleport) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
+- All messages of one tick to a player go to the system in one write. Separate writes took half of the time of a tick.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## The balance simulator
@@ -74,6 +76,38 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 50 with only the loot it finds.
 - `ranges.ts` holds the agreed ranges. Leaving them is a warning in CI, not a failure.
 - Every fight has a fixed seed, so the report changes only when the game or the bot does.
+
+## Load tests
+
+`pnpm load` starts the real server in its own process and 100 bots in another. The bots play over WebSockets like the client: they walk, shoot, use class items and potions, pick things up, die and come back. 60 of them are in one copy of the Outlands, 24 fight the three bosses and 16 stay in town. Set `DATABASE_URL` to an empty PostgreSQL database, as in production, because PGlite runs inside the server and slows it down. The command fails when fewer than 95% of the ticks fit in 50 ms or when a bot is disconnected. CI only runs a small test of the tool, because its machines are too uneven to measure time.
+
+`pnpm build`, then `pnpm load browser` measures the page itself: one browser in a fight of 60 players, with everyone's projectiles, and the demo.
+
+Measured on 2026-12-22 on a 2.3 GHz cloud machine with 4 cores and PostgreSQL 16:
+
+| Server, 100 players | Median tick | 95% | 99% | Longest |
+|---|---|---|---|---|
+| 60 all over the two hardest zones, 400 to 770 projectiles | 7.7 ms | 10.7 ms | 12.1 ms | 15.4 ms |
+| 60 in one endless fight | 6.5 ms | 9.5 ms | 10.3 ms | 12.3 ms |
+
+The server used a quarter of one core and 120 MB, and sent each player 4 to 19 KB per second.
+
+| Work of the page for one frame, of the 16.7 ms there are | Median | 95% | 99% |
+|---|---|---|---|
+| In a fight of 60 players | 3.4 ms | 5.4 ms | 7.4 ms |
+| The same, processor slowed 2 times | 8.0 ms | 12.4 ms | 14.6 ms |
+| The same, processor slowed 4 times | 17.9 ms | 26.3 ms | 35.7 ms |
+| Demo in the Outlands | 1.0 ms | 1.6 ms | 2.1 ms |
+| Demo, processor slowed 4 times | 5.0 ms | 8.1 ms | 9.8 ms |
+
+In the demo a tick of the server, which shares the page with the client, adds 0.6 ms, or 3 ms on the slowed processor.
+
+Not checked yet, because it needs the real thing:
+
+- The frame rate with a graphics card. The test machine has none and draws with the processor, so it reached 60 fps only in the demo. The page leaves the card little to do: a few draw calls per frame.
+- The VPS: its processor, which may be shared with others, Caddy with HTTPS in front of the server and the database on the same machine.
+- The internet: delay, lost packets and slow connections of players.
+- Many hours of play without a restart.
 
 ## Sound
 
@@ -87,7 +121,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 3200 monsters, some of them in groups, by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
@@ -203,7 +237,7 @@ GitHub Pages serves only files, so `apps/demo` runs the server code in the playe
 
 - There is one player and no login. Characters stay in that browser and never move to the real game.
 - Server code that the demo uses must not need Node.js at run time. The build or `e2e/demo.spec.ts` fails if it does.
-- The rows of all tables are saved as JSON in IndexedDB every 2 s. The next visit applies the migrations they were saved with, inserts them and then applies the newer migrations.
+- The rows of all tables are saved as JSON in IndexedDB every 2 s. The next visit applies the migrations they were saved with, inserts them and then applies the newer migrations. The history of items is left out, because it only grows and saving it made long games stutter.
 - The first visit downloads about 10 MB, mostly PGlite.
 - Only one tab can be open, because two would overwrite each other's saves.
 

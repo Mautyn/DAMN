@@ -1,0 +1,16 @@
+{
+  "name": "@damn/load",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@damn/shared": "workspace:*",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/ws": "^8.18.2"
+  }
+}
