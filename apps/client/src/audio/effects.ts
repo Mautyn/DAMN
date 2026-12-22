@@ -1,6 +1,7 @@
 import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
 
-export type EffectName = 'shoot' | 'hit' | 'kill' | 'loot' | 'levelUp' | 'death';
+export type EffectName =
+  'shoot' | 'hit' | 'kill' | 'loot' | 'levelUp' | 'death' | 'item' | 'explosion';
 
 interface Effect {
   notes: Note[];
@@ -54,6 +55,22 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.4,
     limit: 3,
+  },
+  item: {
+    notes: [
+      { wave: 'triangle', frequency: 262, slideTo: 523, at: 0, seconds: 0.25, volume: 1 },
+      { wave: 'pulse', frequency: 392, slideTo: 784, at: 0.08, seconds: 0.35, volume: 0.4 },
+    ],
+    peak: 0.35,
+    limit: 3,
+  },
+  explosion: {
+    notes: [
+      { wave: 'triangle', frequency: 160, slideTo: 30, at: 0, seconds: 0.5, volume: 1.2 },
+      { wave: 'noise', frequency: 6000, slideTo: 300, at: 0, seconds: 0.6, volume: 1, decay: 0.2 },
+    ],
+    peak: 0.45,
+    limit: 2,
   },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
   levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.45, limit: 1 },

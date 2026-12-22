@@ -57,6 +57,27 @@ canvas {
   display: none;
 }
 
+/* The class item, until the HUD takes it over. */
+#class-item {
+  position: fixed;
+  inset: calc(38 * var(--px)) auto auto calc(3 * var(--px));
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+
+#class-item > .slot {
+  pointer-events: none;
+}
+
+#class-item[hidden] {
+  display: none;
+}
+
+#class-item.active > .slot {
+  outline: var(--px) solid var(--text);
+}
+
 /* In the corner of every screen, until the HUD takes it over. */
 #settings {
   position: fixed;

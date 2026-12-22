@@ -13,6 +13,7 @@ import {
   TICKS_PER_SECOND,
   type Volley,
 } from '@damn/shared';
+import { damageTaken } from './effects.js';
 import type { Monster } from './monsters.js';
 import type { Player } from './world.js';
 
@@ -26,7 +27,8 @@ export const playerStats = ({ class: classId, progress }: Player) =>
 
 /** How many shots a player may fire per tick. */
 export const shotsPerTick = (player: Player) =>
-  fireRate(player.weapon.rate, playerStats(player).dexterity) / TICKS_PER_SECOND;
+  (fireRate(player.weapon.rate, playerStats(player).dexterity) * player.item.boost.fireRate) /
+  TICKS_PER_SECOND;
 
 /** The damage of each projectile, before the defence of whoever it hits. */
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
@@ -38,7 +40,8 @@ export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
-  target.hp = Math.max(0, target.hp - reduceDamage(damage, defence));
+  const share = isPlayer ? damageTaken(target) : 1;
+  target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;
   return target.hp === 0;

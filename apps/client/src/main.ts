@@ -4,11 +4,12 @@ import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
-import { listenToMovement } from './keyboard.js';
+import { createItemSlot } from './itemSlot.js';
+import { listenToKeys } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
 import { createSettings } from './settings.js';
-import { createSettingsWindow } from './settingsWindow.js';
+import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
@@ -30,8 +31,9 @@ try {
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
   const vitals = createVitals();
-  document.body.append(vitals.root);
-  const direction = listenToMovement(() => settings.get().keys);
+  const itemSlot = createItemSlot(() => nameOf(settings.get().keys.item));
+  document.body.append(vitals.root, itemSlot.root);
+  const keys = listenToKeys(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
@@ -43,8 +45,8 @@ try {
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
     const input = settingsWindow.isOpen()
-      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
-      : { direction: direction(), aim: aim() };
+      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
+      : { direction: keys.direction(), aim: aim(), item: keys.isHeld('item') };
     world.update(lastTime / 1000, input, actions);
   });
 
@@ -79,6 +81,7 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
+      itemSlot.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
@@ -90,6 +93,7 @@ try {
   });
   const actions = {
     step: connection.step,
+    useItem: connection.useItem,
     shoot(angle: number) {
       connection.shoot(angle);
       sounds.shoot();

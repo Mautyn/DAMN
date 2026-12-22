@@ -29,6 +29,15 @@ import {
   rewardKill,
   shotsPerTick,
 } from './combat.js';
+import {
+  ambush,
+  createItemState,
+  Effects,
+  endEffects,
+  forgetTold,
+  isHidden,
+  type ItemState,
+} from './effects.js';
 import { Grid } from './grid.js';
 import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
@@ -62,6 +71,7 @@ export interface Player extends EntityState {
   shots: { angle: number; step: number }[];
   /** How many shots time allows right now, by the same rule as steps. */
   charge: number;
+  item: ItemState;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
@@ -92,6 +102,7 @@ export class Instance {
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
   private respawns: { tick: number; monster: Monster }[] = [];
+  private readonly effects: Effects;
 
   constructor(
     private readonly nextId: () => number,
@@ -99,6 +110,11 @@ export class Instance {
     monsters: Spawn[] = MEADOW_MONSTERS,
     readonly location: Location = Location.outlands,
   ) {
+    this.effects = new Effects(nextId, {
+      players: this.players,
+      monsters: this.monsters,
+      hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
+    });
     for (const home of monsters)
       this.monsters.add(createMonster(this.nextId(), Kind.drowner, MONSTERS[Kind.drowner], home));
   }
@@ -117,6 +133,11 @@ export class Instance {
     if (player.shots.length > MAX_QUEUED_SHOTS) player.shots.shift();
   }
 
+  /** Uses the class item in the next tick. Ignored in a safe place, like shots. */
+  queueItem(player: Player, { x, y }: Vector) {
+    if (!isSafe(this.location)) player.item.wanted = { x, y };
+  }
+
   tick() {
     this.ticks++;
     this.fired = [];
@@ -128,7 +149,7 @@ export class Instance {
     for (const player of this.players) {
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
-      const { speed } = playerStats(player);
+      const speed = playerStats(player).speed * player.item.boost.speed;
       const perTick = shotsPerTick(player);
       player.charge = Math.min(1 + MAX_SAVED_STEPS * perTick, player.charge + perTick);
       this.shoot(player);
@@ -142,9 +163,12 @@ export class Instance {
         player.steps++;
         this.shoot(player);
       } while (player.queue.length > 1 && player.allowance >= 1);
+      this.effects.act(player);
     }
+    this.effects.tick();
+    const visible = new Set([...this.players].filter((player) => !isHidden(player)));
     for (const monster of this.monsters) {
-      const attack = act(monster, this.map, this.players);
+      const attack = act(monster, this.map, visible);
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
   }
@@ -156,12 +180,12 @@ export class Instance {
       if (!next || next.step > player.steps || player.charge < 1) return;
       player.shots.shift();
       player.charge--;
-      this.fire(player, player.weapon, next.angle);
+      this.fire(player, player.weapon, next.angle, ambush(player));
     }
   }
 
-  private fire(shooter: Player | Monster, fired: Volley, angle: number) {
-    const damage = damageOf(shooter, fired);
+  private fire(shooter: Player | Monster, fired: Volley, angle: number, multiplier = 1) {
+    const damage = damageOf(shooter, fired) * multiplier;
     for (const shot of volley(fired, shooter, angle)) {
       const flight = new Flight(this.map, shot);
       this.projectiles.add({ shooter, flight, damage, distance: 0, hit: new Set() });
@@ -191,23 +215,29 @@ export class Instance {
         .sort((a, b) => a.distance - b.distance);
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
         hit.add(target);
-        const isDead = hurt(target, damage);
-        if (target.kind === Kind.player) {
-          if (isDead) this.revive(target);
-        } else {
-          provoke(target, shooter);
-          if (isDead) this.kill(target);
-        }
+        this.hit(target, shooter, damage);
       }
       if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
         this.projectiles.delete(projectile);
     }
   }
 
+  /** The damage is before the defence of the target. */
+  private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
+    const isDead = hurt(target, damage);
+    if (target.kind === Kind.player) {
+      if (isDead) this.revive(target);
+      return;
+    }
+    provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
+    if (isDead) this.kill(target);
+  }
+
   /** Brings a player here, to the starting point. A safe place heals. */
   enter(player: Player) {
     Object.assign(player, this.startingPoint());
     if (isSafe(this.location)) heal(player);
+    forgetTold(player);
     this.players.add(player);
   }
 
@@ -221,6 +251,7 @@ export class Instance {
   private revive(player: Player) {
     Object.assign(player, this.startingPoint());
     heal(player);
+    endEffects(player);
     // Meant for the place of death.
     player.steps += player.queue.length;
     player.queue = [];
@@ -256,6 +287,11 @@ export class Instance {
       maxHp: playerStats(player).hp,
       entities: this.near(player),
     };
+  }
+
+  /** What has changed in the class items at work, for this player. */
+  effectsNear(player: Player) {
+    return this.effects.tell(player, VIEW);
   }
 
   /** The shots of the last tick a player should be told about. */
@@ -312,6 +348,7 @@ export class World {
       weapon: WEAPONS[classId],
       shots: [],
       charge: 1,
+      item: createItemState(),
       showsProjectiles: false,
       progress,
       mustSave: false,

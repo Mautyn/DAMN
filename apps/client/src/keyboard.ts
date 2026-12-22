@@ -1,8 +1,8 @@
 import type { Vector } from '@damn/shared';
-import type { Keys } from './settings.js';
+import type { Action, Keys } from './settings.js';
 
-/** Returns a function that tells the direction held on the movement keys, as set by the player. */
-export function listenToMovement(keys: () => Keys): () => Vector {
+/** Tells which keys are held, as set by the player. */
+export function listenToKeys(keys: () => Keys) {
   const held = new Set<string>();
   const axis = (negative: string, positive: string) =>
     Number(held.has(positive)) - Number(held.has(negative));
@@ -12,8 +12,12 @@ export function listenToMovement(keys: () => Keys): () => Vector {
   // Releasing a key in another window is never reported here.
   window.addEventListener('blur', () => held.clear());
 
-  return () => {
-    const { up, left, down, right } = keys();
-    return { x: axis(left, right), y: axis(up, down) };
+  return {
+    /** The direction held on the movement keys. */
+    direction(): Vector {
+      const { up, left, down, right } = keys();
+      return { x: axis(left, right), y: axis(up, down) };
+    },
+    isHeld: (action: Action) => held.has(keys()[action]),
   };
 }

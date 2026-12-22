@@ -18,6 +18,7 @@ test.each<ClientMessage>([
   { t: 'move', x: 0, y: 0 },
   { t: 'shoot', angle: 0 },
   { t: 'shoot', angle: (3 * Math.PI) / 2 },
+  { t: 'useItem', x: 0, y: 512.5 },
   { t: 'showProjectiles', show: true },
   { t: 'showProjectiles', show: false },
 ])('client message survives the wire: %o', (message) => {
@@ -67,6 +68,15 @@ test.each<ServerMessage>([
       range: 4.5,
     },
   },
+  { t: 'effects', effects: [] },
+  {
+    t: 'effects',
+    effects: [
+      { id: 70_000, class: 'mage', player: 80_000, x: 1.5, y: 512 },
+      { id: 2, class: 'warrior', player: 3, x: 0, y: 0 },
+    ],
+  },
+  { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
     t: 'fired',
     tick: 1,
@@ -88,6 +98,11 @@ test('an angle outside one turn means the same direction', () => {
   expect(encodeClientMessage({ t: 'shoot', angle: 2 * Math.PI })).toEqual(
     encodeClientMessage({ t: 'shoot', angle: 0 }),
   );
+});
+
+test('aiming an item outside the map means its edge', () => {
+  const sent = encodeClientMessage({ t: 'useItem', x: -3, y: 5000 });
+  expect(decodeClientMessage(sent)).toEqual({ t: 'useItem', x: 0, y: 0xffff / 64 });
 });
 
 test('a monster that barely lives does not look dead', () => {
@@ -119,6 +134,7 @@ test.each([
   ['direction out of range', [3, 128, 0]],
   ['truncated shot', [4, 1]],
   ['setting out of range', [5, 2]],
+  ['truncated item use', [6, 0, 0, 0]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

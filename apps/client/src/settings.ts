@@ -1,7 +1,13 @@
 /** What the player can change. Kept in the browser, so it survives a refresh. */
 
 /** Keys are matched by position (`KeyboardEvent.code`), so the defaults fit any layout. */
-export const DEFAULT_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' };
+export const DEFAULT_KEYS = {
+  up: 'KeyW',
+  left: 'KeyA',
+  down: 'KeyS',
+  right: 'KeyD',
+  item: 'Space',
+};
 
 export type Action = keyof typeof DEFAULT_KEYS;
 export type Keys = Record<Action, string>;
