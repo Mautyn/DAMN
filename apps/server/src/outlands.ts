@@ -95,7 +95,10 @@ const ELITE_SHARE = 0.03;
 const MINIONS = { min: 3, max: 5 };
 /** How far from their leader the minions live, in tiles. */
 const GROUP_RADIUS = 2.2;
-/** No group lives closer to the starting point, so that new characters meet single monsters first. */
+/**
+ * No group or elite lives closer to the starting point, so that new characters meet single regular
+ * monsters first.
+ */
 const GROUP_FREE = 26;
 /** At most one monster or group lives in each square of this many tiles, so that they do not crowd. */
 const TERRITORY = 8;
@@ -216,15 +219,18 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const y = top + Math.floor(random() * TERRITORY);
       const distance = distanceOf(x, y);
       const { name, monsters, elite, group } = zoneAt(distance);
-      if (random() > TERRITORY ** 2 / LANDSCAPES[name].roominess) continue;
+      // All drawn before anything is skipped, so that a lair changes only the place it stands on.
+      const isEmpty = random() > TERRITORY ** 2 / LANDSCAPES[name].roominess;
+      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
+      const isElite = random() < ELITE_SHARE && distance >= GROUP_FREE;
+      if (isEmpty) continue;
       if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
       // With room for the minions of a group.
       if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;
-      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
-      const kind = random() < ELITE_SHARE ? elite : regular;
+      const kind = isElite ? elite : regular;
       // Its body is in the middle of the tile.
       const home = { x: x + 0.5, y: y + 0.7, kind, level: monsterLevelAt(distance) };
-      if (kind !== elite && distance >= GROUP_FREE && randomGroup() < group.share) {
+      if (!isElite && distance >= GROUP_FREE && randomGroup() < group.share) {
         const leader = { ...home, kind: group.leader, group: groups + 1 };
         const minions = minionsOf(leader, group.minion, map, randomGroup);
         if (minions.length >= MINIONS.min) {

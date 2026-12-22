@@ -133,7 +133,7 @@ export const partsWorn = (equipment: Equipment, set: SetId) =>
   Object.values(equipment).filter((item) => item.set === set).length;
 
 /** What sets the equipped items apart, and the bonuses of the sets they make up. */
-function traitsOf(equipment: Equipment): Trait[] {
+function findTraits(equipment: Equipment): Trait[] {
   const items = ITEM_KINDS.flatMap((kind) => equipment[kind] ?? []);
   const sets = new Set(items.flatMap(({ set }) => set ?? []));
   return [
@@ -144,6 +144,14 @@ function traitsOf(equipment: Equipment): Trait[] {
         .map(({ trait }) => trait),
     ),
   ];
+}
+
+/** Every tick asks for them many times, and equipment is replaced on every change, never modified. */
+const knownTraits = new WeakMap<Equipment, Trait[]>();
+function traitsOf(equipment: Equipment) {
+  let traits = knownTraits.get(equipment);
+  if (!traits) knownTraits.set(equipment, (traits = findTraits(equipment)));
+  return traits;
 }
 
 type Multiplier = 'regeneration' | 'health' | 'fireRate' | 'damage';

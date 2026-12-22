@@ -10,21 +10,22 @@ import {
   type ClassId,
   type Item,
   type MonsterKind,
+  type Vector,
+  type Zone,
 } from '@damn/shared';
 import { playerStats } from '../../../apps/server/src/combat.js';
 import { endEffects } from '../../../apps/server/src/effects.js';
 import { carry } from '../../../apps/server/src/items.js';
+import type { Spawn } from '../../../apps/server/src/monsters.js';
 import { createRandom } from '../../../apps/server/src/random.js';
 import { Instance, World, type Player } from '../../../apps/server/src/world.js';
-import { Bot } from './bot.js';
+import { Bot, type Skill } from './bot.js';
 
 /** Open ground, with the monster far from the edges. */
 const MAP = new TileMap(200, 200);
 const HOME = { x: 50, y: 50 };
 /** The fight starts out of sight of the monster, in tiles. */
 const START = 10;
-/** Whoever needs longer than this many seconds will never win. */
-const TIMEOUT = 120;
 
 /** Makes everything random inside repeatable, also in the code of the server. */
 export function withSeed<T>(seed: number, run: () => T): T {
@@ -66,49 +67,95 @@ export interface Fight {
   result: 'won' | 'died' | 'draw';
   /** From the first attack of either side to the end. */
   seconds: number;
-  /** HP lost to hits. */
+  /** HP lost to hits, the mean of the players. */
   lost: number;
 }
 
 let lastId = 0;
+export const nextId = () => ++lastId;
 
-/** Fights one monster to the end with the real rules of the server. */
-export function fight(player: Player, kind: MonsterKind, level: number): Fight {
-  const instance = new Instance(() => ++lastId, MAP, [{ ...HOME, kind, level }]);
-  const [monster] = instance.monsters;
-  if (!monster) throw new Error('No monster');
-  const angle = Math.random() * 2 * Math.PI;
-  Object.assign(player, {
-    x: HOME.x + Math.cos(angle) * START,
-    y: HOME.y + Math.sin(angle) * START,
-    isDead: false,
-    drops: [],
-    shots: [],
-    queue: [],
-  });
+/** Brings a player to a place, ready for a fight. */
+export function enter(instance: Instance, player: Player, { x, y }: Vector) {
+  Object.assign(player, { x, y, isDead: false, drops: [], shots: [], queue: [] });
   instance.players.add(player);
-  const bot = new Bot(instance, player, monster);
+}
+
+interface Rules {
+  /** Whoever needs longer than this many seconds will never win. */
+  timeout?: number;
+  skill?: Skill;
+  /** Unless told otherwise, all monsters have to die. */
+  isWon?: () => boolean;
+}
+
+/** Lets the players of a place fight its monsters to the end with the real rules of the server. */
+export function battle(
+  instance: Instance,
+  { timeout = 120, skill, isWon = () => instance.monsters.size === 0 }: Rules = {},
+): Fight {
+  const team = [...instance.players];
+  const bots = new Map(team.map((player) => [player, new Bot(instance, player, skill)]));
   let started = 0;
   let lost = 0;
   let tick = 0;
   const end = (result: Fight['result']): Fight => {
     // Cooldowns go on in the next fight, but nothing else does.
-    endEffects(player);
-    return { result, seconds: (tick - started) / TICKS_PER_SECOND, lost };
+    team.forEach(endEffects);
+    const seconds = (tick - started) / TICKS_PER_SECOND;
+    return { result, seconds, lost: lost / team.length };
   };
-  for (tick = 1; tick <= TIMEOUT * TICKS_PER_SECOND; tick++) {
-    bot.act();
-    const { hp } = player;
+  for (tick = 1; tick <= timeout * TICKS_PER_SECOND; tick++) {
+    for (const bot of bots.values()) bot.act();
+    const before = [...bots.keys()].map((player) => ({ player, hp: player.hp }));
     instance.tick();
     if (!started && instance.projectiles.size > 0) started = tick;
-    if (player.isDead) {
-      lost += hp;
-      return end('died');
+    for (const { player, hp } of before) {
+      lost += Math.max(0, hp - player.hp);
+      if (!player.isDead) continue;
+      // The game sends the dead to town.
+      instance.players.delete(player);
+      bots.delete(player);
     }
-    lost += Math.max(0, hp - player.hp);
-    if (!instance.monsters.has(monster)) return end('won');
+    if (bots.size === 0) return end('died');
+    if (isWon()) return end('won');
   }
   return end('draw');
+}
+
+/** Fights these monsters on open ground. The first of them stands in the middle. */
+export function fightAll(player: Player, homes: Spawn[], rules?: Rules): Fight {
+  const instance = new Instance(nextId, MAP, homes);
+  const angle = Math.random() * 2 * Math.PI;
+  enter(instance, player, {
+    x: HOME.x + Math.cos(angle) * START,
+    y: HOME.y + Math.sin(angle) * START,
+  });
+  return battle(instance, rules);
+}
+
+/** Fights one monster. */
+export const fight = (player: Player, kind: MonsterKind, level: number, rules?: Rules) =>
+  fightAll(player, [{ ...HOME, kind, level }], rules);
+
+/** How far the small ones of a group live from their leader, in tiles. */
+const GROUP_RADIUS = 1.9;
+
+/** Fights a leader and as many of its minions as follow it on average. */
+export function fightGroup(
+  player: Player,
+  { leader, minion }: Zone['group'],
+  level: number,
+  rules?: Rules,
+) {
+  const count = 4;
+  const minions = Array.from({ length: count }, (_, i) => ({
+    x: HOME.x + Math.cos((i / count) * 2 * Math.PI) * GROUP_RADIUS,
+    y: HOME.y + Math.sin((i / count) * 2 * Math.PI) * GROUP_RADIUS,
+    kind: minion,
+    level,
+    group: 1,
+  }));
+  return fightAll(player, [{ ...HOME, kind: leader, level, group: 1 }, ...minions], rules);
 }
 
 /** Lets time pass between two fights. */

@@ -1,0 +1,32 @@
+import { Location, ZONES } from '@damn/shared';
+import { expect, test } from 'vitest';
+import { againstBoss, againstGroup, againstLair } from './battles.js';
+
+const [, , , , blacklands] = ZONES;
+
+test('the same battles always end the same way', () => {
+  const run = () => againstLair('archer', 'Meadows', 3);
+  expect(run()).toEqual(run());
+});
+
+test('a Warrior can beat the strongest group alone', () => {
+  expect(againstGroup('warrior', blacklands, 50, 10).won).toBeGreaterThanOrEqual(0.7);
+});
+
+test.each([
+  ['mage', 'Deepwood'],
+  ['shade', 'Blacklands'],
+  ['herbalist', 'Blacklands'],
+] as const)(
+  '%s can clear a lair of the %s alone',
+  (id, zone) => {
+    expect(againstLair(id, zone, 10).won).toBeGreaterThanOrEqual(0.5);
+  },
+  30_000,
+);
+
+test('an average party beats the last boss, and an average Mage alone does not', () => {
+  const party = againstBoss(['warrior', 'archer', 'mage', 'herbalist'], Location.bottom, 3);
+  expect(party.won).toBeGreaterThanOrEqual(0.6);
+  expect(againstBoss(['mage'], Location.bottom, 3).won).toBeLessThan(0.6);
+}, 30_000);

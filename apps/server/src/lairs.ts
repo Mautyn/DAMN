@@ -9,7 +9,7 @@ import {
   type Vector,
   type ZoneName,
 } from '@damn/shared';
-import type { Spawn } from './monsters.js';
+import { RESPAWN_TICKS, type Spawn } from './monsters.js';
 import { createRandom } from './random.js';
 
 /** Small buildings of the Outlands with a miniboss, its guards and a chest. See docs/GDD.md. */
@@ -40,7 +40,7 @@ const parse = (drawing: string) => drawing.split('\n').slice(1, -1);
 export const LAIRS: Record<ZoneName, Design> = {
   // A chapel with a door at the end of the nave.
   Meadows: {
-    count: 3,
+    count: 2,
     miniboss: Kind.upir,
     wall: Tile.wall,
     floor: Tile.cobble,
@@ -64,7 +64,7 @@ export const LAIRS: Record<ZoneName, Design> = {
   },
   // A hunting lodge.
   Deepwood: {
-    count: 5,
+    count: 3,
     miniboss: Kind.werewolf,
     wall: Tile.logWall,
     floor: Tile.planks,
@@ -87,7 +87,7 @@ export const LAIRS: Record<ZoneName, Design> = {
   },
   // A round hut on the swamp.
   Mire: {
-    count: 7,
+    count: 3,
     miniboss: Kind['bog-hag'],
     wall: Tile.logWall,
     floor: Tile.planks,
@@ -112,7 +112,7 @@ export const LAIRS: Record<ZoneName, Design> = {
   },
   // A burnt smithy with two doors.
   Cinderlands: {
-    count: 9,
+    count: 4,
     miniboss: Kind['ash-smith'],
     wall: Tile.brickWall,
     floor: Tile.cobble,
@@ -135,7 +135,7 @@ export const LAIRS: Record<ZoneName, Design> = {
   },
   // A shrine open to three sides.
   Blacklands: {
-    count: 10,
+    count: 5,
     miniboss: Kind['bone-priest'],
     wall: Tile.wall,
     floor: Tile.crypt,
@@ -256,22 +256,11 @@ export function build(map: TileMap, lair: Lair, groundAt: (x: number, y: number)
     }
 }
 
-/** How long an empty lair stays empty, from the death of its miniboss. */
-export const LAIR_TICKS = 5 * 60 * TICKS_PER_SECOND;
-/** How long a guard is gone while the miniboss lives. */
-export const GUARD_TICKS = 30 * TICKS_PER_SECOND;
 /** Nobody appears on top of a player inside, but whoever stays longer than this is on their own. */
 export const PATIENCE_TICKS = 5 * 60 * TICKS_PER_SECOND;
 
-interface Ruin {
-  /** Those killed, with the ticks at which they come back while the miniboss lives. */
-  fallen: { home: Spawn; tick: number }[];
-  /** The tick at which everything starts again, or null while the miniboss lives. */
-  reset: number | null;
-}
-
-/** Remembers for how many more ticks lairs stay empty. */
-export type Emptied = ReadonlyMap<Lair, number>;
+/** Lairs whose miniboss is dead. */
+export type Cleared = ReadonlySet<Lair>;
 export const NO_CHESTS: readonly Vector[] = [];
 
 export const isMiniboss = ({ kind, lair }: Spawn) =>
@@ -279,63 +268,50 @@ export const isMiniboss = ({ kind, lair }: Spawn) =>
 
 /** Who is dead in the lairs of one copy of the Outlands, and which chests are open. */
 export class Lairs {
-  private readonly ruins = new Map<Lair, Ruin>();
+  /** Nobody ever returns to these. */
+  readonly cleared: Set<Lair>;
+  /** The guards killed while their miniboss lives, with the ticks at which they come back. */
+  private readonly fallen = new Map<Lair, { home: Spawn; tick: number }[]>();
   /** The tiles of the open chests. Replaced on every change, never modified. */
   openChests = NO_CHESTS;
 
-  /** `emptied` are those that a copy which has closed left empty. */
-  constructor(emptied: Emptied = new Map()) {
-    for (const [lair, ticks] of emptied)
-      this.ruins.set(lair, {
-        fallen: lair.spawns.map((home) => ({ home, tick: ticks })),
-        reset: ticks,
-      });
+  /** `cleared` are those of an earlier copy which has closed. */
+  constructor(cleared: Cleared = new Set()) {
+    this.cleared = new Set(cleared);
     this.listChests();
   }
-
-  isEmptied = (lair: Lair) => this.ruins.has(lair);
 
   /** Call it when someone who lives in a lair dies. */
   bury(home: Spawn, tick: number) {
     const { lair } = home;
-    if (!lair) return;
-    const ruin = this.ruins.get(lair) ?? { fallen: [], reset: null };
-    this.ruins.set(lair, ruin);
-    ruin.fallen.push({ home, tick: tick + GUARD_TICKS });
-    if (!isMiniboss(home)) return;
-    ruin.reset = tick + LAIR_TICKS;
-    this.listChests();
+    if (!lair || this.cleared.has(lair)) return;
+    if (isMiniboss(home)) {
+      this.cleared.add(lair);
+      this.fallen.delete(lair);
+      this.listChests();
+      return;
+    }
+    const fallen = this.fallen.get(lair) ?? [];
+    this.fallen.set(lair, [...fallen, { home, tick: tick + RESPAWN_TICKS }]);
   }
 
-  /** Who comes back in this tick. */
+  /** Which guards come back in this tick. */
   returning(tick: number, players: Iterable<Vector>): Spawn[] {
     const back: Spawn[] = [];
-    for (const [lair, ruin] of this.ruins) {
-      const { fallen, reset } = ruin;
-      const due = reset === null ? fallen.filter((one) => one.tick <= tick) : fallen;
-      if (due.length === 0 || (reset ?? 0) > tick) continue;
-      const deadline = (reset ?? Math.min(...due.map((one) => one.tick))) + PATIENCE_TICKS;
+    for (const [lair, fallen] of this.fallen) {
+      const due = fallen.filter((one) => one.tick <= tick);
+      if (due.length === 0) continue;
+      const deadline = Math.min(...due.map((one) => one.tick)) + PATIENCE_TICKS;
       if (tick < deadline && [...players].some((player) => isIn(lair, player))) continue;
       back.push(...due.map(({ home }) => home));
-      ruin.fallen = fallen.filter((one) => !due.includes(one));
-      if (ruin.fallen.length === 0) this.ruins.delete(lair);
-      if (reset !== null) this.listChests();
+      const left = fallen.filter((one) => !due.includes(one));
+      if (left.length > 0) this.fallen.set(lair, left);
+      else this.fallen.delete(lair);
     }
     return back;
   }
 
-  /** What the next copy has to know, so that opening a new one does not refill the chests. */
-  emptied(tick: number): Emptied {
-    return new Map(
-      [...this.ruins].flatMap(([lair, { reset }]) =>
-        reset !== null && reset > tick ? [[lair, reset - tick] as const] : [],
-      ),
-    );
-  }
-
   private listChests() {
-    this.openChests = [...this.ruins]
-      .filter(([, { reset }]) => reset !== null)
-      .map(([lair]) => lair.chest);
+    this.openChests = [...this.cleared].map(({ chest }) => chest);
   }
 }

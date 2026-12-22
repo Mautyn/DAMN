@@ -1,16 +1,19 @@
 import {
   ITEM_KINDS,
   MAX_LEVEL,
+  MONSTERS,
   powerOf,
   REGENERATION,
   regenerationOf,
   type ClassId,
   type Item,
+  type MonsterKind,
 } from '@damn/shared';
 import { heal, playerStats, speedOf } from '../../../apps/server/src/combat.js';
 import { createOutlands, OUTLANDS_SIZE } from '../../../apps/server/src/outlands.js';
 import { collectPotions } from '../../../apps/server/src/potions.js';
-import { createPlayer, equip, fight, rest, withSeed } from './fight.js';
+import type { Skill } from './bot.js';
+import { createPlayer, equip, fight, fightGroup, rest, withSeed } from './fight.js';
 import { LEVELS, zoneOf } from './duels.js';
 
 /** The whole way of one character from level 1 to the highest, alone and with only what it finds. */
@@ -37,28 +40,53 @@ export interface Milestone {
   tier: number;
 }
 
-/** How far players of each level have to walk, from the real map. */
+/** Someone to meet in the Outlands: a monster on its own, or the leader of a group with the rest. */
+interface Encounter {
+  kind: MonsterKind;
+  isGroup: boolean;
+}
+
+/** Whom players of each level meet outside the lairs, and how far they walk, from the real map. */
 function measureWorld() {
   const { monsters } = createOutlands();
   const centre = OUTLANDS_SIZE / 2;
+  // The small ones come with their leader.
+  const single = monsters.filter(({ kind, lair }) => !lair && MONSTERS[kind].rank !== 'minion');
   return LEVELS.map((level) => {
-    const same = monsters.filter((monster) => monster.level === level);
+    const same = single.filter((monster) => monster.level === level);
     const mean = (values: number[]) =>
       values.reduce((sum, value) => sum + value, 0) / values.length;
     return {
+      encounters: same.map(({ kind, group }): Encounter => ({
+        kind,
+        isGroup: group !== undefined,
+      })),
       fromTown: mean(same.map(({ x, y }) => Math.hypot(x - centre, y - centre))),
       toNext: mean(
         same.map((a) =>
-          Math.min(...monsters.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))),
+          Math.min(...single.filter((b) => b !== a).map((b) => Math.hypot(a.x - b.x, a.y - b.y))),
         ),
       ),
     };
   });
 }
 
+/** The same for every journey. */
+let measured: ReturnType<typeof measureWorld> | null = null;
+
+interface Trip {
+  /** The level at which the journey ends. */
+  until?: number;
+  skill?: Skill;
+}
+
 /** Returns what the character was like at the start of each level. Shorter if it gave up. */
-export function travel(classId: ClassId, seed: number): Milestone[] {
-  const world = measureWorld();
+export function travel(
+  classId: ClassId,
+  seed: number,
+  { until = MAX_LEVEL, skill }: Trip = {},
+): Milestone[] {
+  const world = (measured ??= measureWorld());
   return withSeed(seed, () => {
     const player = createPlayer(classId);
     let items: (Item | null)[] = ITEM_KINDS.map((kind) => player.equipment[kind] ?? null);
@@ -74,13 +102,28 @@ export function travel(classId: ClassId, seed: number): Milestone[] {
       rest(player, seconds);
     };
 
-    while (player.progress.level < MAX_LEVEL && now.total < GIVE_UP * 3600) {
+    /** Heals, by waiting or in town, if less than this part of the HP is left. */
+    const recover = (enough: number) => {
+      const { hp } = playerStats(player);
+      if (player.hp >= enough * hp) return;
+      const { fromTown = 0 } = world[player.progress.level - 1] ?? {};
+      const healing = REGENERATION * regenerationOf(player.equipment);
+      const waiting = (HEALED - player.hp / hp) / healing;
+      const visiting = TOWN + fromTown / speedOf(player);
+      wait(Math.min(waiting, visiting));
+      if (visiting < waiting) heal(player);
+    };
+
+    while (player.progress.level < until && now.total < GIVE_UP * 3600) {
       const { level } = player.progress;
-      const { monsters } = zoneOf(level);
-      const { fromTown = 0, toNext = 0 } = world[level - 1] ?? {};
-      const kind = monsters[Math.floor(Math.random() * monsters.length)];
-      if (kind === undefined) throw new Error('An empty zone');
-      const { result, seconds } = fight(player, kind, level);
+      const { fromTown = 0, toNext = 0, encounters = [] } = world[level - 1] ?? {};
+      const met = encounters[Math.floor(Math.random() * encounters.length)];
+      if (!met) throw new Error('An empty zone');
+      // Nobody starts a hard fight wounded.
+      if (met.isGroup || MONSTERS[met.kind].rank === 'elite') recover(HEALED);
+      const { result, seconds } = met.isGroup
+        ? fightGroup(player, zoneOf(level).group, level, { skill })
+        : fight(player, met.kind, level, { skill });
       now.combat += seconds;
       now.total += seconds;
       const wayBack = fromTown / speedOf(player);
@@ -110,14 +153,7 @@ export function travel(classId: ClassId, seed: number): Milestone[] {
         milestones.push({ ...now });
       }
 
-      const { hp } = playerStats(player);
-      if (player.hp < HURT * hp) {
-        const healing = REGENERATION * regenerationOf(player.equipment);
-        const waiting = (HEALED - player.hp / hp) / healing;
-        const visiting = TOWN + wayBack;
-        wait(Math.min(waiting, visiting));
-        if (visiting < waiting) heal(player);
-      }
+      recover(HURT);
       wait(toNext / speedOf(player));
     }
     return milestones;

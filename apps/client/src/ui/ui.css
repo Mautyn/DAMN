@@ -340,7 +340,7 @@ input:autofill {
 }
 
 /* A class item that the player has too little mana for. */
-.slot.drained > .icon {
+.slot.drained > .icon:not(.silhouette) {
   filter: brightness(0.45);
 }
 

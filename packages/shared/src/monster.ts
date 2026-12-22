@@ -552,8 +552,8 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 2.8,
     distance: 3,
     pattern: [
-      fan(5, 0.35, { ...BUBBLE, damage: 14, pause: 1.6 }),
-      fan(5, 0.35, { ...BUBBLE, damage: 14, pause: 1.6 }),
+      fan(5, 0.35, { ...BUBBLE, damage: 12, pause: 1.6 }),
+      fan(5, 0.35, { ...BUBBLE, damage: 12, pause: 1.6 }),
       ring(10, { ...BUBBLE, speed: 4 }),
     ],
   },
@@ -586,13 +586,13 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Charges like the lesser ones, but takes up the whole path. */
   [Kind['great-bies']]: {
     ...LEADER,
-    hp: 290,
+    hp: 260,
     speed: 4.8,
     distance: 3,
     pattern: [
-      fan(5, 0.25, { ...HORN, damage: 14, pause: 1.1 }),
-      fan(5, 0.25, { ...HORN, damage: 14, pause: 1.1 }),
-      ring(12, { look: Look.spark, motion: Motion.heave, damage: 14 }),
+      fan(5, 0.3, { ...HORN, damage: 12, pause: 1.3 }),
+      fan(5, 0.3, { ...HORN, damage: 12, pause: 1.3 }),
+      ring(12, { look: Look.spark, motion: Motion.heave, damage: 12 }),
     ],
   },
   [Kind['lesser-bies']]: {
@@ -631,20 +631,20 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Claws from up close, and a howl when it is nearly dead. */
   [Kind.werewolf]: {
     ...MINIBOSS,
-    hp: 850,
+    hp: 750,
     speed: 5,
     distance: 2,
     pattern: [
-      fan(3, 0.25, { look: Look.claw, speed: 9, range: 4, pause: 0.6 }),
-      fan(3, 0.25, { look: Look.claw, speed: 9, range: 4, pause: 1.1 }),
+      fan(3, 0.3, { look: Look.claw, speed: 9, damage: 10, range: 4, pause: 0.6 }),
+      fan(3, 0.3, { look: Look.claw, speed: 9, damage: 10, range: 4, pause: 1.1 }),
       ring(10, { look: Look.fang, pause: 1.5 }),
     ],
     phases: [
       {
         below: 0.6,
         pattern: [
-          fan(3, 0.25, { look: Look.claw, speed: 9, range: 5, pause: 0.5 }),
-          fan(5, 0.25, { look: Look.claw, speed: 8, range: 5, pause: 0.9 }),
+          fan(3, 0.3, { look: Look.claw, speed: 9, damage: 10, range: 5, pause: 0.5 }),
+          fan(5, 0.3, { look: Look.claw, speed: 8, damage: 10, range: 5, pause: 0.9 }),
           ring(12, { look: Look.fang, motion: Motion.swirl, range: 8, pause: 1.4 }),
         ],
       },
@@ -729,25 +729,26 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 4,
     distance: 5,
     pattern: [
-      fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.6 }),
-      fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.9 }),
-      ring(14, { look: Look.bone, motion: Motion.cross, range: 9, pause: 1.6 }),
+      fan(3, 0.3, { damage: 10, look: Look.skull, speed: 9, range: 9, pause: 0.6 }),
+      fan(3, 0.3, { damage: 10, look: Look.skull, speed: 9, range: 9, pause: 0.9 }),
+      ring(14, { damage: 10, look: Look.bone, motion: Motion.cross, range: 9, pause: 1.6 }),
     ],
     phases: [
       {
         below: 0.7,
         stands: true,
         pattern: [
-          ...spiral(4, 16, 11, { look: Look.bone }),
-          ...spiral(4, 16, -11, { look: Look.bone }),
+          ...spiral(4, 16, 11, { damage: 10, look: Look.bone }),
+          ...spiral(4, 16, -11, { damage: 10, look: Look.bone }),
         ],
       },
       {
         below: 0.35,
         stands: true,
         pattern: [
-          ring(16, { look: Look.bone, fixed: true, speed: 4, range: 9, pause: 0.7 }),
+          ring(16, { damage: 10, look: Look.bone, fixed: true, speed: 4, range: 9, pause: 0.7 }),
           ring(16, {
+            damage: 10,
             look: Look.bone,
             fixed: true,
             speed: 4,
@@ -755,8 +756,8 @@ export const MONSTERS: Record<MonsterKind, Species> = {
             pause: 0.7,
             turn: degrees(11.25),
           }),
-          fan(3, 0.3, { look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
-          ...spiral(5, 10, 9, { look: Look.eye }),
+          fan(3, 0.3, { damage: 10, look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
+          ...spiral(5, 10, 9, { damage: 10, look: Look.eye }),
         ],
       },
     ],

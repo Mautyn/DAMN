@@ -1,18 +1,23 @@
 import {
   CLASS_ITEMS,
   HIT_RADIUS,
+  isDungeon,
+  isInSight,
   middleOf,
   TICKS_PER_SECOND,
+  walk,
   type ClassId,
   type Vector,
 } from '@damn/shared';
-import { playerStats, shotsPerTick } from '../../../apps/server/src/combat.js';
+import { playerStats, shotsPerTick, speedOf } from '../../../apps/server/src/combat.js';
+import { tilesToSafety } from '../../../apps/server/src/danger.js';
 import { drink } from '../../../apps/server/src/potions.js';
 import type { Monster } from '../../../apps/server/src/monsters.js';
+import { nextWaypoint } from '../../../apps/server/src/route.js';
 import type { Instance, Player } from '../../../apps/server/src/world.js';
 
 /** Plays like a person of average skill, so it also misses, notices things late and gets hit. */
-export const SKILL = {
+export const AVERAGE = {
   /** Seconds before the bot reacts to a projectile. */
   reaction: 0.25,
   /** Seconds of a monster's walk from which it guesses where the monster is going. */
@@ -30,14 +35,30 @@ export const SKILL = {
   /** The part of the HP below which it drinks a potion. */
   drinks: 0.35,
 };
+export type Skill = typeof AVERAGE;
+/** Plays for the first time. */
+export const BEGINNER: Skill = {
+  ...AVERAGE,
+  reaction: 0.4,
+  decision: 0.3,
+  attention: 0.4,
+  aim: 0.12,
+};
 
 /** How far ahead it checks whether a projectile will hit, in seconds. */
 const FORESIGHT = 0.6;
 /** It does not lure the monster farther than this from its home, or the monster would turn back. */
 const ARENA = 12;
+/** How much farther away the strong ones of a group may seem, in tiles, so that the weak die first. */
+const WEAK_FIRST = 4;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const unit = ({ x, y }: Vector): Vector => {
+  const length = Math.hypot(x, y) || 1;
+  return { x: x / length, y: y / length };
+};
 
 /** Standing still and the eight directions of the keyboard. */
 const DIRECTIONS: Vector[] = [
@@ -54,47 +75,79 @@ const gaussian = () =>
 
 type Projectile = Instance['projectiles'] extends Set<infer T> ? T : never;
 
-/** Fights one monster. Uses only what a player could see and do. */
+/** Fights all monsters of a place, one after another. Uses only what a player could see and do. */
 export class Bot {
   private age = 0;
   private direction: Vector = { x: 0, y: 0 };
+  private monster: Monster;
   /** Where the monster was in the last ticks, the oldest first. */
-  private readonly seen: Vector[] = [];
+  private seen: Vector[] = [];
   /** When it saw each projectile, or never. */
   private readonly noticed = new Map<Projectile, number>();
 
   constructor(
     private readonly instance: Instance,
     private readonly player: Player,
-    private readonly monster: Monster,
-  ) {}
+    private readonly skill = AVERAGE,
+  ) {
+    this.monster = this.chooseMonster();
+  }
 
   /** Decides what to do in the next tick. */
   act() {
-    const { instance, player, monster } = this;
+    const { instance, player, skill } = this;
     this.age++;
+    const decides = this.age % ticks(skill.decision) === 0;
+    if (decides || !instance.monsters.has(this.monster)) this.turnTo(this.chooseMonster());
+    const { monster } = this;
     this.seen.push({ x: monster.x, y: monster.y });
-    if (this.seen.length > ticks(SKILL.tracking) + 1) this.seen.shift();
+    if (this.seen.length > ticks(skill.tracking) + 1) this.seen.shift();
+    for (const projectile of this.noticed.keys())
+      if (!instance.projectiles.has(projectile)) this.noticed.delete(projectile);
     for (const projectile of instance.projectiles)
       if (projectile.flight.shot.hostile && !this.noticed.has(projectile))
         this.noticed.set(
           projectile,
-          Math.random() < SKILL.attention ? this.age + ticks(SKILL.reaction) : Infinity,
+          Math.random() < skill.attention ? this.age + ticks(skill.reaction) : Infinity,
         );
-
-    if (this.age % ticks(SKILL.decision) === 0) this.direction = this.chooseDirection();
+    const canSee = isInSight(instance.map, player, monster);
+    if (decides) this.direction = this.chooseDirection(canSee);
     instance.queueStep(player, this.direction);
-    if (player.hp < SKILL.drinks * playerStats(player).hp) drink(player, 'health');
-    if (player.mana < CLASS_ITEMS[player.class].mana) drink(player, 'mana');
 
+    if (player.hp < skill.drinks * playerStats(player).hp) drink(player, 'health');
+    if (player.mana < CLASS_ITEMS[player.class].mana) drink(player, 'mana');
     const target = this.meetingPoint();
-    if (distance(player, target) > player.weapon.range) return;
+    if (!canSee || distance(player, target) > player.weapon.range) return;
     if (this.wantsItem()) instance.queueItem(player, target);
     // Like the client, it aims at the moment when the weapon is ready.
     if (player.charge + shotsPerTick(player) >= 1) {
       const angle = Math.atan2(target.y - player.y, target.x - player.x);
-      instance.queueShot(player, angle + gaussian() * SKILL.aim);
+      instance.queueShot(player, angle + gaussian() * skill.aim);
     }
+  }
+
+  /** The nearest of those that are fighting already, or else of the others. */
+  private chooseMonster() {
+    const cost = (monster: Monster) => {
+      const { rank } = monster.species;
+      const isStrong = rank === 'leader' || rank === 'miniboss' || rank === 'boss';
+      return (
+        distance(monster, this.player) +
+        (isStrong ? WEAK_FIRST : 0) +
+        (monster.state === 'idle' ? 100 : 0) +
+        // No turning back and forth between two that are equally close.
+        (monster === this.monster ? -1 : 0)
+      );
+    };
+    const [first, ...others] = this.instance.monsters;
+    if (!first) throw new Error('Nobody to fight');
+    return others.reduce((best, other) => (cost(other) < cost(best) ? other : best), first);
+  }
+
+  private turnTo(monster: Monster) {
+    if (monster === this.monster) return;
+    this.monster = monster;
+    this.seen = [];
   }
 
   /** Where the monster will be after this time if it keeps going as it was seen to. */
@@ -123,36 +176,54 @@ export class Bot {
     const { player } = this;
     if (player.item.active > 0 || player.item.cooldown > 0) return false;
     const uses: Partial<Record<ClassId, boolean>> = {
-      herbalist: player.hp < SKILL.heals * playerStats(player).hp,
+      herbalist: [...this.instance.players].some(
+        (other) =>
+          !other.isDead &&
+          other.hp < this.skill.heals * playerStats(other).hp &&
+          distance(other, player) <= CLASS_ITEMS.herbalist.radius,
+      ),
       // Hiding from the next hit is worth more than hiding before the fight.
       shade: this.monster.state === 'fight',
     };
     return uses[player.class] ?? true;
   }
 
-  private chooseDirection() {
+  private chooseDirection(canSee: boolean) {
     const { player, monster } = this;
-    const { speed } = playerStats(player);
-    const wanted = player.weapon.range * SKILL.distance;
+    const { map } = this.instance;
+    const speed = speedOf(player);
+    const wanted = player.weapon.range * this.skill.distance;
     // Shooting where the monster is now would miss one that backs away.
     const target = this.meetingPoint(FORESIGHT / 2);
+    // Behind a wall there is nothing to shoot at, so it walks around it.
+    const waypoint = canSee ? null : nextWaypoint(map, player, { x: monster.x, y: monster.y });
     // Someone who follows a monster that backs away does not look at where it came from.
     const arena = Math.max(ARENA, distance(monster, monster.home));
     const threats = [...this.noticed].flatMap(([projectile, from]) =>
-      from <= this.age && this.instance.projectiles.has(projectile) ? [projectile] : [],
+      from <= this.age ? [projectile] : [],
     );
+
+    // The rest of the way matters only where something can happen on it.
+    const isQuiet = threats.length === 0 && !waypoint && !isDungeon(this.instance.location);
+    const foresight = ticks(isQuiet ? FORESIGHT / 2 : FORESIGHT);
+
     let best = this.direction;
     let lowest = Infinity;
-    for (const direction of DIRECTIONS) {
-      const after = (seconds: number) => ({
-        x: player.x + direction.x * speed * seconds,
-        y: player.y + direction.y * speed * seconds,
-      });
-      const end = after(FORESIGHT / 2);
+    // Around a corner the eight directions may all lead into the wall.
+    const straight = waypoint && { x: waypoint.x - player.x, y: waypoint.y - player.y };
+    for (const direction of straight ? [...DIRECTIONS, unit(straight)] : DIRECTIONS) {
+      /** Where this leads, tick by tick. */
+      const path: Vector[] = [];
+      for (let at: Vector = player; path.length < foresight; path.push(at))
+        at = walk(map, at, direction, speed);
+      const end = path[ticks(FORESIGHT / 2) - 1] ?? player;
       const cost =
-        10 * threats.filter((threat) => willHit(threat, after)).length +
-        Math.abs(distance(end, target) - wanted) +
-        3 * Math.max(0, distance(end, monster.home) - arena) +
+        10 * threats.filter((threat) => willHit(threat, path)).length +
+        10 * tilesToSafety(map, path.at(-1) ?? player) +
+        (waypoint
+          ? Math.min(...path.map((at) => distance(at, waypoint)))
+          : Math.abs(distance(end, target) - wanted) +
+            3 * Math.max(0, distance(end, monster.home) - arena)) +
         // Nobody walks in a perfect pattern.
         0.3 * Math.random();
       if (cost >= lowest) continue;
@@ -163,14 +234,13 @@ export class Bot {
   }
 }
 
-/** Whether a projectile gets too close to someone who moves like this. */
-function willHit({ flight, age }: Projectile, after: (seconds: number) => Vector) {
-  for (let tick = 1; tick <= ticks(FORESIGHT); tick++) {
-    const seconds = tick / TICKS_PER_SECOND;
-    const along = flight.distanceAfter(age / TICKS_PER_SECOND + seconds);
+/** Whether a projectile gets too close to someone who walks along this path. */
+function willHit({ flight, age }: Projectile, path: Vector[]) {
+  for (const [i, at] of path.entries()) {
+    const along = flight.distanceAfter((age + i + 1) / TICKS_PER_SECOND);
     if (along >= flight.length) return false;
     // A little more than the radius, because nobody sees it to the pixel.
-    if (distance(flight.at(along), middleOf(after(seconds))) < HIT_RADIUS + 0.15) return true;
+    if (distance(flight.at(along), middleOf(at)) < HIT_RADIUS + 0.15) return true;
   }
   return false;
 }

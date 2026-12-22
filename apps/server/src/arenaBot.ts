@@ -7,11 +7,11 @@ import {
   walk,
   type ClassId,
   type DungeonLocation,
-  type TileMap,
   type Vector,
 } from '@damn/shared';
 import { vi } from 'vitest';
 import { speedOf } from './combat.js';
+import { tilesToSafety } from './danger.js';
 import { carry, NOTHING } from './items.js';
 import { bestTier } from './loot.js';
 import type { Monster } from './monsters.js';
@@ -63,25 +63,6 @@ export function enterArena(location: DungeonLocation, classes: ClassId[], seed =
 const LOOKAHEAD = 14;
 /** Farther than a player and a projectile can meet in that time, in tiles. */
 const NEAR = 9;
-
-/** Tiles that hurt, or soon will. */
-const DANGER = new Set<Tile>([Tile.flood, Tile.rising, Tile.lane, Tile.waking]);
-/** How far a player has to walk to a safe tile, in tiles, or 0 on one. */
-function tilesToSafety(map: TileMap, { x, y }: Vector) {
-  const column = Math.floor(x);
-  const row = Math.floor(y - 0.2);
-  for (let away = 0; away < 12; away++)
-    for (const [dx, dy] of [
-      [away, 0],
-      [-away, 0],
-      [0, away],
-      [0, -away],
-    ] as const) {
-      const isFloor = !map.isSolid(column + dx, row + dy);
-      if (isFloor && !DANGER.has(map.at(column + dx, row + dy))) return away;
-    }
-  return 12;
-}
 
 /** A player who shoots all the time and steps out of the way of what is about to hit. */
 export function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
