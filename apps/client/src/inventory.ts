@@ -146,6 +146,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   // Before the settings window hears the key, which would open instead.
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'Escape' || chest.hidden || event.defaultPrevented) return;
+    // An open dialog, such as the settings, closes first.
+    if (document.querySelector('dialog[open]')) return;
     event.preventDefault();
     showChest(false);
   });
