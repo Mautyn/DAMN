@@ -21,7 +21,7 @@ export interface Dungeon {
 export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
   [Location.crypt]: { zone: 'Deepwood', level: 15, boss: Kind['drowner-king'] },
   [Location.nest]: { zone: 'Cinderlands', level: 39, boss: Kind.zmey },
-  [Location.bottom]: { zone: 'Blacklands', level: 50, boss: Kind.koshchei },
+  [Location.bottom]: { zone: 'Blacklands', level: 50, boss: Kind['well-bies'] },
 };
 
 /** How many players fit in one dungeon. */

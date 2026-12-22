@@ -65,6 +65,10 @@ export const Tile = {
   rising: 43,
   /** Deep water, which hurts whoever stands in it. */
   flood: 44,
+  /** The mouth of a well in the floor of an arena. */
+  shaft: 47,
+  /** The ground around a mouth that something is about to burst out of. Harmless. */
+  waking: 48,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -81,6 +85,8 @@ const WALKABLE = new Set<Tile>([
   Tile.planks,
   Tile.rising,
   Tile.flood,
+  Tile.shaft,
+  Tile.waking,
 ]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */

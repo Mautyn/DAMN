@@ -53,6 +53,8 @@ interface Ground {
 }
 const COBBLE: Ground = { base: 'tiles/cobble/base', rare: false, under: [] };
 const GROUNDS: Ground[] = [
+  // First, so that no edge covers its narrow rim.
+  { base: 'tiles/shaft/base', rare: false, under: [Tile.shaft] },
   {
     base: 'tiles/grass/base',
     edge: 'tiles/grass-edge/edge',
@@ -96,6 +98,7 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
+  { base: 'tiles/waking/base', rare: false, under: [Tile.waking] },
   { base: 'tiles/gate/bars', rare: false, under: [Tile.gate] },
   { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
   COBBLE,

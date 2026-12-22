@@ -25,6 +25,8 @@ const REST = { min: 1, max: 4 };
 const REACTION = 0.4;
 /** Seconds without attacks when a monster changes its way of fighting. */
 const CHANGE = 1.2;
+/** Seconds without attacks after a leap. */
+const LANDING = 0.7;
 /** The part of the full HP that comes back each second to a monster that is not fighting. */
 export const HEALING = 0.02;
 /** Seconds after the last hit before the healing starts. */
@@ -274,6 +276,13 @@ export function act(
   monster.attack = (monster.attack + 1) % pattern.length;
   const aim = volley.fixed ? 0 : Math.atan2(target.y - monster.y, target.x - monster.x);
   return { volley, angle: aim + (volley.turn ?? 0) };
+}
+
+/** Moves a monster that is fighting to another place at once, where it starts its attacks again. */
+export function leap(monster: Monster, { x, y }: Vector) {
+  if (monster.state !== 'chase' && monster.state !== 'fight') return;
+  Object.assign(monster, { x, y, attack: 0, wait: Math.max(monster.wait, ticks(LANDING)) });
+  monster.route = { waypoint: null, ticks: 0 };
 }
 
 /** Puts a monster back at home as if nobody had ever fought it. */

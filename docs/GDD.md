@@ -367,6 +367,20 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 ![The fight with the Drowner King](images/drowner-king.png)
 
+#### Bies of the Well ⚑
+
+A huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Hunt | 100–67% | walks after the player: two fans of horns at once, the slower one in the gaps of the other, quick volleys of needles, a ring of skulls that comes back and a ring of sparks |
+| Wells | 67–33% | leaps from well to well. From each it turns six arms of eyes, throws horns and ends with a ring of bones. A second well erupts at the same time |
+| Curse | below 33% | stands in the middle and turns seven arms, now one way and now the other, with thick rings of skulls that have a single hole. Three wells erupt at a time |
+
+The ground around a well glows for 1.5 s before anything bursts out of it, always in the same ring. Each flame is weak, but whoever is still standing on the well is hit by nearly all of them.
+
+![The fight with the Bies of the Well](images/bies-of-the-well.png)
+
 ## 8. Items
 
 Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
@@ -544,7 +558,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30 ⚑. They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30. In the Curse of the Well it is twice as much ⚑. They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

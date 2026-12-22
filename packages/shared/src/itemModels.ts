@@ -183,6 +183,24 @@ const crown = (
   trait: bonus({ hp }),
 });
 
+/** A part of the Curse of the Well, of the best tier that the Bies of the Well drops. */
+const curse = (
+  classId: ClassId | null,
+  kind: ItemKind,
+  type: string,
+  name: string,
+  hp = 60,
+): Model => ({
+  type: `well-${type}`,
+  name: `Well-Cursed ${name}`,
+  kind,
+  class: classId,
+  rarity: 'collector',
+  tiers: [15, 15],
+  set: 'curse',
+  trait: bonus({ hp }),
+});
+
 export const MODELS: Model[] = [
   ...models('warrior', 'weapon', {
     basic: [
@@ -1043,4 +1061,18 @@ export const MODELS: Model[] = [
   crown('herbalist', 'classItem', 'censer', 'Censer'),
   crown(null, 'armour', 'armour', 'Mail', 60),
   crown(null, 'ring', 'ring', 'Signet', 40),
+  curse('warrior', 'weapon', 'sword', 'Sword'),
+  curse('warrior', 'classItem', 'horn', 'Horn'),
+  curse('welldigger', 'weapon', 'pickaxe', 'Pickaxe'),
+  curse('welldigger', 'classItem', 'lantern', 'Lantern'),
+  curse('archer', 'weapon', 'bow', 'Bow'),
+  curse('archer', 'classItem', 'quiver', 'Quiver'),
+  curse('shade', 'weapon', 'daggers', 'Daggers'),
+  curse('shade', 'classItem', 'cloak', 'Cloak'),
+  curse('mage', 'weapon', 'staff', 'Staff'),
+  curse('mage', 'classItem', 'tome', 'Tome'),
+  curse('herbalist', 'weapon', 'wand', 'Wand'),
+  curse('herbalist', 'classItem', 'censer', 'Censer'),
+  curse(null, 'armour', 'armour', 'Mail', 120),
+  curse(null, 'ring', 'ring', 'Signet', 80),
 ];

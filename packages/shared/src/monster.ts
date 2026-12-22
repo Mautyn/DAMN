@@ -29,6 +29,8 @@ export interface Phase {
   central?: boolean;
   /** Only for bosses: which parts of the arena are under water, one after another. */
   flood?: Flood;
+  /** Only for bosses: what bursts out of the wells in the floor of the arena. */
+  wells?: Wells;
   /** Only for bosses: who comes to help when the phase starts. */
   summons?: { kind: MonsterKind; count: number };
 }
@@ -48,6 +50,18 @@ export interface Flood {
 export const FLOOD_WARNING = 1.8;
 /** The part of the full HP that deep water takes each second. Defence does not help. */
 export const FLOOD_DAMAGE = 0.12;
+
+/** The wells of an arena wake up again and again, `WELL_WARNING` seconds before they erupt. */
+export interface Wells {
+  /** How many erupt at the same time. */
+  count: number;
+  /** Fired from each of them. Its `pause` is the time in seconds until the next warning. */
+  eruption: Attack;
+  /** Whether the boss leaps out of the first of them and starts its pattern again there. */
+  leaps?: boolean;
+}
+/** Seconds between the first light in a well and its eruption, enough to step away. */
+export const WELL_WARNING = 1.5;
 
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
@@ -197,6 +211,29 @@ const deluge = (hole: number, pause = 0.9) =>
     speed: 4.5,
     range: 12,
     damage: 9,
+    pause,
+    turn: degrees(180 + hole),
+  });
+
+/** Everything the Bies of the Well throws crosses its whole arena. */
+const HURL = { range: 12, damage: 12 } as const;
+/** Two fans at once. The slower one flies through the gaps of the other. */
+const horns = (speed: number, pause: number) => [
+  fan(7, degrees(20), { ...HURL, ...HORN, speed, pause: 0.05 }),
+  fan(8, degrees(20), { ...HURL, ...HORN, speed: speed - 1.5, pause }),
+];
+/**
+ * What bursts out of a well, the same every time, so that the gaps can be learnt. Weak, because all
+ * of it hits whoever is still standing there.
+ */
+const eruption = (projectiles: number, look: Look, pause: number) =>
+  ring(projectiles, { ...HURL, look, damage: 6, fixed: true, speed: 4.5, pause });
+/** A thick ring of skulls with one hole, this many degrees to the side of the target. */
+const skullWall = (hole: number, pause = 1) =>
+  fan(21, degrees(15), {
+    ...HURL,
+    look: Look.skull,
+    speed: 4.5,
     pause,
     turn: degrees(180 + hole),
   });
@@ -744,6 +781,63 @@ export const MONSTERS: Record<MonsterKind, Species> = {
           deluge(0),
           deluge(-45),
           deluge(0, 1.4),
+        ],
+      },
+    ],
+  },
+  /** Hunts, then leaps from well to well, and at last makes all the wells spit with it. */
+  [Kind['well-bies']]: {
+    ...BOSS,
+    name: 'Bies of the Well',
+    set: 'curse',
+    radius: 1.3,
+    hp: 1700,
+    speed: 3.4,
+    distance: 4,
+    // Horns in two layers, quick needles to run from, and skulls that come back.
+    pattern: [
+      ...horns(5.5, 0.8),
+      ...horns(6, 0.8),
+      ...burst(
+        fan(3, degrees(12), { ...HURL, look: Look.needle, motion: Motion.dart, speed: 9 }),
+        4,
+        0.8,
+      ),
+      ...horns(5.5, 0.9),
+      ring(14, {
+        ...HURL,
+        look: Look.skull,
+        motion: Motion.boomerang,
+        speed: 5.5,
+        range: 9,
+        pause: 1.4,
+      }),
+      ring(14, { ...HURL, look: Look.spark, motion: Motion.swirl, speed: 5, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        stands: true,
+        wells: { count: 2, leaps: true, eruption: eruption(18, Look.flame, 4) },
+        pattern: [
+          ...spiral(6, 10, 9, { ...HURL, look: Look.eye, speed: 4.5, pause: 0.28 }),
+          ...horns(6.5, 0.8),
+          ring(18, { ...HURL, look: Look.bone, motion: Motion.swirl, speed: 5, pause: 1.6 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        wells: { count: 3, eruption: eruption(16, Look.flame, 1.2) },
+        pattern: [
+          ...spiral(7, 12, 8, { ...HURL, look: Look.eye, speed: 4.5, pause: 0.3 }),
+          skullWall(0),
+          skullWall(40, 1.4),
+          ...spiral(7, 12, -8, { ...HURL, look: Look.eye, speed: 4.5, pause: 0.3 }),
+          skullWall(0),
+          skullWall(-40, 1.4),
+          ring(18, { ...HURL, look: Look.bone, motion: Motion.cross, speed: 4.5, pause: 1.6 }),
         ],
       },
     ],

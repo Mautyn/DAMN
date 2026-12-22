@@ -5,6 +5,8 @@ import {
   middleOf,
   TICKS_PER_SECOND,
   Tile,
+  WELL_WARNING,
+  type Attack,
   type EntityState,
   type FloodArea,
   type TileChange,
@@ -12,7 +14,7 @@ import {
   type Vector,
 } from '@damn/shared';
 import { drown } from './combat.js';
-import { createMonster, reset, type Monster } from './monsters.js';
+import { createMonster, leap, reset, type Monster } from './monsters.js';
 import type { Player } from './world.js';
 
 /** The room of a boss and what happens to it during the fight. See docs/GDD.md. */
@@ -33,6 +35,8 @@ export const GATE_TICKS = 4 * TICKS_PER_SECOND;
 const SUMMON_DISTANCE = 4;
 /** How far from the walls the water of `edge` reaches, in tiles. */
 const EDGE = 3;
+/** A boss does not leap out of a well this close to it, in tiles. */
+const TOO_CLOSE = 2;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
@@ -73,6 +77,8 @@ interface Place {
   nextId: () => number;
   /** Called with a player who has drowned. */
   kill: (player: Player) => void;
+  /** Makes the boss fire from this place instead of from where it stands. */
+  erupt: (at: Vector, attack: Attack) => void;
 }
 
 /**
@@ -85,6 +91,9 @@ export class BossFight {
   /** What the floor and the door are when nothing happens to them. */
   private readonly floor: TileChange[] = [];
   private readonly door: TileChange[];
+  /** The mouths of the wells in the floor, if it has any, and those about to erupt. */
+  private readonly wells: Vector[] = [];
+  private awake: Vector[] = [];
   private helpers: Monster[] = [];
   /** The phase that the water and the helpers belong to. */
   private phase = -1;
@@ -102,8 +111,11 @@ export class BossFight {
     this.door = door.map(tileOf);
     const ground = this.door[0]?.tile;
     for (let y = top + 1; y < top + height - 1; y++)
-      for (let x = left + 1; x < left + width - 1; x++)
-        if (changes.at(x, y) === ground) this.floor.push(tileOf({ x, y }));
+      for (let x = left + 1; x < left + width - 1; x++) {
+        const tile = tileOf({ x, y });
+        if (tile.tile === ground) this.floor.push(tile);
+        if (tile.tile === Tile.shaft) this.wells.push({ x, y });
+      }
   }
 
   /** Whether a point is in the arena and not in its door. */
@@ -142,6 +154,7 @@ export class BossFight {
     }
     if (boss.phase !== this.phase) this.startPhase();
     this.moveWater();
+    this.moveWells();
     this.age++;
     for (const player of inside) {
       const { x, y } = middleOf(player);
@@ -229,7 +242,35 @@ export class BossFight {
     if (time === floods) this.pour(Tile.flood, isWet);
   }
 
-  /** Puts water on these tiles of the floor and takes it away from the others. */
+  /** Makes some of the wells glow, and after a while something bursts out of them. */
+  private moveWells() {
+    const { boss } = this;
+    const wells = boss.species.phases?.[this.phase]?.wells;
+    if (!wells) return;
+    const wakes = ticks(wells.eruption.pause);
+    const erupts = wakes + ticks(WELL_WARNING);
+    const time = this.age % (erupts + 1);
+    if (time === wakes) {
+      const others = this.wells.filter(({ x, y }) => {
+        const isClose = Math.hypot(x + 0.5 - boss.x, y + 0.7 - boss.y) < TOO_CLOSE;
+        return !(wells.leaps && isClose);
+      });
+      this.awake = Array.from({ length: wells.count }, () => {
+        return others.splice(Math.floor(Math.random() * others.length), 1);
+      }).flat();
+      const isNear = (a: Vector, b: Vector) => Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+      this.pour(Tile.waking, (tile) => this.awake.some((well) => isNear(well, tile)));
+    }
+    if (time !== erupts) return;
+    this.pour(Tile.waking, () => false);
+    this.awake.forEach(({ x, y }, i) => {
+      const at = { x: x + 0.5, y: y + 0.7 };
+      if (wells.leaps && i === 0) leap(boss, at);
+      this.place.erupt(at, wells.eruption);
+    });
+  }
+
+  /** Puts water, or the light of a well, on these tiles of the floor and clears the others. */
   private pour(water: Tile, isWet: (tile: Vector) => boolean) {
     for (const tile of this.floor) this.changes.set(tile, isWet(tile) ? water : tile.tile);
   }

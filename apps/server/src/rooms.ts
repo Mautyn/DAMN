@@ -6,6 +6,7 @@
  * - `o` something that stands in the way, by the look of the dungeon
  * - `m` a place for a monster
  * - `S` where players enter, with floor all around
+ * - `w` the mouth of a well, which can be walked over
  * - `B` the home of the boss, whose room is an arena with one door that can be shut
  *
  * Both sides have an odd length of at most `MAX_ROOM`, because a door can open in the middle of
@@ -64,6 +65,25 @@ export const CRYPT_ARENA = parse(`
 #...................#
 #...................#
 #...................#
+#####################
+`);
+
+/** The arena of the Bies of the Well. There is nothing to hide behind. */
+export const WELL_ARENA = parse(`
+#####################
+##.................##
+#...................#
+#...................#
+#...w...........w...#
+#...................#
+#...................#
+#.........B.........#
+#...................#
+#...................#
+#...w...........w...#
+#...................#
+#...................#
+##.................##
 #####################
 `);
 
