@@ -283,3 +283,31 @@ test('monsters leave alone a player who has just joined', () => {
   expect(instance.firedNear(player)).toEqual([]);
   for (const { state } of instance.monsters) expect(state).toBe('idle');
 });
+
+test('a hurt monster changes its way of fighting and goes back to the first one at full HP', () => {
+  const aimed = DROWNER.pattern.slice(0, 1);
+  const fixed = aimed.map((attack) => ({ ...attack, fixed: true, turn: 1, pause: 1 }));
+  const { instance, monster, addPlayer, until, run } = arena({
+    pattern: aimed,
+    phases: [{ below: 0.5, pattern: fixed, stands: true }],
+  });
+  const player = addPlayer(4);
+  const angles = () => [...instance.projectiles].map(({ flight }) => flight.shot.angle);
+  until(() => instance.projectiles.size > 0);
+  expect(angles()[0]).toBeCloseTo(0);
+
+  monster.hp = monster.maxHp / 2;
+  instance.projectiles.clear();
+  // It gathers itself first.
+  expect(until(() => instance.projectiles.size > 0)).toBeGreaterThan(1);
+  expect(angles()).toEqual([1]);
+  // Does not step back from someone who comes too close.
+  Object.assign(player, { x: monster.x + 1, y: monster.y, hp: 1e6 });
+  const { x, y } = monster;
+  run(2);
+  expect(monster).toMatchObject({ x, y, phase: 0 });
+
+  instance.players.delete(player);
+  until(() => monster.state === 'idle' && monster.health === 1);
+  expect(monster.phase).toBe(-1);
+});

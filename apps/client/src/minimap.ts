@@ -14,6 +14,8 @@ const COLOURS = {
   outline: '#08070c',
   obstacle: '#191621',
   well: '#78b6ba',
+  chest: '#e0ae3e',
+  wall: '#77758a',
 };
 const GROUND: Partial<Record<Tile, string>> = {
   [Tile.grass]: '#324a35',
@@ -25,6 +27,9 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.blacklands]: '#2f2b3a',
   [Tile.crypt]: '#264763',
   [Tile.well]: COLOURS.well,
+  [Tile.planks]: '#4a2b26',
+  [Tile.logWall]: COLOURS.wall,
+  [Tile.brickWall]: COLOURS.wall,
 };
 
 /**

@@ -9,10 +9,13 @@ import {
   type Vector,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
+import { isIn, LAIRS, planLairs } from './lairs.js';
 import { createOutlands, generateOutlands, OUTLANDS_SIZE, reachable } from './outlands.js';
 
 const CENTRE = OUTLANDS_SIZE / 2;
-const { map, monsters } = createOutlands();
+const { map, monsters: everyone, lairs } = createOutlands();
+/** Those outside of lairs. */
+const monsters = everyone.filter(({ lair }) => !lair);
 const GROUNDS = [Tile.grass, Tile.deepwood, Tile.mire, Tile.cinderlands, Tile.blacklands];
 
 /** How often each tile appears between two distances from the starting point. */
@@ -51,7 +54,8 @@ test('nothing stands around the starting point but the well', () => {
 });
 
 test.each([1, 2, 3])('with seed %i every walkable tile can be reached', (seed) => {
-  const generated = generateOutlands(seed);
+  const planned = planLairs(CENTRE, seed);
+  const generated = generateOutlands(seed, planned);
   const reached = reachable(generated, { x: CENTRE, y: CENTRE });
   let walkable = 0;
   let unreachable = 0;
@@ -61,6 +65,10 @@ test.each([1, 2, 3])('with seed %i every walkable tile can be reached', (seed) =
     if (!reached[i]) unreachable++;
   }
   expect(unreachable).toBe(0);
+  // Nothing blocked a lair, so its floor was not filled in.
+  for (const { spawns } of planned)
+    for (const { x, y } of spawns)
+      expect(reached[Math.floor(y) * OUTLANDS_SIZE + Math.floor(x)]).toBe(1);
   expect(walkable / reached.length).toBeGreaterThan(0.75);
 });
 
@@ -84,7 +92,33 @@ test('the farther from the starting point, the stronger and the denser the monst
 });
 
 test('no monster lives inside a wall', () => {
-  expect(monsters.filter(({ x, y }) => isBlocked(map, x, y))).toEqual([]);
+  expect(everyone.filter(({ x, y }) => isBlocked(map, x, y))).toEqual([]);
+});
+
+test('every zone has its lairs, which do not touch and have only their own monsters', () => {
+  for (const { name, levels } of ZONES) {
+    const inZone = lairs.filter(({ zone }) => zone === name);
+    expect(inZone).toHaveLength(LAIRS[name].count);
+    for (const { chest, spawns } of inZone) {
+      expect(map.at(chest.x, chest.y)).toBe(Tile.lairChest);
+      // The loot appears here.
+      for (const dx of [-1, 0, 1]) expect(map.isSolid(chest.x + dx, chest.y + 1)).toBe(false);
+      expect(spawns.filter(({ kind }) => kind === LAIRS[name].miniboss)).toHaveLength(1);
+      expect(spawns.length).toBeGreaterThanOrEqual(5);
+      for (const { level } of spawns) {
+        expect(level).toBeGreaterThanOrEqual(levels.min);
+        expect(level).toBeLessThanOrEqual(levels.max);
+      }
+    }
+  }
+  for (const lair of lairs) {
+    const corners = [lair.left, lair.left + lair.width].flatMap((x) =>
+      [lair.top, lair.top + lair.height].map((y) => ({ x, y })),
+    );
+    for (const other of lairs)
+      if (other !== lair) expect(corners.some((corner) => isIn(other, corner, 2))).toBe(false);
+    expect(monsters.some((monster) => isIn(lair, monster))).toBe(false);
+  }
 });
 
 test('a hedge closes the map and goes on outside of it', () => {

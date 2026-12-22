@@ -41,6 +41,7 @@ function expectShare(count: number, chance: number, total = ROLLS) {
 test.each([
   ['regular', 0.1, 0],
   ['elite', 0.5, 0.03],
+  ['miniboss', 1, 0.05],
   ['boss', 1, 0.2],
 ] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
   // The designed values, so that a change of the table has to be a decision.
@@ -53,7 +54,7 @@ test.each([
   for (const kind of ITEM_KINDS)
     expectShare(items.filter((item) => item.kind === kind).length, 0.25, items.length);
   const best = items.filter(({ tier }) => tier === bestTier(10)).length;
-  expectShare(best, rank === 'boss' ? 1 : BEST_TIER_CHANCE, items.length);
+  expectShare(best, LOOT[rank].best ? 1 : BEST_TIER_CHANCE, items.length);
   expect(items.every(({ class: classId }) => classId === null || classId === 'shade')).toBe(true);
 });
 

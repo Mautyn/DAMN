@@ -10,11 +10,13 @@ import {
   PROTOCOL_VERSION,
   type PortalState,
   type ServerMessage,
+  type Vector,
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
 import { createCooldowns, forgetTold } from './effects.js';
 import { createInventory, type Carried, type ItemStore } from './items.js';
+import { NO_CHESTS } from './lairs.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import type { ProgressStore } from './progress.js';
@@ -59,6 +61,8 @@ interface Connection {
   known: { items?: Carried; drops?: readonly Drop[] };
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
+  /** The list of open chests its client knows. */
+  chests: readonly Vector[];
   /** Whether its client may still show a party or an invitation that is over by now. */
   knowsParty: boolean;
 }
@@ -202,6 +206,7 @@ export function createGame(
   function sendEntered(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
     connection.arrived = false;
     connection.portals = [];
+    connection.chests = NO_CHESTS;
     const { location, map } = instance;
     const { width, height, tiles } = map;
     send(ws, {
@@ -344,6 +349,13 @@ export function createGame(
     connection.portals = portals;
   }
 
+  /** Tells a player which chests in lairs are open, if anything changed. */
+  function sendChests(ws: WebSocket, connection: Connection, { openChests }: Instance) {
+    if (connection.chests === openChests) return;
+    connection.chests = openChests;
+    send(ws, { t: 'chests', open: [...openChests] });
+  }
+
   wss.on('connection', (ws, req) => {
     const session = sessions.get(req) ?? null;
     const connection: Connection = {
@@ -355,6 +367,7 @@ export function createGame(
       arrived: false,
       known: {},
       portals: [],
+      chests: NO_CHESTS,
       knowsParty: true,
     };
     connections.set(ws, connection);
@@ -392,6 +405,7 @@ export function createGame(
       sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
+      sendChests(ws, connection, playing.instance);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);

@@ -34,7 +34,11 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.chest]: { name: 'objects/chest/idle', fps: 3 },
   [Tile.pillar]: { name: 'objects/pillar/idle' },
   [Tile.tomb]: { name: 'objects/tomb/idle' },
+  [Tile.barrel]: { name: 'objects/barrel/idle' },
+  [Tile.anvil]: { name: 'objects/anvil/idle' },
+  [Tile.lairChest]: { name: 'objects/lair-chest/closed' },
 };
+const OPEN_CHEST = { name: 'objects/lair-chest/open', fps: 3 } as const;
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
 
@@ -90,11 +94,16 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
   { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
+  { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
-/** Seen from above, or from the front when there is no wall in front of it. */
-const WALL = { top: 'tiles/wall/top', front: 'tiles/wall/front' } as const;
+/** Each is seen from above, or from the front when there is no wall in front of it. */
+const WALLS: Partial<Record<Tile, { top: AnimationName; front: AnimationName }>> = {
+  [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
+  [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
+  [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
+};
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
 /** In the order of the frames of an edge: north, east, south, west. */
@@ -115,6 +124,8 @@ export function createTileLayer(
   const drawn = new Map<string, Sprite[]>();
   const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
   let lastArea = '';
+  /** The keys of the tiles with an open chest. */
+  let openChests = new Set<string>();
 
   const add = (parent: Container, name: AnimationName, variant = 0) => {
     const list = frames(name);
@@ -133,11 +144,13 @@ export function createTileLayer(
   function drawTile(x: number, y: number) {
     const tile = map.at(x, y);
     const noise = hash(x, y);
-    const own = groundOf(tile);
+    // These chests stand on different floors, each on the same as the tile in front of it.
+    const own = groundOf(tile === Tile.lairChest ? map.at(x, y + 1) : tile);
 
-    if (tile === Tile.wall) {
-      const isCovered = map.at(x, y + 1) === Tile.wall;
-      const sprite = add(ground, isCovered ? WALL.top : WALL.front, noise);
+    const wall = WALLS[tile];
+    if (wall) {
+      const isCovered = map.at(x, y + 1) === tile;
+      const sprite = add(ground, isCovered ? wall.top : wall.front, noise);
       sprite.position.set(x * TILE, y * TILE);
       return [sprite];
     }
@@ -150,7 +163,7 @@ export function createTileLayer(
     });
     for (const sprite of sprites) sprite.position.set(x * TILE, y * TILE);
 
-    const standsHere = OBJECTS[tile];
+    const standsHere = openChests.has(`${x},${y}`) ? OPEN_CHEST : OBJECTS[tile];
     if (standsHere && !isLeftOut(x, y)) {
       const { name, fps } = standsHere;
       const object = add(standing, name);
@@ -172,6 +185,18 @@ export function createTileLayer(
   }
 
   return {
+    /** Shows these chests open and all the others closed. */
+    openChests(tiles: Vector[]) {
+      const before = openChests;
+      openChests = new Set(tiles.map(({ x, y }) => `${x},${y}`));
+      for (const key of new Set([...before, ...openChests])) {
+        const sprites = drawn.get(key);
+        if (!sprites || before.has(key) === openChests.has(key)) continue;
+        erase(key, sprites);
+        const [x = 0, y = 0] = key.split(',').map(Number);
+        drawn.set(key, drawTile(x, y));
+      }
+    },
     /** The centre and the size of the screen in tiles, time in seconds. */
     update(centre: Vector, screen: { width: number; height: number }, time: number) {
       const left = Math.floor(centre.x - screen.width / 2) - MARGIN;

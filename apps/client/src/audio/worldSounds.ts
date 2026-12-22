@@ -24,6 +24,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
   let effects = new Set<number>();
+  /** The tiles of the open chests in lairs. */
+  let chests: Vector[] = [];
   let location: Location | null = null;
   /** Unknown until the first snapshot. */
   let level = Infinity;
@@ -42,6 +44,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
         case 'entered':
           known = new Map();
           effects = new Set();
+          chests = [];
           level = Infinity;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
@@ -50,6 +53,14 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
           return;
+        case 'chests': {
+          // Those that were open before the player came are not news.
+          const isNew = ({ x, y }: Vector) => !chests.some((old) => old.x === x && old.y === y);
+          for (const chest of message.open.filter(isNew))
+            if (distanceTo(chest) < HEARING) audio.play('loot', placementOf(chest));
+          chests = message.open;
+          return;
+        }
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;

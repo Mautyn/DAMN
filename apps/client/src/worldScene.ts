@@ -7,6 +7,7 @@ import {
   isSafe,
   ITEMS,
   Kind,
+  lairChestAt,
   Location,
   Look,
   middleOf,
@@ -122,6 +123,8 @@ export function createWorldScene(
   let location: Location = Location.town;
   let map = new TileMap(0, 0);
   let tiles = createTileLayer(frames, map, ground, standing);
+  /** The tiles of the open chests in lairs. */
+  let openChests: Vector[] = [];
   let interpolation = createInterpolation();
   /** Starts with the first snapshot, which says where the player is. */
   let prediction: ReturnType<typeof createPrediction> | null = null;
@@ -153,6 +156,7 @@ export function createWorldScene(
     hero = { ...hero, class: message.class, level: 1 };
     drops.receive([]);
     portals.receive([]);
+    openChests = [];
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
@@ -317,6 +321,9 @@ export function createWorldScene(
           return drops.receive(message.drops);
         case 'portals':
           return portals.receive(message.portals);
+        case 'chests':
+          openChests = message.open;
+          return tiles.openChests(openChests);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'status':
@@ -343,6 +350,12 @@ export function createWorldScene(
     },
     /** Whether the player stands by the chest of the vault. */
     atChest: () => !!prediction && isByChest(map, prediction.position()),
+    /** Whether the player stands by the chest of a lair whose miniboss is alive. */
+    atClosedChest() {
+      if (!prediction) return false;
+      const chest = lairChestAt(map, prediction.position());
+      return !!chest && !openChests.some(({ x, y }) => x === chest.x && y === chest.y);
+    },
     /** The item on the ground that the player can pick up now. */
     reachableDrop: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */

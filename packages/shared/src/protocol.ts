@@ -12,7 +12,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 19;
+export const PROTOCOL_VERSION = 20;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -106,6 +106,11 @@ export const Kind = {
   mora: 18,
   likho: 19,
   koshchei: 20,
+  upir: 21,
+  werewolf: 22,
+  'bog-hag': 23,
+  'ash-smith': 24,
+  'bone-priest': 25,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
@@ -205,6 +210,11 @@ export type ServerMessage =
   | { t: 'drops'; drops: DropState[] }
   /** All open portals near the player. Sent only when that changes. */
   | { t: 'portals'; portals: PortalState[] }
+  /**
+   * The tiles of all chests in lairs that are open. The others are closed. Sent only when that
+   * changes, and after `entered` if any is open.
+   */
+  | { t: 'chests'; open: Vector[] }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** What class items do to the player. Sent only when that changes. */
@@ -276,6 +286,7 @@ const SERVER = {
   players: 10,
   party: 11,
   portals: 12,
+  chests: 13,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -529,6 +540,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 9, Number(isFull));
       });
       break;
+    case 'chests': {
+      const to = new Writer();
+      to.list(message.open, ({ x, y }) => {
+        to.u16(x);
+        to.u16(y);
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'status':
       view = frame(type, STATUS_BYTES);
       view.setUint16(1, message.active);
@@ -649,6 +669,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           isFull: view.getUint8(at + 9) === 1,
         });
       return { t: 'portals', portals };
+    }
+    case SERVER.chests: {
+      const from = new Reader(view);
+      return { t: 'chests', open: from.list(() => ({ x: from.u16(), y: from.u16() })) };
     }
     case SERVER.status:
       return {

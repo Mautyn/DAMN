@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
 import { CLASS_STATS } from './stats.js';
+import { ZONES } from './zone.js';
 
 const slowestPlayer = Math.min(...Object.values(CLASS_STATS).flatMap(({ speed }) => speed));
 
@@ -9,17 +10,30 @@ test('by default no monster is faster than the slowest class', () => {
 });
 
 test.each(Object.entries(MONSTERS))('the data of monster %s makes sense', (_kind, species) => {
-  const { hp, speed, detection, giveUp, leash, distance, pattern } = species;
+  const { hp, speed, detection, giveUp, leash, distance, pattern, phases = [] } = species;
   expect(hp).toBeGreaterThan(0);
   expect(speed).toBeLessThan(slowestPlayer);
   expect(giveUp).toBeGreaterThan(detection);
   expect(leash).toBeGreaterThan(detection);
   expect(pattern).not.toHaveLength(0);
-  for (const attack of pattern) {
+  // Each phase starts later than the one before.
+  const starts = phases.map(({ below }) => below);
+  expect(starts).toEqual([...new Set(starts)].toSorted((a, b) => b - a));
+  for (const attack of [pattern, ...phases.map((phase) => phase.pattern)].flat()) {
     // It notices a player before it can attack, and its attacks reach where it stands.
     expect(attack.range).toBeLessThanOrEqual(detection);
     expect(attack.range).toBeGreaterThan(distance + 1);
     expect(attack.pause).toBeGreaterThan(0);
     expect(attack.hostile).toBe(true);
+  }
+});
+
+test('every miniboss has phases, and each of them leaves pauses to breathe', () => {
+  const minibosses = Object.values(MONSTERS).filter(({ rank }) => rank === 'miniboss');
+  expect(minibosses).toHaveLength(ZONES.length);
+  for (const { phases = [] } of minibosses) {
+    expect(phases.length).toBeGreaterThan(0);
+    for (const { pattern } of phases)
+      expect(Math.max(...pattern.map(({ pause }) => pause))).toBeGreaterThanOrEqual(1);
   }
 });

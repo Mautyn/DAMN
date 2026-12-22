@@ -23,8 +23,12 @@ interface Chances {
 export const LOOT: Record<MonsterRank, Chances> = {
   regular: { basic: 0.1, rare: 0, best: false },
   elite: { basic: 0.5, rare: 0.03, best: false },
+  /** For each of the `CHEST_ROLLS`. */
+  miniboss: { basic: 1, rare: 0.05, best: true },
   boss: { basic: 1, rare: 0.2, best: true },
 };
+/** How many times the loot of a miniboss is rolled for each player. */
+export const CHEST_ROLLS = 2;
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
 
