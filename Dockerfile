@@ -7,6 +7,7 @@ COPY apps/demo/package.json apps/demo/
 COPY apps/server/package.json apps/server/
 COPY packages/art/package.json packages/art/
 COPY packages/shared/package.json packages/shared/
+COPY tools/sim/package.json tools/sim/
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm build
