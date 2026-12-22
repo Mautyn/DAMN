@@ -7,10 +7,12 @@ import {
   type Attack,
   type EntityState,
   type MonsterKind,
+  type Phase,
   type Species,
   type TileMap,
   type Vector,
 } from '@damn/shared';
+import type { Lair } from './lairs.js';
 import { isClear, nextWaypoint } from './route.js';
 
 /** How far from its spawn point an idle monster wanders, in tiles. */
@@ -20,6 +22,8 @@ const WANDER_SPEED = 0.5;
 const REST = { min: 1, max: 4 };
 /** Seconds between noticing that a player is in range and the first attack. */
 const REACTION = 0.4;
+/** Seconds without attacks when a monster changes its way of fighting. */
+const CHANGE = 1.2;
 /** The part of the full HP that comes back each second to a monster that is not fighting. */
 export const HEALING = 0.02;
 /** Seconds after the last hit before the healing starts. */
@@ -48,6 +52,8 @@ const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 export interface Spawn extends Vector {
   kind: MonsterKind;
   level: number;
+  /** The building it lives in, if any. */
+  lair?: Lair;
   /** Monsters of a map with the same number belong to one group. */
   group?: number;
   /** Whether its death opens the way out of a dungeon. */
@@ -75,6 +81,8 @@ export interface Monster extends EntityState {
   rest: number;
   /** Where it walks right now on its way around the walls, and for how many more ticks. */
   route: { waypoint: Vector | null; ticks: number };
+  /** The index in `species.phases`, or -1 before the first of them. */
+  phase: number;
   /** The index of the next attack in the pattern. */
   attack: number;
   /** Ticks until the next attack. */
@@ -110,6 +118,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     stroll: null,
     rest: randomRest(),
     route: { waypoint: null, ticks: 0 },
+    phase: -1,
     attack: 0,
     wait: 0,
     sore: 0,
@@ -181,6 +190,7 @@ export function act(
   players: ReadonlySet<EntityState>,
 ): { volley: Attack; angle: number } | null {
   const { species, home } = monster;
+  const { pattern, stands } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
 
   if (monster.state === 'return') {
@@ -210,7 +220,7 @@ export function act(
   }
 
   const away = distance(monster, target);
-  const reach = Math.min(...species.pattern.map(({ range }) => range));
+  const reach = Math.min(...pattern.map(({ range }) => range));
   const canAttack = isInSight(map, monster, target);
   if (monster.state === 'chase' && canAttack && away <= species.distance) {
     enter(monster, 'fight');
@@ -219,7 +229,9 @@ export function act(
     enter(monster, 'chase');
   }
 
-  if (monster.state === 'chase' || away > species.distance + TOLERANCE) {
+  if (stands && monster.state === 'fight') {
+    // Stays where it is.
+  } else if (monster.state === 'chase' || away > species.distance + TOLERANCE) {
     follow(monster, map, target);
   } else if (away < species.distance - TOLERANCE) {
     // Straight away from the player, or to the right when they stand on the same spot.
@@ -230,11 +242,24 @@ export function act(
     makeRoom(monster, map);
   }
 
-  const volley = species.pattern[monster.attack];
+  const volley = pattern[monster.attack];
   if (monster.state !== 'fight' || monster.wait > 0 || !volley) return null;
   monster.wait = ticks(volley.pause);
-  monster.attack = (monster.attack + 1) % species.pattern.length;
-  return { volley, angle: Math.atan2(target.y - monster.y, target.x - monster.x) };
+  monster.attack = (monster.attack + 1) % pattern.length;
+  const aim = volley.fixed ? 0 : Math.atan2(target.y - monster.y, target.x - monster.x);
+  return { volley, angle: aim + (volley.turn ?? 0) };
+}
+
+/** Finds how the monster fights with the HP it has now. */
+function changePhase(monster: Monster): Pick<Phase, 'pattern' | 'stands'> {
+  const { pattern, phases = [] } = monster.species;
+  const phase = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
+  if (phase !== monster.phase) {
+    monster.phase = phase;
+    monster.attack = 0;
+    monster.wait = ticks(CHANGE);
+  }
+  return phases[phase] ?? { pattern };
 }
 
 const hasEscaped = (monster: Monster, target: EntityState, players: ReadonlySet<EntityState>) =>

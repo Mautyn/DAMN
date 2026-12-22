@@ -1,0 +1,74 @@
+# Wall of a burnt smithy: its top, and its front of sooty bricks.
+size 16 16
+
+frame top-0
+mmmmmmmmmmmmmmmm
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+mmmmmmmmmmmmmmmm
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+7777777777777777
+
+frame front-0 from top-0
+0: nnnnnnnnnnnnnnnn
+1: mmmmmmm0mmmmmmm0
+2: mmmmmmm0mmmmmmm0
+3: 0000000000000000
+4: mmm0mmmmmmm0mmmm
+5: mmm0mmmmmmm0mmmm
+6: mmm0mmmmmmm0mmmm
+7: 0000000000000000
+8: mmmmmmm0mmmmmmm0
+9: mmmmmmm0mmmmmmm0
+10: mmmmmmm0mmmmmmm0
+11: 0000000000000000
+12: mmm0mmmmmmm0mmmm
+13: mmm0mmmmmmm0mmmm
+14: mmm0mmmmmmm0mmmm
+15: 0000000000000000
+
+frame front-1 from top-0
+0: nnnnnnnnnnnnnnnn
+1: mmmmmmm0mmmmmmm0
+2: mmmmmmm0mmmmmmm0
+3: 0000000000000000
+4: mmm0111mmmm0mmmm
+5: mmm0111mmmm0mmmm
+6: mmm0111mmmm0mmmm
+7: 0000000000000000
+8: mmmmmmm0mmmmmmm0
+9: mmmmmmm0mmmmmmm0
+10: mmmmmmm0mmmmmmm0
+11: 0000000000000000
+12: mmm0mmmmmmm0mmmm
+13: mmm0mmmmmmm0mmmm
+14: mmm0mmmmmmm0mmmm
+15: 0000000000000000
+
+frame front-2 from top-0
+0: nnnnnnnnnnnnnnnn
+1: mmmmmmm0mmmmmmm0
+2: mmmmmmm0mmmmmmm0
+3: 0000000000000000
+4: mmm0mmmmmmm0mmmm
+5: mmm0mmmmmmm0mmmm
+6: mmm0mmmmmmm0mmmm
+7: 0000000000000000
+8: mmmmmmm0111mmmm0
+9: mmmmmmm0111mmmm0
+10: mmmmmmm0111mmmm0
+11: 0000000000000000
+12: mmm0mmmmmmm0mmmm
+13: mmm0mmmmmmm0mmmm
+14: mmm0mmmmmmm0mmmm
+15: 0000000000000000

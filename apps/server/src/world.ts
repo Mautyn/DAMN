@@ -46,7 +46,8 @@ import {
 } from './effects.js';
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
-import { addDrop, expireDrops, rollLoot, type Drop } from './loot.js';
+import { isMiniboss, Lairs, type Emptied, type Lair } from './lairs.js';
+import { addDrop, CHEST_ROLLS, expireDrops, rollLoot, type Drop } from './loot.js';
 import { act, createMonster, provoke, recover, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
@@ -169,6 +170,7 @@ export class Instance {
   private monsterGrid: Grid<Monster> | null = null;
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
+  private readonly lairs: Lairs;
 
   constructor(
     private readonly nextId: () => number,
@@ -176,7 +178,10 @@ export class Instance {
     homes: Spawn[],
     readonly location: Location = Location.outlands,
     private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
+    /** Lairs that are still empty since an earlier copy. */
+    emptied?: Emptied,
   ) {
+    this.lairs = new Lairs(emptied);
     this.effects = new Effects(nextId, {
       players: this.players,
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
@@ -184,6 +189,7 @@ export class Instance {
     });
     const groups = new Map<number, Set<Monster>>();
     for (const home of homes) {
+      if (home.lair && this.lairs.isEmptied(home.lair)) continue;
       const group = groups.get(home.group ?? NaN) ?? new Set();
       if (home.group !== undefined) groups.set(home.group, group);
       this.monsters.add(createMonster(this.nextId(), home, group));
@@ -220,6 +226,8 @@ export class Instance {
       if ([...group].some(({ state }) => state !== 'idle')) this.awaitRespawn(monster);
       else this.monsters.add(createMonster(this.nextId(), home, group));
     }
+    for (const home of this.lairs.returning(this.ticks, this.players))
+      this.monsters.add(createMonster(this.nextId(), home));
     for (const portal of this.portals) if (portal.closes <= this.ticks) this.portals.delete(portal);
     this.moveProjectiles();
     for (const player of this.players) {
@@ -354,20 +362,26 @@ export class Instance {
     this.monsters.delete(monster);
     monster.group.delete(monster);
     const { rank } = monster.species;
+    const { lair } = monster.home;
+    const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
       const { class: classId, progress } = player;
-      const loot = rollLoot(
-        { rank, level: monster.level },
-        { class: classId, luck: progress.luck },
-      );
-      for (const item of loot) this.drop(player, monster, item);
+      const loot = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
+        rollLoot({ rank, level: monster.level }, { class: classId, luck: progress.luck }),
+      ).flat();
+      // The loot of a miniboss lies side by side in front of its chest.
+      loot.forEach((item, i) => {
+        const x = chest ? chest.x + 0.5 + i - (loot.length - 1) / 2 : monster.x;
+        this.drop(player, { x, y: chest ? chest.y + 1.9 : monster.y }, item);
+      });
     }
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
-    this.awaitRespawn(monster);
+    if (lair) this.lairs.bury(monster.home, this.ticks);
+    else this.awaitRespawn(monster);
     const dungeon = dungeonOpenedBy(monster.kind);
     if (dungeon !== null && Math.random() < OPENING_CHANCE)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
@@ -382,6 +396,16 @@ export class Instance {
     const portal = new Portal(this.nextId(), to, x, y, closes);
     this.portals.add(portal);
     return portal;
+  }
+
+  /** The tiles of the open chests in lairs. A new list after every change. */
+  get openChests() {
+    return this.lairs.openChests;
+  }
+
+  /** Which lairs are empty right now, for the next copy. */
+  emptiedLairs() {
+    return this.lairs.emptied(this.ticks);
   }
 
   /** The open portals this player can see. */
@@ -442,7 +466,7 @@ export class Instance {
 }
 
 /** Makes a new copy of a location. */
-function createInstance(location: Location, nextId: () => number) {
+function createInstance(location: Location, nextId: () => number, emptied: () => Emptied) {
   switch (location) {
     case Location.town:
       return new Instance(nextId, createTown(), [], location);
@@ -450,7 +474,7 @@ function createInstance(location: Location, nextId: () => number) {
       return new Instance(nextId, createVault(), [], location);
     case Location.outlands: {
       const { map, monsters } = createOutlands();
-      return new Instance(nextId, map, monsters, location);
+      return new Instance(nextId, map, monsters, location, undefined, emptied());
     }
     default: {
       const seed = Math.floor(Math.random() * 2 ** 32);
@@ -466,6 +490,12 @@ export class World {
   readonly parties = new Parties();
   private lastId = 0;
   private readonly nextId = () => ++this.lastId;
+  private ticks = 0;
+  /**
+   * The empty lairs of copies of the Outlands that have closed, for the ones that open later. A
+   * player alone in a copy closes it by leaving, and would find every chest full again.
+   */
+  private emptied: { tick: number; lairs: Emptied }[] = [];
 
   /** New players land in `start`. */
   constructor(private readonly start: Location = Location.outlands) {}
@@ -485,7 +515,7 @@ export class World {
   }
 
   private create(location: Location) {
-    const instance = createInstance(location, this.nextId);
+    const instance = createInstance(location, this.nextId, () => this.takeEmptied());
     this.instances.add(instance);
     return instance;
   }
@@ -557,10 +587,31 @@ export class World {
 
   leave(instance: Instance, player: Player) {
     instance.players.delete(player);
-    if (instance.players.size === 0) this.instances.delete(instance);
+    if (instance.players.size > 0) return;
+    this.instances.delete(instance);
+    const lairs = instance.emptiedLairs();
+    if (lairs.size > 0) this.emptied.push({ tick: this.ticks, lairs });
+  }
+
+  /** The lairs that the copy closed last left empty, with the ticks that are still left. */
+  private takeEmptied(): Emptied {
+    const left = this.emptied
+      .map(({ tick, lairs }) => {
+        const passed = this.ticks - tick;
+        return new Map(
+          [...lairs].flatMap(([lair, ticks]): [Lair, number][] =>
+            ticks > passed ? [[lair, ticks - passed]] : [],
+          ),
+        );
+      })
+      .filter(({ size }) => size > 0);
+    const last = left.pop() ?? new Map<Lair, number>();
+    this.emptied = left.map((lairs) => ({ tick: this.ticks, lairs }));
+    return last;
   }
 
   tick() {
+    this.ticks++;
     for (const instance of this.instances) instance.tick();
   }
 }

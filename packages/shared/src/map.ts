@@ -48,6 +48,15 @@ export const Tile = {
   crypt: 33,
   pillar: 34,
   tomb: 35,
+
+  // The lairs of the Outlands.
+  logWall: 36,
+  brickWall: 37,
+  planks: 38,
+  barrel: 39,
+  anvil: 40,
+  /** Opens when the miniboss of its lair dies, see the message `chests`. */
+  lairChest: 41,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -61,6 +70,7 @@ const WALKABLE = new Set<Tile>([
   Tile.cinderlands,
   Tile.blacklands,
   Tile.crypt,
+  Tile.planks,
 ]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */

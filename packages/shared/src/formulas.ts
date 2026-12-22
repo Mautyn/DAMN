@@ -35,10 +35,11 @@ export const monsterXp = (level: number) => 10 + 5 * level;
 /** The HP a typical regular monster has on level 1. */
 const REGULAR_HP = 70;
 
-/** How many times the XP of a regular monster this one gives. Elites are worth their HP. */
+/** How many times the XP of a regular monster this one gives. The strong ones are worth their HP. */
 export function xpShare({ rank, hp }: Pick<Species, 'rank' | 'hp'>) {
   switch (rank) {
     case 'elite':
+    case 'miniboss':
       return hp / REGULAR_HP;
     case 'leader':
       return 3;
