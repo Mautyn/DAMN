@@ -39,4 +39,4 @@ No database has to be installed: the server uses PGlite and keeps the accounts i
 
 ![All sprites](docs/images/sprites.png)
 
-Sprites are text files in `packages/art/sprites`. The format is described in `packages/art/src/format.ts` and the palette in `packages/art/src/palette.ts`.
+Sprites are text files in `packages/art/sprites`. The format is described in `packages/art/src/format.ts` and the palette in `packages/art/src/palette.ts`. The font is `packages/art/sprites/ui/font.glyphs`, described in `packages/art/src/font.ts`. With `pnpm dev` running, http://localhost:5173/gallery.html shows every part of the interface.
