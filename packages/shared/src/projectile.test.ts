@@ -1,13 +1,22 @@
 import { expect, test } from 'vitest';
 import { Tile, TileMap } from './map.js';
-import { Flight, middleOf, PICKAXE, volley, type Shot } from './projectile.js';
+import { Flight, isInSight, middleOf, PICKAXE, volley, type Shot } from './projectile.js';
 
 const RIGHT = 0;
 const DOWN = Math.PI / 2;
 const LEFT = Math.PI;
 const UP = -Math.PI / 2;
 
-const shot: Shot = { look: 0, x: 10.5, y: 10.5, angle: RIGHT, speed: 10, range: 5, piercing: true };
+const shot: Shot = {
+  look: 0,
+  x: 10.5,
+  y: 10.5,
+  angle: RIGHT,
+  speed: 10,
+  range: 5,
+  piercing: true,
+  hostile: false,
+};
 
 test('a volley spreads evenly around the aim and starts at the shooter', () => {
   const weapon = { ...PICKAXE, projectiles: 3, spread: 0.2 };
@@ -69,4 +78,14 @@ test('hits only what the checked part of the flight passes', () => {
   expect(flight.hit({ ...target, y: 11.3 }, 0, 5)).toBeNull();
   // Behind the shooter.
   expect(flight.hit({ ...target, x: 9 }, 0, 5)).toBeNull();
+});
+
+test('only a wall between two characters blocks the sight', () => {
+  const map = new TileMap(20, 20);
+  map.fill(Tile.tree, 8, 5);
+  const from = { x: 5.5, y: 5.7 };
+  expect(isInSight(map, from, from)).toBe(true);
+  expect(isInSight(map, from, { x: 7.5, y: 5.7 })).toBe(true);
+  expect(isInSight(map, from, { x: 10.5, y: 5.7 })).toBe(false);
+  expect(isInSight(map, from, { x: 10.5, y: 9.7 })).toBe(true);
 });
