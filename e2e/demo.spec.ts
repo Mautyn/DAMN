@@ -32,10 +32,13 @@ test('the demo runs without a server and keeps the character', async ({ page, co
   await expect(second.getByRole('status')).toContainText('open in another tab');
   await second.close();
 
-  // Towards the monsters in the corner, which then shoot.
+  // Towards the monsters, but not past them, and then they come and shoot.
   const full = await health(page).textContent();
   await page.keyboard.down('KeyD');
   await page.keyboard.down('KeyS');
+  await page.waitForTimeout(1800);
+  await page.keyboard.up('KeyD');
+  await page.keyboard.up('KeyS');
   await expect(health(page)).not.toHaveText(full ?? '', { timeout: 20_000 });
   await page.screenshot({ path: info.outputPath('world.png') });
 
