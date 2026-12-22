@@ -111,11 +111,7 @@ test('nobody comes back on top of a player inside, unless the player never leave
 test('leaving the Outlands does not fill the chests again', () => {
   const world = new World(Location.outlands);
   const { instance, player } = world.join(newProgress(), 'mage');
-  kill(
-    instance,
-    player,
-    livingIn(instance).find(({ home }) => isMiniboss(home))!,
-  );
+  kill(instance, player, livingIn(instance).find(({ home }) => isMiniboss(home)) as Monster);
   world.leave(instance, player);
   expect(world.instances.size).toBe(0);
 

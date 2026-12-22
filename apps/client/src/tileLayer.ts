@@ -109,6 +109,8 @@ const WALLS: Partial<Record<Tile, { top: AnimationName; front: AnimationName }>>
 };
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
+/** These stand on the same floor as whatever is in front of them. */
+const ON_ANY_FLOOR = new Set<Tile>([Tile.pillar, Tile.lairChest]);
 /** In the order of the frames of an edge: north, east, south, west. */
 const NEIGHBOURS = [
   [0, -1],
@@ -147,8 +149,9 @@ export function createTileLayer(
   function drawTile(x: number, y: number) {
     const tile = map.at(x, y);
     const noise = hash(x, y);
-    // These chests stand on different floors, each on the same as the tile in front of it.
-    const own = groundOf(tile === Tile.lairChest ? map.at(x, y + 1) : tile);
+    const own = groundOf(
+      ON_ANY_FLOOR.has(tile) && !map.isSolid(x, y + 1) ? map.at(x, y + 1) : tile,
+    );
 
     const wall = WALLS[tile];
     if (wall) {

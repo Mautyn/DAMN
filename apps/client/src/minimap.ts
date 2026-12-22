@@ -71,7 +71,15 @@ function drawMap(map: TileMap) {
   return { canvas, set };
 }
 
-/** The map around the player, with markers for the party. */
+/** The tiles of all chests in lairs. */
+function chestsOf({ tiles, width }: { tiles: Uint8Array; width: number }) {
+  const found: Vector[] = [];
+  for (let at = tiles.indexOf(Tile.lairChest); at >= 0; at = tiles.indexOf(Tile.lairChest, at + 1))
+    found.push({ x: at % width, y: Math.floor(at / width) });
+  return found;
+}
+
+/** The map around the player, with markers for the party and for the closed chests of lairs. */
 export function createMinimap() {
   const canvas = el('canvas', 'minimap');
   canvas.role = 'img';
@@ -79,6 +87,9 @@ export function createMinimap() {
   const target = context(canvas, SIZE.width, SIZE.height);
   let map: ReturnType<typeof drawMap> | null = null;
   let party: Vector[] = [];
+  /** The tiles of the chests in lairs, and of those that are open. */
+  let chests: Vector[] = [];
+  let openChests: Vector[] = [];
   /** What is shown, because this is called on every frame. */
   let shown = '';
 
@@ -97,12 +108,15 @@ export function createMinimap() {
       if (message.t === 'entered') {
         map = drawMap(new TileMap(message.width, message.height, message.tiles));
         party = [];
+        chests = chestsOf(message);
+        openChests = [];
         shown = '';
       }
       if (message.t === 'tiles') {
         for (const change of message.tiles) map?.set(change);
         shown = '';
       }
+      if (message.t === 'chests') openChests = message.open;
       if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
     },
     /** `centre` is where the player is, or null before that is known. */
@@ -112,12 +126,19 @@ export function createMinimap() {
       const markers = party.map((member) => markerAt(member, centre));
       const left = middle.x - Math.floor(centre.x);
       const top = middle.y - Math.floor(centre.y);
-      const next = JSON.stringify([left, top, markers]);
+      // Only those that fit, or there would be a crowd on the edge.
+      const closed = chests
+        .filter(({ x, y }) => !openChests.some((open) => open.x === x && open.y === y))
+        .map(({ x, y }) => ({ x: x + left, y: y + top }))
+        .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < SIZE.height - 1);
+      const next = JSON.stringify([left, top, markers, closed]);
       if (next === shown) return;
       shown = next;
       target.fillStyle = COLOURS.obstacle;
       target.fillRect(0, 0, SIZE.width, SIZE.height);
       target.drawImage(map.canvas, left, top);
+      target.fillStyle = COLOURS.chest;
+      for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);
       for (const marker of markers) drawMarker(marker, COLOURS.party);
       drawMarker(middle, COLOURS.self);
     },

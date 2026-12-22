@@ -171,6 +171,8 @@ The give-up range is larger than the detection range so that a monster does not 
 | Mora | pairs of very fast projectiles from afar |
 | Likho | dense fans that leave little room |
 
+**Minibosses** live only in lairs, see section 7.
+
 **Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
 
 ### Projectiles ⚑
@@ -245,6 +247,26 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
+### Lairs ⚑
+
+Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. Closed chests are gold marks on the minimap.
+
+| Zone | Lair | Number | Miniboss | Its phases, by HP left |
+|---|---|---|---|---|
+| Meadows | chapel | 3 | **Upir**, a vampire | fans and rings; below 50% crosses that turn by half a step |
+| Deepwood | hunting lodge | 5 | **Werewolf** | quick claws; below 60% wider ones; below 25% it howls in rings that alternate |
+| Mire | round hut | 7 | **Bog Hag** | slow fans; below 65% a spiral of three arms; below 30% four arms, one way and then the other |
+| Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
+| Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
+
+- The miniboss and its guards have the level of the place where the lair stands. A miniboss has about 12 times the HP of a regular monster and gives 8 times the XP.
+- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair, and regaining full HP at home takes it back to the first phase.
+- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
+- **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 30 s, also only when nobody is inside.
+- An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
+
+![Lairs](images/lairs.png)
+
 ### Dungeons
 
 Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
@@ -304,6 +326,7 @@ Chances apply to each player separately.
 |---|---|---|
 | Regular | 10% | – |
 | Elite | 50% | 3% |
+| Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
@@ -548,7 +571,7 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
