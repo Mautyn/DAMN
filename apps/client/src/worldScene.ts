@@ -1,92 +1,108 @@
-import type { EntityState } from '@damn/shared';
+import { TileMap, type EntityState, type Snapshot, type Vector } from '@damn/shared';
 import { Container, Sprite, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
+import { createInterpolation } from './interpolation.js';
+import { createPrediction } from './prediction.js';
+import { createTileLayer, TILE } from './tileLayer.js';
 
-const TILE = 16;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 200;
 
 type Facing = 'up' | 'down' | 'side';
 interface Actor {
   sprite: Sprite;
-  state: EntityState;
   facing: Facing;
-  walking: boolean;
 }
 
-/**
- * Players on a plain meadow, drawn exactly where the last snapshot put them.
- * The tile map, prediction and interpolation come with issue #6.
- */
+/** The map with everyone on it. The camera follows the player's own character. */
 export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const root = new Container();
   root.visible = false;
   const camera = root.addChild(new Container());
   const ground = camera.addChild(new Container());
-  const actorLayer = camera.addChild(new Container({ sortableChildren: true }));
+  /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
+  const standing = camera.addChild(new Container({ sortableChildren: true }));
   const actors = new Map<number, Actor>();
-  let self = 0;
 
-  function enter(id: number, width: number, height: number) {
-    self = id;
-    show([]);
-    ground.removeChildren().forEach((child) => child.destroy());
-    const grass = frames('tiles/grass/base');
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++) {
-        const sprite = ground.addChild(new Sprite(grass[(x * x + 3 * y * y + x * y) % 3]));
-        sprite.position.set(x * TILE, y * TILE);
-      }
+  let self = 0;
+  let map = new TileMap(0, 0);
+  let tiles = createTileLayer(frames, map, ground, standing);
+  let interpolation = createInterpolation();
+  /** Starts with the first snapshot, which says where the player is. */
+  let prediction: ReturnType<typeof createPrediction> | null = null;
+  let scale = 1;
+  let screen = { width: 0, height: 0 };
+  let lastTime = 0;
+
+  function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
+    self = message.self;
+    map = new TileMap(message.width, message.height, message.tiles);
+    tiles.destroy();
+    tiles = createTileLayer(frames, map, ground, standing);
+    interpolation = createInterpolation();
+    prediction = null;
     root.visible = true;
   }
 
-  function show(entities: EntityState[]) {
-    const missing = new Set(actors.keys());
-    for (const state of entities) {
-      missing.delete(state.id);
-      const actor = actors.get(state.id);
-      if (actor) {
-        const dx = state.x - actor.state.x;
-        const dy = state.y - actor.state.y;
-        actor.walking = dx !== 0 || dy !== 0;
-        if (dx !== 0) actor.sprite.scale.x = Math.sign(dx);
-        if (actor.walking) actor.facing = dx !== 0 ? 'side' : dy < 0 ? 'up' : 'down';
-        actor.state = state;
-      } else {
-        const sprite = actorLayer.addChild(new Sprite());
-        sprite.anchor.set(0.5, 1);
-        actors.set(state.id, { sprite, state, facing: 'down', walking: false });
-      }
+  function receive(snapshot: Snapshot) {
+    interpolation.receive(snapshot);
+    if (prediction) prediction.receive(snapshot);
+    else prediction = createPrediction(map, snapshot);
+  }
+
+  /** To whole screen pixels, so that nothing shakes while the camera moves. */
+  const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
+
+  function draw({ id, x, y }: EntityState, dx: number, dy: number, time: number) {
+    let actor = actors.get(id);
+    if (!actor) {
+      actor = { sprite: standing.addChild(new Sprite()), facing: 'down' };
+      actor.sprite.anchor.set(0.5, 1);
+      actors.set(id, actor);
     }
-    for (const id of missing) {
-      actors.get(id)?.sprite.destroy();
-      actors.delete(id);
-    }
+    const walking = dx !== 0 || dy !== 0;
+    const { sprite } = actor;
+    if (walking) actor.facing = dx !== 0 ? 'side' : dy < 0 ? 'up' : 'down';
+    if (dx !== 0) sprite.scale.x = Math.sign(dx);
+    const list = frames(`characters/welldigger/${walking ? 'walk' : 'idle'}-${actor.facing}`);
+    sprite.texture = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    sprite.position.set(snap(x), snap(y));
+    sprite.zIndex = y;
   }
 
   return {
     root,
     receive(message: WorldMessage) {
-      if (message.t === 'entered') enter(message.self, message.width, message.height);
-      else show(message.entities);
+      if (message.t === 'entered') enter(message);
+      else receive(message);
     },
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
-      const scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
+      scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
+      screen = { width: width / scale / TILE, height: height / scale / TILE };
       root.scale.set(scale);
       root.position.set(Math.floor(width / 2), Math.floor(height / 2));
     },
-    /** Time in seconds. */
-    update(time: number) {
-      for (const { sprite, state, facing, walking } of actors.values()) {
-        const list = frames(`characters/welldigger/${walking ? 'walk' : 'idle'}-${facing}`);
-        sprite.texture = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
-        sprite.position.set(Math.round(state.x * TILE), Math.round(state.y * TILE));
-        sprite.zIndex = sprite.y;
-      }
-      const target = actors.get(self)?.sprite;
-      if (target) camera.position.set(-target.x, -target.y);
+    /** Time in seconds. Calls `send` for each step the player takes in the wanted direction. */
+    update(time: number, direction: Vector, send: (direction: Vector) => void) {
+      const seconds = time - lastTime;
+      lastTime = time;
+      if (!prediction) return;
+
+      const position = prediction.update(seconds, direction, send);
+      const others = interpolation.update(seconds).filter(({ id }) => id !== self);
+      const visible = new Set([self, ...others.map(({ id }) => id)]);
+      for (const [id, { sprite }] of actors)
+        if (!visible.has(id)) {
+          sprite.destroy();
+          actors.delete(id);
+        }
+      draw({ id: self, ...position }, direction.x, direction.y, time);
+      for (const other of others) draw(other, other.dx, other.dy, time);
+
+      camera.position.set(-snap(position.x), -snap(position.y));
+      tiles.update(position, screen, time);
     },
   };
 }

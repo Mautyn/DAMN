@@ -1,4 +1,5 @@
-export const TICKS_PER_SECOND = 20;
+import { TICKS_PER_SECOND } from '@damn/shared';
+
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** After a longer stall the lost time is dropped, so the server does not choke on catching up. */
 const MAX_LAG_MS = 5 * TICK_MS;
