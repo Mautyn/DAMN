@@ -52,7 +52,7 @@ test('nothing stands around the starting point but the well', () => {
 
 test.each([1, 2, 3])('with seed %i every walkable tile can be reached', (seed) => {
   const generated = generateOutlands(seed);
-  const reached = reachable(generated);
+  const reached = reachable(generated, { x: CENTRE, y: CENTRE });
   let walkable = 0;
   let unreachable = 0;
   for (let i = 0; i < reached.length; i++) {

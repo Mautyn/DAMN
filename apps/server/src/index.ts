@@ -11,8 +11,8 @@ const app = createApp({
   // The same relative path works from src/ (dev) and dist/ (production).
   staticDir: process.env.STATIC_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url)),
   version: process.env.APP_VERSION ?? 'dev',
-  // Lets the e2e tests of combat start next to the monsters.
-  start: process.env.START_LOCATION === 'outlands' ? Location.outlands : Location.town,
+  // Lets the e2e tests start next to the monsters, and anyone look at a dungeon.
+  start: Location[process.env.START_LOCATION as keyof typeof Location] ?? Location.town,
 });
 
 app.server.listen(port, () => console.log(`Server running at http://localhost:${port}`));
