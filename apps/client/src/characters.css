@@ -5,47 +5,57 @@
   display: grid;
   justify-items: center;
   align-content: safe center;
-  gap: calc(4 * var(--px));
+  gap: calc(5 * var(--px));
   box-sizing: border-box;
   /* The bottom stays free for the status line. */
-  padding: calc(2 * var(--px)) calc(2 * var(--px)) calc(22 * var(--px));
+  padding: calc(2 * var(--px)) calc(2 * var(--px)) calc(20 * var(--px));
   overflow: auto;
 }
 
-#characters,
-#characters form {
-  display: grid;
-  justify-items: center;
-  gap: calc(4 * var(--px));
+/* The forms need the room, and their own buttons say where to go. The demo has nobody to count. */
+#menu:has(form, #demo-note) {
+  padding-bottom: calc(2 * var(--px));
+}
+
+#menu:has(form) > footer,
+body:has(> #menu:not([hidden]) :is(form, #demo-note)) > #status {
+  display: none;
+}
+
+#menu > footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(4 * var(--px)) calc(6 * var(--px));
+}
+
+#menu > footer > button {
+  width: calc(72 * var(--px));
+}
+
+/* Below the buttons. */
+#demo-note {
+  flex-basis: 100%;
+  text-align: center;
 }
 
 #characters {
+  display: grid;
+  justify-items: center;
+  gap: calc(5 * var(--px));
   max-width: 100%;
   text-align: center;
 }
 
-#characters form {
-  box-sizing: border-box;
-  width: calc(300 * var(--px));
-  max-width: 100%;
-}
-
-/* The form needs the room, and its own buttons say where to go. */
-#menu:has(form) > #logout,
-#menu:has(form) > #demo-note {
+#characters p:empty {
   display: none;
 }
 
 /* Text that lies directly on the scene needs a dark background. */
-#characters > .hint,
-#demo-note,
-#characters > .error {
-  padding: calc(2 * var(--px)) calc(4 * var(--px));
+#characters > .error,
+#characters .create > .error {
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: var(--color-0);
-}
-
-#characters p:empty {
-  display: none;
 }
 
 #characters ul {
@@ -61,31 +71,51 @@
 #characters li {
   display: grid;
   justify-items: center;
-  align-content: end;
+  align-content: space-between;
   gap: calc(2 * var(--px));
   width: calc(100 * var(--px));
 }
 
-#characters fieldset {
+#characters .actions {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
+  gap: calc(4 * var(--px));
+}
+
+/* Creation: the classes on the left, the chosen one on the right and what to do below them. */
+#characters .create {
+  display: grid;
+  gap: calc(3 * var(--px));
+  width: calc(314 * var(--px));
+  max-width: 100%;
+}
+
+#characters .panes {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: calc(4 * var(--px));
+}
+
+#characters fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, calc(44 * var(--px)));
+  gap: calc(2 * var(--px));
+  min-width: 0;
   margin: 0;
   padding: 0;
-  border: 0;
 }
 
 #characters .class {
   position: relative;
   display: grid;
-  justify-items: center;
-  align-content: end;
-  gap: calc(2 * var(--px));
+  place-content: center;
   box-sizing: border-box;
-  width: calc(47 * var(--px));
-  padding: calc(2 * var(--px)) 0;
-  border: var(--px) solid transparent;
+  border: var(--px) solid var(--color-3);
   cursor: pointer;
+}
+
+#characters .class:hover {
+  border-color: var(--color-4);
 }
 
 #characters .class:has(:checked) {
@@ -96,7 +126,7 @@
   background: var(--color-2);
 }
 
-/* The label is what is seen and clicked. The radio stays for the keyboard and screen readers. */
+/* The picture is what is seen and clicked. The radio stays for the keyboard and screen readers. */
 #characters .class input {
   position: absolute;
   width: 1px;
@@ -105,14 +135,73 @@
   pointer-events: none;
 }
 
-/* Room for two lines, so that the form does not jump between classes. */
-#characters .description {
-  min-height: calc(2 * var(--font-height) * var(--px));
+#characters .preview {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: calc(2 * var(--px)) calc(6 * var(--px));
+  text-align: left;
 }
 
-#characters .field {
-  width: calc(180 * var(--px));
+#characters .portrait {
+  align-self: center;
+}
+
+/* Room for two lines, so that nothing jumps between classes. */
+#characters .about > p {
+  height: calc(2 * var(--font-height) * var(--px));
+}
+
+/* The empty space above and below big letters. */
+#characters .about > h3 {
+  margin-block: calc(-3 * var(--px));
+}
+
+#characters .about > dl {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+}
+
+#characters .about dt,
+#characters .about dd {
+  display: grid;
+  align-items: center;
+  height: calc(10 * var(--px));
+}
+
+/* In line with the capital letters, which are not in the middle of their line. */
+#characters .about dd {
+  padding-top: calc(2 * var(--px));
+  box-sizing: border-box;
+}
+
+#characters .about .rating > i {
+  width: calc(10 * var(--px));
+  height: calc(7 * var(--px));
+}
+
+#characters .class-item {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--px));
+}
+
+#characters .create > .actions {
+  display: grid;
+  grid-template-columns: calc(64 * var(--px)) 1fr calc(76 * var(--px));
+}
+
+#characters .create .field {
+  grid-template-columns: max-content 1fr;
+  gap: calc(4 * var(--px));
   text-align: left;
+}
+
+#characters .delete {
+  display: grid;
+  justify-items: center;
+  gap: calc(4 * var(--px));
+  max-width: 100%;
 }
 
 #characters .confirm {
@@ -123,9 +212,4 @@
 
 #characters .confirm input {
   width: calc(120 * var(--px));
-}
-
-#characters .actions {
-  display: flex;
-  gap: calc(4 * var(--px));
 }

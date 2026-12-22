@@ -34,7 +34,7 @@ test('the death screen shows who did it and what was lost', async ({ page }, inf
   await page.keyboard.up('Space');
   await page.keyboard.press('Enter');
   await expect(screen).toContainText('Killed by: Great ghoul, level 7');
-  await expect(screen.getByRole('definition')).toHaveText(['1207', '-135', '0.9', '-0.1']);
+  await expect(screen.getByRole('definition')).toHaveText(['1,207', '-135', '0.9', '-0.1']);
   await page.screenshot({ path: info.outputPath('small.png') });
   const box = await screen.boundingBox();
   expect(box?.y).toBeGreaterThanOrEqual(0);

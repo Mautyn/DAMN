@@ -52,6 +52,33 @@ for (const [width, height] of [
     await item.getByRole('button', { name: 'Equip' }).click();
     await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
 
+    // The same by dragging: to the backpack, back again, and onto the ground.
+    const free = backpack.getByRole('button', { name: 'Empty backpack slot' });
+    await equipment.getByRole('button', pickaxe).dragTo(free.last());
+    await expect(backpack.getByRole('button').last()).toHaveAccessibleName('Worn Pickaxe');
+    // Dragging does not choose the item, and a weapon is no armour.
+    await expect(item).toBeHidden();
+    await backpack
+      .getByRole('button', pickaxe)
+      .dragTo(equipment.getByRole('button', { name: 'No armour' }));
+    await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
+    await backpack
+      .getByRole('button', pickaxe)
+      .dragTo(equipment.getByRole('button', { name: 'No weapon' }));
+    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+    await equipment.getByRole('button', pickaxe).hover();
+    await page.mouse.down();
+    await page.mouse.move(width / 3, height / 2, { steps: 3 });
+    await page.screenshot({ path: info.outputPath('drag.png') });
+    await page.mouse.up();
+    await expect(equipment.getByRole('button', { name: 'No weapon' })).toBeVisible();
+    await expect(prompt).toBeVisible();
+    await page.keyboard.press('KeyE');
+    await backpack
+      .getByRole('button', pickaxe)
+      .dragTo(equipment.getByRole('button', { name: 'No weapon' }));
+    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+
     // Everything is in the database.
     await page.reload();
     await enter(page, seen, 'Hero');

@@ -1,4 +1,4 @@
-import { CLASSES, type ClassId } from './character.js';
+import type { ClassId } from './character.js';
 import { MODELS, SETS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
@@ -192,7 +192,3 @@ export const healOnHitsOf = (equipment: Equipment) => sumOf(equipment, 'healOnHi
 
 /** Whether the class item of a character pushes monsters away. */
 export const makesWave = (equipment: Equipment) => traitsOf(equipment).some(({ wave }) => wave);
-
-/** What a class item does, in the words of the class description. */
-export const classItemEffect = (classId: ClassId) =>
-  CLASSES.find(({ id }) => id === classId)?.description.replace(/^.*Item: [^,]*, /, '') ?? '';

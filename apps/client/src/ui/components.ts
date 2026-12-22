@@ -33,6 +33,16 @@ export function createIcon(name: AnimationName, zoom = 1) {
   return icon;
 }
 
+/** A small button with a picture. `label` is read by screen readers and shown under the mouse. */
+export function createIconButton(name: AnimationName, label: string, onClick: () => void) {
+  const button = createButton('', onClick, 'shortcut');
+  button.append(createIcon(name));
+  button.ariaLabel = button.title = label;
+  // A focused button would be pressed again by game keys such as space.
+  button.addEventListener('mousedown', (event) => event.preventDefault());
+  return button;
+}
+
 /**
  * A bar of health, mana or experience, of the player or of a boss. `label` is read by screen
  * readers.
@@ -45,12 +55,16 @@ export function createBar(kind: 'hp' | 'mana' | 'xp' | 'boss', label: string) {
   root.ariaValueMin = '0';
   return {
     root,
+    /** A text of its own in place of the numbers. */
+    setText(value: string) {
+      text.textContent = value;
+    },
     set(value: number, max: number) {
       const share = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
       root.style.setProperty('--value', String(share));
       root.ariaValueNow = String(value);
       root.ariaValueMax = String(max);
-      // The others are too thin for text.
+      // The one of experience is too thin for text, and a boss has its name there.
       if (kind === 'hp' || kind === 'mana') text.textContent = `${value}/${max}`;
     },
   };

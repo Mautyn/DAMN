@@ -64,8 +64,10 @@ test('the game follows the chosen keys and projectile setting', async ({ page })
 
   await signInToPlay(page.context());
   await page.goto('/');
+  // The button in the corner gives way to the one of this screen.
+  await expect(page.getByRole('button', { name: 'Play Hero' })).toBeVisible();
   const dialog = await open(page);
-  await dialog.getByRole('switch', { name: 'Others’ projectiles' }).click();
+  await dialog.getByRole('switch', { name: 'Others’ shots' }).click();
   await dialog.getByRole('button', { name: 'Right: D' }).click();
   await page.keyboard.press('KeyL');
   await dialog.getByRole('button', { name: 'Done' }).click();
@@ -86,6 +88,6 @@ test('the game follows the chosen keys and projectile setting', async ({ page })
   expect(moves()).toBe(before);
   await page.keyboard.up('KeyL');
 
-  await dialog.getByRole('switch', { name: 'Others’ projectiles' }).click();
+  await dialog.getByRole('switch', { name: 'Others’ shots' }).click();
   await expect.poll(() => last('showProjectiles')).toEqual({ t: 'showProjectiles', show: false });
 });

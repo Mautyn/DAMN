@@ -3,6 +3,7 @@ import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { createBossBar } from './bossBar.js';
 import { createCharacterSelect } from './characters.js';
+import { createCharacterWindow } from './characterWindow.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
@@ -13,12 +14,13 @@ import { createLogin, request } from './login.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createParty } from './party.js';
+import { createPlace } from './place.js';
 import { createRanking } from './ranking.js';
-import { createSettings } from './settings.js';
+import { createSettings, type Action } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createTravel } from './travel.js';
-import { el } from './ui/components.js';
+import { createIconButton, el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -52,21 +54,52 @@ try {
     () => nameOf(settings.get().keys.item),
   );
   const bossBar = createBossBar();
-  // Only what exists so far. The full HUD fills the rest.
   const minimap = createMinimap();
-  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root, bossBar.root);
-  panel.hidden = true;
+  const place = createPlace();
+  const character = createCharacterWindow();
   const travel = createTravel();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(panel, inventory.chest, inventory.description, travel.root);
   const ranking = createRanking();
-  document.body.append(ranking.opener, ranking.dialog);
   const death = createDeathScreen();
-  document.body.append(party.opener, party.invitations, party.dialog, death.dialog);
+  // The chest opens in the same place.
+  const toggleCharacter = () => {
+    inventory.closeChest();
+    character.toggle();
+  };
+  const openChest = () => {
+    character.close();
+    inventory.openChest();
+  };
+  const shortcuts: { action: Action | null; label: string; button: HTMLButtonElement }[] = (
+    [
+      ['teleport', 'town', 'Teleport to town', () => connection.teleport()],
+      ['character', 'character', 'Character', toggleCharacter],
+      ['party', 'party', 'Party', party.toggle],
+      ['ranking', 'ranking', 'Ranking', ranking.toggle],
+      [null, 'settings', 'Settings', () => settingsWindow.open()],
+    ] as const
+  ).map(([action, icon, label, onClick]) => ({
+    action,
+    label,
+    button: createIconButton(`ui/shortcuts/${icon}`, label, onClick),
+  }));
+  const panel = el(
+    'aside',
+    'side-panel',
+    minimap.root,
+    place.root,
+    bossBar.root,
+    vitals.root,
+    inventory.root,
+    el('nav', 'shortcuts', ...shortcuts.map(({ button }) => button)),
+  );
+  panel.hidden = true;
+  document.body.append(panel, inventory.chest, character.root, inventory.description);
+  document.body.append(travel.root, party.invitations, party.dialog, ranking.dialog, death.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
     const drop = world.reachableDrop();
@@ -84,7 +117,7 @@ try {
     if (world.atChest())
       return inventory.isChestOpen()
         ? { label: 'Close', run: inventory.closeChest }
-        : { label: 'Open the chest', run: inventory.openChest };
+        : { label: 'Open the chest', run: openChest };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
     if (drop) return { label: 'Your backpack is full', run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
@@ -111,14 +144,16 @@ try {
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
     minimap.update(world.position());
+    place.update(world.position());
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const isWindowOpen = () =>
     settingsWindow.isOpen() || party.isOpen() || ranking.isOpen() || death.isOpen();
-  const characters = createCharacterSelect((character) => {
-    ranking.play(character);
-    connection.join(character);
+  const characters = createCharacterSelect((chosen) => {
+    character.play(chosen);
+    ranking.play(chosen.id);
+    connection.join(chosen.id);
   });
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
@@ -129,14 +164,16 @@ try {
       if (state.kind === 'noCharacter') return location.reload();
       start.setOnline(state.kind === 'online' || state.kind === 'loggedOut');
       login.toggle(state.kind === 'loggedOut');
-      status.hidden = state.kind === 'loggedOut';
       const choosing = state.kind === 'online' && !world.root.visible;
+      // In the world only problems are worth covering it.
+      status.hidden = state.kind === 'loggedOut' || (state.kind === 'online' && !choosing);
+      start.setMenu(choosing);
       // The list is read again whenever the screen comes back, perhaps for another account.
       if (choosing && menu.hidden) characters.refresh();
       menu.hidden = !choosing;
       status.textContent =
         state.kind === 'online'
-          ? `Work in progress. Online: ${state.count}`
+          ? `Online: ${state.count}`
           : state.kind === 'outdated'
             ? 'A new version is available. Refresh the page.'
             : state.kind === 'replaced'
@@ -151,14 +188,15 @@ try {
       vitals.receive(message);
       bossBar.receive(message);
       inventory.receive(message);
+      character.receive(message);
+      place.receive(message);
       panel.hidden = false;
       travel.receive(message);
       minimap.receive(message);
       party.receive(message);
-      ranking.receive(message);
       death.receive(message);
       start.root.visible = false;
-      menu.hidden = true;
+      menu.hidden = status.hidden = true;
     },
   });
   settings.subscribe(({ music, effects, projectiles }) => {
@@ -174,6 +212,10 @@ try {
       sounds.shoot();
     },
   };
+  settings.subscribe(({ keys }) => {
+    for (const { action, label, button } of shortcuts)
+      button.title = `${label} (${action ? nameOf(keys[action]) : 'Escape'})`;
+  });
   const keys = () => settings.get().keys;
   listenToAction('interact', keys, () => {
     if (!isWindowOpen()) interaction()?.run?.();
@@ -185,12 +227,21 @@ try {
   listenToAction('teleport', keys, () => {
     if (!isWindowOpen()) connection.teleport();
   });
+  // Elsewhere these keys type names and passwords.
+  const inWorld = () => world.root.visible;
+  listenToAction('character', keys, () => {
+    if (inWorld() && !isWindowOpen()) toggleCharacter();
+  });
   listenToAction('party', keys, () => {
-    if (!settingsWindow.isOpen() && !death.isOpen() && !ranking.isOpen()) party.toggle();
+    if (inWorld() && !settingsWindow.isOpen() && !death.isOpen() && !ranking.isOpen())
+      party.toggle();
   });
   listenToAction('ranking', keys, () => {
-    if (!settingsWindow.isOpen() && !death.isOpen() && !party.isOpen()) ranking.toggle();
+    if (inWorld() && !settingsWindow.isOpen() && !death.isOpen() && !party.isOpen())
+      ranking.toggle();
   });
+  menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
+  menu.querySelector('#menu-settings')?.addEventListener('click', settingsWindow.open);
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
 } catch (error) {

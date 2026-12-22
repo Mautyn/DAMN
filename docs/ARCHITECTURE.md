@@ -37,6 +37,8 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`. The screen shakes when the client sees a monster's projectile hit the player.
+- `characterWindow.ts` computes the stats with the same `equippedStats` as the server. Dragging items is in `inventory.ts` and sends the same `moveItem` and `dropItem` as the buttons.
+- `e2e/screens.spec.ts` opens every screen in four sizes and checks that nothing sticks out. A new screen belongs there.
 - Forms turn off the browser's own validation messages and show the server's instead.
 
 ## The server decides everything

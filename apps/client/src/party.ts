@@ -12,7 +12,7 @@ interface Actions {
 type PartyMessage = Extract<WorldMessage, { t: 'party' }>;
 const ALONE: PartyMessage = { t: 'party', members: [], invitations: [], invited: [] };
 
-/** The window for gathering a party, the button that opens it, and invitations from others. */
+/** The window for gathering a party, and invitations from others. */
 export function createParty(actions: Actions) {
   let self = 0;
   let location: Location = Location.town;
@@ -52,14 +52,10 @@ export function createParty(actions: Actions) {
   // Otherwise a game key such as space would press the button that opened the window.
   dialog.addEventListener('close', () => (document.activeElement as HTMLElement | null)?.blur());
 
-  /** Opens or closes the window, once the player is in the world. */
   const toggle = () => {
     if (dialog.open) dialog.close();
-    else if (!opener.hidden) dialog.showModal();
+    else dialog.showModal();
   };
-  const opener = createButton('Party', toggle);
-  opener.id = 'party';
-  opener.hidden = true;
 
   function createInvitation({ id, name }: NamedPlayer) {
     const answer = (text: string, accepts: boolean, className = '') => {
@@ -110,16 +106,13 @@ export function createParty(actions: Actions) {
 
   return {
     invitations,
-    opener,
     dialog,
     /** While it is open the character neither walks nor shoots. */
     isOpen: () => dialog.open,
     toggle,
     receive(message: WorldMessage) {
-      if (message.t === 'entered') {
-        ({ self, location } = message);
-        opener.hidden = false;
-      } else if (message.t === 'players') ({ players } = message);
+      if (message.t === 'entered') ({ self, location } = message);
+      else if (message.t === 'players') ({ players } = message);
       else if (message.t === 'party') party = message;
       else return;
       show();
