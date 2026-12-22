@@ -75,3 +75,9 @@ Potrzebne od właściciela:
 - rekordy DNS `A` dla `well-damn.pl` i `www`, wskazujące na VPS,
 - klucz SSH do wdrożeń zapisany w GitHub Secrets,
 - później: konto w usłudze wysyłki poczty.
+
+### Stan domeny (22.12.2026)
+
+- DNS obsługuje nazwa.pl. `well-damn.pl` i `www` wskazują na `85.128.243.47`.
+- Certyfikat HTTPS na tym adresie nie obejmuje `well-damn.pl`. Po przeniesieniu na VPS Caddy wystawi własny.
+- Rekord `MX` wskazuje na samo `well-damn.pl`. Zmiana rekordu `A` przekieruje więc na VPS także pocztę. Jeśli domena ma skrzynki e-mail, najpierw trzeba ustawić `MX` na serwer pocztowy nazwa.pl.
