@@ -1,5 +1,8 @@
 import { LOCATION_NAMES, POTION_KINDS } from '@damn/shared';
 import { Application } from 'pixi.js';
+// Lets Pixi work under our Content-Security-Policy, which forbids making code from text.
+import 'pixi.js/unsafe-eval';
+import { createAccountWindow } from './accountWindow.js';
 import { loadAtlas } from './atlas.js';
 import { createBossBar } from './bossBar.js';
 import { createCharacterSelect } from './characters.js';
@@ -65,6 +68,7 @@ try {
   });
   const ranking = createRanking();
   const death = createDeathScreen();
+  const account = createAccountWindow();
   // The chest opens in the same place.
   const toggleCharacter = () => {
     inventory.closeChest();
@@ -100,6 +104,7 @@ try {
   panel.hidden = true;
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(travel.root, party.invitations, party.dialog, ranking.dialog, death.dialog);
+  document.body.append(account.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
     const drop = world.reachableDrop();
@@ -163,10 +168,12 @@ try {
       // Deleted in another tab, so go back to the list.
       if (state.kind === 'noCharacter') return location.reload();
       start.setOnline(state.kind === 'online' || state.kind === 'loggedOut');
-      login.toggle(state.kind === 'loggedOut');
-      const choosing = state.kind === 'online' && !world.root.visible;
+      const resetting = state.kind === 'online' && login.isResetting();
+      login.toggle(state.kind === 'loggedOut' || resetting);
+      const choosing = state.kind === 'online' && !world.root.visible && !resetting;
       // In the world only problems are worth covering it.
-      status.hidden = state.kind === 'loggedOut' || (state.kind === 'online' && !choosing);
+      status.hidden =
+        state.kind === 'loggedOut' || resetting || (state.kind === 'online' && !choosing);
       start.setMenu(choosing);
       // The list is read again whenever the screen comes back, perhaps for another account.
       if (choosing && menu.hidden) characters.refresh();
@@ -244,6 +251,7 @@ try {
   // Beside the game, which would otherwise have to load again.
   menu.querySelector('#menu-plan')?.addEventListener('click', () => window.open('plan', '_blank'));
   menu.querySelector('#menu-settings')?.addEventListener('click', settingsWindow.open);
+  menu.querySelector('#menu-account')?.addEventListener('click', account.open);
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
 } catch (error) {

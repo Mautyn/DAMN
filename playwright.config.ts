@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { SMTP_PORT } from './e2e/mailbox.js';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -16,7 +17,15 @@ export default defineConfig({
   webServer: [
     {
       command: 'pnpm start',
-      env: { PORT: '3100', APP_VERSION: 'e2e', PGLITE_DIR: 'memory://' },
+      env: {
+        PORT: '3100',
+        APP_VERSION: 'e2e',
+        PGLITE_DIR: 'memory://',
+        // Only e2e/account.spec.ts reads emails, so elsewhere sending them fails, which is fine.
+        SMTP_URL: `smtp://localhost:${SMTP_PORT}`,
+        MAIL_FROM: 'no-reply@example.com',
+        PUBLIC_URL: 'http://localhost:3100',
+      },
       url: 'http://localhost:3100/health',
     },
     {

@@ -296,3 +296,28 @@ dialog.window.settings {
 .settings.window[open] {
   gap: calc(2 * var(--px));
 }
+
+/* What has just been done. */
+.done {
+  color: var(--text-better);
+}
+
+.account :is(.content, form) {
+  display: grid;
+  gap: calc(3 * var(--px));
+}
+
+.account p {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.account p:empty {
+  display: none;
+}
+
+.account .actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: calc(4 * var(--px));
+}

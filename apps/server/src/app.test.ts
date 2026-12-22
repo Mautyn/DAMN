@@ -21,7 +21,7 @@ import {
   statsOf,
   type ServerMessage,
 } from '@damn/shared';
-import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
 import { COMBAT_TICKS } from './combat.js';
@@ -29,6 +29,7 @@ import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
 import { createMonster } from './monsters.js';
 import { OUTLANDS_SIZE } from './outlands.js';
+import { hashPassword } from './password.js';
 
 let app: ReturnType<typeof createApp>;
 let port: number;
@@ -139,6 +140,43 @@ test('/health returns the version', async () => {
   const res = await get('/health');
   expect(res.status).toBe(200);
   expect(JSON.parse(res.body)).toEqual({ ok: true, version: 'test', online: 0 });
+});
+
+test('protects the page from other sites', async () => {
+  const { headers } = await fetch(`http://localhost:${port}/`);
+  expect(headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+  expect(headers.get('x-content-type-options')).toBe('nosniff');
+});
+
+test('refuses a WebSocket opened by another site', async () => {
+  const { cookie } = await addPlayer();
+  const open = (origin: string) =>
+    new Promise<string>((done) => {
+      const ws = new WebSocket(`ws://localhost:${port}/ws`, { headers: { cookie }, origin });
+      ws.on('open', () => (ws.close(), done('open')));
+      ws.on('error', ({ message }) => done(message));
+    });
+  expect(await open(`http://localhost:${port}`)).toBe('open');
+  expect(await open('http://evil.localhost')).toContain('403');
+  expect(await open('null')).toContain('403');
+});
+
+test('deleting an account ends its game', async () => {
+  const player = await addPlayer();
+  const { closed } = await play(player);
+  await vi.waitFor(() => expect(app.world.instances.size).toBe(1));
+  await db.query('UPDATE accounts SET password_hash = $2 WHERE id = $1', [
+    player.account,
+    await hashPassword('correct horse'),
+  ]);
+  const response = await fetch(`http://localhost:${port}/api/account/delete`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: player.cookie },
+    body: JSON.stringify({ password: 'correct horse' }),
+  });
+  expect(response.status).toBe(204);
+  expect(await closed).toBe(CLOSE_LOGGED_OUT);
+  expect(app.world.instances.size).toBe(0);
 });
 
 test('serves the page and nothing outside its directory', async () => {

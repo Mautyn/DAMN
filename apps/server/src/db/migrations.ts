@@ -134,6 +134,26 @@ export const migrations: readonly Migration[] = [
     `,
   },
   {
+    name: '005-account-security',
+    sql: `
+      ALTER TABLE accounts
+        ADD COLUMN role text NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin')),
+        -- When its owner followed a link sent to the current address.
+        ADD COLUMN email_confirmed_at timestamptz;
+
+      -- The links sent by email. Like for sessions, only a hash of the token is stored.
+      CREATE TABLE account_tokens (
+        token_hash bytea PRIMARY KEY,
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        purpose text NOT NULL CHECK (purpose IN ('confirm', 'reset')),
+        -- The link proves that its reader owns this address, and no other.
+        email text NOT NULL,
+        expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX account_tokens_account_id_idx ON account_tokens (account_id);
+    `,
+  },
+  {
     name: '006-plan',
     sql: `
       CREATE TABLE proposals (

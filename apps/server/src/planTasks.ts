@@ -63,12 +63,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'The server keeps up with 100 bots. Still to check: a real server and ordinary laptops.',
   },
   {
-    id: 'account-security',
-    status: 'started',
-    title: 'Safer accounts',
-    text: 'Stronger protection of accounts, and roles that decide who can do what.',
-  },
-  {
     id: 'playtests',
     status: 'started',
     title: 'Regular playtests',
@@ -80,6 +74,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: 'This board',
     text: 'What is done and what comes next, with suggestions and reactions of players.',
+  },
+  {
+    id: 'account-security',
+    status: 'done',
+    title: 'Safer accounts',
+    text: 'Password reset, email confirmation, a window to manage the account, and roles.',
   },
   {
     id: 'monster-return',

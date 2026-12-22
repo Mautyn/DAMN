@@ -18,13 +18,14 @@
         <button id="menu-ranking" type="button">Ranking</button>
         <button id="menu-plan" type="button">Plan</button>
         <button id="menu-settings" type="button">Settings</button>
+        <button id="menu-account" type="button">Account</button>
         <button id="logout" type="button">Log out</button>
       </footer>
     </div>
     <!-- The server explains what is wrong, so the browser's own messages never appear. -->
     <form id="login" class="window" novalidate hidden>
       <h2 class="title caps"></h2>
-      <label class="field">
+      <label id="email" class="field">
         <span>Email</span>
         <input name="email" type="email" maxlength="254" required />
       </label>
@@ -32,13 +33,15 @@
         <span>Nickname</span>
         <input name="nickname" autocomplete="nickname" maxlength="16" required />
       </label>
-      <label class="field">
+      <label id="password" class="field">
         <span>Password</span>
         <input name="password" type="password" maxlength="128" required />
       </label>
       <p class="error" role="alert"></p>
+      <p class="done" role="status"></p>
       <button class="primary" type="submit"></button>
       <button id="switch" class="link" type="button"></button>
+      <button id="forgot" class="link" type="button">Forgot password?</button>
     </form>
     <script type="module" src="/src/main.ts"></script>
   </body>

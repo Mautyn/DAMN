@@ -11,6 +11,10 @@ services:
       PGDATABASE: damn
       PGUSER: damn
       PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      # Optional. Without a mail service nobody can recover a forgotten password.
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@${DOMAIN}}
+      PUBLIC_URL: https://${DOMAIN}
     depends_on:
       db:
         condition: service_healthy

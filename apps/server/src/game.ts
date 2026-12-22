@@ -80,6 +80,15 @@ interface Connection {
   knowsParty: boolean;
 }
 
+/** Other programs than browsers send no origin, but they have nobody's cookie either. */
+function isSameHost(origin: string, host: string | undefined): boolean {
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 /** Runs the world and connects it to the WebSockets of logged-in players. */
 export function createGame(
   server: Server,
@@ -103,7 +112,9 @@ export function createGame(
     maxPayload: 1024,
     // Runs before the handshake finishes, so no message can arrive before the session is known.
     // A logged-out browser is let in, because it cannot read the reason of a refused handshake.
-    verifyClient: ({ req }, accept) =>
+    verifyClient: ({ req, origin }, accept) => {
+      // Browsers let any page open a WebSocket, and a page on a subdomain would bring our cookie.
+      if (origin && !isSameHost(origin, req.headers.host)) return accept(false, 403);
       void authenticate(req).then(
         (session) => {
           sessions.set(req, session);
@@ -113,7 +124,8 @@ export function createGame(
           console.error('Cannot check a session', error);
           accept(false, 503);
         },
-      ),
+      );
+    },
   });
 
   const send = (ws: WebSocket, message: ServerMessage) => ws.send(encodeServerMessage(message));

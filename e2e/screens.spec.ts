@@ -85,6 +85,15 @@ for (const [width, height] of [
     await expectToFit(page, dialog('Ranking'));
     await page.keyboard.press('Escape');
 
+    await page.getByRole('button', { name: 'Account' }).click();
+    await expect(dialog('Account').getByText('(not confirmed)')).toBeVisible();
+    await expectToFit(page, dialog('Account'));
+    await shoot('account');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expectToFit(page, dialog('Account'));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
     await page.getByRole('button', { name: 'Create a character in slot 3' }).click();
     // Keys that open windows in the game only write here.
     await page.getByLabel('Name', { exact: true }).pressSequentially('bip');

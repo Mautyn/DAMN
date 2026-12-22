@@ -173,8 +173,9 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 
 ## Data
 
-- `accounts`: email, nickname, password hash
+- `accounts`: email and when it was confirmed, nickname, password hash, role
 - `sessions`: login tokens
+- `account_tokens`: links sent by email
 - `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -222,15 +223,21 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 - Passwords: argon2id, computed in a worker thread so that the game loop does not wait for it.
 - Session: a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, valid for 30 days. The database holds only its hash.
-- The account API is `POST /api/register`, `/api/login` and `/api/logout`, with JSON bodies. Logging out also closes the game connections of that session.
+- A password has 8 to 128 characters and is not one of the most common ones, only digits, or the player's own email or nickname. There are no rules about capital letters and signs, because they make passwords worse.
+- The current password is needed again to change the password or the email and to delete the account. A new password logs out all other browsers.
+- Emails go through any SMTP server (`apps/server/src/mailer.ts`). A link holds a random token after `#`, so it never reaches a log. The database holds only its hash. A link for a new password works once, for an hour, and one for confirming an address for 72 hours. Asking for a new password gets the same answer whether or not the address has an account. Without a mail server these requests are refused and everything else works.
+- An unconfirmed address does not limit the player, the account window only says so.
+- Roles are `player` and `admin`, in `Session.role`. Only a database query makes someone an admin, see `docs/DEPLOY.md`.
+- Every response has a `Content-Security-Policy` that allows only our own files: no scripts or styles written in HTML. A WebSocket whose `Origin` is another host is refused.
+- The account API is `POST /api/register`, `/api/login` and `/api/logout`, `/api/forgot`, `/api/reset` and `/api/confirm` for the links, `GET /api/account`, and `POST /api/account/password`, `/email`, `/confirm` (sends the link again), `/logout-others` and `/delete`, with JSON bodies. Logging out also closes the game connections of that session.
 - The character API is `GET /api/characters`, `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
 - To enter the game a client names one of its characters, and may act once the server has answered with `entered`. Naming any other closes the connection with code 4404, and so does deleting the character in play.
 - A WebSocket without a valid session is closed with code 4401 after its first message, and the client shows the login form.
-- Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account 10 new accounts per address in an hour and 30 new characters per account in an hour. An IPv6 /64 network counts as one address.
+- Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account, 10 new accounts per address and 30 new characters per account in an hour, 5 links per email address in an hour, and 10 confirmations with the current password per account in 15 minutes. An IPv6 /64 network counts as one address.
 - Still to do: a limit on messages per connection.
 - The server validates every message.
-- An email address is personal data: we need a privacy policy, terms of service and account deletion.
-- Email confirmation and password reset are not built yet, because they need a mail delivery service. Until then a forgotten password cannot be recovered.
+- An email address is personal data: we need a privacy policy and terms of service. Players delete their account themselves, with its characters, items and sessions. The item log stays, with nothing but numbers in it.
+- No mail delivery service is chosen yet. Until `SMTP_URL` is set on the server, a forgotten password cannot be recovered.
 - The repository is **public**: no passwords or keys in the code, only in GitHub Secrets and on the server.
 
 ## Deployment to well-damn.pl
