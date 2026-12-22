@@ -23,6 +23,7 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.bog]: '#264763',
   [Tile.cinderlands]: '#714a34',
   [Tile.blacklands]: '#2f2b3a',
+  [Tile.crypt]: '#264763',
   [Tile.well]: COLOURS.well,
 };
 

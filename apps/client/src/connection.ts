@@ -32,6 +32,7 @@ export type WorldMessage = Extract<
       | 'status'
       | 'inventory'
       | 'drops'
+      | 'portals'
       | 'players'
       | 'party';
   }
@@ -99,6 +100,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'fired':
         case 'inventory':
         case 'drops':
+        case 'portals':
         case 'effects':
         case 'status':
         case 'players':

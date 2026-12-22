@@ -32,6 +32,8 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.ribs]: { name: 'objects/ribs/idle' },
   [Tile.thorns]: { name: 'objects/thorns/idle' },
   [Tile.chest]: { name: 'objects/chest/idle', fps: 3 },
+  [Tile.pillar]: { name: 'objects/pillar/idle' },
+  [Tile.tomb]: { name: 'objects/tomb/idle' },
 };
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
@@ -87,9 +89,12 @@ const GROUNDS: Ground[] = [
   },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
   { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
+  { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
+/** Seen from above, or from the front when there is no wall in front of it. */
+const WALL = { top: 'tiles/wall/top', front: 'tiles/wall/front' } as const;
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
 /** In the order of the frames of an edge: north, east, south, west. */
@@ -129,6 +134,13 @@ export function createTileLayer(
     const tile = map.at(x, y);
     const noise = hash(x, y);
     const own = groundOf(tile);
+
+    if (tile === Tile.wall) {
+      const isCovered = map.at(x, y + 1) === Tile.wall;
+      const sprite = add(ground, isCovered ? WALL.top : WALL.front, noise);
+      sprite.position.set(x * TILE, y * TILE);
+      return [sprite];
+    }
 
     const sprites = [add(ground, own.base, own.rare ? (noise % 41 === 0 ? 3 : noise % 3) : noise)];
     NEIGHBOURS.forEach(([dx, dy], side) => {

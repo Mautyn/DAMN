@@ -1,9 +1,13 @@
 import {
+  DUNGEON_CAPACITY,
+  dungeonOpenedBy,
   Flight,
   HIT_RADIUS,
+  isDungeon,
   isSafe,
   Kind,
   Location,
+  PORTAL_TICKS,
   TICKS_PER_SECOND,
   volley,
   walk,
@@ -12,6 +16,7 @@ import {
   type EntityState,
   type Equipment,
   type Item,
+  type PortalState,
   type Progress,
   type ServerMessage,
   type Snapshot,
@@ -30,6 +35,7 @@ import {
   shotsPerTick,
   speedOf,
 } from './combat.js';
+import { generateDungeon } from './dungeon.js';
 import {
   ambush,
   createItemState,
@@ -46,7 +52,7 @@ import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
 import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
-import { chargeTeleport, clearActions } from './travel.js';
+import { chargeTeleport, clearActions, type Passage } from './travel.js';
 import { createVault } from './vault.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
@@ -67,6 +73,8 @@ export const MAX_QUEUED_STEPS = 10;
 /** Older shots still waiting to be fired are dropped. */
 export const MAX_QUEUED_SHOTS = 2;
 export const RESPAWN_TICKS = 30 * TICKS_PER_SECOND;
+/** How often an elite monster of a zone with a dungeon opens a well to it when it dies. */
+export const OPENING_CHANCE = 0.3;
 
 export interface Player extends EntityState {
   kind: typeof Kind.player;
@@ -101,8 +109,35 @@ export interface Player extends EntityState {
   isDead: boolean;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
+  /** Where a player in a dungeon came from and goes back to. */
+  origin: Origin | null;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
   mustSave: boolean;
+}
+
+/** The place in the Outlands where a player entered a dungeon. */
+interface Origin extends Vector {
+  /** It may have closed since. */
+  instance: Instance;
+}
+
+/** A well that opened during play. */
+export class Portal implements PortalState {
+  /** Created for the first player who enters. Everyone who follows gets to the same copy. */
+  dungeon: Instance | null = null;
+
+  constructor(
+    readonly id: number,
+    readonly to: Location,
+    readonly x: number,
+    readonly y: number,
+    /** The tick at which it closes. */
+    readonly closes: number,
+  ) {}
+
+  get isFull() {
+    return (this.dungeon?.players.size ?? 0) >= DUNGEON_CAPACITY;
+  }
 }
 
 interface Projectile {
@@ -126,6 +161,7 @@ export class Instance {
   readonly players = new Set<Player>();
   readonly monsters = new Set<Monster>();
   readonly projectiles = new Set<Projectile>();
+  readonly portals = new Set<Portal>();
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
@@ -139,6 +175,7 @@ export class Instance {
     readonly map: TileMap,
     homes: Spawn[],
     readonly location: Location = Location.outlands,
+    private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
   ) {
     this.effects = new Effects(nextId, {
       players: this.players,
@@ -175,6 +212,7 @@ export class Instance {
       const { monster } = this.respawns.shift() as { monster: Monster };
       this.monsters.add(createMonster(this.nextId(), monster.home));
     }
+    for (const portal of this.portals) if (portal.closes <= this.ticks) this.portals.delete(portal);
     this.moveProjectiles();
     for (const player of this.players) {
       expireDrops(player, this.ticks);
@@ -279,9 +317,9 @@ export class Instance {
     if (isDead) this.kill(target);
   }
 
-  /** Brings a player here, to the starting point. A safe place heals. */
-  enter(player: Player) {
-    Object.assign(player, this.startingPoint());
+  /** Brings a player here, to this point or the starting one. A safe place heals. */
+  enter(player: Player, { x, y }: Vector = this.startingPoint()) {
+    Object.assign(player, { x, y });
     player.drops = [];
     // Nobody arrives dead, wherever the dead are sent.
     if (isSafe(this.location) || player.isDead) heal(player);
@@ -293,7 +331,7 @@ export class Instance {
   /** Somewhere around the starting point. */
   startingPoint(): Vector {
     const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
-    return { x: this.map.width / 2 + scatter(), y: this.map.height / 2 + scatter() };
+    return { x: this.start.x + scatter(), y: this.start.y + scatter() };
   }
 
   /** The game then moves the player to town. Death costs nothing else yet. */
@@ -316,7 +354,27 @@ export class Instance {
       );
       for (const item of loot) this.drop(player, monster, item);
     }
+    if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
+    // What was killed in a dungeon stays dead.
+    if (isDungeon(this.location)) return;
     this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
+    const dungeon = dungeonOpenedBy(monster.kind);
+    if (dungeon !== null && Math.random() < OPENING_CHANCE)
+      this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
+  }
+
+  /** Opens a portal. */
+  open(to: Location, { x, y }: Vector, closes: number) {
+    const portal = new Portal(this.nextId(), to, x, y, closes);
+    this.portals.add(portal);
+    return portal;
+  }
+
+  /** The open portals this player can see. */
+  portalsNear(player: Player) {
+    return [...this.portals].filter(
+      ({ x, y }) => Math.abs(x - player.x) <= VIEW.x && Math.abs(y - player.y) <= VIEW.y,
+    );
   }
 
   /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
@@ -380,6 +438,11 @@ function createInstance(location: Location, nextId: () => number) {
       const { map, monsters } = createOutlands();
       return new Instance(nextId, map, monsters, location);
     }
+    default: {
+      const seed = Math.floor(Math.random() * 2 ** 32);
+      const { map, monsters, start } = generateDungeon(location, seed);
+      return new Instance(nextId, map, monsters, location, start);
+    }
   }
 }
 
@@ -400,11 +463,24 @@ export class World {
   private copyOf(wanted: Location, traveller?: Player) {
     const party = traveller ? [...this.parties.membersOf(traveller)] : [];
     const copies = [...this.instances].filter(({ location }) => location === wanted);
-    let instance =
+    return (
       copies.find(({ players }) => party.some((member) => players.has(member))) ??
-      copies.find(({ players }) => players.size < INSTANCE_CAPACITY);
-    if (!instance) this.instances.add((instance = createInstance(wanted, this.nextId)));
+      copies.find(({ players }) => players.size < INSTANCE_CAPACITY) ??
+      this.create(wanted)
+    );
+  }
+
+  private create(location: Location) {
+    const instance = createInstance(location, this.nextId);
+    this.instances.add(instance);
     return instance;
+  }
+
+  /** The copy of a dungeon behind a portal. If everyone has left it, there is a new one. */
+  private dungeonBehind(portal: Portal) {
+    if (!portal.dungeon || !this.instances.has(portal.dungeon))
+      portal.dungeon = this.create(portal.to);
+    return portal.dungeon;
   }
 
   /** Puts a new player in the starting location. */
@@ -432,6 +508,7 @@ export class World {
       progress,
       isDead: false,
       teleport: null,
+      origin: null,
       mustSave: false,
     };
     carry(player, items);
@@ -440,12 +517,26 @@ export class World {
     return { instance, player };
   }
 
-  /** Moves a player to another location and returns the copy they are in now. */
-  travel(from: Instance, player: Player, to: Location) {
+  /**
+   * Moves a player to another location and returns the copy they are in now. A way out of a dungeon
+   * leads to the place where the player entered it, if need be in another copy.
+   */
+  travel(from: Instance, player: Player, { to, portal }: Passage) {
+    const origin = to === Location.outlands ? player.origin : null;
+    const { x, y } = player;
     this.leave(from, player);
     clearActions(player);
-    const instance = this.copyOf(to, player);
-    instance.enter(player);
+    let instance: Instance;
+    if (portal && isDungeon(to)) {
+      instance = this.dungeonBehind(portal);
+      player.origin = { instance: from, x, y };
+    } else {
+      const isOpen = origin && this.instances.has(origin.instance);
+      const hasPlace = origin && origin.instance.players.size < INSTANCE_CAPACITY;
+      instance = isOpen && hasPlace ? origin.instance : this.copyOf(to, player);
+      player.origin = null;
+    }
+    instance.enter(player, origin ?? undefined);
     player.mustSave = true;
     return instance;
   }

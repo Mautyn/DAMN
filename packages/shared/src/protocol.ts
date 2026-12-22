@@ -3,6 +3,7 @@ import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
 import type { Look, Shot } from './projectile.js';
+import type { PortalState } from './travel.js';
 
 /**
  * Binary protocol between the client and the server. Every WebSocket message is one frame:
@@ -11,7 +12,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 19;
+export const PROTOCOL_VERSION = 20;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -34,6 +35,7 @@ const SNAPSHOT_BYTES = 34;
 const FIRED_BYTES = 20;
 const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
+const PORTAL_BYTES = 10;
 const STATUS_BYTES = 20;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
@@ -201,6 +203,8 @@ export type ServerMessage =
   | { t: 'inventory'; items: { position: number; item: string }[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
+  /** All open portals near the player. Sent only when that changes. */
+  | { t: 'portals'; portals: PortalState[] }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** What class items do to the player. Sent only when that changes. */
@@ -271,6 +275,7 @@ const SERVER = {
   drops: 9,
   players: 10,
   party: 11,
+  portals: 12,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -513,6 +518,17 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint16(at + 11, packPosition(y));
       });
       break;
+    case 'portals':
+      view = frame(type, message.portals.length * PORTAL_BYTES);
+      message.portals.forEach(({ id, x, y, to, isFull }, i) => {
+        const at = 1 + i * PORTAL_BYTES;
+        view.setUint32(at, id);
+        view.setUint16(at + 4, packPosition(x));
+        view.setUint16(at + 6, packPosition(y));
+        view.setUint8(at + 8, to);
+        view.setUint8(at + 9, Number(isFull));
+      });
+      break;
     case 'status':
       view = frame(type, STATUS_BYTES);
       view.setUint16(1, message.active);
@@ -621,6 +637,18 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           y: view.getUint16(at + 11) / POSITION_STEPS,
         });
       return { t: 'effects', effects };
+    }
+    case SERVER.portals: {
+      const portals: PortalState[] = [];
+      for (let at = 1; at < data.length; at += PORTAL_BYTES)
+        portals.push({
+          id: view.getUint32(at),
+          x: view.getUint16(at + 4) / POSITION_STEPS,
+          y: view.getUint16(at + 6) / POSITION_STEPS,
+          to: view.getUint8(at + 8) as Location,
+          isFull: view.getUint8(at + 9) === 1,
+        });
+      return { t: 'portals', portals };
     }
     case SERVER.status:
       return {

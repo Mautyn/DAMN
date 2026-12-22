@@ -130,7 +130,7 @@ test('a dead player does nothing until the move to town, and keeps the progress'
   expect(player).toMatchObject({ x, y, hp: 0 });
   expect(instance.projectiles.size).toBe(0);
 
-  const town = world.travel(instance, player, Location.town);
+  const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
   expect(player.progress).toEqual({ ...newProgress(), xp: 30 });
