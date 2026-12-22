@@ -30,7 +30,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Interact (portal, storage, loot) | E |
 | Inventory | I |
 
-Keys can be changed in the settings. A mobile version is outside the first release ⚑.
+Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
 ## 4. Classes
 

@@ -357,3 +357,49 @@ input:autofill {
   display: flex;
   justify-content: space-between;
 }
+
+/* Sliders. The track and the thumb need the same rules twice, once for each engine. */
+
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  border-image: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: calc(5 * var(--px));
+  border: var(--px) solid var(--color-0);
+  background: var(--color-3);
+}
+
+input[type='range']::-moz-range-track {
+  box-sizing: border-box;
+  height: calc(5 * var(--px));
+  border: var(--px) solid var(--color-0);
+  background: var(--color-3);
+}
+
+input[type='range']::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: calc(7 * var(--px));
+  height: calc(13 * var(--px));
+  margin-top: calc(-5 * var(--px));
+  border: var(--px) solid var(--color-0);
+  appearance: none;
+  background: var(--color-q);
+}
+
+input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: calc(7 * var(--px));
+  height: calc(13 * var(--px));
+  border: var(--px) solid var(--color-0);
+  border-radius: 0;
+  background: var(--color-q);
+}
+
+input[type='range']:focus-visible {
+  outline-width: var(--px);
+}

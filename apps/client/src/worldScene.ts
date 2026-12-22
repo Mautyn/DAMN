@@ -18,6 +18,7 @@ import { createInterpolation } from './interpolation.js';
 import type { Aim } from './mouse.js';
 import { createPrediction } from './prediction.js';
 import { createProjectiles, createTrigger, type FlyingProjectile } from './projectiles.js';
+import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
 
 const MIN_WIDTH = 320;
@@ -64,7 +65,11 @@ interface Actions {
 }
 
 /** The map with everyone on it. The camera follows the player's own character. */
-export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
+export function createWorldScene(
+  frames: (name: AnimationName) => Texture[],
+  /** Whether the player wants the screen to shake. */
+  shakes: () => boolean,
+) {
   const root = new Container();
   root.visible = false;
   const camera = root.addChild(new Container());
@@ -87,6 +92,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
+  /** When the player was last hit, for the screen shake. */
+  let hitTime = -Infinity;
 
   function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
     self = message.self;
@@ -254,7 +261,15 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       const me: EntityState = { id: self, kind: Kind.player, health: 1, ...position };
       draw(me, direction.x, direction.y, time);
       for (const other of others) draw(other, other.dx, other.dy, time);
-      drawProjectiles(projectiles.update(seconds, [me, ...others]), time);
+      const flying = projectiles.update(seconds, [me, ...others], (target) => {
+        if (target.id === self) hitTime = time;
+      });
+      drawProjectiles(flying, time);
+      if (shakes()) {
+        const offset = shakeOffset(time - hitTime);
+        camera.position.x += offset.x;
+        camera.position.y += offset.y;
+      }
 
       tiles.update(position, screen, time);
     },

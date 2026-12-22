@@ -29,6 +29,8 @@ export function connect({ onState, onWorld }: Handlers) {
   let playing = false;
   /** The server knows this player's character, so it accepts actions. */
   let entered = false;
+  /** Whether to be told about the projectiles of other players. The server starts with no. */
+  let projectiles = false;
 
   const send = (message: ClientMessage) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(encodeClientMessage(message));
@@ -53,6 +55,7 @@ export function connect({ onState, onWorld }: Handlers) {
           return onState({ kind: 'outdated' });
         case 'entered':
           entered = true;
+          if (projectiles) send({ t: 'showProjectiles', show: true });
           return onWorld(message);
         case 'snapshot':
         case 'fired':
@@ -82,6 +85,12 @@ export function connect({ onState, onWorld }: Handlers) {
       if (playing) return;
       playing = true;
       send({ t: 'join' });
+    },
+    /** Asks for the projectiles of other players, or to leave them out. */
+    showProjectiles(show: boolean) {
+      if (show === projectiles) return;
+      projectiles = show;
+      if (entered) send({ t: 'showProjectiles', show });
     },
     /** Walks for one tick. */
     step({ x, y }: Vector) {
