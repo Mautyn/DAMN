@@ -222,14 +222,14 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
-- Parties of up to 8: a list with HP and markers on the minimap ⚑. Chat is outside the first release because it needs moderation ⚑.
+- Parties of up to 8: nicknames above their heads and markers on the minimap, without HP ⚑. Chat is outside the first release because it needs moderation ⚑.
 
 ## 12. Screens and UI
 
 1. Login and registration.
 2. Character select: 3 slots, each taken (play, delete) or empty (create).
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, XP, class item with cooldown, equipment, minimap, party, luck.
+4. HUD: HP, XP, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
@@ -241,10 +241,12 @@ Deleting a character requires typing its name. The interface is in English.
 
 The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 screen.
 
-- **HUD:** the middle of the screen stays empty. The party is in the top left, the minimap with the zone and monster level in the top right. One bar at the bottom holds the class item with its cooldown, HP, XP and equipment. Teleport to town is next to it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP and XP, equipment with the class item cooldown, backpack, luck and the teleport to town. The rest of the screen is the game, and the player stands in the middle of it.
+- **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
+- **Item description** opens next to the panel. The inventory key opens the character's stats.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
-- **Item description** shows the difference from the equipped item: green is better, red is worse.
+- **Comparison:** the item description shows the difference from the equipped item: green is better, red is worse.
 
 | | |
 |---|---|
