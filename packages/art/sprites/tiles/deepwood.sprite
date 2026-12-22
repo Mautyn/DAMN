@@ -1,0 +1,33 @@
+# Deepwood floor: a plain tile, two with fallen needles and a rare one with a tuft.
+size 16 16
+
+frame base-0
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+
+frame base-1 from base-0
+6: eeeedeeedeeeeeee
+7: eeeeededeeeeeeee
+
+frame base-2 from base-0
+11: eeeeeeeeeededeee
+12: eeeeeeeeedeedeee
+
+frame base-3 from base-0
+6: eeeeefeeefeeeeee
+7: eeeeeefefeeeeeee
+8: eeeeeefffeeeeeee

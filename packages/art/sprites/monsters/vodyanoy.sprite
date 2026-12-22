@@ -1,0 +1,78 @@
+# Vodyanoy: the fat lord of the swamp with a weed beard and a trident. Mire elite.
+size 24 24
+
+frame idle-0
+........................
+.......0000000000.......
+......0kkkkkkkkjj0......
+.....0kkkkkkkkkkjj00.0.0
+....0kkkkkkkkkkkkjj50505
+....0kqq0kkkkkk0qqj50505
+....0kq00kkkkkk00qj55555
+....0kkkkkkkkkkkkjj00500
+....0k000000000000j0090.
+....0khhhhhhhhhhhgj0090.
+..0000hhhhhhhhhhhg00090.
+.0kkk0hhhhhhhhhhhh0k090.
+0kkkkk0hhhhhhhhhh0kk0900
+0kkkkk0hhhhhhhhhh0kk0900
+0kkkkkk0hhhhhhhh0kkk0900
+0kk0kkkk0hhhhhh0kkkk0900
+0kk0kkllk0hhhh0kllkk0900
+0kk0klllll0hh0lllllk0900
+0jj0lllllll00lllllll0900
+.000llllllllllllllkk090.
+...0llllllllllllllkk090.
+...0klkkkkkkkkkkkkkj090.
+..0jjj000000000000jj090.
+..00000..........00000..
+
+frame idle-1 from idle-0
+1: ........................
+2: .......0000000000.......
+3: ......0kkkkkkkkjj0......
+4: .....0kkkkkkkkkkjj00.0.0
+5: ....0kkkkkkkkkkkkjj50505
+6: ....0kqq0kkkkkk0qqj50505
+7: ....0kq00kkkkkk00qj55555
+8: ....0kkkkkkkkkkkkjj00500
+9: ....0k000000000000j0090.
+10: ....0khhhhhhhhhhhgj0090.
+11: ..0000hhhhhhhhhhhg00090.
+12: .0kkk0hhhhhhhhhhhh0k090.
+14: 0kkkkk0hhhhhhhhhh0kk0900
+
+frame walk-0 from idle-0
+21: ...0jkkkkkkkkkkkkkkj090.
+22: ..0000000000000000jj090.
+23: .................00000..
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+22: ..0jjj00000000000000090.
+23: ..00000.................
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+0: ...................0.0.0
+1: .......0000000000..50505
+2: ......0kkkkkkkkjj0.50505
+3: .....0kkkkkkkkkkjj055555
+4: ....0kkkkkkkkkkkkjj00500
+5: ....0kqq0kkkkkk0qqj0090.
+6: ....0kq00kkkkkk00qj0090.
+7: ....0kkkkkkkkkkkkjj0090.
+8: ....0kk0000000000jj0090.
+
+frame attack-1 from idle-0
+3: .....0kkkkkkkkkkjj0.....
+4: ....0kkkkkkkkkkkkjj0....
+5: ....0kqq0kkkkkk0qqj0....
+6: ....0kq00kkkkkk00qj0.0.0
+7: ....0kkkkkkkkkkkkjj50505
+8: ....0k000000000000j50505
+9: ....0k0mmmmmmmmmm0j55555
+10: ..00000mnnnnnnnnm0000500
+11: .0kkk0h0000000000h0k090.

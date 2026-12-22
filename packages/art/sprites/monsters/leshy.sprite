@@ -1,0 +1,64 @@
+# Leshy: a walking stump with branch horns and a moss beard. Deepwood monster.
+size 16 16
+
+frame idle-0
+.0............0.
+090.00....00.090
+090090....090090
+.0999000000a990.
+..00aaaaaa9900..
+...0aaaaaa990...
+...0a00aa0090...
+...0aq0aa0q90...
+...0aaaaaa990...
+..00ggggggff00..
+.0a0gggggggg090.
+.0a0agggggga090.
+.090aaggggaa090.
+.000aa9999a9000.
+..099000000990..
+..00000..00000..
+
+frame idle-1 from idle-0
+0: ................
+1: .0............0.
+2: 090.00....00.090
+3: 090090....090090
+4: .0999000000a990.
+5: ..00aaaaaa9900..
+6: ...0aaaaaa990...
+7: ...0a00aa0090...
+8: ...0aq0aa0q90...
+9: ...0aaaaaa990...
+10: ..00ggggggff00..
+11: .0a0gggggggg090.
+
+frame walk-0 from idle-0
+13: .000999999a9000.
+14: ..000000000990..
+15: .........00000..
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+13: .000aa999999000.
+14: ..099000000000..
+15: ..00000.........
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+7: .0.0aqqaaqq90.0.
+8: 0900aaaaaa990090
+9: 0900gggggggg0090
+10: .090gggggggg090.
+11: ..00agggggf900..
+12: ...0aagggg990...
+13: ...0aa9999990...
+
+frame attack-1 from idle-0
+7: ...0aqqaaqq90...
+9: ...0g000000f0...
+10: 00000nnnnnn00000
+11: 09aa00000000a990
+12: 0000gggggggg0000
