@@ -27,6 +27,15 @@ infra            Docker Compose, Caddy, deployment, backups
 
 Class, monster, item and drop data are files in `packages/shared`, validated by a schema at build time. A balance change does not require a logic change.
 
+## The interface
+
+The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it, so typing, password managers, keyboard focus and screen readers work without our own code.
+
+- `apps/client/src/ui/ui.css` styles every `<button>` and `<input>`, so none can look native. `components.ts` creates icons, bars, ratings, slots and item descriptions. Every component can be seen at `/gallery.html` under `pnpm dev`; that page is not in the production build.
+- One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
+- `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
+- Forms turn off the browser's own validation messages and show the server's instead.
+
 ## The server decides everything
 
 The client sends intentions only: direction, aim, item use. The server computes movement, hits, loot, XP and points.
