@@ -19,6 +19,16 @@ test.each([
   expect(duel(id, kind, level).won).toBeGreaterThanOrEqual(0.9);
 });
 
+test.each([
+  ['warrior', Kind.zmey, 33],
+  ['shade', Kind.zmey, 33],
+  ['welldigger', Kind.koshchei, 45],
+  ['shade', Kind.koshchei, 45],
+  ['warrior', Kind['bone-priest'], 45],
+] as const)('%s has a chance alone against strong monster %i on level %i', (id, kind, level) => {
+  expect(duel(id, kind, level, { fights: 10 }).won).toBeGreaterThanOrEqual(0.5);
+});
+
 test('a much stronger monster wins', () => {
   expect(duel('warrior', Kind.koshchei, 20, { items: [], fights: 3 }).won).toBe(0);
 });

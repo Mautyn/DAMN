@@ -1,10 +1,13 @@
 import {
+  CLASSES,
+  DUNGEONS,
   ITEM_KINDS,
-  MONSTERS,
   itemFor,
   ITEMS,
   MAX_TIER,
   MIN_LUCK,
+  MONSTERS,
+  partsOf,
   POTIONS,
   type Item,
   type MonsterRank,
@@ -51,7 +54,7 @@ function expectShare(count: number, chance: number, total = ROLLS) {
 }
 
 test.each([
-  ['regular', 0.1, 0],
+  ['regular', 0.15, 0],
   ['elite', 0.5, 0.03],
   ['miniboss', 1, 0.05],
   ['boss', 1, 0.2],
@@ -151,6 +154,20 @@ test('only its boss drops a set, one part in 20 fights and all parts equally oft
   expect(crown(100, 'boss')).toEqual([]);
   // The parts are as good as the best the boss drops.
   expect(new Set(parts.map(({ tier }) => tier))).toEqual(new Set([bestTier(15)]));
+});
+
+test('the parts of a set are as good as the best its boss drops, for every class', () => {
+  for (const { set, name } of Object.values(MONSTERS)) {
+    if (!set) continue;
+    const dungeon = Object.values(DUNGEONS).find(({ boss }) => MONSTERS[boss].name === name);
+    for (const { id } of CLASSES) {
+      const parts = partsOf(set, id);
+      expect(parts.map(({ kind }) => kind).toSorted()).toEqual([...ITEM_KINDS].toSorted());
+      expect(new Set(parts.map(({ tier }) => tier))).toEqual(
+        new Set([bestTier(dungeon?.level ?? 0)]),
+      );
+    }
+  }
 });
 
 const ring = itemFor('mage', 'ring', 0, 'basic');

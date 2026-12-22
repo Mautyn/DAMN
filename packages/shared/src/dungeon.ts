@@ -20,7 +20,7 @@ export interface Dungeon {
 /** See docs/GDD.md. */
 export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
   [Location.crypt]: { zone: 'Deepwood', level: 15, boss: Kind['drowner-king'] },
-  [Location.nest]: { zone: 'Cinderlands', level: 39, boss: Kind.zmey },
+  [Location.nest]: { zone: 'Cinderlands', level: 39, boss: Kind['striga-mother'] },
   [Location.bottom]: { zone: 'Blacklands', level: 50, boss: Kind.koshchei },
 };
 

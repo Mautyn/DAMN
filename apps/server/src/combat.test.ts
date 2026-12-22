@@ -265,7 +265,7 @@ test('a new level heals, raises the stats and is saved at once', () => {
   expect(player.progress).toMatchObject({ level: 2, xp: 14 });
   expect(player.hp).toBe(statsOf('warrior', 2).hp);
   expect(player.mustSave).toBe(true);
-  expect(instance.snapshot(player)).toMatchObject({ level: 2, xp: 14, hp: 172, maxHp: 172 });
+  expect(instance.snapshot(player)).toMatchObject({ level: 2, xp: 14, hp: 178, maxHp: 178 });
 });
 
 test('a higher level walks and shoots faster', () => {

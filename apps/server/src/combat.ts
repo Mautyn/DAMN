@@ -60,6 +60,7 @@ export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
 /** Takes HP away. Returns whether the target has none left. */
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
+  if (isPlayer) target.combat = COMBAT_TICKS;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
   const share = isPlayer ? damageTaken(target) : 1;
   target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);

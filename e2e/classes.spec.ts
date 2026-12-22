@@ -77,7 +77,8 @@ for (const { id: classId, name } of CLASSES)
     const walk = async (key: string, wanted: boolean) =>
       wanted ? page.keyboard.down(key) : page.keyboard.up(key);
     let photographed = false;
-    let hit = { health: target.health, at: Date.now() };
+    /** When the player last hurt its target or got closer to it. */
+    let progress = { health: target.health, away: distance(target), at: Date.now() };
     await page.mouse.down();
     await expect
       .poll(
@@ -86,11 +87,13 @@ for (const { id: classId, name } of CLASSES)
           const x = target.x - me().x;
           const y = target.y - me().y;
           await aimAt(target);
-          if (target.health !== hit.health) hit = { health: target.health, at: Date.now() };
-          // Something may stand in the way when nothing hits: every other second the player walks
+          const away = distance(target);
+          if (target.health !== progress.health || away < progress.away - 0.5)
+            progress = { health: target.health, away, at: Date.now() };
+          // Something may stand in the way when nothing helps: every other second the player walks
           // around the monster.
-          const aside = Math.floor((Date.now() - hit.at) / 1000) % 2 === 1;
-          const far = distance(target) > WEAPONS[classId].range - 0.5;
+          const aside = Math.floor((Date.now() - progress.at) / 1000) % 2 === 1;
+          const far = away > WEAPONS[classId].range - 0.5;
           const [right, down] = aside ? [-y, x] : far ? [x, y] : [0, 0];
           await walk('KeyD', right > 0.5);
           await walk('KeyA', right < -0.5);
@@ -102,7 +105,8 @@ for (const { id: classId, name } of CLASSES)
           }
           return seen.xp;
         },
-        { intervals: [50], timeout: 15_000 },
+        // A wounded monster that keeps its distance has to be chased.
+        { intervals: [50], timeout: 25_000 },
       )
       .toBeGreaterThan(0);
     await page.mouse.up();

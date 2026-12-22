@@ -104,12 +104,12 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1228 | 100→160 | 12→84 | 6→50 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 10→69 | 8→62 | 5.8→6.2 | 8→23 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.0→6.4 | 10→29 |
+| Welldigger | 170→1395 | 100→160 | 10→69 | 8→74 | 5.8→6.2 | 8→23 |
 | Archer | 110→796 | 100→180 | 12→84 | 2→25 | 6.4→7.0 | 12→35 |
-| Shade | 115→850 | 100→180 | 11→81 | 3→26 | 6.8→7.4 | 14→41 |
+| Shade | 115→1050 | 100→180 | 11→81 | 3→50 | 6.8→7.4 | 14→41 |
 | Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→791 | 120→240 | 10→69 | 2→25 | 6.2→6.6 | 10→29 |
+| Herbalist | 105→791 | 120→240 | 10→74 | 2→25 | 6.2→6.6 | 10→29 |
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -125,7 +125,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `0.3 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 200 ⚑
+- XP to the next level: `0.4 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 250 ⚑
 - XP from a regular monster: `10 + 5 × level`. Elites and leaders of groups give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
@@ -134,19 +134,19 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Monsters killed | 23 | 95 | 426 | 1100 | 2238 | 3958 |
-| Total time | about 1 min | about 7 min | about 40 min | about 1.8 h | about 4 h | about 9 h |
+| Monsters killed | 24 | 100 | 469 | 1256 | 2620 | 4721 |
+| Total time | about 1 min | about 6 min | about 40 min | about 2 h | about 4 h | about 9 h |
 
-The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking, healing and drinking the potions it finds. They are the mean of the classes and assume that items of better tiers go on up to level 50. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
+The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
-| 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 26 |
-| 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 22 |
-| 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 19 |
+| 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 30 |
+| 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 26 |
+| 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 24 |
 
 The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
@@ -161,16 +161,17 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3
 | Fights won against each regular monster of the own level | at least 90% |
 | Length of such a fight | 0.7–12 s |
 | HP it costs on average | at most half |
-| Hits of a regular monster that kill a player, on paper | 5–70 |
+| Hits of a regular monster that kill a player, on paper | 5–75 |
 | Everything up to level 50, the mean of the classes | 8–13 h |
 | Fighting up to level 50, the slowest class against the fastest | at most 2 × |
 | Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
 
+Weapons with a short range get their users hit much more often, so the Warrior, the Welldigger and the Shade gain more HP or DEF per level than the others ⚑. For the same reason the aimed fans of elites and minibosses are wide enough for only one projectile to hit someone close by.
+
 Known and left for the full balance test:
 
-- The monsters are tuned for items of tiers up to 15. Until those exist, fights above level 30 are too hard and the simulator warns about them.
-- From the Mire on, the melee classes cannot beat an elite alone, while the ranged ones can.
-- The Warrior fights the shortest but heals the longest, so its whole way takes about twice as long as that of the Archer.
+- The bot of every class can beat an elite of its own level alone, but the melee ones lose most of their HP on the way, while the ranged ones lose hardly any.
+- The whole way takes the Welldigger about 1.5 times as long as the Mage.
 
 ### Behaviour
 
@@ -367,6 +368,20 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 ![The fight with the Drowner King](images/drowner-king.png)
 
+#### Striga Mother ⚑
+
+A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Hunt | 100–67% | walks after the player: three fans of claws that close from both sides, a charge, and wheels of feathers |
+| Brood | 67–33% | stands in the middle and calls two of her young, the lesser strigas. Five arms of feathers turn, now one way and now the other, and after each turn she charges and walks back |
+| Frenzy | below 33% | calls two more, then three charges in a row, a lattice of claws and six curved arms of feathers |
+
+**A charge** goes from her straight through the player to the wall. The floor torn by claws shows its lane, almost 3 tiles wide, for 0.9 s before she runs at 18 tiles/s. Whoever she runs past on the lane gets hit once, about as hard as by two or three projectiles. She stops at the end and throws a ring of feathers, so it is best to be far from that place too. The arena is empty except for nests in its corners, so there is always room to step aside.
+
+![The fight with the Striga Mother](images/striga-mother.png)
+
 ## 8. Items
 
 Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
@@ -383,7 +398,7 @@ Chances apply to each player separately.
 
 | Monster | Basic item | Rare item |
 |---|---|---|
-| Regular | 10% | – |
+| Regular | 15% | – |
 | Elite | 50% | 3% |
 | Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
 | Leader of a group | 35% | 1.5% |
@@ -544,7 +559,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30 ⚑. They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30) and dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6). They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

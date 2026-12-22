@@ -1,8 +1,10 @@
 import {
   BOSS_HP_PER_PLAYER,
+  CHARGE_WIDTH,
   FLOOD_WARNING,
   isBlocked,
   middleOf,
+  monsterDamage,
   TICKS_PER_SECOND,
   Tile,
   type EntityState,
@@ -11,8 +13,8 @@ import {
   type TileMap,
   type Vector,
 } from '@damn/shared';
-import { drown } from './combat.js';
-import { createMonster, reset, type Monster } from './monsters.js';
+import { drown, hurt } from './combat.js';
+import { createMonster, reset, type Charge, type Monster } from './monsters.js';
 import type { Player } from './world.js';
 
 /** The room of a boss and what happens to it during the fight. See docs/GDD.md. */
@@ -33,6 +35,9 @@ export const GATE_TICKS = 4 * TICKS_PER_SECOND;
 const SUMMON_DISTANCE = 4;
 /** How far from the walls the water of `edge` reaches, in tiles. */
 const EDGE = 3;
+
+/** How far from the middle of a boss that runs players get hit, in tiles. */
+const CHARGE_REACH = 1.6;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 
@@ -66,13 +71,22 @@ export class Changes {
   }
 }
 
+/** How far a point is from the way of a charge. */
+function distanceToLine({ x, y }: Vector, { from, to }: Charge) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const part = ((x - from.x) * dx + (y - from.y) * dy) / (dx * dx + dy * dy || 1);
+  const along = Math.max(0, Math.min(1, part));
+  return Math.hypot(from.x + dx * along - x, from.y + dy * along - y);
+}
+
 /** The part of an instance that a fight works on. */
 interface Place {
   players: ReadonlySet<Player>;
   monsters: Set<Monster>;
   nextId: () => number;
-  /** Called with a player who has drowned. */
-  kill: (player: Player) => void;
+  /** Called with a player whom the arena has killed, and the boss if it was not the water. */
+  kill: (player: Player, killer: Monster | null) => void;
 }
 
 /**
@@ -86,6 +100,9 @@ export class BossFight {
   private readonly floor: TileChange[] = [];
   private readonly door: TileChange[];
   private helpers: Monster[] = [];
+  /** The charge whose lane is on the floor, and who has already been hit by it. */
+  private charge: Charge | null = null;
+  private readonly trampled = new Set<Player>();
   /** The phase that the water and the helpers belong to. */
   private phase = -1;
   /** Ticks since the phase started. */
@@ -143,10 +160,12 @@ export class BossFight {
     if (boss.phase !== this.phase) this.startPhase();
     this.moveWater();
     this.age++;
+    this.markCharge();
+    if (this.charge?.warning === 0) this.trample(this.charge, inside);
     for (const player of inside) {
       const { x, y } = middleOf(player);
       const isInWater = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.flood;
-      if (isInWater && drown(player)) this.place.kill(player);
+      if (isInWater && drown(player)) this.place.kill(player, null);
     }
   }
 
@@ -166,6 +185,7 @@ export class BossFight {
     this.phase = -1;
     for (const helper of this.helpers) this.place.monsters.delete(helper);
     this.helpers = [];
+    this.charge = null;
     this.pour(Tile.flood, () => false);
     for (const tile of this.door) this.changes.set(tile, tile.tile);
   }
@@ -229,7 +249,44 @@ export class BossFight {
     if (time === floods) this.pour(Tile.flood, isWet);
   }
 
-  /** Puts water on these tiles of the floor and takes it away from the others. */
+  /** Shows the lane of a charge from its warning to its end. */
+  private markCharge() {
+    const { charge } = this.boss;
+    if (charge === this.charge) return;
+    this.charge = charge;
+    this.trampled.clear();
+    if (charge) this.keepInside(charge);
+    this.pour(
+      Tile.lane,
+      ({ x, y }) => !!charge && distanceToLine({ x: x + 0.5, y: y + 0.5 }, charge) <= CHARGE_WIDTH,
+    );
+  }
+
+  /** Ends a charge before the door, which may still be open. */
+  private keepInside(charge: Charge) {
+    const { from, to } = charge;
+    const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 0.1);
+    for (let i = steps; i > 0 && !this.isInside(charge.to); i--) {
+      const part = (i - 1) / steps;
+      charge.to = { x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part };
+    }
+  }
+
+  /** Hits everyone on the lane whom the boss runs past, each once. */
+  private trample({ attack }: Charge, players: Player[]) {
+    const { boss } = this;
+    const damage = monsterDamage(attack.charge ?? 0, boss.level);
+    for (const player of players) {
+      const { x, y } = middleOf(player);
+      const isOnLane = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.lane;
+      const isNear = Math.hypot(x - boss.x, y - boss.y) <= CHARGE_REACH;
+      if (!isOnLane || !isNear || this.trampled.has(player)) continue;
+      this.trampled.add(player);
+      if (hurt(player, damage)) this.place.kill(player, boss);
+    }
+  }
+
+  /** Puts water, or a lane, on these tiles of the floor and takes it away from the others. */
   private pour(water: Tile, isWet: (tile: Vector) => boolean) {
     for (const tile of this.floor) this.changes.set(tile, isWet(tile) ? water : tile.tile);
   }

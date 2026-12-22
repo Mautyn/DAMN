@@ -222,7 +222,7 @@ export class Instance {
         players: this.players,
         monsters: this.monsters,
         nextId,
-        kill: (player) => this.die(player, null),
+        kill: (player, killer) => this.die(player, killer),
       });
   }
 
@@ -366,13 +366,14 @@ export class Instance {
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
     if (this.fight?.isOutOfReach(target, attacker)) return;
     const isDead = hurt(target, damage);
-    for (const side of [target, attacker])
-      if (side.kind === Kind.player) side.combat = COMBAT_TICKS;
     if (target.kind === Kind.player) {
       if (isDead) this.die(target, attacker.kind === Kind.player ? null : attacker);
       return;
     }
-    if (attacker.kind === Kind.player) countHit(attacker);
+    if (attacker.kind === Kind.player) {
+      attacker.combat = COMBAT_TICKS;
+      countHit(attacker);
+    }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
     if (isDead) this.kill(target);
   }
