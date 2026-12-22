@@ -1,0 +1,359 @@
+@import '../generated/ui.css';
+
+/*
+ * The look of every control in the game. Plain <button> and <input> are styled directly, so that
+ * no screen can end up with a native one. All sizes are in art pixels: calc(N * var(--px)).
+ */
+:root {
+  /* One art pixel in CSS pixels. The same integer scale as in the Pixi scenes. */
+  --px: max(1px, round(down, min(100vw / 320, 100vh / 200), 1px));
+
+  --text: var(--color-6);
+  --text-muted: var(--color-5);
+  --text-faint: var(--color-4);
+  --text-title: var(--color-q);
+  --text-rare: var(--color-l);
+  --text-better: var(--color-h);
+  --text-worse: var(--color-o);
+
+  color-scheme: dark;
+  accent-color: var(--color-q);
+  scrollbar-color: var(--color-3) var(--color-1);
+}
+
+body {
+  color: var(--text);
+  font:
+    calc(var(--font-height) * var(--px)) / 1 'Well Damn',
+    monospace;
+  font-kerning: none;
+  font-synthesis: none;
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: none;
+  text-size-adjust: none;
+}
+
+::selection {
+  background: var(--color-q);
+  color: var(--color-0);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Text */
+
+.title {
+  color: var(--text-title);
+}
+
+/* Twice the size, still on whole pixels. */
+.heading {
+  font-size: calc(2 * var(--font-height) * var(--px));
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.faint {
+  color: var(--text-faint);
+}
+
+.error {
+  color: var(--text-worse);
+}
+
+.caps {
+  text-transform: uppercase;
+}
+
+/* Window */
+
+.window {
+  box-sizing: border-box;
+  border: calc(8 * var(--px)) solid transparent;
+  border-image: var(--art-window) 8 fill / calc(8 * var(--px)) stretch;
+  image-rendering: pixelated;
+}
+
+/* Buttons and fields */
+
+button,
+input {
+  box-sizing: border-box;
+  min-width: 0;
+  height: calc(17 * var(--px));
+  margin: 0;
+  padding: 0 calc(5 * var(--px));
+  border: calc(3 * var(--px)) solid transparent;
+  border-radius: 0;
+  outline: 0 solid var(--color-q);
+  outline-offset: calc(-1 * var(--px));
+  appearance: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  letter-spacing: inherit;
+  image-rendering: pixelated;
+}
+
+button {
+  border-image: var(--art-button) 3 fill / calc(3 * var(--px)) stretch;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The main action. A screen has only one. */
+button.primary {
+  border-image-source: var(--art-button-primary);
+}
+
+/* A less important action that looks like text. */
+button.link {
+  border-image-source: none;
+  color: var(--text-muted);
+}
+
+button:hover:enabled {
+  filter: brightness(1.25);
+}
+
+button:active:enabled {
+  filter: brightness(0.8);
+}
+
+button:disabled,
+input:disabled {
+  filter: brightness(0.55);
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus {
+  outline-width: var(--px);
+}
+
+.field {
+  display: grid;
+  grid-template-columns: calc(52 * var(--px)) 1fr;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.field > span {
+  text-transform: uppercase;
+}
+
+input {
+  width: 100%;
+  border-image: var(--art-window) 5 fill / calc(5 * var(--px)) stretch;
+  caret-color: var(--color-q);
+}
+
+input::placeholder {
+  color: var(--text-faint);
+  opacity: 1;
+}
+
+/* The browser paints saved logins light blue, and only a shadow can cover that. */
+input:autofill {
+  box-shadow: inset 0 0 0 calc(17 * var(--px)) var(--color-1);
+  -webkit-text-fill-color: var(--text);
+}
+
+/* Bars */
+
+.bar {
+  --fill: var(--color-n);
+  --shine: var(--color-o);
+  position: relative;
+  box-sizing: border-box;
+  height: calc(12 * var(--px));
+  border: var(--px) solid var(--color-0);
+  background: var(--color-2);
+  text-align: center;
+}
+
+.bar::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  /* Whole art pixels only. */
+  width: round(calc(var(--value) * 100%), var(--px));
+  background: linear-gradient(var(--shine) var(--px), var(--fill) 0);
+}
+
+.bar > span {
+  position: absolute;
+  inset: calc(-1 * var(--px)) 0 auto;
+}
+
+.bar.xp {
+  --fill: var(--color-p);
+  --shine: var(--color-q);
+  height: calc(6 * var(--px));
+}
+
+/* A rating in separate segments, e.g. how fast a class is. */
+.rating {
+  display: flex;
+  gap: var(--px);
+}
+
+.rating > i {
+  box-sizing: border-box;
+  width: calc(14 * var(--px));
+  height: calc(8 * var(--px));
+  border: var(--px) solid var(--color-0);
+  background: var(--color-2);
+}
+
+.rating > i.on {
+  background: var(--color-p);
+}
+
+/* Icons and slots */
+
+/* A frame of the atlas. Its place comes from createIcon, --zoom makes it bigger. */
+.icon {
+  --size: calc(var(--px) * var(--zoom, 1));
+  display: block;
+  flex: none;
+  width: calc(var(--w) * var(--size));
+  height: calc(var(--h) * var(--size));
+  background: url('../generated/atlas.png') calc(var(--x) * -1 * var(--size))
+    calc(var(--y) * -1 * var(--size)) / calc(var(--atlas-width) * var(--size)) auto no-repeat;
+  image-rendering: pixelated;
+}
+
+.slot {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  width: calc(20 * var(--px));
+  height: calc(20 * var(--px));
+  padding: 0;
+  border: calc(2 * var(--px)) solid transparent;
+  border-image: var(--art-slot-basic) 2 fill / calc(2 * var(--px)) stretch;
+}
+
+.slot.rare {
+  border-image-source: var(--art-slot-rare);
+}
+
+.slot.collector {
+  border-image-source: var(--art-slot-collector);
+}
+
+.slot[aria-pressed='true'] {
+  outline: var(--px) solid var(--text);
+}
+
+.slot > .cooldown {
+  position: absolute;
+  inset: 0;
+  background: rgb(from var(--color-0) r g b / 60%);
+  line-height: calc(15 * var(--px));
+  text-align: center;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+}
+
+/* Item description */
+
+.item {
+  display: grid;
+  gap: calc(5 * var(--px));
+  width: calc(136 * var(--px));
+}
+
+.item > header {
+  display: flex;
+  gap: calc(5 * var(--px));
+  align-items: center;
+}
+
+.item.rare h3 {
+  color: var(--text-rare);
+}
+
+.item.collector h3 {
+  color: var(--text-title);
+}
+
+.item dl {
+  display: grid;
+  grid-template-columns: 1fr max-content calc(32 * var(--px));
+}
+
+.item dt {
+  color: var(--text-muted);
+}
+
+.item dd {
+  text-align: right;
+}
+
+.item .same {
+  color: var(--text-faint);
+}
+
+.item .better {
+  color: var(--text-better);
+}
+
+.item .worse {
+  color: var(--text-worse);
+}
+
+.item > footer {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: calc(4 * var(--px));
+}
+
+/* The panel on the right side of the screen with the whole HUD. */
+.side-panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--px));
+  width: calc(88 * var(--px));
+  padding: calc(3 * var(--px));
+  border-left: var(--px) solid var(--color-3);
+  background: var(--color-1);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+}

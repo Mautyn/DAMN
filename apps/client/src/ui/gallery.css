@@ -1,0 +1,28 @@
+body {
+  margin: 0;
+  background: var(--color-e);
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6 * var(--px));
+  align-items: start;
+  margin-right: calc(88 * var(--px));
+  padding: calc(6 * var(--px));
+}
+
+.stack {
+  display: grid;
+  gap: calc(4 * var(--px));
+}
+
+.minimap {
+  height: calc(49 * var(--px));
+  border: var(--px) solid var(--color-0);
+  background: var(--color-e);
+}
+
+.side-panel > button {
+  margin-top: auto;
+}

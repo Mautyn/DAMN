@@ -5,32 +5,26 @@ import {
   type Character,
   type ClassId,
 } from '@damn/shared';
-import { spriteCanvas } from './atlas.js';
 import './characters.css';
+import { createButton, createIcon, el } from './ui/components.js';
 
 type Child = Node | string;
 
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
-  const element: HTMLElementTagNameMap[K] = document.createElement(tag);
-  Object.assign(element, props);
-  element.append(...children);
-  return element;
+const classOf = (id: ClassId) => CLASSES.find((c) => c.id === id) ?? CLASSES[0];
+const portrait = (id: ClassId, zoom: number) => createIcon(`characters/${id}/idle-down`, zoom);
+
+/** A button that submits its form. */
+function submitButton(text: string) {
+  const button = el('button', 'primary', text);
+  button.type = 'submit';
+  return button;
 }
 
-/** Without `onclick` the button submits its form. */
-const button = (label: string, onclick?: () => void, className = '') =>
-  el('button', {
-    type: onclick ? 'button' : 'submit',
-    textContent: label,
-    className,
-    onclick: onclick ?? null,
-  });
-const classOf = (id: ClassId) => CLASSES.find((c) => c.id === id) ?? CLASSES[0];
-const portrait = (id: ClassId) => spriteCanvas(`characters/${id}/idle-down`);
+function input(name: string, maxLength: number) {
+  const element = el('input');
+  Object.assign(element, { name, maxLength, autocomplete: 'off' });
+  return element;
+}
 
 /** Calls the character API. Throws an Error with a message for the player. */
 async function api(path: string, body?: unknown): Promise<Response> {
@@ -60,16 +54,21 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
   const root = document.querySelector<HTMLElement>('#characters');
   if (!root) throw new Error('Missing #characters element');
   const show = (...children: Child[]) => root.replaceChildren(...children);
-  const error = el('p', { role: 'alert' });
+  const error = el('p', 'error');
+  error.role = 'alert';
+  const title = (text: string) => el('h2', 'title caps', text);
+  // The logo of the scene already heads the slots, so their heading is only for screen readers.
+  const slotsTitle = () => el('h2', 'sr-only', 'Choose your character');
 
   async function refresh() {
-    show(el('h2', { textContent: 'Choose your character' }), error);
+    error.textContent = '';
+    show(slotsTitle(), error);
     let characters: Character[];
     try {
       ({ characters } = (await (await api('')).json()) as { characters: Character[] });
     } catch (problem) {
       error.textContent = (problem as Error).message;
-      root?.append(button('Try again', () => void refresh()));
+      root?.append(createButton('Try again', () => void refresh()));
       return;
     }
     const slots = Array.from({ length: CHARACTER_SLOTS }, (_, i) => {
@@ -77,50 +76,51 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
       return character ? taken(character) : empty(i + 1);
     });
     show(
-      el('h2', { textContent: 'Choose your character' }),
-      el('ul', {}, ...slots),
-      el('p', { className: 'hint', textContent: 'Move with WASD, shoot with the mouse.' }),
+      slotsTitle(),
+      el('ul', '', ...slots),
+      el('p', 'hint muted', 'Move with WASD, shoot with the mouse.'),
       error,
     );
   }
 
   function taken(character: Character) {
     const { id, name, level, points } = character;
-    const play = button('Play', () => onPlay(id));
+    const play = createButton('Play', () => onPlay(id), 'primary');
     play.ariaLabel = `Play ${name}`;
-    const remove = button('Delete', () => confirmDeletion(character), 'quiet');
+    const remove = createButton('Delete', () => confirmDeletion(character), 'link');
     remove.ariaLabel = `Delete ${name}`;
     return el(
       'li',
-      {},
-      portrait(character.class),
-      el('strong', { textContent: name }),
-      el('span', { textContent: `${classOf(character.class).name}, level ${level}` }),
-      el('span', { textContent: `${Math.floor(points)} points` }),
-      play,
-      remove,
+      'window',
+      portrait(character.class, 2),
+      el('strong', 'title', name),
+      el('span', '', `${classOf(character.class).name} · Lv ${level}`),
+      el('span', 'muted', `${Math.floor(points)} points`),
+      el('div', 'actions', play, remove),
     );
   }
 
   function empty(slot: number) {
-    const create = button('Create', () => createForm(slot));
+    const create = createButton('Create', () => createForm(slot));
     create.ariaLabel = `Create a character in slot ${slot}`;
-    return el('li', { className: 'empty' }, el('span', { textContent: 'Empty slot' }), create);
+    return el('li', 'window', el('span', 'faint', 'Empty slot'), create);
   }
 
   /** A form whose submission shows what went wrong, or returns to the slots. */
-  function form(title: string, fields: Child[], submit: string, send: () => Promise<unknown>) {
+  function form(heading: string, fields: Child[], submit: string, send: () => Promise<unknown>) {
     error.textContent = '';
-    const ok = button(submit);
-    const back = button('Back', () => void refresh(), 'quiet');
+    const ok = submitButton(submit);
+    const back = createButton('Back', () => void refresh(), 'link');
     const element = el(
       'form',
-      {},
-      el('h2', { textContent: title }),
+      'window',
+      title(heading),
       ...fields,
       error,
-      el('div', { className: 'actions' }, back, ok),
+      el('div', 'actions', back, ok),
     );
+    // The server explains what is wrong, so the browser's own messages never appear.
+    element.noValidate = true;
     element.addEventListener('submit', (event) => {
       event.preventDefault();
       ok.disabled = back.disabled = true;
@@ -138,24 +138,21 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
 
   function createForm(slot: number) {
     let chosen: ClassId = CLASSES[0].id;
-    const description = el('p', { textContent: CLASSES[0].description });
-    const options = CLASSES.map(({ id, name, description: text }): HTMLElement => {
-      const radio = el('input', { type: 'radio', name: 'class', checked: id === chosen });
+    const description = el('p', 'description', CLASSES[0].description);
+    const options = CLASSES.map(({ id, name, description: text }) => {
+      const radio = el('input');
+      Object.assign(radio, { type: 'radio', name: 'class', checked: id === chosen });
       radio.addEventListener('change', () => {
         chosen = id;
         description.textContent = text;
       });
-      return el('label', { className: 'class' }, radio, portrait(id), name);
+      return el('label', 'class', radio, portrait(id, 1), name);
     });
-    const name = el('input', { name: 'character', maxLength: 16, required: true });
-    name.autocomplete = 'off';
+    const name = input('character', 16);
+    const fieldset = el('fieldset', '', el('legend', 'sr-only', 'Class'), ...options);
     form(
       'New character',
-      [
-        el('fieldset', {}, el('legend', { textContent: 'Class' }), ...options),
-        description,
-        el('label', {}, 'Name', name),
-      ],
+      [fieldset, description, el('label', 'field', el('span', '', 'Name'), name)],
       'Create',
       async () => {
         const problem = checkCharacterName(name.value.trim());
@@ -167,13 +164,12 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
   }
 
   function confirmDeletion({ id, name }: Character) {
-    const typed = el('input', { name: 'confirm', required: true });
-    typed.autocomplete = 'off';
+    const typed = input('confirm', 16);
     form(
       `Delete ${name}?`,
       [
-        el('p', { textContent: 'The character, its level and its items are gone for good.' }),
-        el('label', {}, `Type ${name} to confirm`, typed),
+        el('p', '', 'The character, its level and its items are gone for good.'),
+        el('label', 'confirm', `Type ${name} to confirm`, typed),
       ],
       'Delete for good',
       () => api('/delete', { id, name: typed.value }),

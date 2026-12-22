@@ -16,19 +16,24 @@
       <div id="characters"></div>
       <button id="logout" type="button">Log out</button>
     </div>
-    <form id="login" hidden>
-      <h2></h2>
-      <label>Email <input name="email" type="email" maxlength="254" required /></label>
-      <label id="nickname">
-        Nickname
-        <input name="nickname" autocomplete="nickname" minlength="3" maxlength="16" required />
+    <!-- The server explains what is wrong, so the browser's own messages never appear. -->
+    <form id="login" class="window" novalidate hidden>
+      <h2 class="title caps"></h2>
+      <label class="field">
+        <span>Email</span>
+        <input name="email" type="email" maxlength="254" required />
       </label>
-      <label>
-        Password <input name="password" type="password" minlength="8" maxlength="128" required />
+      <label id="nickname" class="field">
+        <span>Nickname</span>
+        <input name="nickname" autocomplete="nickname" maxlength="16" required />
       </label>
-      <p role="alert"></p>
-      <button type="submit"></button>
-      <button id="switch" type="button"></button>
+      <label class="field">
+        <span>Password</span>
+        <input name="password" type="password" maxlength="128" required />
+      </label>
+      <p class="error" role="alert"></p>
+      <button class="primary" type="submit"></button>
+      <button id="switch" class="link" type="button"></button>
     </form>
     <script type="module" src="/src/main.ts"></script>
   </body>

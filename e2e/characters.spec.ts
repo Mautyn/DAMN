@@ -7,15 +7,24 @@ test('a player fills the three slots and deletes a character', async ({ page, co
 
   const add = async (slot: number, className: string, name: string) => {
     await page.getByRole('button', { name: `Create a character in slot ${slot}` }).click();
-    await page.getByRole('radio', { name: className }).check({ force: true });
+    await page.locator('label', { hasText: className }).click();
+    await expect(page.getByRole('radio', { name: className })).toBeChecked();
     await page.getByLabel('Name', { exact: true }).fill(name);
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.getByRole('button', { name: `Play ${name}` })).toBeVisible();
   };
+  /** Nothing has to be scrolled to on the smallest screen. */
+  const fits = () => page.locator('#menu').evaluate((e) => e.scrollHeight <= e.clientHeight);
+  await page.setViewportSize({ width: 640, height: 400 });
+  await page.getByRole('button', { name: 'Create a character in slot 1' }).click();
+  expect(await fits()).toBe(true);
+  await page.getByRole('button', { name: 'Back' }).click();
+
   await add(1, 'Archer', 'Borys');
   await add(2, 'Mage', 'Oleg');
   await add(3, 'Shade', 'Vesna');
   await expect(page.getByRole('button', { name: /^Create/ })).toHaveCount(0);
+  expect(await fits()).toBe(true);
   const fourth = await context.request.post('/api/characters', {
     data: { slot: 4, class: 'mage', name: 'Extra' },
   });

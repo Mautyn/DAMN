@@ -4,7 +4,7 @@
   "type": "module",
   "exports": "./src/format.ts",
   "scripts": {
-    "build": "tsx src/build.ts"
+    "build": "tsx src/build.ts && tsx src/buildUi.ts"
   },
   "devDependencies": {
     "@types/pngjs": "^6.0.5",
