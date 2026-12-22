@@ -25,6 +25,9 @@ const TIER = 0;
 export const playerStats = ({ class: classId, progress }: Player) =>
   statsOf(classId, progress.level);
 
+/** In tiles per second. */
+export const speedOf = (player: Player) => playerStats(player).speed * player.item.boost.speed;
+
 /** How many shots a player may fire per tick. */
 export const shotsPerTick = (player: Player) =>
   (fireRate(player.weapon.rate, playerStats(player).dexterity) * player.item.boost.fireRate) /

@@ -78,6 +78,27 @@ canvas {
   outline: var(--px) solid var(--text);
 }
 
+/* Just below the player, who stands in the middle of the screen. */
+#travel {
+  position: fixed;
+  inset: calc(50% + 6 * var(--px)) 0 auto;
+  margin: auto;
+  display: grid;
+  gap: calc(2 * var(--px));
+  justify-items: center;
+  width: max-content;
+  pointer-events: none;
+}
+
+#travel > p {
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+}
+
+#travel > .bar {
+  width: calc(60 * var(--px));
+}
+
 /* In the corner of every screen, until the HUD takes it over. */
 #settings {
   position: fixed;
@@ -86,7 +107,7 @@ canvas {
 
 .settings {
   inset: 0;
-  width: calc(200 * var(--px));
+  width: calc(212 * var(--px));
   max-width: 100vw;
   max-height: 100vh;
   margin: auto;

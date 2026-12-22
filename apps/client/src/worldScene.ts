@@ -6,6 +6,7 @@ import {
   Location,
   Look,
   middleOf,
+  portalAt,
   statsOf,
   TICKS_PER_SECOND,
   TileMap,
@@ -291,6 +292,8 @@ export function createWorldScene(
           itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;
       }
     },
+    /** Where the well next to the player leads, or null without one. */
+    portal: () => prediction && portalAt(map, location, prediction.position()),
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
       scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));

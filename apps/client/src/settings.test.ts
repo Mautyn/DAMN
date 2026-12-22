@@ -26,7 +26,6 @@ test.each([
   'null',
   '7',
   '{"music":2,"effects":"loud","shake":1,"keys":{"up":"Escape"}}',
-  '{"keys":{"up":"KeyS"}}',
 ])('falls back to the defaults for %s', (text) => {
   const fresh = createSettings(() => memory()).get();
   expect(createSettings(() => memory(text)).get()).toEqual(fresh);
@@ -42,4 +41,10 @@ test('works when the browser refuses to store anything', () => {
 
 test('a key that is taken moves to the other action', () => {
   expect(bind(DEFAULT_KEYS, 'up', 'KeyS')).toEqual({ ...DEFAULT_KEYS, up: 'KeyS', down: 'KeyW' });
+});
+
+test('an action added later gets another key when its own is taken', () => {
+  const stored = { up: 'KeyE', left: 'ArrowLeft', down: 'KeyS', right: 'KeyD' };
+  const { keys } = createSettings(() => memory(JSON.stringify({ keys: stored }))).get();
+  expect(keys).toEqual({ ...stored, item: 'Space', interact: 'KeyW', teleport: 'KeyR' });
 });

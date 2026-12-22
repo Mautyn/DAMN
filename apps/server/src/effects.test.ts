@@ -2,6 +2,7 @@ import {
   CLASS_ITEMS,
   CLASSES,
   Kind,
+  Location,
   MONSTERS,
   newProgress,
   playerDamage,
@@ -69,7 +70,7 @@ test.each(CLASSES)('the $name cannot skip the cooldown by asking all the time', 
 });
 
 test('no item works in town', () => {
-  const world = new World(0);
+  const world = new World(Location.town);
   const { instance, player } = world.join(newProgress(), 'herbalist');
   instance.queueItem(player, player);
   world.tick();
@@ -315,6 +316,23 @@ test('death ends the effects of the player, but not the cooldown', () => {
   expect(warrior.item.cooldown).toBeGreaterThan(toTicks(13));
   run(1);
   expect(find(instance.effectsNear(warrior), 'effects')).toBeUndefined();
+});
+
+test('going to another place ends the effect, but not the cooldown', () => {
+  const world = new World(Location.outlands);
+  const { instance, player } = world.join(newProgress(), 'warrior');
+  instance.queueItem(player, player);
+  world.tick();
+  instance.effectsNear(player);
+  const town = world.travel(instance, player, Location.town);
+  world.tick();
+  expect(find(town.effectsNear(player), 'status')).toEqual({
+    t: 'status',
+    active: 0,
+    cooldown: toTicks(14) - 1,
+    speed: 1,
+    fireRate: 1,
+  });
 });
 
 test('leaving the game and coming back does not skip the cooldown', () => {

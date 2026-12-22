@@ -20,6 +20,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
   let effects = new Set<number>();
+  let location: Location | null = null;
   /** Unknown until the first snapshot. */
   let level = Infinity;
 
@@ -36,6 +37,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           known = new Map();
           effects = new Set();
           level = Infinity;
+          if (location !== null && location !== message.location) audio.play('travel');
+          location = message.location;
           return audio.setMusic(MUSIC[message.location]);
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));

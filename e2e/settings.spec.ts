@@ -49,6 +49,7 @@ for (const [width, height] of [
     const dialog = await open(page);
     await page.screenshot({ path: info.outputPath('settings.png') });
     expect(await dialog.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+    expect(await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
   });
 
 test('the game follows the chosen keys and projectile setting', async ({ page }) => {
