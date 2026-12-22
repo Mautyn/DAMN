@@ -2,7 +2,7 @@
 
 A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Status:** milestones M3 and M4 in progress. Players can register, log in, create up to three characters and meet in the town of Wellrim. Its well does not lead anywhere yet: to fight the first monsters locally, start the server with `START_LOCATION=outlands`.
+**Status:** milestones M3 and M4 in progress. Players can register, log in, create up to three characters and meet in the town of Wellrim. The well next to them leads to the Outlands, for now a small test meadow with the first monsters.
 
 ![Start page](docs/images/start.png)
 

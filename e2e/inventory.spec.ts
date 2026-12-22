@@ -36,7 +36,7 @@ for (const [width, height] of [
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Drop' }).click();
     await expect(backpack.getByRole('button', pickaxe)).toHaveCount(0);
-    const prompt = page.getByText('E  Worn Pickaxe');
+    const prompt = page.getByText('E: Worn Pickaxe');
     await expect(prompt).toBeVisible();
     await page.screenshot({ path: info.outputPath('drop.png') });
 

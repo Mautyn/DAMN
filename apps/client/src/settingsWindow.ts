@@ -7,6 +7,7 @@ const ACTIONS: Record<Action, string> = {
   down: 'Down',
   right: 'Right',
   interact: 'Interact',
+  teleport: 'Teleport',
 };
 
 /** "KeyW" reads as "W" and "ArrowLeft" as "Arrow left". */

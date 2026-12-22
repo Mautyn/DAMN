@@ -11,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -30,7 +30,7 @@ const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
-const SNAPSHOT_BYTES = 33;
+const SNAPSHOT_BYTES = 34;
 const FIRED_BYTES = 20;
 const DROP_BYTES = 8;
 
@@ -48,6 +48,15 @@ export type ClientMessage =
   | { t: 'shoot'; angle: number }
   /** Whether to send this player the projectiles of other players. Off until asked for. */
   | { t: 'showProjectiles'; show: boolean }
+  /**
+   * The answer to every `entered`. The server ignores whatever the player did before it, because
+   * that was meant for the previous place.
+   */
+  | { t: 'arrived' }
+  /** Go through the well next to the player. */
+  | { t: 'interact' }
+  /** Start charging the teleport to town. */
+  | { t: 'teleport' }
   /**
    * Put an item from the ground in the backpack. The server answers this and the next two with
    * `inventory`, and until then ignores any other of them.
@@ -95,6 +104,8 @@ export interface Snapshot {
   /** Whole numbers. Only the dead have 0. */
   hp: number;
   maxHp: number;
+  /** Ticks until the teleport to town, or 0 when it is not charging. */
+  teleport: number;
   /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
   entities: EntityState[];
 }
@@ -102,7 +113,10 @@ export interface Snapshot {
 export type ServerMessage =
   | { t: 'outdated' }
   | { t: 'online'; count: number }
-  /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
+  /**
+   * The player is now in this instance and controls the entity `self`. Sent on joining and after
+   * every journey. See `TileMap`.
+   */
   | {
       t: 'entered';
       self: number;
@@ -129,9 +143,12 @@ const CLIENT = {
   move: 3,
   shoot: 4,
   showProjectiles: 5,
-  pickUp: 6,
-  moveItem: 7,
-  dropItem: 8,
+  arrived: 6,
+  interact: 7,
+  teleport: 8,
+  pickUp: 9,
+  moveItem: 10,
+  dropItem: 11,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -139,6 +156,9 @@ const CLIENT_PAYLOAD = {
   move: 2,
   shoot: 2,
   showProjectiles: 1,
+  arrived: 0,
+  interact: 0,
+  teleport: 0,
   pickUp: 4,
   moveItem: 2,
   dropItem: 1,
@@ -235,6 +255,9 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
     return { t: 'shoot', angle: unpackAngle(view.getUint16(1)) };
   if (type === CLIENT.showProjectiles && data.length === 2 && view.getUint8(1) <= 1)
     return { t: 'showProjectiles', show: view.getUint8(1) === 1 };
+  if (type === CLIENT.arrived && data.length === 1) return { t: 'arrived' };
+  if (type === CLIENT.interact && data.length === 1) return { t: 'interact' };
+  if (type === CLIENT.teleport && data.length === 1) return { t: 'teleport' };
   if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
   if (type === CLIENT.moveItem && data.length === 3) {
     const from = view.getUint8(1);
@@ -300,6 +323,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(26, message.xp);
       view.setUint16(30, message.hp);
       view.setUint16(32, message.maxHp);
+      view.setUint8(34, message.teleport);
       message.entities.forEach(({ id, kind, x, y, health, class: classId }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
@@ -388,6 +412,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         xp: view.getUint32(26),
         hp: view.getUint16(30),
         maxHp: view.getUint16(32),
+        teleport: view.getUint8(34),
         entities,
       };
     }

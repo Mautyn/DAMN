@@ -36,6 +36,7 @@ import { addDrop, expireDrops, rollLoot, type Drop } from './loot.js';
 import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 import { createTown } from './town.js';
+import { chargeTeleport, clearActions } from './travel.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
 export const INSTANCE_CAPACITY = 60;
@@ -75,6 +76,8 @@ export interface Player extends EntityState {
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
   progress: Progress;
+  /** Ticks until the teleport to town, or null when it is not charging. */
+  teleport: number | null;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
   mustSave: boolean;
 }
@@ -138,6 +141,7 @@ export class Instance {
       expireDrops(player, this.ticks);
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
+      chargeTeleport(player);
       const { speed } = playerStats(player);
       const perTick = shotsPerTick(player);
       player.charge = Math.min(1 + MAX_SAVED_STEPS * perTick, player.charge + perTick);
@@ -232,10 +236,7 @@ export class Instance {
   private revive(player: Player) {
     Object.assign(player, this.startingPoint());
     heal(player);
-    // Meant for the place of death.
-    player.steps += player.queue.length;
-    player.queue = [];
-    player.shots = [];
+    clearActions(player);
     for (const monster of this.monsters) if (monster.target === player) monster.target = null;
   }
 
@@ -279,6 +280,7 @@ export class Instance {
       xp: progress.xp,
       hp: Math.ceil(player.hp),
       maxHp: playerStats(player).hp,
+      teleport: player.teleport ?? 0,
       entities: this.near(player),
     };
   }
@@ -317,12 +319,18 @@ export class World {
   /** New players land in `start`. */
   constructor(private readonly start: Location = Location.outlands) {}
 
-  /** Puts a new player in the first copy with a free place, or in a new one. */
-  join(progress: Progress, classId: ClassId, items: Carried = NOTHING) {
+  /** The first copy of a location with a free place, or a new one. */
+  private copyOf(wanted: Location) {
     let instance = [...this.instances].find(
-      ({ location, players }) => location === this.start && players.size < INSTANCE_CAPACITY,
+      ({ location, players }) => location === wanted && players.size < INSTANCE_CAPACITY,
     );
-    if (!instance) this.instances.add((instance = createInstance(this.start, this.nextId)));
+    if (!instance) this.instances.add((instance = createInstance(wanted, this.nextId)));
+    return instance;
+  }
+
+  /** Puts a new player in the starting location. */
+  join(progress: Progress, classId: ClassId, items: Carried = NOTHING) {
+    const instance = this.copyOf(this.start);
     const player: Player = {
       id: this.nextId(),
       kind: Kind.player,
@@ -342,12 +350,23 @@ export class World {
       charge: 1,
       showsProjectiles: false,
       progress,
+      teleport: null,
       mustSave: false,
     };
     carry(player, items);
     heal(player);
     instance.enter(player);
     return { instance, player };
+  }
+
+  /** Moves a player to another location and returns the copy they are in now. */
+  travel(from: Instance, player: Player, to: Location) {
+    this.leave(from, player);
+    clearActions(player);
+    const instance = this.copyOf(to);
+    instance.enter(player);
+    player.mustSave = true;
+    return instance;
   }
 
   leave(instance: Instance, player: Player) {

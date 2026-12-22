@@ -9,7 +9,7 @@ import {
 } from './protocol.js';
 
 /** What a snapshot says about the player, apart from the position. */
-const OWN = { level: 1, xp: 0, hp: 1, maxHp: 90 };
+const OWN = { level: 1, xp: 0, hp: 1, maxHp: 90, teleport: 0 };
 
 test.each<ClientMessage>([
   { t: 'hello', version: 513 },
@@ -20,6 +20,9 @@ test.each<ClientMessage>([
   { t: 'shoot', angle: (3 * Math.PI) / 2 },
   { t: 'showProjectiles', show: true },
   { t: 'showProjectiles', show: false },
+  { t: 'arrived' },
+  { t: 'interact' },
+  { t: 'teleport' },
   { t: 'pickUp', drop: 70_000 },
   { t: 'moveItem', from: 11, to: 0 },
   { t: 'dropItem', position: 11 },
@@ -50,6 +53,7 @@ test.each<ServerMessage>([
     xp: 70_000,
     hp: 645,
     maxHp: 1000,
+    teleport: 30,
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
@@ -138,9 +142,10 @@ test.each([
   ['direction out of range', [3, 128, 0]],
   ['truncated shot', [4, 1]],
   ['setting out of range', [5, 2]],
-  ['truncated pick-up', [6, 1]],
-  ['position out of range', [7, 0, 12]],
-  ['dropping from out of range', [8, 12]],
+  ['teleport with extra bytes', [8, 0]],
+  ['truncated pick-up', [9, 1]],
+  ['position out of range', [10, 0, 12]],
+  ['dropping from out of range', [11, 12]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

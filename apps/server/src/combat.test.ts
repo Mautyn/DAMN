@@ -19,6 +19,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { heal, playerStats, shotsPerTick } from './combat.js';
 import { carry } from './items.js';
 import type { Monster } from './monsters.js';
+import { startTeleport } from './travel.js';
 import { Instance, World } from './world.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -147,6 +148,16 @@ test('steps and shots sent before death are dropped, but acknowledged', () => {
   expect(player.x).not.toBe(x);
   expect(player.queue).toEqual([]);
   expect(player.steps).toBe(sent);
+});
+
+test('death stops the teleport to town', () => {
+  const fight = arena();
+  const player = fight.addPlayer();
+  startTeleport(fight.instance, player);
+  player.hp = 1;
+  shootAt(fight, player);
+  expect(player.hp).toBe(150);
+  expect(player.teleport).toBeNull();
 });
 
 test('everyone who hurt a monster gets the full XP, and nobody else does', () => {

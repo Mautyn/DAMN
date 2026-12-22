@@ -67,16 +67,25 @@ body:has(> .side-panel:not([hidden])) > #status {
   top: calc(23 * var(--px));
 }
 
-/* What the key for interacting would do, below the player. */
-.prompt {
+/* Just below the player, who stands in the middle of what the panel leaves free. */
+#travel {
   position: fixed;
-  inset: calc(50vh + 12 * var(--px)) calc(88 * var(--px)) auto 0;
-  width: max-content;
+  inset: calc(50% + 6 * var(--px)) calc(88 * var(--px)) auto 0;
   margin: auto;
-  padding: calc(2 * var(--px)) calc(4 * var(--px));
-  background: var(--color-0);
-  white-space: pre;
+  display: grid;
+  gap: calc(2 * var(--px));
+  justify-items: center;
+  width: max-content;
   pointer-events: none;
+}
+
+#travel > p {
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+}
+
+#travel > .bar {
+  width: calc(60 * var(--px));
 }
 
 /* In the corner of every screen, until the HUD takes it over. */
@@ -87,7 +96,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 
 .settings {
   inset: 0;
-  width: calc(200 * var(--px));
+  width: calc(212 * var(--px));
   max-width: 100vw;
   max-height: 100vh;
   margin: auto;

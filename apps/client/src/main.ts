@@ -1,3 +1,4 @@
+import { LOCATION_NAMES } from '@damn/shared';
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { createCharacterSelect } from './characters.js';
@@ -5,12 +6,13 @@ import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { createInventory } from './inventory.js';
-import { listenToMovement } from './keyboard.js';
+import { listenToAction, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
 import { createSettings } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
+import { createTravel } from './travel.js';
 import { el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
@@ -38,26 +40,21 @@ try {
   });
   // Only what exists so far. The full HUD fills the rest.
   const panel = el('aside', 'side-panel', vitals.root, inventory.root);
-  const prompt = el('p', 'prompt');
-  panel.hidden = prompt.hidden = true;
-  document.body.append(panel, inventory.description, prompt);
-  /** Says what the key for interacting would do now. */
-  const showPrompt = () => {
+  panel.hidden = true;
+  const travel = createTravel();
+  document.body.append(panel, inventory.description, travel.root);
+  /** What the key for interacting does now. An item comes before a well. */
+  const interaction = () => {
     const drop = world.reachableDrop();
-    const key = nameOf(settings.get().keys.interact);
-    const text = drop
-      ? inventory.isFull()
-        ? 'Your backpack is full'
-        : `${key}  ${drop.item.name}`
-      : '';
-    if (prompt.textContent !== text) prompt.textContent = text;
-    prompt.hidden = !text;
+    if (drop && !inventory.isFull())
+      return {
+        label: drop.item.name,
+        run: () => inventory.request(() => connection.pickUp(drop.id)),
+      };
+    const portal = world.portal();
+    if (portal !== null) return { label: LOCATION_NAMES[portal], run: connection.interact };
+    return drop ? { label: 'Your backpack is full', run: null } : null;
   };
-  window.addEventListener('keydown', ({ code, repeat }) => {
-    if (repeat || settingsWindow.isOpen() || code !== settings.get().keys.interact) return;
-    const drop = world.reachableDrop();
-    if (drop && !inventory.isFull()) inventory.request(() => connection.pickUp(drop.id));
-  });
   const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
@@ -73,7 +70,9 @@ try {
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
       : { direction: direction(), aim: aim() };
     world.update(lastTime / 1000, input, actions);
-    showPrompt();
+    const now = interaction();
+    const key = nameOf(settings.get().keys.interact);
+    travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
@@ -109,6 +108,7 @@ try {
       vitals.receive(message);
       inventory.receive(message);
       panel.hidden = false;
+      travel.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
@@ -125,6 +125,13 @@ try {
       sounds.shoot();
     },
   };
+  const keys = () => settings.get().keys;
+  listenToAction('interact', keys, () => {
+    if (!settingsWindow.isOpen()) interaction()?.run?.();
+  });
+  listenToAction('teleport', keys, () => {
+    if (!settingsWindow.isOpen()) connection.teleport();
+  });
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
 } catch (error) {

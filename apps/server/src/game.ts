@@ -6,7 +6,7 @@ import {
   CLOSE_REPLACED,
   decodeClientMessage,
   encodeServerMessage,
-  type Location,
+  Location,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -16,6 +16,7 @@ import { createInventory, type Carried, type ItemStore } from './items.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import type { ProgressStore } from './progress.js';
+import { portalNear, startTeleport } from './travel.js';
 import { World, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -43,10 +44,12 @@ interface Connection {
   character: number | null;
   /** Whether it is logged in and said hello with a matching version. */
   greeted: boolean;
-  /** Whether it answered the last ping. */
+  /** Whether it answered the last ping or said hello since. */
   alive: boolean;
   /** Set once in the game. */
   playing: Playing | null;
+  /** Whether the client knows where its character is now. Until then its actions are ignored. */
+  arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
   known: { items?: Carried; drops?: readonly Drop[] };
 }
@@ -166,7 +169,12 @@ export function createGame(
     }
     // Does nothing if the connection is already closed.
     if (!connection.playing) return ws.close(CLOSE_NO_CHARACTER);
-    const { instance, player } = connection.playing;
+    sendEntered(ws, connection, connection.playing);
+  }
+
+  /** Tells a client where its character is now. */
+  function sendEntered(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    connection.arrived = false;
     const { location, map } = instance;
     const { width, height, tiles } = map;
     send(ws, {
@@ -178,6 +186,13 @@ export function createGame(
       height,
       tiles,
     });
+  }
+
+  /** Moves a character to another location, also while its player is disconnected. */
+  function travel(playing: Playing, to: Location) {
+    playing.instance = world.travel(playing.instance, playing.player, to);
+    for (const [ws, connection] of connections)
+      if (connection.playing === playing) sendEntered(ws, connection, playing);
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */
@@ -195,6 +210,7 @@ export function createGame(
         return true;
       }
       connection.greeted = true;
+      connection.alive = true;
       broadcastOnline();
       return true;
     }
@@ -202,31 +218,48 @@ export function createGame(
       void enter(ws, connection, message.character);
       return true;
     }
-    if (message?.t === 'move' && playing) {
-      playing.instance.queueStep(playing.player, message);
+    if (!message || !playing) return false;
+    const { instance, player } = playing;
+    if (message.t === 'arrived') {
+      connection.arrived = true;
       return true;
     }
-    if (message?.t === 'shoot' && playing) {
-      playing.instance.queueShot(playing.player, message.angle);
+    if (message.t === 'showProjectiles') {
+      player.showsProjectiles = message.show;
       return true;
     }
-    if (message?.t === 'showProjectiles' && playing) {
-      playing.player.showsProjectiles = message.show;
-      return true;
-    }
-    if (message?.t === 'pickUp' && playing) {
+    if (message.t === 'hello' || message.t === 'join') return false;
+    // These get an answer wherever the character is.
+    if (message.t === 'pickUp') {
       inventory.pickUp(playing, message.drop);
       return true;
     }
-    if (message?.t === 'moveItem' && playing) {
+    if (message.t === 'moveItem') {
       inventory.move(playing, message.from, message.to);
       return true;
     }
-    if (message?.t === 'dropItem' && playing) {
+    if (message.t === 'dropItem') {
       inventory.drop(playing, message.position);
       return true;
     }
-    return false;
+    // Sent before the client learned that the character is somewhere else.
+    if (!connection.arrived) return true;
+    switch (message.t) {
+      case 'move':
+        instance.queueStep(player, message);
+        break;
+      case 'shoot':
+        instance.queueShot(player, message.angle);
+        break;
+      case 'teleport':
+        startTeleport(instance, player);
+        break;
+      case 'interact': {
+        const to = portalNear(instance, player);
+        if (to !== null) travel(playing, to);
+      }
+    }
+    return true;
   }
 
   /** Tells a player about the items it carries and those on the ground, if anything changed. */
@@ -253,6 +286,7 @@ export function createGame(
       greeted: false,
       alive: true,
       playing: null,
+      arrived: false,
       known: {},
     };
     connections.set(ws, connection);
@@ -277,6 +311,7 @@ export function createGame(
   const stopLoop = startLoop(() => {
     world.tick();
     for (const playing of games.values()) {
+      if (playing.player.teleport === 0) travel(playing, Location.town);
       if (!playing.player.mustSave) continue;
       playing.player.mustSave = false;
       void save(playing);
@@ -297,12 +332,14 @@ export function createGame(
 
   const heartbeat = setInterval(() => {
     for (const [ws, connection] of connections) {
-      if (!connection.alive || !connection.greeted) {
+      if (!connection.alive) {
         ws.terminate();
         continue;
       }
       connection.alive = false;
-      ws.ping();
+      // Whoever does not say hello before the next heartbeat is disconnected. Not before this one,
+      // because the connection may have been opened a moment ago.
+      if (connection.greeted) ws.ping();
     }
   }, HEARTBEAT_MS);
 

@@ -19,6 +19,7 @@ const MUSIC: Record<Location, TrackName> = {
 export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
+  let location: Location | null = null;
   /** Unknown until the first snapshot. */
   let level = Infinity;
   /** How many items the player carries. Unknown until the first list. */
@@ -36,6 +37,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
         case 'entered':
           known = new Map();
           level = Infinity;
+          if (location !== null && location !== message.location) audio.play('travel');
+          location = message.location;
           return audio.setMusic(MUSIC[message.location]);
         case 'inventory':
           if (message.items.length > items) audio.play('loot');
