@@ -18,10 +18,14 @@ import type { PortalState } from './travel.js';
 
 /** Bump on every change after which an old client no longer understands the server. */
 <<<<<<< HEAD
+<<<<<<< HEAD
 export const PROTOCOL_VERSION = 21;
 =======
 export const PROTOCOL_VERSION = 20;
 >>>>>>> origin/claude/project-thread-9v8jkz
+=======
+export const PROTOCOL_VERSION = 20;
+>>>>>>> origin/claude/project-thread-rf1by4
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;

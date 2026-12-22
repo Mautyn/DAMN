@@ -1,8 +1,9 @@
 import { CLASSES, type ClassId } from './character.js';
+import { MODELS, TIER_NAMES, type Model, type Trait } from './itemModels.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
 
-/** Items and what they do when equipped, see docs/GDD.md. Balance changes belong in the tables. */
+/** Items and what they do when equipped, see docs/GDD.md. The table is in `itemModels.ts`. */
 
 export type Rarity = 'basic' | 'rare' | 'collector';
 
@@ -23,24 +24,6 @@ export const isEquipped = (position: number) => position < ITEM_KINDS.length;
 /** Whether the position is in the chest of the vault. */
 export const isStored = (position: number) => position >= POSITIONS;
 
-export const MAX_TIER = 6;
-/** The words that tell the tiers of basic items apart, from tier 0. */
-const TIER_NAMES = ['Worn', 'Plain', 'Sturdy', 'Fine', 'Blessed', 'Runed', 'Cursed'];
-
-/** What makes a rare item special. Works only while it is equipped. */
-export interface Trait {
-  /** Shown to the player. */
-  text: string;
-  /** Replaces these properties of the weapon. */
-  weapon?: Partial<Weapon>;
-  /** Added to the stats. */
-  stats?: Partial<Stats>;
-  /** Multiplies natural healing. */
-  regeneration?: number;
-  /** The part of the full HP that a kill restores. */
-  healOnKill?: number;
-}
-
 /** What kind of thing it is, shared by every copy. */
 export interface Item {
   /** Stored in the database, so it must never change. */
@@ -53,9 +36,12 @@ export interface Item {
   class: ClassId | null;
   tier: number;
   rarity: Rarity;
+  /** How much of the defence or health usual for its tier it gives. Everything when missing. */
+  share?: number;
   trait?: Trait;
 }
 
+<<<<<<< HEAD
 interface Type {
   type: string;
   name: string;
@@ -198,24 +184,35 @@ const createItems = ({ type, name, kind, class: classId, rare }: Type): Item[] =
       { ...common, id: `${type}-${tier}`, name: `${word} ${name}`, rarity: 'basic' },
       { ...common, id: `rare-${type}-${tier}`, rarity: 'rare', ...rare },
     ];
+=======
+const createItems = ({ id, tiers: [from, to], ...model }: Model): Item[] =>
+  Array.from({ length: to - from + 1 }, (_, i) => {
+    const tier = from + i;
+    const name = model.rarity === 'basic' ? `${TIER_NAMES[tier]} ${model.name}` : model.name;
+    return { ...model, id: `${id ?? model.type}-${tier}`, name, tier };
+>>>>>>> origin/claude/project-thread-rf1by4
   });
 
 /** Every item in the game, by its ID. */
 export const ITEMS: ReadonlyMap<string, Item> = new Map(
-  TYPES.flatMap(createItems).map((item) => [item.id, item]),
+  MODELS.flatMap(createItems).map((item) => [item.id, item]),
 );
 
-/** Finds an item that this class can use. */
-export function itemFor(classId: ClassId, kind: ItemKind, tier: number, rarity: Rarity): Item {
-  for (const item of ITEMS.values())
-    if (
+/** The items of this kind that a class can use. There is at least one of every tier. */
+export const itemsFor = (classId: ClassId, kind: ItemKind, tier: number, rarity: Rarity) =>
+  [...ITEMS.values()].filter(
+    (item) =>
       item.kind === kind &&
       item.tier === tier &&
       item.rarity === rarity &&
-      (item.class ?? classId) === classId
-    )
-      return item;
-  throw new Error(`No ${rarity} ${kind} of tier ${tier} for ${classId}`);
+      (item.class ?? classId) === classId,
+  );
+
+/** The plainest of `itemsFor`. */
+export function itemFor(classId: ClassId, kind: ItemKind, tier: number, rarity: Rarity): Item {
+  const [item] = itemsFor(classId, kind, tier, rarity);
+  if (!item) throw new Error(`No ${rarity} ${kind} of tier ${tier} for ${classId}`);
+  return item;
 }
 
 /** What a new character has in the first two positions. */
@@ -248,8 +245,10 @@ export const powerOf = (item: Item | undefined) =>
   item ? item.tier + (item.rarity === 'basic' ? 0 : 1) : 0;
 
 /** What an item adds to the stats, without its trait. */
-export const armourDefence = (armour: Item | undefined) => (armour ? 1 + 2 * powerOf(armour) : 0);
-export const ringHealth = (ring: Item | undefined) => (ring ? 10 + 8 * powerOf(ring) : 0);
+export const armourDefence = (armour: Item | undefined) =>
+  armour ? Math.round((1 + 2 * powerOf(armour)) * (armour.share ?? 1)) : 0;
+export const ringHealth = (ring: Item | undefined) =>
+  ring ? Math.round((10 + 8 * powerOf(ring)) * (ring.share ?? 1)) : 0;
 
 const traitsOf = (equipment: Equipment) =>
   ITEM_KINDS.flatMap((kind) => equipment[kind]?.trait ?? []);

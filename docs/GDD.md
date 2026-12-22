@@ -75,7 +75,7 @@ Each class has its own slot for an active item. It works for a set time and then
 
 Details, all ⚑ until the balance tests:
 
-- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, and 22% to damage, like that of weapons.
+- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
 - **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up, the stronger one wins.
 - **Lantern:** draws all monsters within 8 tiles, except those on their way home.
 - **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 45.
@@ -269,7 +269,7 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
 
 | Kind | Source | Traits |
 |---|---|---|
-| **Basic** | all monsters | tier 0–6, depending on monster level |
+| **Basic** | all monsters | tier 0–15, depending on monster level |
 | **Rare** | elites (3%), bosses (20%) | stats about 1 tier higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
@@ -283,30 +283,157 @@ Chances apply to each player separately.
 | Elite | 50% | 3% |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
-- **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 6. An item is of the best tier with a chance of 60% and otherwise one tier below.
+- **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
 - **Kind:** each of the four slots is equally likely. A weapon or a class item always suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
+- **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
-- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. A rare item counts as one tier higher.
-- **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed.
+- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
+- **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
 - **On the ground** an item is a sack, brown for basic and blue for rare. It lies there for 2 minutes, disappears when its owner leaves the location, and there are at most 20 per player. Picking one up takes the interact key within 1.5 tiles and a free slot in the backpack. A dropped item can be picked up again by the same player only.
 
-| Rare item | Trait |
-|---|---|
-| Headsman’s Sword | +1 range |
-| Gravebreaker (pickaxe) | +1 range |
-| Gallows Bow | arrows pierce all targets |
-| Mora’s Claws (daggers) | +10 DEX |
-| Three-Eyed Staff | fires a third bolt, each a little weaker |
-| Fern Flower Wand | leaves pierce all targets |
-| Horn of the Hunt | +4 ATK |
-| Corpse Light (lantern) | +4 DEF |
-| Raven Quiver | +8 DEX |
-| Mist Cloak | +0.3 SPD |
-| Black Tome | +5 ATK |
-| Widow’s Censer | +30 HP |
-| Drowned Mail (armour) | natural healing is twice as fast |
-| Gravedigger’s Ring | a kill restores 3% HP |
+### Models ⚑
+
+There are 119 models. Each has its own tiers, so new ones keep appearing all the way to level 50, and every tier offers a choice. Basic models trade one thing for another. Rare ones, in bold, are simply better. The numbers behind the descriptions of weapons are in `packages/shared/src/itemModels.ts`. Against one target every weapon deals between 75% and 140% of the damage of the plainest one of its class and tier, and a test guards that.
+
+#### Weapons
+
+| Class | Model | Tiers | What sets it apart |
+|---|---|---|---|
+| Warrior | Sword | 0–6 | – |
+| Warrior | Battle Axe | 1–8 | Slow but heavy |
+| Warrior | Boar Spear | 4–11 | Reaches far |
+| Warrior | Maul | 7–15 | Slow, crushes all targets |
+| Warrior | Greatsword | 10–15 | Cuts three times in a wide arc |
+| Warrior | **Headsman’s Sword** | 0–6 | +1 range |
+| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets |
+| Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
+| Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
+| Welldigger | Pickaxe | 0–6 | – |
+| Welldigger | Shovel | 1–8 | Light and fast |
+| Welldigger | Sledgehammer | 4–11 | Very slow, very heavy |
+| Welldigger | Anchor | 7–15 | Short but crushing |
+| Welldigger | Well Chain | 10–15 | Reaches very far |
+| Welldigger | **Gravebreaker** | 0–6 | +1 range |
+| Welldigger | **Skarbnik’s Pick** | 3–9 | +5 defence |
+| Welldigger | **Bell Hammer** | 6–15 | Sends out three waves |
+| Welldigger | **Heart of the Mountain** | 10–15 | A kill restores 3% health |
+| Archer | Bow | 0–6 | – |
+| Archer | Short Bow | 1–8 | Fast, but does not reach far |
+| Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
+| Archer | Longbow | 7–15 | Reaches very far |
+| Archer | Twin Bow | 10–15 | Fires two arrows side by side |
+| Archer | **Gallows Bow** | 0–6 | Arrows pierce all targets |
+| Archer | **Firebird Bow** | 3–9 | Fires a fan of three arrows |
+| Archer | **Basilisk Crossbow** | 6–15 | Heavy bolts pierce all targets |
+| Archer | **Moonstring** | 10–15 | Very fast |
+| Shade | Daggers | 0–6 | – |
+| Shade | Sickle | 1–8 | Slower, with deeper cuts |
+| Shade | Throwing Knives | 4–11 | Reach far |
+| Shade | Iron Claws | 7–15 | Extremely fast, but short |
+| Shade | Throwing Stars | 10–15 | Three at a time |
+| Shade | **Mora’s Claws** | 0–6 | +10 dexterity |
+| Shade | **Viper Fangs** | 3–9 | Always strike in pairs |
+| Shade | **Death’s Sickle** | 6–15 | Reaps all targets, a kill restores 3% health |
+| Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
+| Mage | Staff | 0–6 | – |
+| Mage | Rod | 1–8 | One strong bolt that reaches far |
+| Mage | Skull Staff | 4–11 | A slow bolt pierces all targets |
+| Mage | Frost Staff | 7–15 | A wide fan of five shards |
+| Mage | Orb | 10–15 | A fast stream of bolts |
+| Mage | **Three-Eyed Staff** | 0–6 | Fires a third bolt |
+| Mage | **Ember Staff** | 3–9 | Two heavy fireballs |
+| Mage | **Koshchei’s Needle** | 6–15 | Flies very far through all targets |
+| Mage | **Eye of the Storm** | 10–15 | Fires four bolts |
+| Herbalist | Wand | 0–6 | – |
+| Herbalist | Birch Branch | 1–8 | Fast, but does not reach far |
+| Herbalist | Thorn Rod | 4–11 | Fires three thorns |
+| Herbalist | Antler Wand | 7–15 | Reaches far |
+| Herbalist | Toadstool Staff | 10–15 | Slow spores go through all targets |
+| Herbalist | **Fern Flower Wand** | 0–6 | Leaves pierce all targets |
+| Herbalist | **Beekeeper’s Wand** | 3–9 | Sends two bees, you heal 1.5 times as fast |
+| Herbalist | **Mandrake** | 6–15 | A kill restores 3% health |
+| Herbalist | **Branch of the World Tree** | 10–15 | Three leaves, +60 health |
+
+#### Class items
+
+| Class | Model | Tiers | What sets it apart |
+|---|---|---|---|
+| Warrior | War Horn | 0–6 | – |
+| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
+| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
+| Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
+| Warrior | **Aurochs Horn** | 4–11 | +60 health |
+| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
+| Welldigger | Lantern | 0–6 | – |
+| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
+| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
+| Welldigger | **Corpse Light** | 0–6 | +4 defence |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
+| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
+| Archer | Quiver | 0–6 | – |
+| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
+| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
+| Archer | **Raven Quiver** | 0–6 | +8 dexterity |
+| Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
+| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
+| Shade | Cloak | 0–6 | – |
+| Shade | Mask | 2–15 | +6 dexterity, -10 health |
+| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
+| Shade | **Mist Cloak** | 0–6 | +0.3 speed |
+| Shade | **Likho’s Mask** | 4–11 | +6 attack |
+| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
+| Mage | Tome | 0–6 | – |
+| Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
+| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
+| Mage | **Black Tome** | 0–6 | +5 attack |
+| Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
+| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
+| Herbalist | Censer | 0–6 | – |
+| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
+| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
+| Herbalist | **Widow’s Censer** | 0–6 | +30 health |
+| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed |
+| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast |
+
+#### Armour
+
+| Model | Tiers | DEF | What sets it apart |
+|---|---|---|---|
+| Armour | 0–6 | 100% | – |
+| Leather Jerkin | 1–7 | 70% | +0.2 speed |
+| Robe | 1–9 | 60% | +4 attack |
+| Chainmail | 3–10 | 90% | +25 health |
+| Fur Coat | 5–12 | 75% | +60 health |
+| Scale Armour | 7–15 | 85% | +5 attack |
+| Plate Armour | 8–15 | 135% | -0.3 speed |
+| Shadow Garb | 10–15 | 70% | +10 dexterity, +0.2 speed |
+| **Drowned Mail** | 0–6 | 100% | You heal twice as fast |
+| **Bear Hide** | 3–9 | 90% | +50 health, +3 attack |
+| **Zmey Scales** | 6–15 | 100% | +7 attack |
+| **Robe of Stars** | 8–15 | 70% | +10 attack, +6 dexterity |
+| **Widow’s Veil** | 10–15 | 80% | +0.3 speed, a kill restores 2% health |
+| **Koshchei’s Plate** | 10–15 | 125% | -0.2 speed, you heal 2.5 times as fast |
+
+#### Rings
+
+| Model | Tiers | HP | What sets it apart |
+|---|---|---|---|
+| Ring | 0–6 | 100% | – |
+| Iron Band | 1–7 | 50% | +3 defence |
+| Garnet Ring | 1–8 | 40% | +4 attack |
+| Emerald Ring | 3–10 | 40% | +7 dexterity |
+| Amber Ring | 4–11 | 70% | You heal 1.5 times as fast |
+| Bone Ring | 6–15 | 70% | A kill restores 1% health |
+| Sapphire Ring | 8–15 | 60% | +0.3 speed |
+| Signet Ring | 9–15 | 40% | +8 attack |
+| **Gravedigger’s Ring** | 0–6 | 100% | A kill restores 3% health |
+| **Serpent Ring** | 2–9 | 70% | +10 dexterity |
+| **Drowner’s Pearl** | 4–11 | 100% | +4 defence, you heal 1.5 times as fast |
+| **Wolf Ring** | 6–13 | 60% | +7 attack, +0.2 speed |
+| **Eye of Likho** | 8–15 | 10% | +12 attack, +8 dexterity |
+| **Frozen Tear** | 9–15 | 90% | +9 defence |
+| **Ring of Koshchei** | 11–15 | 80% | +5 attack, a kill restores 4% health |
 
 ### Bosses and shared rules
 
@@ -342,7 +469,7 @@ Points belong to a character. The board is shared by everyone and shows nickname
 
 | Item property | Bonus per slot |
 |---|---|
-| Tier | +1% per tier (0–6%) |
+| Tier | +0.4% per tier (0–6%) |
 | Rare | an extra +5% |
 | Collector | an extra +10% |
 

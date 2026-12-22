@@ -1,0 +1,825 @@
+import type { ClassId } from './character.js';
+import type { ItemKind, Rarity } from './item.js';
+import type { Stats } from './stats.js';
+import type { Weapon } from './weapon.js';
+
+/** The table of all items, see docs/GDD.md. Balance changes belong here. */
+
+export const MAX_TIER = 15;
+/** The words that tell the tiers of basic items apart, from tier 0. */
+export const TIER_NAMES = [
+  'Worn',
+  'Plain',
+  'Sturdy',
+  'Fine',
+  'Blessed',
+  'Runed',
+  'Cursed',
+  'Moonlit',
+  'Silvered',
+  'Bloodied',
+  'Hallowed',
+  'Dread',
+  'Nightborn',
+  'Wyrmforged',
+  'Kingly',
+  'Deathless',
+];
+
+/** What makes an item different from the plainest one. Works only while it is equipped. */
+export interface Trait {
+  /** Shown to the player. */
+  text: string;
+  /** Replaces these properties of the weapon. */
+  weapon?: Partial<Weapon>;
+  /** Added to the stats. */
+  stats?: Partial<Stats>;
+  /** Multiplies natural healing. */
+  regeneration?: number;
+  /** The part of the full HP that a kill restores. */
+  healOnKill?: number;
+}
+
+/** One design of an item, which exists in a range of tiers. */
+export interface Model {
+  /** The IDs of its items start with it. The same as `type` when missing. Must never change. */
+  id?: string;
+  /** Also the name of the picture. */
+  type: string;
+  name: string;
+  kind: ItemKind;
+  /** The only class that can equip it, or null for everyone. */
+  class: ClassId | null;
+  rarity: Rarity;
+  /** The first and the last one. Players own items, so a range may only grow. */
+  tiers: readonly [number, number];
+  /** See `Item`. */
+  share?: number;
+  trait?: Trait;
+}
+
+type Design = Pick<Model, 'id' | 'share' | 'trait'>;
+/** A row of the table: type, name, tiers and what sets it apart. */
+type Row = [type: string, name: string, tiers: readonly [number, number], design?: Design];
+
+const LABELS: Record<keyof Stats, string> = {
+  hp: 'health',
+  attack: 'attack',
+  defence: 'defence',
+  speed: 'speed',
+  dexterity: 'dexterity',
+};
+
+/** A trait described by its own numbers. */
+function bonus(stats: Partial<Stats>, others: Omit<Trait, 'text' | 'stats'> = {}): Trait {
+  const { regeneration, healOnKill } = others;
+  const parts = (Object.keys(stats) as (keyof Stats)[]).map((name) => {
+    const value = stats[name] ?? 0;
+    return `${value > 0 ? '+' : ''}${value} ${LABELS[name]}`;
+  });
+  if (regeneration) parts.push(`you heal ${regeneration} times as fast`);
+  if (healOnKill) parts.push(`a kill restores ${Math.round(healOnKill * 100)}% health`);
+  const text = parts.join(', ');
+  return { text: text.charAt(0).toUpperCase() + text.slice(1), stats, ...others };
+}
+
+/** What a weapon does differently from the first one of its class. */
+const shoots = (
+  text: string,
+  weapon: Partial<Weapon>,
+  others: Omit<Trait, 'text'> = {},
+): Trait => ({
+  text,
+  weapon,
+  ...others,
+});
+
+const models = (
+  classId: ClassId | null,
+  kind: ItemKind,
+  { basic, rare }: Record<'basic' | 'rare', Row[]>,
+): Model[] =>
+  (['basic', 'rare'] as const).flatMap((rarity) =>
+    (rarity === 'basic' ? basic : rare).map(([type, name, tiers, design]) => ({
+      type,
+      name,
+      kind,
+      class: classId,
+      rarity,
+      tiers,
+      ...design,
+    })),
+  );
+
+export const MODELS: Model[] = [
+  ...models('warrior', 'weapon', {
+    basic: [
+      ['sword', 'Sword', [0, 6]],
+      ['axe', 'Battle Axe', [1, 8], { trait: shoots('Slow but heavy', { damage: 45, rate: 1.1 }) }],
+      [
+        'spear',
+        'Boar Spear',
+        [4, 11],
+        { trait: shoots('Reaches far', { damage: 29, rate: 1.5, range: 5.5, speed: 16 }) },
+      ],
+      [
+        'maul',
+        'Maul',
+        [7, 15],
+        {
+          trait: shoots('Slow, crushes all targets', {
+            damage: 47,
+            rate: 0.9,
+            range: 3,
+            piercing: true,
+          }),
+        },
+      ],
+      [
+        'greatsword',
+        'Greatsword',
+        [10, 15],
+        {
+          trait: shoots('Cuts three times in a wide arc', {
+            damage: 19,
+            rate: 1.1,
+            projectiles: 3,
+            spread: 0.3,
+          }),
+        },
+      ],
+    ],
+    rare: [
+      [
+        'sword',
+        'Headsman’s Sword',
+        [0, 6],
+        { id: 'rare-sword', trait: { text: '+1 range', weapon: { range: 4.5 } } },
+      ],
+      [
+        'storm-axe',
+        'Perun’s Axe',
+        [3, 9],
+        {
+          trait: shoots('Lightning strikes all targets', {
+            damage: 37,
+            rate: 1.3,
+            range: 5,
+            speed: 18,
+            piercing: true,
+          }),
+        },
+      ],
+      [
+        'sabre',
+        'Wolf’s Tooth',
+        [6, 15],
+        {
+          trait: shoots(
+            'Very fast, a kill restores 2% health',
+            { damage: 24, rate: 2.4 },
+            { healOnKill: 0.02 },
+          ),
+        },
+      ],
+      [
+        'sunblade',
+        'Kladenets',
+        [10, 15],
+        {
+          trait: shoots(
+            'The blade flies far, +8 defence',
+            { damage: 34, range: 6, speed: 18 },
+            { stats: { defence: 8 } },
+          ),
+        },
+      ],
+    ],
+  }),
+  ...models('warrior', 'classItem', {
+    basic: [
+      ['horn', 'War Horn', [0, 6]],
+      ['drum', 'War Drum', [2, 15], { trait: bonus({ dexterity: 5, defence: -2 }) }],
+      ['banner', 'War Banner', [7, 15], { trait: bonus({ defence: 7, dexterity: -4 }) }],
+    ],
+    rare: [
+      [
+        'horn',
+        'Horn of the Hunt',
+        [0, 6],
+        { id: 'rare-horn', trait: { text: '+4 attack', stats: { attack: 4 } } },
+      ],
+      ['aurochs-horn', 'Aurochs Horn', [4, 11], { trait: bonus({ hp: 60 }) }],
+      ['thunder-drum', 'Thunder Drum', [9, 15], { trait: bonus({ attack: 8, dexterity: 6 }) }],
+    ],
+  }),
+  ...models('welldigger', 'weapon', {
+    basic: [
+      ['pickaxe', 'Pickaxe', [0, 6]],
+      [
+        'shovel',
+        'Shovel',
+        [1, 8],
+        { trait: shoots('Light and fast', { damage: 26, rate: 1.7, range: 4 }) },
+      ],
+      [
+        'sledgehammer',
+        'Sledgehammer',
+        [4, 11],
+        { trait: shoots('Very slow, very heavy', { damage: 54, rate: 0.75 }) },
+      ],
+      [
+        'anchor',
+        'Anchor',
+        [7, 15],
+        { trait: shoots('Short but crushing', { damage: 50, rate: 0.9, range: 3.5 }) },
+      ],
+      [
+        'chain-hook',
+        'Well Chain',
+        [10, 15],
+        { trait: shoots('Reaches very far', { damage: 33, range: 7, speed: 15 }) },
+      ],
+    ],
+    rare: [
+      [
+        'pickaxe',
+        'Gravebreaker',
+        [0, 6],
+        { id: 'rare-pickaxe', trait: { text: '+1 range', weapon: { range: 5.5 } } },
+      ],
+      [
+        'gilded-pick',
+        'Skarbnik’s Pick',
+        [3, 9],
+        { trait: shoots('+5 defence', { damage: 36, rate: 1.2 }, { stats: { defence: 5 } }) },
+      ],
+      [
+        'bell-hammer',
+        'Bell Hammer',
+        [6, 15],
+        {
+          trait: shoots('Sends out three waves', {
+            damage: 22,
+            rate: 0.9,
+            projectiles: 3,
+            spread: 0.3,
+            range: 5,
+          }),
+        },
+      ],
+      [
+        'crystal-pick',
+        'Heart of the Mountain',
+        [10, 15],
+        {
+          trait: shoots(
+            'A kill restores 3% health',
+            { rate: 1.3, range: 5.5 },
+            { healOnKill: 0.03 },
+          ),
+        },
+      ],
+    ],
+  }),
+  ...models('welldigger', 'classItem', {
+    basic: [
+      ['lantern', 'Lantern', [0, 6]],
+      ['candle', 'Miner’s Candle', [2, 15], { trait: bonus({ attack: 3, defence: -2 }) }],
+      ['brazier', 'Brazier', [7, 15], { trait: bonus({ hp: 80, speed: -0.1 }) }],
+    ],
+    rare: [
+      [
+        'lantern',
+        'Corpse Light',
+        [0, 6],
+        { id: 'rare-lantern', trait: { text: '+4 defence', stats: { defence: 4 } } },
+      ],
+      ['wisp-lantern', 'Wisp Lantern', [4, 11], { trait: bonus({ speed: 0.3, defence: 3 }) }],
+      ['dragon-eye', 'Dragon’s Eye', [9, 15], { trait: bonus({ attack: 8, defence: 5 }) }],
+    ],
+  }),
+  ...models('archer', 'weapon', {
+    basic: [
+      ['bow', 'Bow', [0, 6]],
+      [
+        'shortbow',
+        'Short Bow',
+        [1, 8],
+        { trait: shoots('Fast, but does not reach far', { damage: 21, rate: 2.3, range: 7 }) },
+      ],
+      [
+        'crossbow',
+        'Crossbow',
+        [4, 11],
+        { trait: shoots('Slow, with heavy and fast bolts', { damage: 42, rate: 0.9, speed: 24 }) },
+      ],
+      [
+        'longbow',
+        'Longbow',
+        [7, 15],
+        { trait: shoots('Reaches very far', { damage: 28, rate: 1.3, range: 11, speed: 20 }) },
+      ],
+      [
+        'twin-bow',
+        'Twin Bow',
+        [10, 15],
+        {
+          trait: shoots('Fires two arrows side by side', {
+            damage: 16,
+            rate: 1.5,
+            projectiles: 2,
+            spread: 0.1,
+          }),
+        },
+      ],
+    ],
+    rare: [
+      [
+        'bow',
+        'Gallows Bow',
+        [0, 6],
+        {
+          id: 'rare-bow',
+          trait: { text: 'Arrows pierce all targets', weapon: { piercing: true } },
+        },
+      ],
+      [
+        'firebird-bow',
+        'Firebird Bow',
+        [3, 9],
+        {
+          trait: shoots('Fires a fan of three arrows', {
+            damage: 15,
+            rate: 1.4,
+            projectiles: 3,
+            spread: 0.12,
+          }),
+        },
+      ],
+      [
+        'basilisk-crossbow',
+        'Basilisk Crossbow',
+        [6, 15],
+        {
+          trait: shoots('Heavy bolts pierce all targets', {
+            damage: 39,
+            rate: 1,
+            speed: 24,
+            range: 10,
+            piercing: true,
+          }),
+        },
+      ],
+      [
+        'moon-bow',
+        'Moonstring',
+        [10, 15],
+        { trait: shoots('Very fast', { damage: 20, rate: 2.4, speed: 22 }) },
+      ],
+    ],
+  }),
+  ...models('archer', 'classItem', {
+    basic: [
+      ['quiver', 'Quiver', [0, 6]],
+      ['bolt-case', 'Bolt Case', [2, 15], { trait: bonus({ attack: 3, speed: -0.1 }) }],
+      ['feather-quiver', 'Feathered Quiver', [7, 15], { trait: bonus({ speed: 0.3, hp: -20 }) }],
+    ],
+    rare: [
+      [
+        'quiver',
+        'Raven Quiver',
+        [0, 6],
+        { id: 'rare-quiver', trait: { text: '+8 dexterity', stats: { dexterity: 8 } } },
+      ],
+      ['trophy', 'Hunter’s Trophy', [4, 11], { trait: bonus({ attack: 6 }) }],
+      ['star-quiver', 'Quiver of Stars', [9, 15], { trait: bonus({ dexterity: 12, attack: 5 }) }],
+    ],
+  }),
+  ...models('shade', 'weapon', {
+    basic: [
+      ['daggers', 'Daggers', [0, 6]],
+      [
+        'sickle',
+        'Sickle',
+        [1, 8],
+        { trait: shoots('Slower, with deeper cuts', { damage: 27, rate: 1.7, range: 4.5 }) },
+      ],
+      [
+        'throwing-knives',
+        'Throwing Knives',
+        [4, 11],
+        { trait: shoots('Reach far', { damage: 19, range: 7.5, speed: 18 }) },
+      ],
+      [
+        'claws',
+        'Iron Claws',
+        [7, 15],
+        { trait: shoots('Extremely fast, but short', { damage: 17, rate: 3.2, range: 4 }) },
+      ],
+      [
+        'throwing-stars',
+        'Throwing Stars',
+        [10, 15],
+        {
+          trait: shoots('Three at a time', {
+            damage: 12,
+            rate: 1.8,
+            projectiles: 3,
+            spread: 0.18,
+            range: 6,
+          }),
+        },
+      ],
+    ],
+    rare: [
+      [
+        'daggers',
+        'Mora’s Claws',
+        [0, 6],
+        { id: 'rare-daggers', trait: { text: '+10 dexterity', stats: { dexterity: 10 } } },
+      ],
+      [
+        'viper-fangs',
+        'Viper Fangs',
+        [3, 9],
+        {
+          trait: shoots('Always strike in pairs', {
+            damage: 15,
+            rate: 2,
+            projectiles: 2,
+            spread: 0.12,
+          }),
+        },
+      ],
+      [
+        'reaper-sickle',
+        'Death’s Sickle',
+        [6, 15],
+        {
+          trait: shoots(
+            'Reaps all targets, a kill restores 3% health',
+            { damage: 25, rate: 1.7, piercing: true },
+            { healOnKill: 0.03 },
+          ),
+        },
+      ],
+      [
+        'noon-midnight',
+        'Noon and Midnight',
+        [10, 15],
+        {
+          trait: shoots('Two daggers that pierce all targets', {
+            damage: 13,
+            projectiles: 2,
+            spread: 0.12,
+            range: 6.5,
+            piercing: true,
+          }),
+        },
+      ],
+    ],
+  }),
+  ...models('shade', 'classItem', {
+    basic: [
+      ['cloak', 'Cloak', [0, 6]],
+      ['mask', 'Mask', [2, 15], { trait: bonus({ dexterity: 6, hp: -10 }) }],
+      ['smoke-vial', 'Smoke Vial', [7, 15], { trait: bonus({ attack: 6, defence: -3 }) }],
+    ],
+    rare: [
+      [
+        'cloak',
+        'Mist Cloak',
+        [0, 6],
+        { id: 'rare-cloak', trait: { text: '+0.3 speed', stats: { speed: 0.3 } } },
+      ],
+      ['likho-mask', 'Likho’s Mask', [4, 11], { trait: bonus({ attack: 6 }) }],
+      ['raven-mantle', 'Raven Mantle', [9, 15], { trait: bonus({ speed: 0.3, dexterity: 8 }) }],
+    ],
+  }),
+  ...models('mage', 'weapon', {
+    basic: [
+      ['staff', 'Staff', [0, 6]],
+      [
+        'rod',
+        'Rod',
+        [1, 8],
+        {
+          trait: shoots('One strong bolt that reaches far', {
+            damage: 23,
+            projectiles: 1,
+            range: 9,
+          }),
+        },
+      ],
+      [
+        'skull-staff',
+        'Skull Staff',
+        [4, 11],
+        {
+          trait: shoots('A slow bolt pierces all targets', {
+            damage: 33,
+            rate: 0.9,
+            projectiles: 1,
+            speed: 9,
+            piercing: true,
+          }),
+        },
+      ],
+      [
+        'frost-staff',
+        'Frost Staff',
+        [7, 15],
+        {
+          trait: shoots('A wide fan of five shards', {
+            damage: 11,
+            rate: 1.2,
+            projectiles: 5,
+            spread: 0.15,
+            range: 6,
+          }),
+        },
+      ],
+      [
+        'orb',
+        'Orb',
+        [10, 15],
+        { trait: shoots('A fast stream of bolts', { damage: 16, rate: 2.6, projectiles: 1 }) },
+      ],
+    ],
+    rare: [
+      [
+        'staff',
+        'Three-Eyed Staff',
+        [0, 6],
+        {
+          id: 'rare-staff',
+          trait: {
+            text: 'Fires a third bolt',
+            // As wide as the two of a basic staff, so that all three can hit one target.
+            weapon: { projectiles: 3, spread: 0.06, damage: 11 },
+          },
+        },
+      ],
+      [
+        'ember-staff',
+        'Ember Staff',
+        [3, 9],
+        { trait: shoots('Two heavy fireballs', { damage: 22, rate: 1.2, speed: 12, spread: 0.1 }) },
+      ],
+      [
+        'needle',
+        'Koshchei’s Needle',
+        [6, 15],
+        {
+          trait: shoots('Flies very far through all targets', {
+            damage: 24,
+            rate: 1.5,
+            projectiles: 1,
+            range: 11,
+            speed: 22,
+            piercing: true,
+          }),
+        },
+      ],
+      [
+        'storm-staff',
+        'Eye of the Storm',
+        [10, 15],
+        {
+          trait: shoots('Fires four bolts', {
+            damage: 11,
+            rate: 1.4,
+            projectiles: 4,
+            spread: 0.08,
+          }),
+        },
+      ],
+    ],
+  }),
+  ...models('mage', 'classItem', {
+    basic: [
+      ['tome', 'Tome', [0, 6]],
+      ['scroll', 'Scroll', [2, 15], { trait: bonus({ dexterity: 6, defence: -1 }) }],
+      ['rune-stone', 'Rune Stone', [7, 15], { trait: bonus({ defence: 6, speed: -0.1 }) }],
+    ],
+    rare: [
+      [
+        'tome',
+        'Black Tome',
+        [0, 6],
+        { id: 'rare-tome', trait: { text: '+5 attack', stats: { attack: 5 } } },
+      ],
+      ['eye-jar', 'Eye in a Jar', [4, 11], { trait: bonus({ dexterity: 9 }) }],
+      [
+        'dead-book',
+        'Book of the Dead',
+        [9, 15],
+        { trait: bonus({ attack: 9 }, { healOnKill: 0.01 }) },
+      ],
+    ],
+  }),
+  ...models('herbalist', 'weapon', {
+    basic: [
+      ['wand', 'Wand', [0, 6]],
+      [
+        'birch-branch',
+        'Birch Branch',
+        [1, 8],
+        { trait: shoots('Fast, but does not reach far', { damage: 22, rate: 2.2, range: 6.5 }) },
+      ],
+      [
+        'thorn-rod',
+        'Thorn Rod',
+        [4, 11],
+        {
+          trait: shoots('Fires three thorns', {
+            damage: 16,
+            rate: 1.3,
+            projectiles: 3,
+            spread: 0.15,
+          }),
+        },
+      ],
+      [
+        'antler-wand',
+        'Antler Wand',
+        [7, 15],
+        { trait: shoots('Reaches far', { damage: 30, rate: 1.3, range: 10, speed: 18 }) },
+      ],
+      [
+        'mushroom-staff',
+        'Toadstool Staff',
+        [10, 15],
+        {
+          trait: shoots('Slow spores go through all targets', {
+            damage: 41,
+            rate: 0.9,
+            speed: 9,
+            piercing: true,
+          }),
+        },
+      ],
+    ],
+    rare: [
+      [
+        'wand',
+        'Fern Flower Wand',
+        [0, 6],
+        {
+          id: 'rare-wand',
+          trait: { text: 'Leaves pierce all targets', weapon: { piercing: true } },
+        },
+      ],
+      [
+        'honey-wand',
+        'Beekeeper’s Wand',
+        [3, 9],
+        {
+          trait: shoots(
+            'Sends two bees, you heal 1.5 times as fast',
+            { damage: 19, projectiles: 2, spread: 0.1 },
+            { regeneration: 1.5 },
+          ),
+        },
+      ],
+      [
+        'mandrake',
+        'Mandrake',
+        [6, 15],
+        {
+          trait: shoots(
+            'A kill restores 3% health',
+            { damage: 28, rate: 1.7 },
+            { healOnKill: 0.03 },
+          ),
+        },
+      ],
+      [
+        'world-branch',
+        'Branch of the World Tree',
+        [10, 15],
+        {
+          trait: shoots(
+            'Three leaves, +60 health',
+            { damage: 16, rate: 1.3, projectiles: 3, spread: 0.1, range: 9 },
+            { stats: { hp: 60 } },
+          ),
+        },
+      ],
+    ],
+  }),
+  ...models('herbalist', 'classItem', {
+    basic: [
+      ['censer', 'Censer', [0, 6]],
+      ['herb-pouch', 'Herb Pouch', [2, 15], { trait: bonus({ attack: 3, hp: -10 }) }],
+      ['healing-bell', 'Healing Bell', [7, 15], { trait: bonus({ defence: 6, dexterity: -4 }) }],
+    ],
+    rare: [
+      [
+        'censer',
+        'Widow’s Censer',
+        [0, 6],
+        { id: 'rare-censer', trait: { text: '+30 health', stats: { hp: 30 } } },
+      ],
+      ['kupala-wreath', 'Kupala Wreath', [4, 11], { trait: bonus({ dexterity: 6, speed: 0.2 }) }],
+      [
+        'living-water',
+        'Living Water',
+        [9, 15],
+        { trait: bonus({ hp: 80 }, { regeneration: 1.5 }) },
+      ],
+    ],
+  }),
+  ...models(null, 'armour', {
+    basic: [
+      ['armour', 'Armour', [0, 6]],
+      ['jerkin', 'Leather Jerkin', [1, 7], { share: 0.7, trait: bonus({ speed: 0.2 }) }],
+      ['robe', 'Robe', [1, 9], { share: 0.6, trait: bonus({ attack: 4 }) }],
+      ['chainmail', 'Chainmail', [3, 10], { share: 0.9, trait: bonus({ hp: 25 }) }],
+      ['fur-coat', 'Fur Coat', [5, 12], { share: 0.75, trait: bonus({ hp: 60 }) }],
+      ['scale-armour', 'Scale Armour', [7, 15], { share: 0.85, trait: bonus({ attack: 5 }) }],
+      ['plate-armour', 'Plate Armour', [8, 15], { share: 1.35, trait: bonus({ speed: -0.3 }) }],
+      [
+        'shadow-garb',
+        'Shadow Garb',
+        [10, 15],
+        { share: 0.7, trait: bonus({ dexterity: 10, speed: 0.2 }) },
+      ],
+    ],
+    rare: [
+      [
+        'armour',
+        'Drowned Mail',
+        [0, 6],
+        { id: 'rare-armour', trait: { text: 'You heal twice as fast', regeneration: 2 } },
+      ],
+      ['bear-hide', 'Bear Hide', [3, 9], { share: 0.9, trait: bonus({ hp: 50, attack: 3 }) }],
+      ['zmey-scales', 'Zmey Scales', [6, 15], { trait: bonus({ attack: 7 }) }],
+      [
+        'star-robe',
+        'Robe of Stars',
+        [8, 15],
+        { share: 0.7, trait: bonus({ attack: 10, dexterity: 6 }) },
+      ],
+      [
+        'widow-veil',
+        'Widow’s Veil',
+        [10, 15],
+        { share: 0.8, trait: bonus({ speed: 0.3 }, { healOnKill: 0.02 }) },
+      ],
+      [
+        'koshchei-plate',
+        'Koshchei’s Plate',
+        [10, 15],
+        { share: 1.25, trait: bonus({ speed: -0.2 }, { regeneration: 2.5 }) },
+      ],
+    ],
+  }),
+  ...models(null, 'ring', {
+    basic: [
+      ['ring', 'Ring', [0, 6]],
+      ['iron-band', 'Iron Band', [1, 7], { share: 0.5, trait: bonus({ defence: 3 }) }],
+      ['garnet-ring', 'Garnet Ring', [1, 8], { share: 0.4, trait: bonus({ attack: 4 }) }],
+      ['emerald-ring', 'Emerald Ring', [3, 10], { share: 0.4, trait: bonus({ dexterity: 7 }) }],
+      [
+        'amber-ring',
+        'Amber Ring',
+        [4, 11],
+        { share: 0.7, trait: bonus({}, { regeneration: 1.5 }) },
+      ],
+      ['bone-ring', 'Bone Ring', [6, 15], { share: 0.7, trait: bonus({}, { healOnKill: 0.01 }) }],
+      ['sapphire-ring', 'Sapphire Ring', [8, 15], { share: 0.6, trait: bonus({ speed: 0.3 }) }],
+      ['signet-ring', 'Signet Ring', [9, 15], { share: 0.4, trait: bonus({ attack: 8 }) }],
+    ],
+    rare: [
+      [
+        'ring',
+        'Gravedigger’s Ring',
+        [0, 6],
+        { id: 'rare-ring', trait: { text: 'A kill restores 3% health', healOnKill: 0.03 } },
+      ],
+      ['serpent-ring', 'Serpent Ring', [2, 9], { share: 0.7, trait: bonus({ dexterity: 10 }) }],
+      [
+        'pearl-ring',
+        'Drowner’s Pearl',
+        [4, 11],
+        { trait: bonus({ defence: 4 }, { regeneration: 1.5 }) },
+      ],
+      ['wolf-ring', 'Wolf Ring', [6, 13], { share: 0.6, trait: bonus({ attack: 7, speed: 0.2 }) }],
+      [
+        'likho-eye',
+        'Eye of Likho',
+        [8, 15],
+        { share: 0.1, trait: bonus({ attack: 12, dexterity: 8 }) },
+      ],
+      ['frozen-tear', 'Frozen Tear', [9, 15], { share: 0.9, trait: bonus({ defence: 9 }) }],
+      [
+        'koshchei-ring',
+        'Ring of Koshchei',
+        [11, 15],
+        { share: 0.8, trait: bonus({ attack: 5 }, { healOnKill: 0.04 }) },
+      ],
+    ],
+  }),
+];
