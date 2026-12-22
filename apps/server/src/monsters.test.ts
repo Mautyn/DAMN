@@ -156,6 +156,16 @@ test('keeps its distance in a fight', () => {
   }
 });
 
+test('backs away slower than it chases, so that nobody has to run after it', () => {
+  const { monster, addPlayer, run } = arena({ pattern: [] });
+  addPlayer(1);
+  run(0.2);
+  const before = { x: monster.x, y: monster.y };
+  run(0.5);
+  expect(monster.x).toBeLessThan(before.x);
+  expect(distance(monster, before)).toBeLessThan((DROWNER.speed / 2) * 0.5);
+});
+
 test('attacks in the order and at the pace of its pattern, towards the player', () => {
   const { instance, monster, addPlayer, run } = arena({ speed: 0 });
   const player = addPlayer(0, 4);
