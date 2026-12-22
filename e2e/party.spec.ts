@@ -19,6 +19,8 @@ async function play(browser: Browser, name: string, classId: string) {
 }
 
 test('a party goes from town to the Outlands together', async ({ browser }, info) => {
+  // Two games drawn at once without a graphics card. A slow CI machine needs over 30 s for that.
+  test.slow();
   const ann = await play(browser, 'Ann', 'archer');
   const bob = await play(browser, 'Bob', 'mage');
   await expect.poll(() => ann.seen.players.length).toBe(2);
