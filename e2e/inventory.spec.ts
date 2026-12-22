@@ -40,13 +40,13 @@ for (const [width, height] of [
     await expect(prompt).toBeVisible();
     await page.screenshot({ path: info.outputPath('drop.png') });
 
-    // Too far to reach it, and back.
-    await page.keyboard.down('KeyD');
+    // Too far to reach it, and back. Down, because a lamp may stand in the way on the sides.
+    await page.keyboard.down('KeyS');
     await expect(prompt).toBeHidden();
-    await page.keyboard.up('KeyD');
-    await page.keyboard.down('KeyA');
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyW');
     await expect(prompt).toBeVisible();
-    await page.keyboard.up('KeyA');
+    await page.keyboard.up('KeyW');
     await page.keyboard.press('KeyE');
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Equip' }).click();

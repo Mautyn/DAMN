@@ -42,7 +42,8 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
     await walker.keyboard.down('KeyW');
     await expect.poll(() => height(seen), { intervals: [20] }).toBeGreaterThan(4.5);
     await walker.keyboard.up('KeyW');
-    expect((await topOfScreen(watcher)).equals(before)).toBe(false);
+    // The browser may need a moment to draw what the server has already sent.
+    await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(false);
 
     // Level again, so the other player can take a turn.
     await walker.keyboard.down('KeyS');
