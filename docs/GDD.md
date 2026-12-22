@@ -344,7 +344,10 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
-- Parties of up to 8: nicknames above their heads and markers on the minimap, without HP ⚑. Chat is outside the first release because it needs moderation ⚑.
+- Parties of up to 8: gold nicknames above their heads and gold markers on the minimap, without HP ⚑. A marker of someone far away stays on the edge of the minimap, in their direction.
+- Invitations are sent in town, in the party window (P), to players in the same copy of it. A party has no leader: anyone in it can invite, and nobody can be thrown out ⚑. Joining another party leaves the present one.
+- A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back.
+- Chat is outside the first release because it needs moderation ⚑.
 
 ## 12. Screens and UI
 

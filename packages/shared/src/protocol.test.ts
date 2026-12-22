@@ -27,6 +27,10 @@ test.each<ClientMessage>([
   { t: 'pickUp', drop: 70_000 },
   { t: 'moveItem', from: 11, to: 0 },
   { t: 'dropItem', position: 11 },
+  { t: 'invite', player: 70_000 },
+  { t: 'acceptInvitation', player: 1 },
+  { t: 'declineInvitation', player: 4_000_000_000 },
+  { t: 'leaveParty' },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -101,6 +105,23 @@ test.each<ServerMessage>([
   },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
+    t: 'players',
+    players: [
+      { id: 70_000, name: 'Oleg_the-3rd' },
+      { id: 4_000_000_000, name: '' },
+    ],
+  },
+  {
+    t: 'party',
+    members: [
+      { id: 70_000, name: 'Ann', location: 1, isHere: true, x: 511.5, y: 0.25 },
+      { id: 2, name: 'Bob', location: 0, isHere: false, x: 1, y: 2 },
+    ],
+    invitations: [{ id: 3, name: 'Cat' }],
+    invited: [4, 70_001],
+  },
+  { t: 'party', members: [], invitations: [], invited: [] },
+  {
     t: 'fired',
     tick: 1,
     shooter: 1,
@@ -162,6 +183,7 @@ test.each([
   ['truncated pick-up', [10, 1]],
   ['position out of range', [11, 0, 12]],
   ['dropping from out of range', [12, 12]],
+  ['truncated invitation', [13, 0, 0, 1]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

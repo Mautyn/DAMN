@@ -83,9 +83,17 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and a full copy (60 players) opens another one. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 2700 monsters by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run.
+
+### Parties
+
+- `apps/server/src/parties.ts` keeps parties and invitations in memory. They are not saved, because a party ends when its players leave the world.
+- `World.copyOf` first looks for the copy where someone from the traveller's party is. It may then go over 60 players, by 7 for each party at most.
+- `players` lists the names of everyone in an instance and is sent only when someone comes or goes. The client shows them as nicknames and as those who can be invited.
+- `party` has the members with their positions, the invitations and who has been invited. It is sent every 5 ticks while there is any of that, and the client replaces what it knew, so nothing has to be repeated after a reconnection. It says nothing about HP.
+- The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has.
 
 ### Travelling
 

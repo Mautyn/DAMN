@@ -23,7 +23,18 @@ export type ConnectionState =
   | { kind: 'outdated' };
 export type WorldMessage = Extract<
   ServerMessage,
-  { t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' | 'inventory' | 'drops' }
+  {
+    t:
+      | 'entered'
+      | 'snapshot'
+      | 'fired'
+      | 'effects'
+      | 'status'
+      | 'inventory'
+      | 'drops'
+      | 'players'
+      | 'party';
+  }
 >;
 
 interface Handlers {
@@ -90,6 +101,8 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'drops':
         case 'effects':
         case 'status':
+        case 'players':
+        case 'party':
           return onWorld(message);
       }
     };
@@ -165,6 +178,17 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Starts charging the teleport to town. */
     teleport() {
       if (entered) send({ t: 'teleport' });
+    },
+    /** Invites a player to the party. */
+    invite(player: number) {
+      if (entered) send({ t: 'invite', player });
+    },
+    /** Joins the party of the player who sent an invitation, or turns it down. */
+    answer(player: number, accepts: boolean) {
+      if (entered) send({ t: accepts ? 'acceptInvitation' : 'declineInvitation', player });
+    },
+    leaveParty() {
+      if (entered) send({ t: 'leaveParty' });
     },
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {

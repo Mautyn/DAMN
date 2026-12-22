@@ -18,7 +18,7 @@ import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import type { ProgressStore } from './progress.js';
 import { portalNear, startTeleport } from './travel.js';
-import { World, type Player } from './world.js';
+import { World, type Instance, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
 /** How long a character waits in the world for a player whose connection broke. */
@@ -27,6 +27,8 @@ const LINGER_MS = 30_000;
 const CLOSE_BROKEN = 1006;
 /** A client this far behind skips snapshots instead of filling the server's memory. */
 const MAX_BUFFERED_BYTES = 64 * 1024;
+/** How often a party learns where its members are. Often enough for markers on a map. */
+const PARTY_INTERVAL_TICKS = 5;
 
 /** A character in the world. An account has at most one. */
 interface Playing extends ReturnType<World['join']> {
@@ -34,6 +36,7 @@ interface Playing extends ReturnType<World['join']> {
   character: number;
   /** Whether a change of its items is on its way to the database. */
   changesItems?: boolean;
+  name: string;
   /** Takes it out of the world. Runs only while its player is disconnected. */
   leaving?: NodeJS.Timeout;
 }
@@ -53,6 +56,8 @@ interface Connection {
   arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
   known: { items?: Carried; drops?: readonly Drop[] };
+  /** Whether its client may still show a party or an invitation that is over by now. */
+  knowsParty: boolean;
 }
 
 /** Runs the world and connects it to the WebSockets of logged-in players. */
@@ -106,7 +111,9 @@ export function createGame(
     games.delete(playing.accountId);
     clearTimeout(playing.leaving);
     cooldowns.keep(playing.character, playing.player.item);
+    world.parties.forget(playing.player);
     world.leave(playing.instance, playing.player);
+    sendPlayers(playing.instance);
     void save(playing);
   }
 
@@ -156,7 +163,7 @@ export function createGame(
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items);
     cooldowns.restore(character, joined.player.item);
-    const playing: Playing = { accountId, character, ...joined };
+    const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(accountId, playing);
     return playing;
   }
@@ -176,6 +183,16 @@ export function createGame(
     // Does nothing if the connection is already closed.
     if (!connection.playing) return ws.close(CLOSE_NO_CHARACTER);
     sendEntered(ws, connection, connection.playing);
+    sendPlayers(connection.playing.instance);
+  }
+
+  /** Tells everyone in an instance who is there. Call it whenever that changes. */
+  function sendPlayers(instance: Instance) {
+    const players = [...games.values()]
+      .filter((playing) => playing.instance === instance)
+      .map(({ player, name }) => ({ id: player.id, name }));
+    for (const [ws, { playing }] of connections)
+      if (playing?.instance === instance) send(ws, { t: 'players', players });
   }
 
   /** Tells a client where its character is now. */
@@ -194,11 +211,23 @@ export function createGame(
     });
   }
 
+  /** Tells a player about the party and invitations, and once more when nothing is left of them. */
+  function sendParty(ws: WebSocket, connection: Connection, playing: Playing) {
+    const party = world.parties.describe(playing, games.values());
+    if (party || connection.knowsParty)
+      send(ws, party ?? { t: 'party', members: [], invitations: [], invited: [] });
+    connection.knowsParty = party !== null;
+  }
+
   /** Moves a character to another location, also while its player is disconnected. */
   function travel(playing: Playing, to: Location) {
-    playing.instance = world.travel(playing.instance, playing.player, to);
+    const from = playing.instance;
+    world.parties.dropInvitations(playing.player);
+    playing.instance = world.travel(from, playing.player, to);
     for (const [ws, connection] of connections)
       if (connection.playing === playing) sendEntered(ws, connection, playing);
+    sendPlayers(from);
+    sendPlayers(playing.instance);
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */
@@ -266,7 +295,19 @@ export function createGame(
       case 'interact': {
         const to = portalNear(instance, player);
         if (to !== null) travel(playing, to);
+        break;
       }
+      case 'invite':
+        world.parties.invite(instance, player, message.player);
+        break;
+      case 'acceptInvitation':
+        world.parties.accept(player, message.player);
+        break;
+      case 'declineInvitation':
+        world.parties.decline(player, message.player);
+        break;
+      case 'leaveParty':
+        world.parties.leave(player);
     }
     return true;
   }
@@ -297,6 +338,7 @@ export function createGame(
       playing: null,
       arrived: false,
       known: {},
+      knowsParty: true,
     };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
@@ -317,7 +359,9 @@ export function createGame(
     });
   });
 
+  let ticks = 0;
   const stopLoop = startLoop(() => {
+    ticks++;
     world.tick();
     for (const playing of games.values()) {
       if (playing.player.teleport === 0) travel(playing, Location.town);
@@ -325,12 +369,14 @@ export function createGame(
       playing.player.mustSave = false;
       void save(playing);
     }
-    for (const [ws, { playing, known }] of connections) {
+    for (const [ws, connection] of connections) {
+      const { playing, known } = connection;
       if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
       sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
+      if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);
     }
   });
 
