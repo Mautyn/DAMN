@@ -31,13 +31,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
-      - name: Keep the pictures of failed tests
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          { name: test-results, path: test-results, retention-days: 7, if-no-files-found: ignore }
       - name: Check whether GitHub Pages is on
         id: pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -51,6 +44,33 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: steps.pages.outputs.enabled == 'true'
         with: { path: apps/demo/dist }
+
+  # In two halves, because the slowest machines need over 13 minutes for all of them.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install -g pnpm@10.28.0
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      # The list shows how long each test takes, also when the job runs out of time.
+      - run: pnpm e2e --reporter=list --shard=${{ matrix.shard }}/2
+      - name: Keep the pictures of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.shard }}
+          path: test-results
+          retention-days: 7
+          if-no-files-found: ignore
 
   # Only warns, see docs/GDD.md, section 6. A job of its own, so that it takes no time from the tests.
   balance:
@@ -74,7 +94,7 @@ jobs:
 
   demo:
     if: needs.test.outputs.pages == 'true'
-    needs: test
+    needs: [test, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -89,7 +109,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test, image]
+    needs: [test, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
