@@ -341,7 +341,7 @@ The elite monster of a zone with a dungeon opens a well to it for 60 s with a ch
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
-When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one. Until a dungeon has its own boss, the elite monster of its zone stands in for it.
+When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one.
 
 Boss HP grows with the number of players: `+70%` for each additional one ⚑.
 
@@ -381,6 +381,20 @@ A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels
 **A charge** goes from her straight through the player to the wall. The floor torn by claws shows its lane, almost 3 tiles wide, for 0.9 s before she runs at 18 tiles/s. Whoever she runs past on the lane gets hit once, about as hard as by two or three projectiles. She stops at the end and throws a ring of feathers, so it is best to be far from that place too. The arena is empty except for nests in its corners, so there is always room to step aside.
 
 ![The fight with the Striga Mother](images/striga-mother.png)
+
+#### Bies of the Well ⚑
+
+A huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Hunt | 100–67% | walks after the player: two fans of horns at once, the slower one in the gaps of the other, quick volleys of needles, a ring of skulls that comes back and a ring of sparks |
+| Wells | 67–33% | leaps from well to well. From each it turns six arms of eyes, throws horns and ends with a ring of bones. A second well erupts at the same time |
+| Curse | below 33% | stands in the middle and turns seven arms, now one way and now the other, with thick rings of skulls that have a single hole. Three wells erupt at a time |
+
+The ground around a well glows for 1.5 s before anything bursts out of it, always in the same ring. Each flame is weak, but whoever is still standing on the well is hit by nearly all of them.
+
+![The fight with the Bies of the Well](images/bies-of-the-well.png)
 
 ## 8. Items
 
@@ -559,7 +573,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30) and dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6). They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
