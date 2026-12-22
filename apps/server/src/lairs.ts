@@ -1,5 +1,6 @@
 import {
-  monsterLevelAt,
+  typicalLevel,
+  monsterLevelsAt,
   TICKS_PER_SECOND,
   Tile,
   Kind,
@@ -213,7 +214,7 @@ export function planLairs(centre: number, seed: number): Lair[] {
       const distance = nearest + random() * (farthest - nearest);
       const left = Math.round(centre + Math.cos(turn * 2 * Math.PI) * distance - width / 2);
       const top = Math.round(centre + Math.sin(turn * 2 * Math.PI) * distance - height / 2);
-      const level = monsterLevelAt(distance);
+      const level = typicalLevel(monsterLevelsAt(distance));
       let chest: Vector = { x: left, y: top };
       const spawns: Spawn[] = [];
       drawing.forEach((row, dy) =>

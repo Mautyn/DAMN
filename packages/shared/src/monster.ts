@@ -84,7 +84,7 @@ export interface Species {
   set?: SetId;
   /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
   radius?: number;
-  /** On level 1, like the damage of the attacks. See `monsterHp` for the other levels. */
+  /** The designed HP, before `monsterHp` scales it with the level and softens the early ones. */
   hp: number;
   /** Tiles per second. */
   speed: number;

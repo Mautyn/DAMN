@@ -75,7 +75,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 `pnpm sim` runs `tools/sim`. It imports the code of the server and calls `Instance.tick()` as fast as it can, so a change of the rules or of the data changes the report by itself. Nothing there is part of the game.
 
 - `bot.ts` plays through the same queues as a client. It reacts late, overlooks some projectiles and aims with an error, all set in `AVERAGE`. `BEGINNER` does all of that worse. It walks around walls and out of the parts of an arena that hurt.
-- `duels.ts` fights every regular monster on every level, `battles.ts` fights groups, whole lairs on the real map and bosses, also with a party, and `journey.ts` plays one character from level 1 to 50 with only the loot it finds, against what the real map has on each level.
+- `duels.ts` fights every regular monster on every level on which it lives, `battles.ts` fights groups, whole lairs on the real map and bosses, also with a party, and `journey.ts` plays one character from level 1 to 50 with only the loot it finds, against what the real map has on each level.
 - `ranges.ts` holds the agreed ranges. Leaving them is a warning in CI, not a failure.
 - Every fight has a fixed seed, so the report changes only when the game or the bot does.
 
@@ -125,7 +125,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
-`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 3200 monsters, some of them in groups, by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 3200 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
 ### Lairs
 

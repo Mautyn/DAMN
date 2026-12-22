@@ -2,21 +2,38 @@ import { expect, test } from 'vitest';
 import { MONSTERS } from './monster.js';
 import { Kind } from './protocol.js';
 import { MAX_LEVEL } from './stats.js';
-import { MONSTER_FREE, monsterLevelAt, ZONES } from './zone.js';
+import { levelsIn, MONSTER_FREE, monsterLevelsAt, neighboursOf, ZONES } from './zone.js';
 
-test('monsters get stronger with distance, level by level, until the last zone', () => {
-  const levels = Array.from({ length: 400 }, (_, distance) => monsterLevelAt(distance));
-  expect([...new Set(levels)]).toEqual(Array.from({ length: MAX_LEVEL }, (_, i) => i + 1));
-  expect(levels).toEqual(levels.toSorted((a, b) => a - b));
-  expect(monsterLevelAt(MONSTER_FREE)).toBe(1);
-  expect(monsterLevelAt(300)).toBe(MAX_LEVEL);
+test('monsters get stronger slowly, and more levels live side by side farther away', () => {
+  const levels = Array.from({ length: 400 }, (_, distance) => monsterLevelsAt(distance));
+  for (const key of ['min', 'max'] as const) {
+    const values = levels.map((range) => range[key]);
+    expect(values).toEqual(values.toSorted((a, b) => a - b));
+  }
+  // Every level lives somewhere.
+  for (let level = 1; level <= MAX_LEVEL; level++)
+    expect(levels.some(({ min, max }) => min <= level && level <= max)).toBe(true);
+  expect(monsterLevelsAt(MONSTER_FREE)).toEqual({ min: 1, max: 1 });
+  expect(monsterLevelsAt(60).max - monsterLevelsAt(60).min).toBeGreaterThanOrEqual(4);
+  expect(monsterLevelsAt(200).max - monsterLevelsAt(200).min).toBeGreaterThanOrEqual(8);
+  expect(monsterLevelsAt(350)).toEqual({ min: 40, max: MAX_LEVEL });
+});
+
+test('neighbouring zones share levels and monsters', () => {
+  ZONES.slice(1).forEach((zone, i) => {
+    const before = ZONES[i] ?? zone;
+    expect(levelsIn(zone).min).toBeLessThan(levelsIn(before).max);
+    expect(neighboursOf(zone)).toEqual(expect.arrayContaining([...before.monsters]));
+    expect(neighboursOf(before)).toEqual(expect.arrayContaining([...zone.monsters]));
+  });
 });
 
 test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 400 })))(
   '$name has its levels, its elite and its group',
-  ({ from, end, levels, monsters, elite, group }) => {
-    expect(monsterLevelAt(from)).toBe(levels.min);
-    expect(monsterLevelAt(end - 0.1)).toBe(levels.max);
+  (zone) => {
+    const { from, end, monsters, elite, group } = zone;
+    expect(monsterLevelsAt(from).min).toBe(levelsIn(zone).min);
+    expect(monsterLevelsAt(end - 0.1).max).toBe(levelsIn(zone).max);
     expect(MONSTERS[elite].rank).toBe('elite');
     expect(MONSTERS[group.leader].rank).toBe('leader');
     expect(MONSTERS[group.minion].rank).toBe('minion');
@@ -24,7 +41,7 @@ test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 400 })))
   },
 );
 
-test('every monster lives in exactly one zone', () => {
+test('every monster is at home in exactly one zone', () => {
   const kinds = ZONES.flatMap(({ monsters, elite, group }) => [
     ...monsters,
     elite,

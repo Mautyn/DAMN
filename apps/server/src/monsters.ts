@@ -120,7 +120,7 @@ const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min))
 export function createMonster(id: number, home: Spawn, group = new Set<Monster>()): Monster {
   const { kind } = home;
   const species = MONSTERS[kind];
-  const hp = monsterHp(species.hp, home.level);
+  const hp = monsterHp(species.hp, home.level, species.rank);
   const monster: Monster = {
     id,
     kind,
