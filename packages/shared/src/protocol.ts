@@ -5,7 +5,7 @@
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -14,13 +14,18 @@ export const CLOSE_LOGGED_OUT = 4401;
 const POSITION_STEPS = 64;
 const DIRECTION_STEPS = 127;
 const ENTITY_BYTES = 8;
+const ENTERED_BYTES = 8;
+const SNAPSHOT_BYTES = 24;
 
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
   | { t: 'hello'; version: number }
   /** Enter the game world. */
   | { t: 'join' }
-  /** Movement direction, valid until the next one. Each axis is -1 to 1, y points down. */
+  /**
+   * Walk for one tick in this direction. Each axis is -1 to 1, y points down. Sent 20 times per
+   * second while walking and not at all while standing.
+   */
   | { t: 'move'; x: number; y: number };
 
 /** An object in an instance. The position is the point under its feet, in tiles. */
@@ -30,13 +35,25 @@ export interface EntityState {
   y: number;
 }
 
+/** The state after one server tick. */
+export interface Snapshot {
+  t: 'snapshot';
+  tick: number;
+  /** How many of the player's `move` messages in this instance are already included. */
+  steps: number;
+  /** The player's own position, exact so that the client can continue from it. */
+  x: number;
+  y: number;
+  /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
+  entities: EntityState[];
+}
+
 export type ServerMessage =
   | { t: 'outdated' }
   | { t: 'online'; count: number }
-  /** The player is now in this instance and controls the entity `self`. Size in tiles. */
-  | { t: 'entered'; self: number; width: number; height: number }
-  /** Everything near the player. Whatever is missing is gone or out of sight. */
-  | { t: 'snapshot'; entities: EntityState[] };
+  /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
+  | { t: 'entered'; self: number; width: number; height: number; tiles: Uint8Array }
+  | Snapshot;
 
 const CLIENT = { hello: 1, join: 2, move: 3 } as const;
 const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4 } as const;
@@ -86,15 +103,20 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(1, message.count);
       break;
     case 'entered':
-      view = frame(type, 8);
+      view = frame(type, ENTERED_BYTES + message.tiles.length);
       view.setUint32(1, message.self);
       view.setUint16(5, message.width);
       view.setUint16(7, message.height);
+      new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
     case 'snapshot':
-      view = frame(type, message.entities.length * ENTITY_BYTES);
+      view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
+      view.setUint32(1, message.tick);
+      view.setUint32(5, message.steps);
+      view.setFloat64(9, message.x);
+      view.setFloat64(17, message.y);
       message.entities.forEach(({ id, x, y }, i) => {
-        const at = 1 + i * ENTITY_BYTES;
+        const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
         view.setUint16(at + 4, Math.round(x * POSITION_STEPS));
         view.setUint16(at + 6, Math.round(y * POSITION_STEPS));
@@ -118,16 +140,24 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         self: view.getUint32(1),
         width: view.getUint16(5),
         height: view.getUint16(7),
+        tiles: data.slice(1 + ENTERED_BYTES),
       };
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
-      for (let at = 1; at < data.length; at += ENTITY_BYTES)
+      for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES)
         entities.push({
           id: view.getUint32(at),
           x: view.getUint16(at + 4) / POSITION_STEPS,
           y: view.getUint16(at + 6) / POSITION_STEPS,
         });
-      return { t: 'snapshot', entities };
+      return {
+        t: 'snapshot',
+        tick: view.getUint32(1),
+        steps: view.getUint32(5),
+        x: view.getFloat64(9),
+        y: view.getFloat64(17),
+        entities,
+      };
     }
     default:
       throw new Error(`Unknown server message type ${type}`);

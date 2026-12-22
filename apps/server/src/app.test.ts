@@ -136,11 +136,26 @@ test('players in the same place see each other joinGame, move and leave', async 
   const seenByA = () => a.last('snapshot')?.entities.find((e) => e.id === id);
   const startX = seenByA()?.x ?? NaN;
 
-  b.ws.send(right);
+  for (let i = 0; i < 5; i++) b.ws.send(right);
   await expect.poll(() => seenByA()?.x).toBeGreaterThan(startX + 1);
 
   b.ws.close();
   await expect.poll(() => a.last('snapshot')?.entities.length).toBe(1);
+});
+
+test('a modified client flooding the server with steps gets no farther than the well', async () => {
+  const cheater = await connect(hello, joinGame);
+  await expect.poll(() => cheater.last('snapshot')).toBeDefined();
+  const down = encodeClientMessage({ t: 'move', x: 0, y: 1 });
+  const flood = setInterval(() => {
+    for (let i = 0; i < 100; i++) cheater.ws.send(down);
+  }, 5);
+  // The well stands 5 tiles below the centre of the map, where players start.
+  await expect.poll(() => cheater.last('snapshot')?.y, { timeout: 4000 }).toBeCloseTo(37);
+  const { tick = 0 } = cheater.last('snapshot') ?? {};
+  await expect.poll(() => cheater.last('snapshot')?.tick).toBeGreaterThan(tick + 10);
+  clearInterval(flood);
+  expect(cheater.last('snapshot')?.y).toBeCloseTo(37);
 });
 
 test('someone who has not joined the game gets no snapshots', async () => {

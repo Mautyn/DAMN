@@ -1,33 +1,52 @@
-import type { EntityState } from '@damn/shared';
-import { TICKS_PER_SECOND } from './loop.js';
+import { walk, type EntityState, type Snapshot, type TileMap, type Vector } from '@damn/shared';
+import { createMeadow } from './meadow.js';
 
-/** Tiles per second. Classes with their own speeds arrive in M3. */
-const PLAYER_SPEED = 6;
 /** How many players fit in one copy of a location. The next ones go to another copy. */
 export const INSTANCE_CAPACITY = 60;
 /** Half of the area sent to a client, in tiles. A little more than a landscape screen shows. */
 export const VIEW = { x: 22, y: 15 };
 const SPAWN_SPREAD = 1;
+/** Steps a player can catch up on after a network hiccup. More would let cheaters jump. */
+export const MAX_SAVED_STEPS = 5;
+/** Older steps of a player who sends more than time allows are dropped. */
+export const MAX_QUEUED_STEPS = 10;
 
 export interface Player extends EntityState {
-  /** Wanted direction, at most 1 long. */
-  direction: { x: number; y: number };
+  /** Directions of the steps still to be taken, oldest first. */
+  queue: Vector[];
+  /** How many steps time allows right now. Each tick adds one, so nobody can walk faster. */
+  allowance: number;
+  /** Steps received and already taken or dropped. */
+  steps: number;
 }
 
 /** One separate copy of a location. Players in different instances never meet. */
 export class Instance {
   readonly players = new Set<Player>();
+  private ticks = 0;
 
-  constructor(
-    readonly width = 64,
-    readonly height = 64,
-  ) {}
+  constructor(readonly map: TileMap = createMeadow()) {}
+
+  queueStep(player: Player, { x, y }: Vector) {
+    player.queue.push({ x, y });
+    if (player.queue.length <= MAX_QUEUED_STEPS) return;
+    player.queue.shift();
+    player.steps++;
+  }
 
   tick() {
-    const step = PLAYER_SPEED / TICKS_PER_SECOND;
+    this.ticks++;
     for (const player of this.players) {
-      player.x = clamp(player.x + player.direction.x * step, 0, this.width);
-      player.y = clamp(player.y + player.direction.y * step, 0, this.height);
+      player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
+      // One step per tick looks smooth to others. One more may wait, which hides uneven arrival,
+      // and only a longer queue is caught up on.
+      do {
+        const direction = player.queue.shift();
+        if (!direction) break;
+        Object.assign(player, walk(this.map, player, direction));
+        player.allowance--;
+        player.steps++;
+      } while (player.queue.length > 1 && player.allowance >= 1);
     }
   }
 
@@ -36,6 +55,11 @@ export class Instance {
     return [...this.players].filter(
       (other) => Math.abs(other.x - x) <= VIEW.x && Math.abs(other.y - y) <= VIEW.y,
     );
+  }
+
+  snapshot(player: Player): Snapshot {
+    const { steps, x, y } = player;
+    return { t: 'snapshot', tick: this.ticks, steps, x, y, entities: this.near(player) };
   }
 }
 
@@ -51,9 +75,11 @@ export class World {
     const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
     const player: Player = {
       id: ++this.lastId,
-      x: instance.width / 2 + scatter(),
-      y: instance.height / 2 + scatter(),
-      direction: { x: 0, y: 0 },
+      x: instance.map.width / 2 + scatter(),
+      y: instance.map.height / 2 + scatter(),
+      queue: [],
+      allowance: 0,
+      steps: 0,
     };
     instance.players.add(player);
     return { instance, player };
@@ -68,11 +94,3 @@ export class World {
     for (const instance of this.instances) instance.tick();
   }
 }
-
-/** Shortens a direction to length 1, so that walking diagonally is not faster. */
-export function limitDirection(x: number, y: number) {
-  const length = Math.max(1, Math.hypot(x, y));
-  return { x: x / length, y: y / length };
-}
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

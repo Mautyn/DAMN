@@ -8,7 +8,7 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { startLoop } from './loop.js';
-import { limitDirection, World } from './world.js';
+import { World } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
 /** A client this far behind skips snapshots instead of filling the server's memory. */
@@ -79,12 +79,12 @@ export function createGame(
     if (message?.t === 'join' && connection.greeted && !connection.place) {
       connection.place = world.join();
       const { instance, player } = connection.place;
-      const { width, height } = instance;
-      send(ws, { t: 'entered', self: player.id, width, height });
+      const { width, height, tiles } = instance.map;
+      send(ws, { t: 'entered', self: player.id, width, height, tiles });
       return true;
     }
     if (message?.t === 'move' && connection.place) {
-      connection.place.player.direction = limitDirection(message.x, message.y);
+      connection.place.instance.queueStep(connection.place.player, message);
       return true;
     }
     return false;
@@ -113,7 +113,7 @@ export function createGame(
     world.tick();
     for (const [ws, { place }] of connections)
       if (place && ws.bufferedAmount < MAX_BUFFERED_BYTES)
-        send(ws, { t: 'snapshot', entities: place.instance.near(place.player) });
+        send(ws, place.instance.snapshot(place.player));
   });
 
   const heartbeat = setInterval(() => {

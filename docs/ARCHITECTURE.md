@@ -32,17 +32,20 @@ Class, monster, item and drop data are files in `packages/shared`, validated by 
 The client sends intentions only: direction, aim, item use. The server computes movement, hits, loot, XP and points.
 
 - Loop: 20 ticks per second. The client renders at 60 fps. After a stall longer than 5 ticks the lost time is dropped.
-- A player's own movement is predicted locally and corrected; other players are interpolated.
+- Walking consists of steps of one tick. The client sends each step it takes and predicts it with the same code as the server (`packages/shared/src/movement.ts`). A snapshot says how many steps it includes, so the client repeats the later ones from there and smooths out any difference.
+- The server allows one step per tick on average. After a network hiccup a player can catch up on at most 5 steps, so a modified client cannot walk faster or through walls.
+- Other players are interpolated and drawn 2 ticks (100 ms) in the past.
+- The server sends the tile map (one byte per tile) when a player enters an instance. The client draws only the part on the screen.
 - Projectiles: the server sends a single "fired" event with the trajectory parameters. The client replays the flight, and the server alone decides hits.
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player), and the server looks for collisions in a spatial grid (from M1 combat).
 - Other players' projectiles are left out unless the player enabled them in the settings.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
-- Every tick each player gets a full snapshot of nearby objects, 8 bytes per object. A client that cannot keep up skips snapshots and loses nothing, because the next one is complete.
+- Every tick each player gets a full snapshot: 24 bytes about the player's own position and 8 bytes per nearby object. A client that cannot keep up skips snapshots and loses nothing, because the next one is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Until the town exists, everyone who joins lands on a plain 64 × 64 test meadow, and a full copy (60 players) opens another one. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Until the town exists, everyone who joins lands on a 64 × 64 test meadow, and a full copy (60 players) opens another one. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
 ## Data
 

@@ -18,6 +18,7 @@ try {
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
   const world = createWorldScene(atlas);
+  const direction = listenToMovement();
   app.stage.addChild(start.root, world.root);
   const resize = () => {
     start.resize(app.screen.width, app.screen.height);
@@ -27,7 +28,7 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    world.update(lastTime / 1000);
+    world.update(lastTime / 1000, direction(), connection.step);
   });
 
   const login = createLogin(() => connection.reconnect());
@@ -55,7 +56,6 @@ try {
   menu.querySelector('#play')?.addEventListener('click', () => connection.join());
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
-  listenToMovement(connection.move);
 } catch (error) {
   console.error(error);
   status.textContent = 'The game could not start. Check that your browser supports WebGL.';
