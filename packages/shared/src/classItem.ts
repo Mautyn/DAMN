@@ -42,13 +42,13 @@ export const CLASS_ITEMS = {
   },
   archer: {
     name: 'Quiver',
-    duration: 3,
+    duration: 2,
     cooldown: 12,
-    radius: 2.5,
+    radius: 2,
     range: 9,
     slow: 0.4,
     /** Of each hit, one per second. */
-    damage: 25,
+    damage: 45,
   },
   shade: {
     name: 'Cloak',
@@ -61,11 +61,11 @@ export const CLASS_ITEMS = {
   },
   mage: {
     name: 'Tome',
-    duration: 3,
+    duration: 2,
     cooldown: 12,
-    radius: 2.5,
+    radius: 2,
     range: 8,
-    explosion: 45,
+    explosion: 70,
     /** Of each hit of the burning ground, one per second. */
     damage: 15,
   },

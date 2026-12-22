@@ -96,7 +96,7 @@ export function createWorldScene(
   root.visible = false;
   const camera = root.addChild(new Container());
   const ground = camera.addChild(new Container());
-  /** Circles on the ground that show how far class items reach. */
+  /** Class items at work. On the ground, so that they never cover anyone or any projectile. */
   const marks = camera.addChild(new Container());
   /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
   const standing = camera.addChild(new Container({ sortableChildren: true }));
@@ -145,7 +145,7 @@ export function createWorldScene(
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
     prediction = null;
-    effects.receive([]);
+    effects.receive([], self);
     boost = noBoost;
     itemReady = 0;
     root.visible = true;
@@ -160,7 +160,7 @@ export function createWorldScene(
 
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
   const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
-  const effects = createEffects(frames, { marks, standing }, snap);
+  const effects = createEffects(frames, marks, snap);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -286,7 +286,7 @@ export function createWorldScene(
         case 'fired':
           return fire(message);
         case 'effects':
-          return effects.receive(message.effects);
+          return effects.receive(message.effects, self);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
           itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;

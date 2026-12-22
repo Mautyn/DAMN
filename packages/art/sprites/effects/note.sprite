@@ -1,12 +1,10 @@
 # Rises around everyone the War Horn speeds up.
-size 8 8
+size 6 6
 
 frame rise-0
-........
-...q....
-..qpq...
-.qp.pq..
-...q....
-..qpq...
-.qp.pq..
-........
+..pp..
+..pp..
+pppppp
+pppppp
+pp..pp
+pp..pp

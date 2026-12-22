@@ -1,33 +1,51 @@
 import { CLASS_ITEMS, type ClassId, type EffectState, type Vector } from '@damn/shared';
-import { Sprite, Texture, type Container } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { particlesOf } from './effectParticles.js';
 import { TILE } from './tileLayer.js';
 
-/** Items whose reach matters to the player get a circle on the ground, in palette colours. */
-const CIRCLES: Partial<Record<ClassId, [number, number, number]>> = {
-  welldigger: [0xe0, 0xae, 0x3e],
-  archer: [0xad, 0xae, 0xbb],
-  mage: [0xb8, 0x45, 0x2e],
-  herbalist: [0x8f, 0x9c, 0x4c],
-};
-const EDGE_ALPHA = 150;
-const FILL_ALPHA = 70;
+type Colour = readonly [number, number, number];
 
-/** A circle with a few dots inside. One texture pixel per art pixel, so that it stays pixel art. */
-function createCircle(radius: number, [r, g, b]: [number, number, number]) {
-  const size = Math.round(2 * radius * TILE);
+interface Area {
+  /** Colours of the palette. */
+  edge: Colour;
+  /** Covers the ground, so it has to be as dark as the ground. */
+  fill?: Colour;
+  /** Seconds until it disappears. Without it the area stays as long as the effect. */
+  seconds?: number;
+}
+
+/** Items whose reach matters to the player show it on the ground. */
+const AREAS: Partial<Record<ClassId, Area>> = {
+  welldigger: { edge: [0x9c, 0x6e, 0x44], seconds: 0.5 },
+  archer: { edge: [0x77, 0x75, 0x8a] },
+  mage: { edge: [0x88, 0x1f, 0x2a], fill: [0x42, 0x0f, 0x1a] },
+  herbalist: { edge: [0x52, 0x6a, 0x3c] },
+};
+/** The explosion of the Tome: a ring that grows in a few steps. */
+const BLAST = { edge: [0xb8, 0x45, 0x2e] as const, steps: 3, seconds: 0.2 };
+/** Areas are drawn in blocks of this many art pixels. */
+const BLOCK = 4;
+const FILL_ALPHA = 130;
+/** How visible the effects of others are, because many of them can overlap in a party. */
+const OTHERS_ALPHA = 0.5;
+
+/** A circle made of blocks. One texture pixel per block. */
+function createArea(radius: number, edge: Colour, fill?: Colour) {
+  const size = 2 * Math.round((radius * TILE) / BLOCK);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas 2D is not available');
   const image = context.createImageData(size, size);
+  const isInside = (x: number, y: number) =>
+    Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) <= size / 2;
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const inside = size / 2 - Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
-      const isDot = x % 4 === 0 && y % 4 === (x % 8 === 0 ? 0 : 2);
-      const alpha = inside < 0 ? 0 : inside < 1 ? EDGE_ALPHA : isDot ? FILL_ALPHA : 0;
-      image.data.set([r, g, b, alpha], (y * size + x) * 4);
+      if (!isInside(x, y)) continue;
+      const isEdge = ![-1, 1].every((n) => isInside(x + n, y) && isInside(x, y + n));
+      const colour = isEdge ? edge : fill;
+      if (colour) image.data.set([...colour, isEdge ? 255 : FILL_ALPHA], (y * size + x) * 4);
     }
   context.putImageData(image, 0, 0);
   const texture = Texture.from(canvas, true);
@@ -38,38 +56,62 @@ function createCircle(radius: number, [r, g, b]: [number, number, number]) {
 /** Draws the class items at work around the player. */
 export function createEffects(
   frames: (name: AnimationName) => Texture[],
-  /** Below and among everything that stands on the ground. */
-  { marks, standing }: { marks: Container; standing: Container },
+  /** Below everything that stands or flies, so that no effect ever covers a threat. */
+  marks: Container,
   /** From tiles to pixels. */
   snap: (tiles: number) => number,
 ) {
   const shown = new Map<
     number,
-    { state: EffectState; age: number; circle: Sprite | null; particles: Sprite[] }
+    { state: EffectState; age: number; root: Container; area: Sprite | null; particles: Sprite[] }
   >();
-  const circles = new Map<ClassId, Texture>();
+  const areas = new Map<string, Texture>();
 
-  function circleOf(classId: ClassId) {
-    const colour = CIRCLES[classId];
-    if (!colour) return null;
-    let texture = circles.get(classId);
-    if (!texture)
-      circles.set(classId, (texture = createCircle(CLASS_ITEMS[classId].radius, colour)));
-    const circle = marks.addChild(new Sprite(texture));
-    circle.anchor.set(0.5);
-    return circle;
+  /** The picture of the reach of an item at this moment, or null when there is nothing to show. */
+  function areaOf(classId: ClassId, age: number) {
+    const area = AREAS[classId];
+    if (!area || age >= (area.seconds ?? Infinity)) return null;
+    const step =
+      classId === 'mage' ? Math.floor((age / BLAST.seconds) * BLAST.steps) + 1 : Infinity;
+    const isBlast = step <= BLAST.steps;
+    const key = isBlast ? `${classId}-${step}` : classId;
+    let texture = areas.get(key);
+    if (!texture) {
+      const { radius } = CLASS_ITEMS[classId];
+      texture = isBlast
+        ? createArea((radius * step) / BLAST.steps, BLAST.edge)
+        : createArea(radius, area.edge, area.fill);
+      areas.set(key, texture);
+    }
+    return texture;
+  }
+
+  function createAreaSprite(classId: ClassId, root: Container) {
+    if (!AREAS[classId]) return null;
+    const area = root.addChild(new Sprite());
+    area.anchor.set(0.5);
+    area.scale.set(BLOCK);
+    return area;
   }
 
   return {
     /** Takes over the list of all effects nearby. */
-    receive(effects: EffectState[]) {
+    receive(effects: EffectState[], self: number) {
       const gone = new Map(shown);
       for (const state of effects)
-        if (!gone.delete(state.id))
-          shown.set(state.id, { state, age: 0, circle: circleOf(state.class), particles: [] });
-      for (const [id, { circle, particles }] of gone) {
-        circle?.destroy();
-        for (const sprite of particles) sprite.destroy();
+        if (!gone.delete(state.id)) {
+          const root = marks.addChild(new Container());
+          root.alpha = state.player === self ? 1 : OTHERS_ALPHA;
+          shown.set(state.id, {
+            state,
+            age: 0,
+            root,
+            area: createAreaSprite(state.class, root),
+            particles: [],
+          });
+        }
+      for (const [id, { root }] of gone) {
+        root.destroy({ children: true });
         shown.delete(id);
       }
     },
@@ -81,16 +123,18 @@ export function createEffects(
     /** Advances by a frame. `positionOf` tells where a player is drawn, if anywhere. */
     update(seconds: number, positionOf: (player: number) => Vector | undefined) {
       for (const effect of shown.values()) {
-        const { state, circle, particles } = effect;
+        const { state, root, area, particles } = effect;
         effect.age += seconds;
         const middle = CLASS_ITEMS[state.class].range > 0 ? state : positionOf(state.player);
-        if (circle) {
-          circle.visible = !!middle;
-          if (middle) circle.position.set(snap(middle.x), snap(middle.y));
+        if (area) {
+          const texture = areaOf(state.class, effect.age);
+          area.visible = !!middle && !!texture;
+          if (texture) area.texture = texture;
+          if (middle) area.position.set(snap(middle.x), snap(middle.y));
         }
         const wanted = middle ? particlesOf(state.class, effect.age, state.id) : [];
         while (particles.length < wanted.length) {
-          const sprite = standing.addChild(new Sprite());
+          const sprite = root.addChild(new Sprite());
           sprite.anchor.set(0.5, 1);
           particles.push(sprite);
         }
@@ -100,9 +144,10 @@ export function createEffects(
           if (!particle || !middle) return;
           const list = frames(particle.name);
           sprite.texture = list[particle.frame % list.length] as Texture;
-          const y = middle.y + particle.y;
-          sprite.position.set(snap(middle.x + particle.x), snap(y - particle.height));
-          sprite.zIndex = y;
+          sprite.position.set(
+            snap(middle.x + particle.x),
+            snap(middle.y + particle.y - particle.height),
+          );
         });
       }
     },

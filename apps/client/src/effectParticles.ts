@@ -15,13 +15,14 @@ export interface Particle {
 
 /** How far around a player the pictures appear that show who is affected, in tiles. */
 const AROUND = 0.6;
-const FALL_SECONDS = 0.2;
-const FALL_HEIGHT = 5;
-const ARROWS_PER_SECOND = 24;
-const FLAMES = 34;
-const BLASTS = 26;
-const BLAST = { name: 'effects/blast/boom', frames: 5 } as const;
-const SMOKE = { name: 'effects/smoke/puff', frames: 4 } as const;
+/** How many pictures rise around a player at once. */
+const RISING = 3;
+const FALL_SECONDS = 0.15;
+const FALL_HEIGHT = 2;
+const ARROWS_PER_SECOND = 8;
+const STUCK_SECONDS = 0.5;
+const FLAMES = 5;
+const PUFFS = 4;
 
 /** The same number from 0 to 1 every time for the same arguments. */
 const random = (a: number, b: number) => (hash(a, b) % 1000) / 1000;
@@ -33,66 +34,53 @@ function scatter(seed: number, i: number, radius: number): Vector {
   return { x: Math.cos(angle) * away, y: Math.sin(angle) * away };
 }
 
-/** Pictures that appear in random places around, rise and disappear, over and over. */
-function rising(name: AnimationName, count: number, radius: number, age: number, seed: number) {
+/** Pictures that appear around a player, rise and disappear, over and over. */
+function rising(name: AnimationName, age: number, seed: number) {
   const seconds = 0.9;
-  return Array.from({ length: count }, (_, i): Particle | null => {
-    const time = age / seconds - i / count;
+  return Array.from({ length: RISING }, (_, i): Particle | null => {
+    const time = age / seconds - i / RISING;
     const round = Math.floor(time);
     if (round < 0) return null;
-    const place = scatter(seed, i + round * count, radius);
+    const place = scatter(seed, i + round * RISING, AROUND);
     return { name, frame: i, ...place, height: 0.2 + (time - round) * 0.9 };
   });
 }
 
-/** Pictures that play their animation once, starting one after another from the middle. */
-function bursting(
-  { name, frames }: { name: AnimationName; frames: number },
-  count: number,
-  radius: number,
-  age: number,
-  seed: number,
-) {
-  return Array.from({ length: count }, (_, i): Particle | null => {
-    const place = scatter(seed, i, radius);
-    const start = (Math.hypot(place.x, place.y) / radius) * 0.15;
-    const frame = Math.floor((age - start) * 14);
-    return frame >= 0 && frame < frames ? { name, frame, ...place, height: 0 } : null;
-  });
-}
-
-/** What an effect looks like this many seconds after it began. */
+/**
+ * What an effect looks like this many seconds after it began. Few and small pictures, so that the
+ * projectiles of monsters stay the first thing the player sees. A test guards it.
+ */
 export function particlesOf(classId: ClassId, age: number, seed: number): Particle[] {
   const { radius, duration } = CLASS_ITEMS[classId];
   const list = (): (Particle | null)[] => {
     switch (classId) {
       case 'warrior':
-        return rising('effects/note/rise', 5, AROUND, age, seed);
+        return rising('effects/note/rise', age, seed);
       case 'welldigger':
-        return rising('effects/glint/rise', 8, AROUND * 1.5, age, seed);
+        return rising('effects/glint/rise', age, seed);
       case 'herbalist':
-        return rising('effects/herb/rise', 40, radius, age, seed);
+        return rising('effects/herb/rise', age, seed);
       case 'shade':
-        return bursting(SMOKE, 7, AROUND, age, seed);
+        return Array.from({ length: PUFFS }, (_, i) => {
+          const frame = Math.floor(age * 12);
+          const name = 'effects/smoke/puff';
+          return frame < 3 ? { name, frame, ...scatter(seed, i, AROUND), height: 0 } : null;
+        });
       case 'archer':
         return Array.from({ length: ARROWS_PER_SECOND * duration }, (_, i) => {
           const time = age - i / ARROWS_PER_SECOND;
-          const place = scatter(seed, i, radius);
-          if (time < 0 || time > 1) return null;
+          if (time < 0 || time > FALL_SECONDS + STUCK_SECONDS) return null;
           const height = Math.max(0, 1 - time / FALL_SECONDS) * FALL_HEIGHT;
           const name = height > 0 ? 'effects/arrow-rain/fall' : 'effects/arrow-rain/stuck';
-          return { name, frame: 0, ...place, height };
+          return { name, frame: 0, ...scatter(seed, i, radius), height };
         });
       case 'mage':
-        return [
-          ...Array.from({ length: FLAMES }, (_, i) => ({
-            name: 'effects/flame/burn' as const,
-            frame: Math.floor(age * 8) + i,
-            ...scatter(seed, i, radius),
-            height: 0,
-          })),
-          ...bursting(BLAST, BLASTS, radius, age, seed + 100),
-        ];
+        return Array.from({ length: FLAMES }, (_, i) => ({
+          name: 'effects/flame/burn',
+          frame: Math.floor(age * 4) + i,
+          ...scatter(seed, i, radius * 0.8),
+          height: 0,
+        }));
     }
   };
   return list().filter((particle) => particle !== null);
