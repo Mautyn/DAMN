@@ -46,7 +46,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - Walking consists of steps of one tick. The client sends each step it takes and predicts it with the same code as the server (`packages/shared/src/movement.ts`). A snapshot says how many steps it includes, so the client repeats the later ones from there and smooths out any difference.
 - The server allows one step per tick on average. After a network hiccup a player can catch up on at most 5 steps, so a modified client cannot walk faster or through walls.
 - Other players are interpolated and drawn 2 ticks (100 ms) in the past.
-- The server sends the tile map (one byte per tile) when a player enters an instance. The client draws only the part on the screen.
+- The server sends the tile map when a player enters an instance, with runs of equal tiles shortened: about 65 KB for the Outlands. The client draws only the part on the screen.
 - Projectiles: a shot is a trajectory (start, angle, speed, range) that ends at the first wall, computed by the same code on both sides (`packages/shared/src/projectile.ts`). The server sends it once, as a "fired" event. The client replays the flight, and the server alone decides hits.
 - The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
 - A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP comes back at the starting point with full HP and loses nothing until death gets its rules (issue #30).
@@ -73,7 +73,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and a full copy (60 players) opens another one. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
-Until the generator ([#22](https://github.com/Mautyn/DAMN/issues/22)) is ready, the Outlands are a 64 × 64 test meadow with a few drowners. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run.
 
 ### Travelling
 

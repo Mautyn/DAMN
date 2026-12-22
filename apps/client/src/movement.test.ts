@@ -1,4 +1,11 @@
-import { newProgress, statsOf, TICKS_PER_SECOND, type Snapshot, type Vector } from '@damn/shared';
+import {
+  newProgress,
+  statsOf,
+  TICKS_PER_SECOND,
+  Tile,
+  type Snapshot,
+  type Vector,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
@@ -23,8 +30,14 @@ function createLink<T>(delay: () => number, deliver: (message: T) => void) {
 function simulate(seconds: number, input: (time: number) => Vector, delay: () => number) {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
-  Object.assign(player, { x: 20, y: 30 });
   const { player: watcher } = world.join(newProgress(), 'warrior');
+  // An open field with trees on the left and at the top.
+  instance.monsters.clear();
+  instance.map.tiles.fill(Tile.grass);
+  instance.map.fill(Tile.tree, 16, 20, 1, 27);
+  instance.map.fill(Tile.tree, 16, 20, 32);
+  Object.assign(player, { x: 20, y: 30 });
+  Object.assign(watcher, { x: 32, y: 32 });
 
   const prediction = createPrediction(instance.map, instance.snapshot(player), () => SPEED);
   const interpolation = createInterpolation();
