@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import {
   ITEM_KINDS,
   itemFor,
@@ -83,7 +82,7 @@ export function addDrop(
   item: Item,
   id: number,
   tick: number,
-  itemId: string = randomUUID(),
+  itemId: string = crypto.randomUUID(),
 ) {
   const drop = { id, itemId, item, x, y, expires: tick + DROP_TICKS };
   owner.drops = [...owner.drops, drop].slice(-MAX_DROPS);
