@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { decodeClientMessage, type ClientMessage } from '../packages/shared/src/protocol.js';
-import { signIn } from './account.js';
+import { signInToPlay } from './account.js';
 
 const open = async (page: Page) => {
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -61,7 +61,7 @@ test('the game follows the chosen keys and projectile setting', async ({ page })
   );
   const last = (t: ClientMessage['t']) => sent.findLast((message) => message.t === t);
 
-  await signIn(page.context());
+  await signInToPlay(page.context());
   await page.goto('/');
   const dialog = await open(page);
   await dialog.getByRole('switch', { name: 'Others’ projectiles' }).click();
@@ -69,7 +69,7 @@ test('the game follows the chosen keys and projectile setting', async ({ page })
   await page.keyboard.press('KeyL');
   await dialog.getByRole('button', { name: 'Done' }).click();
 
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play Hero' }).click();
   await expect.poll(() => last('showProjectiles')).toEqual({ t: 'showProjectiles', show: true });
   await page.keyboard.down('KeyL');
   await expect.poll(() => last('move')).toEqual({ t: 'move', x: 1, y: 0 });

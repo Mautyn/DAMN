@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   CLOSE_LOGGED_OUT,
+  CLOSE_NO_CHARACTER,
   decodeServerMessage,
   encodeClientMessage,
   Kind,
@@ -26,7 +27,8 @@ const db = await openPglite('memory://');
 beforeAll(async () => {
   await migrate(db);
   await db.query(`
-    INSERT INTO accounts (email, nickname, password_hash) VALUES ('a@example.com', 'Ann', 'x')
+    INSERT INTO accounts (email, nickname, password_hash) VALUES ('a@example.com', 'Ann', 'x');
+    INSERT INTO characters (account_id, slot, class, name) VALUES (1, 1, 'mage', 'Oleg')
   `);
 });
 afterAll(() => db.close());
@@ -78,7 +80,7 @@ const connectAs = async (cookie: string, ...first: (Uint8Array | string)[]) => {
   return { ws, inbox, closed, last, players };
 };
 const hello = encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION });
-const joinGame = encodeClientMessage({ t: 'join' });
+const joinGame = encodeClientMessage({ t: 'join', character: 1 });
 const shoot = encodeClientMessage({ t: 'shoot', angle: 0 });
 const right = encodeClientMessage({ t: 'move', x: 1, y: 0 });
 
@@ -131,6 +133,33 @@ test('logging out ends the session and disconnects only its own player', async (
   expect(other.ws.readyState).toBe(WebSocket.OPEN);
 });
 
+test('only an existing character of the account can be played', async () => {
+  const join = encodeClientMessage({ t: 'join', character: 2 });
+  const player = await connect(hello, join);
+  expect(await player.closed).toBe(CLOSE_NO_CHARACTER);
+  expect(player.last('entered')).toBeUndefined();
+});
+
+test('deleting the character takes it out of the game', async () => {
+  const { rows } = await db.query(
+    `INSERT INTO characters (account_id, slot, class, name) VALUES (1, 2, 'shade', 'Vesna')
+     RETURNING id`,
+  );
+  const [{ id }] = rows as [{ id: number }];
+  const other = await connect(hello, joinGame);
+  const player = await connect(hello, encodeClientMessage({ t: 'join', character: id }));
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+
+  const response = await fetch(`http://localhost:${port}/api/characters/delete`, {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ id, name: 'Vesna' }),
+  });
+  expect(response.status).toBe(204);
+  expect(await player.closed).toBe(CLOSE_NO_CHARACTER);
+  expect(other.ws.readyState).toBe(WebSocket.OPEN);
+});
+
 test('players in the same place see each other joinGame, move and leave', async () => {
   const a = await connect(hello, joinGame);
   const b = await connect(hello, joinGame);
@@ -148,11 +177,9 @@ test('players in the same place see each other joinGame, move and leave', async 
 
 test('other players’ projectiles are sent only to those who turned them on', async () => {
   const byDefault = await connect(hello, joinGame);
-  const curious = await connect(
-    hello,
-    joinGame,
-    encodeClientMessage({ t: 'showProjectiles', show: true }),
-  );
+  const curious = await connect(hello, joinGame);
+  await expect.poll(() => curious.last('entered')).toBeDefined();
+  curious.ws.send(encodeClientMessage({ t: 'showProjectiles', show: true }));
   const shooter = await connect(hello, joinGame);
   await expect.poll(() => curious.players()?.length).toBe(3);
   shooter.ws.send(shoot);

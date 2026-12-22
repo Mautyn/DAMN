@@ -24,23 +24,12 @@ canvas {
   text-align: center;
 }
 
-/* Replaced by character select in task 11. */
-#menu,
 #login {
   position: fixed;
+  inset: auto 0 calc(8 * var(--px));
   margin: auto;
   display: grid;
   gap: calc(4 * var(--px));
-}
-
-#menu {
-  inset: auto 0 calc(40 * var(--px));
-  grid-auto-flow: column;
-  width: max-content;
-}
-
-#login {
-  inset: auto 0 calc(8 * var(--px));
   width: calc(220 * var(--px));
   max-width: 100vw;
   max-height: 100vh;

@@ -1,12 +1,14 @@
 import type { IncomingMessage, Server } from 'node:http';
 import {
   CLOSE_LOGGED_OUT,
+  CLOSE_NO_CHARACTER,
   decodeClientMessage,
   encodeServerMessage,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
+import type { Session } from './accounts.js';
 import { startLoop } from './loop.js';
 import { World } from './world.js';
 
@@ -16,7 +18,9 @@ const MAX_BUFFERED_BYTES = 64 * 1024;
 
 interface Connection {
   /** The login session it was opened with. Without one it cannot enter the game. */
-  session: string | null;
+  session: Session | null;
+  /** The character it plays or is about to play. */
+  character: number | null;
   /** Whether it is logged in and said hello with a matching version. */
   greeted: boolean;
   /** Whether it answered the last ping. */
@@ -28,11 +32,12 @@ interface Connection {
 /** Runs the world and connects it to the WebSockets of logged-in players. */
 export function createGame(
   server: Server,
-  authenticate: (req: IncomingMessage) => Promise<string | null>,
+  authenticate: (req: IncomingMessage) => Promise<Session | null>,
+  ownsCharacter: (accountId: number, character: number) => Promise<boolean>,
 ) {
   const world = new World();
   const connections = new Map<WebSocket, Connection>();
-  const sessions = new WeakMap<IncomingMessage, string | null>();
+  const sessions = new WeakMap<IncomingMessage, Session | null>();
   const wss = new WebSocketServer({
     server,
     path: '/ws',
@@ -59,6 +64,25 @@ export function createGame(
     for (const [ws, { greeted }] of connections) if (greeted) send(ws, { t: 'online', count });
   };
 
+  async function enter(ws: WebSocket, connection: Connection, character: number) {
+    const { session } = connection;
+    if (!session) return;
+    // Set before the database answers, so that a second join is refused and a deletion finds it.
+    connection.character = character;
+    try {
+      if (!(await ownsCharacter(session.accountId, character))) return ws.close(CLOSE_NO_CHARACTER);
+    } catch (error) {
+      console.error('Cannot check a character', error);
+      return ws.close(1011);
+    }
+    // Closed while waiting, for example by logging out or deleting the character.
+    if (ws.readyState !== ws.OPEN) return;
+    connection.place = world.join();
+    const { instance, player } = connection.place;
+    const { width, height, tiles } = instance.map;
+    send(ws, { t: 'entered', self: player.id, width, height, tiles });
+  }
+
   /** Returns false when the message makes no sense, which only a broken client sends. */
   function handle(ws: WebSocket, connection: Connection, data: Uint8Array) {
     const message = decodeClientMessage(data);
@@ -76,11 +100,8 @@ export function createGame(
       broadcastOnline();
       return true;
     }
-    if (message?.t === 'join' && connection.greeted && !connection.place) {
-      connection.place = world.join();
-      const { instance, player } = connection.place;
-      const { width, height, tiles } = instance.map;
-      send(ws, { t: 'entered', self: player.id, width, height, tiles });
+    if (message?.t === 'join' && connection.greeted && connection.character === null) {
+      void enter(ws, connection, message.character);
       return true;
     }
     if (message?.t === 'move' && connection.place) {
@@ -100,7 +121,13 @@ export function createGame(
 
   wss.on('connection', (ws, req) => {
     const session = sessions.get(req) ?? null;
-    const connection: Connection = { session, greeted: false, alive: true, place: null };
+    const connection: Connection = {
+      session,
+      character: null,
+      greeted: false,
+      alive: true,
+      place: null,
+    };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
     ws.on('pong', () => (connection.alive = true));
@@ -139,7 +166,14 @@ export function createGame(
 
   /** Disconnects everyone who uses a login session that has just ended. */
   const kick = (ended: string) => {
-    for (const [ws, { session }] of connections) if (session === ended) ws.close(CLOSE_LOGGED_OUT);
+    for (const [ws, { session }] of connections)
+      if (session?.id === ended) ws.close(CLOSE_LOGGED_OUT);
+  };
+
+  /** Takes a deleted character out of the game. */
+  const drop = (deleted: number) => {
+    for (const [ws, { character }] of connections)
+      if (character === deleted) ws.close(CLOSE_NO_CHARACTER);
   };
 
   const close = () => {
@@ -151,5 +185,5 @@ export function createGame(
     wss.close();
   };
 
-  return { online, kick, close };
+  return { online, kick, drop, close };
 }

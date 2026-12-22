@@ -10,7 +10,7 @@ import {
 
 test.each<ClientMessage>([
   { t: 'hello', version: 513 },
-  { t: 'join' },
+  { t: 'join', character: 70_000 },
   { t: 'move', x: -1, y: 1 },
   { t: 'move', x: 0, y: 0 },
   { t: 'shoot', angle: 0 },

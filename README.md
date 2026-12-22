@@ -2,7 +2,7 @@
 
 A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Status:** milestone M1 in progress. Players can register, log in, join a shared test meadow, walk with WASD between trees, see each other and shoot motionless monsters with the mouse. Nothing fights back yet.
+**Status:** milestone M1 in progress. Players can register, log in, create up to three characters, join a shared test meadow, walk with WASD between trees, see each other and shoot motionless monsters with the mouse. Nothing fights back yet.
 
 ![Start page](docs/images/start.png)
 

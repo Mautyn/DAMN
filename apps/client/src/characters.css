@@ -1,0 +1,129 @@
+/* Character select and creation. The controls themselves are styled in ui/ui.css. */
+#menu {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  gap: calc(4 * var(--px));
+  box-sizing: border-box;
+  /* The bottom stays free for the status line. */
+  padding: calc(2 * var(--px)) calc(2 * var(--px)) calc(22 * var(--px));
+  overflow: auto;
+}
+
+#characters,
+#characters form {
+  display: grid;
+  justify-items: center;
+  gap: calc(4 * var(--px));
+}
+
+#characters {
+  max-width: 100%;
+  text-align: center;
+}
+
+#characters form {
+  box-sizing: border-box;
+  width: calc(300 * var(--px));
+  max-width: 100%;
+}
+
+/* The form needs the room, and its own buttons say where to go. */
+#menu:has(form) > #logout {
+  display: none;
+}
+
+/* Text that lies directly on the scene needs a dark background. */
+#characters > .hint,
+#characters > .error {
+  padding: calc(2 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+}
+
+#characters p:empty {
+  display: none;
+}
+
+#characters ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(4 * var(--px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#characters li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: calc(2 * var(--px));
+  width: calc(100 * var(--px));
+}
+
+#characters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#characters .class {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: calc(2 * var(--px));
+  box-sizing: border-box;
+  width: calc(47 * var(--px));
+  padding: calc(2 * var(--px)) 0;
+  border: var(--px) solid transparent;
+  cursor: pointer;
+}
+
+#characters .class:has(:checked) {
+  border-color: var(--color-q);
+}
+
+#characters .class:has(:focus-visible) {
+  background: var(--color-2);
+}
+
+/* The label is what is seen and clicked. The radio stays for the keyboard and screen readers. */
+#characters .class input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Room for two lines, so that the form does not jump between classes. */
+#characters .description {
+  min-height: calc(2 * var(--font-height) * var(--px));
+}
+
+#characters .field {
+  width: calc(180 * var(--px));
+  text-align: left;
+}
+
+#characters .confirm {
+  display: grid;
+  justify-items: center;
+  gap: calc(2 * var(--px));
+}
+
+#characters .confirm input {
+  width: calc(120 * var(--px));
+}
+
+#characters .actions {
+  display: flex;
+  gap: calc(4 * var(--px));
+}

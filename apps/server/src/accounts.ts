@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { IncomingMessage } from 'node:http';
 import { isIPv6 } from 'node:net';
 import { checkNewAccount, isEmail } from '@damn/shared';
 import type { Db } from './db/migrate.js';
+import { apiHandler, readJson, Refusal, type Reply } from './http.js';
 import { Limiter } from './limiter.js';
 import { hashPassword, verifyPassword } from './password.js';
 
@@ -10,17 +11,12 @@ import { hashPassword, verifyPassword } from './password.js';
 const COOKIE = '__Host-session';
 const COOKIE_ATTRIBUTES = 'Path=/; HttpOnly; Secure; SameSite=Strict';
 const SESSION_DAYS = 30;
-const MAX_BODY_BYTES = 4096;
 const MINUTE = 60_000;
 
-/** An error whose message is shown to the player. */
-class Refusal extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
+/** A logged-in browser. */
+export interface Session {
+  id: string;
+  accountId: number;
 }
 
 const tooMany = () => new Refusal(429, 'Too many attempts. Try again later.');
@@ -111,45 +107,30 @@ export function createAccounts(db: Db, onLogout: (session: string) => void) {
     return `${COOKIE}=; Max-Age=0; ${COOKIE_ATTRIBUTES}`;
   }
 
-  /** Each returns the cookie to set. */
-  const routes = new Map([
-    ['/api/register', register],
-    ['/api/login', login],
-    ['/api/logout', logout],
-  ]);
+  const cookie = async (value: Promise<string>): Promise<Reply> => ({
+    status: 204,
+    headers: { 'set-cookie': await value },
+  });
+  const handle = apiHandler({
+    'POST /api/register': (req) => cookie(register(req)),
+    'POST /api/login': (req) => cookie(login(req)),
+    'POST /api/logout': (req) => cookie(logout(req)),
+  });
 
-  return {
-    /** Returns the valid session of a request, or null. */
-    async authenticate(req: IncomingMessage): Promise<string | null> {
-      const token = readToken(req);
-      if (!token) return null;
-      const hash = hashToken(token);
-      const { rows } = await db.query(
-        'SELECT 1 FROM sessions WHERE token_hash = $1 AND expires_at > now()',
-        [hash],
-      );
-      return rows.length ? hash.toString('hex') : null;
-    },
+  /** Returns the valid session of a request, or null. */
+  async function authenticate(req: IncomingMessage): Promise<Session | null> {
+    const token = readToken(req);
+    if (!token) return null;
+    const hash = hashToken(token);
+    const { rows } = await db.query(
+      'SELECT account_id FROM sessions WHERE token_hash = $1 AND expires_at > now()',
+      [hash],
+    );
+    const [session] = rows as { account_id: number }[];
+    return session ? { id: hash.toString('hex'), accountId: session.account_id } : null;
+  }
 
-    async handle(path: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
-      const reply = (status: number, error: string) =>
-        res
-          .writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-          .end(JSON.stringify({ error }));
-      try {
-        const route = routes.get(path);
-        if (!route) throw new Refusal(404, 'Not found');
-        if (req.method !== 'POST') throw new Refusal(405, 'Use POST');
-        const cookie = await route(req);
-        res.writeHead(204, { 'set-cookie': cookie, 'cache-control': 'no-store' }).end();
-      } catch (error) {
-        if (error instanceof Refusal) return void reply(error.status, error.message);
-        if (req.destroyed && !req.complete) return;
-        console.error(`${path} failed`, error);
-        reply(500, 'Something went wrong. Try again later.');
-      }
-    },
-  };
+  return { authenticate, handle };
 }
 
 function readToken(req: IncomingMessage): string | undefined {
@@ -159,23 +140,9 @@ function readToken(req: IncomingMessage): string | undefined {
 }
 
 async function readCredentials(req: IncomingMessage) {
-  // Another site cannot send this type without asking first, which we never allow.
-  if (req.headers['content-type'] !== 'application/json') throw new Refusal(415, 'Send JSON');
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new Refusal(413, 'Too much data');
-    chunks.push(chunk);
-  }
-  let body: Record<string, unknown> | null;
-  try {
-    body = JSON.parse(Buffer.concat(chunks).toString()) as typeof body;
-  } catch {
-    throw new Refusal(400, 'Invalid JSON');
-  }
+  const body = await readJson(req);
   const text = (name: string) => {
-    const value = body?.[name];
+    const value = body[name];
     return typeof value === 'string' ? value : '';
   };
   return {

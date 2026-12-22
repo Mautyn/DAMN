@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { decodeServerMessage, Kind, type EntityState } from '../packages/shared/src/protocol.js';
-import { signIn } from './account.js';
+import { signInToPlay } from './account.js';
 
 /** Logs in with a new account, clicks Play and tracks what the server tells this browser. */
 async function play(page: Page) {
@@ -21,9 +21,9 @@ async function play(page: Page) {
       seen.monsters = message.entities.filter(({ kind }) => kind !== Kind.player);
     }),
   );
-  await signIn(page.context());
+  await signInToPlay(page.context());
   await page.goto('/');
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play Hero' }).click();
   await expect.poll(() => seen.players.length).toBeGreaterThan(0);
   return seen;
 }

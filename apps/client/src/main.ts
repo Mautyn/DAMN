@@ -1,5 +1,6 @@
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
+import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
@@ -45,15 +46,21 @@ try {
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
+  const characters = createCharacterSelect((character) => connection.join(character));
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
     onState(state) {
       // Nothing in the world is ours any more, so start over at the login form.
       if (state.kind === 'loggedOut' && world.root.visible) return location.reload();
+      // Deleted in another tab, so go back to the list.
+      if (state.kind === 'noCharacter') return location.reload();
       start.setOnline(state.kind === 'online' || state.kind === 'loggedOut');
       login.toggle(state.kind === 'loggedOut');
       status.hidden = state.kind === 'loggedOut';
-      menu.hidden = state.kind !== 'online' || world.root.visible;
+      const choosing = state.kind === 'online' && !world.root.visible;
+      // The list is read again whenever the screen comes back, perhaps for another account.
+      if (choosing && menu.hidden) characters.refresh();
+      menu.hidden = !choosing;
       status.textContent =
         state.kind === 'online'
           ? `Work in progress. Online: ${state.count}`
@@ -80,7 +87,6 @@ try {
       sounds.shoot();
     },
   };
-  menu.querySelector('#play')?.addEventListener('click', () => connection.join());
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
 } catch (error) {

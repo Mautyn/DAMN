@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newAccount } from './account.js';
+import { newAccount, signInToPlay } from './account.js';
 
 test('a new player registers, plays, logs out and logs in again', async ({ page }) => {
   const { email, nickname, password } = newAccount();
@@ -19,6 +19,9 @@ test('a new player registers, plays, logs out and logs in again', async ({ page 
   await page.getByLabel('Nickname').fill(nickname);
   await page.getByRole('button', { name: 'Create account' }).click();
 
+  await page.getByRole('button', { name: 'Create a character in slot 1' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Hero');
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
   await play.click();
   await expect(play).toBeHidden();
   await expect(page.locator('#login')).toBeHidden();
@@ -40,7 +43,7 @@ test('a new player registers, plays, logs out and logs in again', async ({ page 
 });
 
 test('logging out in one tab ends the game in another', async ({ page, context }) => {
-  await context.request.post('/api/register', { data: newAccount() });
+  await signInToPlay(context);
   await page.goto('/');
   await page.getByRole('button', { name: 'Play' }).click();
 

@@ -7,10 +7,12 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
+/** The close code for playing a character that the account does not have. */
+export const CLOSE_NO_CHARACTER = 4404;
 
 /** Positions, ranges and speeds travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
 const POSITION_STEPS = 64;
@@ -26,8 +28,8 @@ const FIRED_BYTES = 20;
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
   | { t: 'hello'; version: number }
-  /** Enter the game world. */
-  | { t: 'join' }
+  /** Enter the game world as this character of the account. */
+  | { t: 'join'; character: number }
   /**
    * Walk for one tick in this direction. Each axis is -1 to 1, y points down. Sent 20 times per
    * second while walking and not at all while standing.
@@ -77,7 +79,7 @@ export type ServerMessage =
   | Snapshot;
 
 const CLIENT = { hello: 1, join: 2, move: 3, shoot: 4, showProjectiles: 5 } as const;
-const CLIENT_PAYLOAD = { hello: 2, join: 0, move: 2, shoot: 2, showProjectiles: 1 } as const;
+const CLIENT_PAYLOAD = { hello: 2, join: 4, move: 2, shoot: 2, showProjectiles: 1 } as const;
 const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4, fired: 5 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -94,6 +96,7 @@ const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, 
 
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
   const view = frame(CLIENT[message.t], CLIENT_PAYLOAD[message.t]);
+  if (message.t === 'join') view.setUint32(1, message.character);
   if (message.t === 'hello') view.setUint16(1, message.version);
   if (message.t === 'move') {
     view.setInt8(1, Math.round(message.x * DIRECTION_STEPS));
@@ -109,7 +112,7 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   const view = viewOf(data);
   const type = data[0];
   if (type === CLIENT.hello && data.length === 3) return { t: 'hello', version: view.getUint16(1) };
-  if (type === CLIENT.join && data.length === 1) return { t: 'join' };
+  if (type === CLIENT.join && data.length === 5) return { t: 'join', character: view.getUint32(1) };
   if (type === CLIENT.move && data.length === 3) {
     const x = view.getInt8(1) / DIRECTION_STEPS;
     const y = view.getInt8(2) / DIRECTION_STEPS;

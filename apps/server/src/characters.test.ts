@@ -1,0 +1,125 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { Character } from '@damn/shared';
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { createCharacters } from './characters.js';
+import { migrate } from './db/migrate.js';
+import { openPglite } from './db/open.js';
+
+const db = await openPglite('memory://');
+let characters: ReturnType<typeof createCharacters>;
+let deleted: number[];
+/** The x-account header stands in for the session cookie. */
+const server = createServer((req, res) => void characters.handle(req.url ?? '', req, res));
+let origin: string;
+let ann: number;
+let bob: number;
+
+beforeAll(async () => {
+  await migrate(db);
+  const { rows } = await db.query(`
+    INSERT INTO accounts (email, nickname, password_hash)
+    VALUES ('a@example.com', 'Ann', 'x'), ('b@example.com', 'Bob', 'x') RETURNING id
+  `);
+  [ann, bob] = (rows as { id: number }[]).map(({ id }) => id) as [number, number];
+  await new Promise<void>((r) => server.listen(0, r));
+  origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+});
+beforeEach(async () => {
+  deleted = [];
+  characters = createCharacters(
+    db,
+    async (req) => {
+      const accountId = Number(req.headers['x-account']);
+      return accountId ? { id: 'session', accountId } : null;
+    },
+    (id) => deleted.push(id),
+  );
+  await db.query('DELETE FROM characters');
+});
+afterAll(async () => {
+  server.close();
+  await db.close();
+});
+
+async function call(path: string, account?: number, body?: unknown) {
+  const response = await fetch(`${origin}/api/characters${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', 'x-account': String(account ?? '') },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  return {
+    status: response.status,
+    ...(text ? (JSON.parse(text) as { error?: string; id?: number }) : {}),
+  };
+}
+const list = async (account: number) => {
+  const response = await call('', account);
+  return (response as unknown as { characters: Character[] }).characters;
+};
+const create = (slot: unknown, account = ann, name: unknown = 'Borys') =>
+  call('', account, { slot, class: 'archer', name });
+
+test('a new character appears in its slot', async () => {
+  expect(await list(ann)).toEqual([]);
+  const { status, id } = await create(2, ann, '  Borys ');
+  expect(status).toBe(201);
+  expect(await list(ann)).toEqual([
+    { id, slot: 2, class: 'archer', name: 'Borys', level: 1, points: 0 },
+  ]);
+  expect(await list(bob)).toEqual([]);
+});
+
+test('there is no fourth character', async () => {
+  for (const slot of [1, 2, 3]) expect((await create(slot)).status).toBe(201);
+  for (const slot of [1, 2, 3])
+    expect(await create(slot)).toMatchObject({ status: 409, error: 'This slot is already taken.' });
+  for (const slot of [0, 4, 1.5, '1', null, undefined])
+    expect((await create(slot)).status).toBe(400);
+  expect(await list(ann)).toHaveLength(3);
+  expect((await create(1, bob)).status).toBe(201);
+});
+
+test('two requests at once fill a slot once', async () => {
+  const results = await Promise.all([create(1), create(1)]);
+  expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+});
+
+test.each([
+  ['an unknown class', { slot: 1, class: 'necromancer', name: 'Borys' }],
+  ['a short name', { slot: 1, class: 'mage', name: 'ab' }],
+  ['a name with markup', { slot: 1, class: 'mage', name: '<b>' }],
+  ['no name', { slot: 1, class: 'mage' }],
+])('refuses %s', async (_, body) => {
+  expect((await call('', ann, body)).status).toBe(400);
+  expect(await list(ann)).toEqual([]);
+});
+
+test('deleting needs the name, and frees the slot', async () => {
+  const { id = 0 } = await create(1);
+  expect((await call('/delete', ann, { id })).status).toBe(400);
+  expect((await call('/delete', ann, { id, name: 'borys' })).status).toBe(400);
+  expect(await list(ann)).toHaveLength(1);
+
+  expect((await call('/delete', ann, { id, name: 'Borys' })).status).toBe(204);
+  expect(deleted).toEqual([id]);
+  expect(await list(ann)).toEqual([]);
+  expect((await create(1)).status).toBe(201);
+});
+
+test('nobody touches a character of another account', async () => {
+  const { id = 0 } = await create(1);
+  expect((await call('/delete', bob, { id, name: 'Borys' })).status).toBe(404);
+  for (const made of ['1', -1, 2 ** 40, null])
+    expect((await call('/delete', ann, { id: made, name: 'Borys' })).status).toBe(404);
+  expect(await characters.owns(ann, id)).toBe(true);
+  expect(await characters.owns(bob, id)).toBe(false);
+  expect(deleted).toEqual([]);
+});
+
+test('needs a session', async () => {
+  expect((await call('')).status).toBe(401);
+  expect((await create(1, 0)).status).toBe(401);
+  expect((await call('/delete', 0, { id: 1, name: 'Borys' })).status).toBe(401);
+});
