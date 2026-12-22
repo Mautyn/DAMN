@@ -24,6 +24,8 @@ test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 400 })))
 test('every monster lives in exactly one zone', () => {
   const kinds = ZONES.flatMap(({ monsters, elite }) => [...monsters, elite]);
   // Minibosses live only in lairs and bosses in dungeons.
-  const others = Object.entries(MONSTERS).filter(([, { rank }]) => rank !== 'miniboss' && rank !== 'boss');
+  const others = Object.entries(MONSTERS).filter(
+    ([, { rank }]) => rank !== 'miniboss' && rank !== 'boss',
+  );
   expect(kinds.toSorted((a, b) => a - b)).toEqual(others.map(([kind]) => Number(kind)));
 });
