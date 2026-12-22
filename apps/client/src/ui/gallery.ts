@@ -29,6 +29,23 @@ const bow: ItemDescription = {
   ],
   effects: ['Arrows pierce all targets'],
 };
+const signet: ItemDescription = {
+  name: 'Drowned King’s Signet',
+  icon: 'ui/gear/drowned-ring',
+  rarity: 'collector',
+  tier: 5,
+  stats: [{ label: 'Health', value: 58, equipped: 42 }],
+  effects: ['+40 health'],
+  set: {
+    name: 'Drowned Crown',
+    worn: 2,
+    size: 4,
+    bonuses: [
+      { parts: 2, text: '+10% health', works: true },
+      { parts: 4, text: 'Your class item pushes monsters back', works: false },
+    ],
+  },
+};
 const armour: SlotContent = { name: 'Armour', icon: 'ui/gear/armour', rarity: 'basic' };
 const ring: SlotContent = { name: 'Ring', icon: 'ui/gear/ring', rarity: 'collector' };
 const quiver: SlotContent = { name: 'Quiver', icon: 'ui/class-items/quiver', rarity: 'basic' };
@@ -93,6 +110,7 @@ document.body.append(
       createButton('Equip', nothing, 'primary'),
       createButton('Drop', nothing),
     ]),
+    createItemWindow(signet),
     el(
       'section',
       'window',

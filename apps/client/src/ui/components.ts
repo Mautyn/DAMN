@@ -124,7 +124,25 @@ export interface ItemDescription extends SlotContent {
   stats: { label: string; value: number; equipped?: number }[];
   /** Sentences on what it does. */
   effects?: string[];
+  set?: {
+    name: string;
+    /** How many of its parts the player wears, and how many there are. */
+    worn: number;
+    size: number;
+    /** What wearing this many parts gives, and whether it works now. */
+    bonuses: { parts: number; text: string; works: boolean }[];
+  };
 }
+
+const createSetInfo = ({ name, worn, size, bonuses }: NonNullable<ItemDescription['set']>) =>
+  el(
+    'section',
+    'set',
+    el('h4', '', `${name} ${worn}/${size}`),
+    ...bonuses.map(({ parts, text, works }) =>
+      el('p', works ? 'better' : 'muted', `${parts} parts: ${text}`),
+    ),
+  );
 
 /** A window that describes an item and compares it with the equipped one. */
 export function createItemWindow(item: ItemDescription, actions: HTMLButtonElement[] = []) {
@@ -152,7 +170,10 @@ export function createItemWindow(item: ItemDescription, actions: HTMLButtonEleme
       ),
     ),
     el('dl', '', ...rows),
-    ...(item.effects ?? []).map((effect) => el('p', '', effect)),
+    ...(item.effects?.length
+      ? [el('div', '', ...item.effects.map((effect) => el('p', '', effect)))]
+      : []),
+    ...(item.set ? [createSetInfo(item.set)] : []),
     ...(actions.length ? [el('footer', '', ...actions)] : []),
   );
 }

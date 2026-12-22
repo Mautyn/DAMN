@@ -1,16 +1,17 @@
 import {
   CLASS_ITEMS,
-  playerDamage,
+  makesWave,
   strengthen,
   TICKS_PER_SECOND,
   toTicks,
+  WAVE,
   type ClassId,
   type EffectState,
   type ServerMessage,
   type Vector,
 } from '@damn/shared';
-import { playerStats } from './combat.js';
-import { lose, lure, type Monster } from './monsters.js';
+import { damageBy, playerStats } from './combat.js';
+import { lose, lure, push, type Monster } from './monsters.js';
 import type { Player } from './world.js';
 
 /** What the class items of `@damn/shared` do to players and monsters in the world. */
@@ -115,6 +116,8 @@ export class Effects {
   private readonly effects = new Set<Effect>();
   /** The monsters slowed in the last tick. */
   private slowed: Monster[] = [];
+  /** Where waves started in this tick, and those of the tick before until `tick`. */
+  private waves: { started: Vector[]; seen: Vector[] } = { started: [], seen: [] };
 
   constructor(
     private readonly nextId: () => number,
@@ -135,10 +138,12 @@ export class Effects {
     item.active = toTicks(duration);
     item.cooldown = toTicks(cooldown);
     this.use(player, wanted);
+    if (makesWave(player.equipment)) this.startWave(player);
   }
 
   /** Runs one tick of all effects, after the players and before the monsters. */
   tick() {
+    this.waves = { started: [], seen: this.waves.started };
     for (const monster of this.slowed) monster.pace = 1;
     this.slowed = [];
     for (const effect of this.effects) {
@@ -162,7 +167,13 @@ export class Effects {
     const status = [active > 0, cooldown > 0, speed, fireRate].join();
     const ids = effects.map(({ id }) => id).join();
     player.item.told = { effects: ids, status };
+    const waves = this.waves.seen.filter(
+      ({ x, y }) =>
+        Math.abs(x - player.x) <= view.x + WAVE.radius &&
+        Math.abs(y - player.y) <= view.y + WAVE.radius,
+    );
     return [
+      ...waves.map(({ x, y }) => ({ t: 'wave', x, y }) as const),
       ...(ids === told.effects ? [] : [{ t: 'effects', effects } as const]),
       ...(status === told.status
         ? []
@@ -197,6 +208,12 @@ export class Effects {
       default:
         this.add(player, player);
     }
+  }
+
+  private startWave({ x, y }: Player) {
+    const middle = { x, y };
+    this.waves.started.push(middle);
+    for (const monster of this.monstersNear(middle, WAVE.radius)) push(monster, middle);
   }
 
   private apply(effect: Effect) {
@@ -280,7 +297,7 @@ export class Effects {
   }
 
   private hitArea(user: Player, spot: Vector, base: number) {
-    const damage = playerDamage(base, user.item.tier, playerStats(user).attack);
+    const damage = damageBy(user, base, user.item.tier);
     const { radius } = CLASS_ITEMS[user.class];
     for (const monster of this.monstersNear(spot, radius)) this.place.hit(monster, user, damage);
   }

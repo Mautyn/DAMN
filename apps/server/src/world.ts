@@ -29,6 +29,7 @@ import {
 } from '@damn/shared';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
+  countHit,
   damageOf,
   heal,
   hurt,
@@ -108,6 +109,8 @@ export interface Player extends EntityState {
   shots: { angle: number; step: number }[];
   /** How many shots time allows right now, by the same rule as steps. */
   charge: number;
+  /** Hits on monsters since the last one that healed, see `countHit`. */
+  hits: number;
   item: ItemState;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
@@ -358,6 +361,7 @@ export class Instance {
       if (isDead) this.die(target);
       return;
     }
+    if (attacker.kind === Kind.player) countHit(attacker);
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
     if (isDead) this.kill(target);
   }
@@ -592,6 +596,7 @@ export class World {
       drops: [],
       shots: [],
       charge: 1,
+      hits: 0,
       item: createItemState(),
       showsProjectiles: false,
       progress,

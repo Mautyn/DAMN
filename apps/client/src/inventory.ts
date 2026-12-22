@@ -3,6 +3,7 @@ import {
   BACKPACK_SLOTS,
   CLASS_ITEMS,
   CLASSES,
+  equipmentOf,
   fits,
   ITEM_KINDS,
   ITEMS,
@@ -112,7 +113,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         ];
     // Another character may have left it in the chest.
     const usable = (item.class ?? classId) === classId;
-    const compared = { compare: !worn && usable, worn: items[place] ?? undefined };
+    const compared = { compare: !worn && usable, equipment: equipmentOf(items) };
     const described = describeItem(item, classId, compared);
     if (!usable) described.effects?.push(`Only the ${nameOfClass(item.class)} can equip it.`);
     if (position === CLASS_ITEM) described.effects?.push(`Press ${itemKeyName()} to use it.`);

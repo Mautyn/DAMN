@@ -77,7 +77,21 @@ body:has(> .side-panel:not([hidden])) > #status {
 .description {
   position: fixed;
   right: calc(91 * var(--px));
-  top: calc(23 * var(--px));
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+
+/* The space above the description, which gives way to a long one on a small screen. */
+.description::before {
+  flex: 0 1 calc(23 * var(--px));
+  content: '';
+}
+
+.description > * {
+  flex: none;
+  pointer-events: auto;
 }
 
 /* The chest of the vault, on the other side of the screen from the backpack. */

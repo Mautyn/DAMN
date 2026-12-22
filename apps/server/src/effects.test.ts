@@ -1,17 +1,21 @@
 import {
   CLASS_ITEMS,
   CLASSES,
+  ITEM_KINDS,
   itemFor,
   Kind,
   Location,
   MONSTERS,
   newProgress,
+  partsOf,
   playerDamage,
   reduceDamage,
   statsOf,
   TICKS_PER_SECOND,
+  Tile,
   TileMap,
   toTicks,
+  WAVE,
   type ClassId,
   type ServerMessage,
   type Vector,
@@ -363,4 +367,57 @@ test('an item costs mana and does not work without it', () => {
   expect(mage.mana).toBeGreaterThan(cost);
   use(mage);
   expect(mage.item.active).toBeGreaterThan(0);
+});
+
+/** Equips this many parts of the Drowned Crown. */
+function crown(player: Player, count: number) {
+  const parts = partsOf('crown', player.class).slice(0, count);
+  carry(
+    player,
+    ITEM_KINDS.map((kind) => {
+      const item = parts.find((part) => part.kind === kind);
+      return item ? { id: kind, item } : null;
+    }),
+  );
+}
+
+test.each(CLASSES)('a whole crown lets the item of the $name push monsters away', ({ id }) => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const player = addPlayer(id);
+  crown(player, 3);
+  use(player);
+  run(10);
+  expect(monster).toMatchObject({ x: HOME.x, y: HOME.y });
+  expect(find(instance.effectsNear(player), 'wave')).toBeUndefined();
+
+  run(toTicks(CLASS_ITEMS[id].duration + CLASS_ITEMS[id].cooldown));
+  crown(player, 4);
+  player.mana = 100;
+  // The wave starts at the player, wherever the item is aimed.
+  use(player, { x: HOME.x + 3, y: HOME.y });
+  expect(find(instance.effectsNear(player), 'wave')).toEqual({ t: 'wave', x: player.x, y: HOME.y });
+  run(toTicks(WAVE.seconds));
+  expect(monster.x).toBeCloseTo(HOME.x + WAVE.push);
+  expect(monster.y).toBeCloseTo(HOME.y);
+  expect(find(instance.effectsNear(player), 'wave')).toBeUndefined();
+  run(5);
+  expect(monster.x).toBeCloseTo(HOME.x + WAVE.push);
+});
+
+test('a wave stops at walls and moves neither bosses nor whoever is too far', () => {
+  const pushed = (change: (monster: Monster, player: Player) => void) => {
+    const { instance, monster, addPlayer, run, use } = arena();
+    const player = addPlayer('herbalist');
+    instance.map.fill(Tile.wall, HOME.x + 2, HOME.y - 2, 1, 5);
+    crown(player, 4);
+    change(monster, player);
+    const { x } = monster;
+    use(player);
+    run(toTicks(WAVE.seconds));
+    return monster.x - x;
+  };
+  expect(pushed(() => {})).toBeCloseTo(1.7);
+  expect(pushed((_, player) => (player.x = HOME.x - WAVE.radius - 0.1))).toBe(0);
+  for (const rank of ['miniboss', 'boss'] as const)
+    expect(pushed((monster) => (monster.species = { ...monster.species, rank }))).toBe(0);
 });
