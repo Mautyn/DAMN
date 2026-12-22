@@ -11,6 +11,7 @@ export const DEFAULT_KEYS = {
   manaPotion: 'KeyV',
   interact: 'KeyE',
   teleport: 'KeyR',
+  character: 'KeyI',
   party: 'KeyP',
   ranking: 'KeyB',
 };

@@ -1,7 +1,7 @@
 import { itemFor, ITEMS, partsOf, POTION_KINDS, POTIONS, type Equipment } from '@damn/shared';
 import { expect, test } from 'vitest';
 import atlas from './generated/atlas.json';
-import { describeItem, slotContent } from './itemInfo.js';
+import { canMove, describeItem, slotContent } from './itemInfo.js';
 
 test('every item has a picture', () => {
   for (const item of ITEMS.values())
@@ -56,4 +56,22 @@ test('a part of a set tells which bonuses work now', () => {
   expect(describe({ classItem, armour })?.bonuses.map(({ works }) => works)).toEqual([true, false]);
   const ring = itemFor('mage', 'ring', 2, 'basic');
   expect(describeItem(ring, 'mage', { compare: true, equipment: {} }).set).toBeUndefined();
+});
+
+test('an item moves only where it fits, together with the one it changes places with', () => {
+  const staff = itemFor('mage', 'weapon', 0, 'basic');
+  const better = itemFor('mage', 'weapon', 1, 'basic');
+  const bow = itemFor('archer', 'weapon', 1, 'basic');
+  const items = [staff, null, null, null, better, bow, null];
+  const move = (from: number, to: number) => canMove(items, from, to, 'mage');
+  expect(move(4, 0)).toBe(true);
+  expect(move(0, 4)).toBe(true);
+  expect(move(0, 6)).toBe(true);
+  // Not the bow of an archer, neither moved there nor in return, and not a weapon as armour.
+  expect(move(5, 0)).toBe(false);
+  expect(move(0, 5)).toBe(false);
+  expect(move(4, 2)).toBe(false);
+  // Nothing to move, or nowhere to go.
+  expect(move(6, 4)).toBe(false);
+  expect(move(4, 4)).toBe(false);
 });

@@ -112,7 +112,7 @@ for (const { id: classId, name } of CLASSES)
     await page.mouse.up();
     for (const key of ['KeyD', 'KeyA', 'KeyS', 'KeyW']) await walk(key, false);
     expect(seen.shots).toBeGreaterThan(0);
-    await expect(page.getByText('Lv 1', { exact: true })).toBeVisible();
+    await expect(page.locator('#vitals').getByText('Lv 1', { exact: true })).toBeVisible();
     const experience = page.getByRole('progressbar', { name: 'Experience' });
     await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));
     const { hp } = statsOf(classId, 1);

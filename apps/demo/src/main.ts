@@ -38,7 +38,7 @@ try {
 
     const note = document.createElement('p');
     note.id = 'demo-note';
-    note.textContent = 'Demo: you play alone, and your characters are kept only in this browser.';
+    note.textContent = 'Demo: you play alone, saved only in this browser.';
     document.querySelector('#logout')?.replaceWith(note);
     await import('../../client/src/main.js');
   } else {

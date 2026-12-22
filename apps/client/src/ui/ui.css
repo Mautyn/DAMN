@@ -209,6 +209,8 @@ input:autofill {
 
 .bar > span {
   position: absolute;
+  /* Above the notches of a boss. */
+  z-index: 1;
   inset: calc(-1 * var(--px)) 0 auto;
 }
 
@@ -218,16 +220,12 @@ input:autofill {
   height: calc(6 * var(--px));
 }
 
-/* The health of a boss, with a notch where each phase of the fight begins. */
-.bar.boss {
-  height: calc(8 * var(--px));
-}
-
+/* A notch where each phase of the fight with a boss begins. */
 .bar.boss > i {
   position: absolute;
   inset: 0 auto 0 round(calc(var(--at) * 100%), var(--px));
   width: var(--px);
-  background: var(--color-6);
+  background: var(--color-q);
 }
 
 .bar.mana {
@@ -279,8 +277,16 @@ input:autofill {
   image-rendering: pixelated;
 }
 
+/* Only the shape of the picture, for a place that is still empty. */
+.icon.silhouette {
+  background: var(--color-2);
+  mask: url('../generated/atlas.png') calc(var(--x) * -1 * var(--size))
+    calc(var(--y) * -1 * var(--size)) / calc(var(--atlas-width) * var(--size)) auto no-repeat;
+}
+
 .slot {
   position: relative;
+  touch-action: none;
   box-sizing: border-box;
   flex: none;
   width: calc(20 * var(--px));
@@ -300,6 +306,16 @@ input:autofill {
 
 .slot[aria-pressed='true'] {
   outline: var(--px) solid var(--text);
+}
+
+/* While an item is dragged: where it can go, and where it comes from. */
+.slot.target {
+  outline: var(--px) solid var(--text-better);
+  outline-offset: calc(-2 * var(--px));
+}
+
+.slot.dragged > .icon {
+  opacity: 0.3;
 }
 
 .slot > .cooldown {
@@ -381,6 +397,35 @@ input:autofill {
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
   gap: calc(4 * var(--px));
+}
+
+/* Names and values, such as those of a character. */
+.stats {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  justify-self: stretch;
+}
+
+.stats > dt {
+  text-align: left;
+}
+
+.stats > dd {
+  text-align: right;
+}
+
+/* A row of small buttons at the bottom of the panel, as wide as the slots above it. */
+.shortcuts {
+  display: flex;
+  margin-top: auto;
+}
+
+.shortcut {
+  display: grid;
+  place-content: center;
+  width: calc(16 * var(--px));
+  height: calc(15 * var(--px));
+  padding: 0;
 }
 
 /* The panel on the right side of the screen with the whole HUD. */

@@ -1,13 +1,13 @@
-import { CLASSES, type Ranking, type RankingEntry } from '@damn/shared';
-import type { WorldMessage } from './connection.js';
+import { classOf, type Ranking, type RankingEntry } from '@damn/shared';
 import { createButton, el } from './ui/components.js';
+import { formatPoints } from './ui/format.js';
 
 /** How often an open board is read again. The server saves points twice a minute. */
 const REFRESH_MS = 15_000;
 
-/** The window with the ranking board and the button that opens it. */
+/** The window with the ranking board. */
 export function createRanking() {
-  /** The character being played. */
+  /** The character being played, or 0 before one is chosen. */
   let self = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -24,13 +24,15 @@ export function createRanking() {
   );
   dialog.ariaLabel = 'Ranking';
 
-  const row = ({ rank, id, name, class: classId, level, points }: RankingEntry) => {
-    const className = CLASSES.find((c) => c.id === classId)?.name ?? '';
-    const cells = [rank, name, className, level, Math.floor(points)];
-    return el('tr', id === self ? 'own' : '', ...cells.map((cell) => el('td', '', String(cell))));
+  const row = ({ rank, name, class: classId, level, points }: RankingEntry, isOwn: boolean) => {
+    const cells = [rank, name, classOf(classId).name, level, formatPoints(points)];
+    return el('tr', isOwn ? 'own' : '', ...cells.map((cell) => el('td', '', String(cell))));
   };
 
   function show({ top, own: mine }: Ranking) {
+    // Before a character is chosen, all of the player's count.
+    const isOwn = ({ id }: RankingEntry) =>
+      self ? id === self : mine.some((character) => character.id === id);
     const headings = ['#', 'Name', 'Class', 'Lv', 'Points'].map((text) => el('th', '', text));
     board.replaceChildren(
       top.length === 0
@@ -39,14 +41,14 @@ export function createRanking() {
             'table',
             '',
             el('thead', '', el('tr', '', ...headings)),
-            el('tbody', '', ...top.map(row)),
+            el('tbody', '', ...top.map((entry) => row(entry, isOwn(entry)))),
           ),
     );
     const me = mine.find(({ id }) => id === self);
     own.textContent = !me
       ? ''
       : me.points > 0
-        ? `Your position: ${me.rank} · ${Math.floor(me.points)} points`
+        ? `Your position: ${me.rank} · ${formatPoints(me.points)} points`
         : 'You have no points yet.';
   }
 
@@ -78,22 +80,16 @@ export function createRanking() {
     (document.activeElement as HTMLElement | null)?.blur();
   });
 
-  /** Opens or closes the window, once the player is in the world. */
   const toggle = () => {
     if (dialog.open) return dialog.close();
-    if (opener.hidden) return;
     board.replaceChildren(el('p', 'muted', 'Loading…'));
     own.textContent = '';
     dialog.showModal();
     void refresh();
     timer = setInterval(() => void refresh(), REFRESH_MS);
   };
-  const opener = createButton('Ranking', toggle);
-  opener.id = 'ranking';
-  opener.hidden = true;
 
   return {
-    opener,
     dialog,
     /** While it is open the character neither walks nor shoots. */
     isOpen: () => dialog.open,
@@ -101,9 +97,6 @@ export function createRanking() {
     /** Tells which character is the player's own. */
     play(character: number) {
       self = character;
-    },
-    receive(message: WorldMessage) {
-      if (message.t === 'entered') opener.hidden = false;
     },
   };
 }

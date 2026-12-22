@@ -2,40 +2,49 @@
 
 export const CHARACTER_SLOTS = 3;
 
+/** `role` and `itemEffect` say in a few words how the class and its class item work. */
 export const CLASSES = [
   {
     id: 'warrior',
     name: 'Warrior',
-    description: 'Melee damage with a sword. Item: War Horn, faster attacks and movement.',
+    role: 'Melee damage with a sword',
+    itemEffect: 'Faster attacks and movement',
   },
   {
     id: 'welldigger',
     name: 'Welldigger',
-    description: 'A tank with a piercing pickaxe. Item: Lantern, draws monsters to you.',
+    role: 'A tank with a piercing pickaxe',
+    itemEffect: 'Draws monsters to you',
   },
   {
     id: 'archer',
     name: 'Archer',
-    description: 'The longest range, with a bow. Item: Quiver, a slowing rain of arrows.',
+    role: 'The longest range, with a bow',
+    itemEffect: 'A slowing rain of arrows',
   },
   {
     id: 'shade',
     name: 'Shade',
-    description: 'A fast assassin with daggers. Item: Cloak, invisible to monsters.',
+    role: 'A fast assassin with daggers',
+    itemEffect: 'Invisible to monsters',
   },
   {
     id: 'mage',
     name: 'Mage',
-    description: 'Area damage with a staff, but frail. Item: Tome, an explosion and fire.',
+    role: 'Area damage with a staff, but frail',
+    itemEffect: 'An explosion and fire',
   },
   {
     id: 'herbalist',
     name: 'Herbalist',
-    description: 'Support with a wand. Item: Censer, heals you and your allies.',
+    role: 'Support with a wand',
+    itemEffect: 'Heals you and your allies',
   },
 ] as const;
 
 export type ClassId = (typeof CLASSES)[number]['id'];
+
+export const classOf = (id: ClassId) => CLASSES.find((entry) => entry.id === id) ?? CLASSES[0];
 
 export interface Character {
   id: number;

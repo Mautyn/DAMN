@@ -8,14 +8,14 @@ test('the start page draws the scene and connects to the server', async ({ page,
 
   await signIn(context);
   await page.goto('/');
-  await expect(page.locator('#status')).toHaveText('Work in progress. Online: 1');
+  await expect(page.locator('#status')).toHaveText('Online: 1');
   await expect(page.locator('canvas:not(.minimap)')).toBeVisible();
 
   const second = await context.newPage();
   await second.goto('/');
-  await expect(page.locator('#status')).toHaveText('Work in progress. Online: 2');
+  await expect(page.locator('#status')).toHaveText('Online: 2');
   await second.close();
-  await expect(page.locator('#status')).toHaveText('Work in progress. Online: 1');
+  await expect(page.locator('#status')).toHaveText('Online: 1');
 
   expect(errors).toEqual([]);
 });

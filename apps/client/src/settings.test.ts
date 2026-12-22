@@ -53,6 +53,7 @@ test('an action added later gets another key when its own is taken', () => {
     manaPotion: 'KeyV',
     interact: 'KeyW',
     teleport: 'KeyR',
+    character: 'KeyI',
     party: 'KeyP',
     ranking: 'KeyB',
   });

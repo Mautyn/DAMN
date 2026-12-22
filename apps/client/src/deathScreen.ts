@@ -1,7 +1,7 @@
 import { Kind, MAX_LUCK, MONSTERS, type MonsterKind } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { createButton, el } from './ui/components.js';
-import { formatLuck } from './ui/format.js';
+import { formatLuck, formatPoints } from './ui/format.js';
 
 /** Hides that 62.999… is 63 for a computer. */
 const ROUNDING = 1e-9;
@@ -20,7 +20,9 @@ export function describeLosses({ lost, left }: Pick<DiedMessage, 'lost' | 'left'
   const points = Math.floor(left.points);
   const lostPoints = Math.floor(left.points + lost.points + ROUNDING) - points;
   return [
-    ...(lostPoints > 0 ? [{ label: 'Points', left: String(points), lost: `-${lostPoints}` }] : []),
+    ...(lostPoints > 0
+      ? [{ label: 'Points', left: formatPoints(points), lost: `-${formatPoints(lostPoints)}` }]
+      : []),
     ...(lost.luck > 0
       ? [{ label: 'Luck', left: formatLuck(left.luck), lost: `-${formatLuck(lost.luck)}` }]
       : []),
