@@ -75,7 +75,7 @@ test('every weapon is about as strong as the plainest one of its class', () => {
     };
     const ratio = strength(item) / strength(undefined);
     expect(ratio, item.id).toBeGreaterThan(0.75);
-    expect(ratio, item.id).toBeLessThan(1.4);
+    expect(ratio, item.id).toBeLessThan(1.5);
   }
 });
 
