@@ -3,7 +3,7 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CLASSES, type ClassId } from '@damn/shared';
 import { findWarnings } from './ranges.js';
-import { render, reportOn, type ClassReport } from './report.js';
+import { render, reportOn, reportOnParty, type ClassReport } from './report.js';
 
 /** Prints the balance report. In CI it also becomes the summary of the run, with warnings. */
 
@@ -22,9 +22,11 @@ const inOwnProcess = (id: ClassId) =>
 if (classId) {
   process.send?.(reportOn(classId as ClassId));
 } else {
-  const reports = await Promise.all(CLASSES.map(({ id }) => inOwnProcess(id)));
-  const warnings = findWarnings(reports);
-  const report = render(reports, warnings);
+  const running = Promise.all(CLASSES.map(({ id }) => inOwnProcess(id)));
+  const party = reportOnParty();
+  const reports = await running;
+  const warnings = findWarnings(reports, party);
+  const report = render(reports, party, warnings);
   console.log(report);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);

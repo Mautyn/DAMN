@@ -161,6 +161,8 @@ test('every zone has its lairs, which do not touch and have only their own monst
 
 test('new players meet weak monsters before the guards of a lair', () => {
   const away = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
+  const first = monsters.filter((monster) => away(monster) < 25);
+  expect(new Set(first.map(({ kind }) => MONSTERS[kind].rank))).toEqual(new Set(['regular']));
   const guards = lairs.flatMap(({ spawns }) => spawns);
   expect(Math.min(...guards.map(away))).toBeGreaterThan(Math.min(...monsters.map(away)) + 8);
 });

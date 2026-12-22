@@ -16,7 +16,7 @@ import {
   type Item,
 } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
-import { canMove, describeItem, slotContent } from './itemInfo.js';
+import { canMove, describeItem, shapeOf, slotContent } from './itemInfo.js';
 import { createButton, createIcon, createItemWindow, createSlot, el } from './ui/components.js';
 
 /** What the player asks the server for. */
@@ -190,7 +190,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
 
   function show() {
     items.forEach((item, position) => {
-      slots[position]?.set(item && slotContent(item));
+      const kind = ITEM_KINDS[position];
+      slots[position]?.set(item && slotContent(item), kind && shapeOf(kind, classId));
       slots[position]?.select(position === selected);
     });
     const item = selected === null ? null : items[selected];
