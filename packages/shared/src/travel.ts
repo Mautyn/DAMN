@@ -35,6 +35,7 @@ const SIZES = {
   [Tile.well]: { left: 1, right: 1, above: 2 },
   [Tile.vault]: { left: 2, right: 2, above: 3 },
   [Tile.chest]: { left: 1, right: 1, above: 1 },
+  [Tile.rankingBoard]: { left: 1, right: 1, above: 1 },
 } as Partial<Record<Tile, { left: number; right: number; above: number }>>;
 /** From the edge of an object to the point under the player's feet, in tiles. */
 const REACH = 1;
@@ -94,3 +95,7 @@ export const lairChestAt = (map: TileMap, position: Vector) =>
 /** Whether a player standing on this point can open the chest of the vault. */
 export const isByChest = (map: TileMap, position: Vector) =>
   objectAt(map, Tile.chest, position) !== null;
+
+/** Whether a player standing on this point can read the ranking board. */
+export const isByBoard = (map: TileMap, position: Vector) =>
+  objectAt(map, Tile.rankingBoard, position) !== null;

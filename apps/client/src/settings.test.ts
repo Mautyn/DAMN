@@ -54,5 +54,6 @@ test('an action added later gets another key when its own is taken', () => {
     interact: 'KeyW',
     teleport: 'KeyR',
     party: 'KeyP',
+    ranking: 'KeyB',
   });
 });

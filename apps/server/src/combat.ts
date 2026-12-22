@@ -20,6 +20,8 @@ import {
   REGENERATION,
   regainLuck,
   regenerationOf,
+  monsterPoints,
+  pointsBonus,
   rewardShare,
   TICKS_PER_SECOND,
   xpShare,
@@ -110,7 +112,7 @@ function restore(player: Player, health: number, power = 0) {
   player.mana = Math.min(mana, player.mana + mana * power);
 }
 
-/** Gives a player the full, unshared XP for a monster, and luck for a boss. A new level heals. */
+/** Gives a player the full, unshared XP and points for a monster, and luck for a boss. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress, equipment } = player;
   restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
@@ -118,10 +120,11 @@ export function rewardKill(player: Player, monster: Monster) {
     regainLuck(progress);
     player.mustSave = true;
   }
-  const xp =
-    monsterXp(monster.level) *
-    xpShare(monster.species) *
-    rewardShare(progress.level, monster.level);
+  const share = rewardShare(progress.level, monster.level);
+  progress.points +=
+    monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
+  const xp = monsterXp(monster.level) * xpShare(monster.species) * share;
+  // A new level heals.
   if (gainXp(progress, xp) === 0) return;
   heal(player);
   player.mustSave = true;

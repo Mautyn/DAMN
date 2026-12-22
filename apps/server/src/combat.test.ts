@@ -424,3 +424,29 @@ test('the curse adds damage, and with all parts a kill restores mana', () => {
   const { mana } = statsOf('warrior', 1);
   expect(manaAfterKill(4) - manaAfterKill(3)).toBeCloseTo(mana * 0.05);
 });
+
+test('everyone who hurt a monster gets points, and equipped items add to them', () => {
+  const { instance, monster, addPlayer, run } = arena(4);
+  const [plain, dressed, watcher] = [addPlayer(), addPlayer(), addPlayer()];
+  dressed.equipment = { ring: itemFor('warrior', 'ring', 5, 'rare') };
+  for (const player of [plain, dressed]) instance.queueShot(player, 0);
+  monster.hp = monster.maxHp = 1000;
+  run(TICKS_PER_SECOND);
+  monster.hp = 1;
+  instance.queueShot(plain, 0);
+  run(TICKS_PER_SECOND);
+  expect(instance.monsters.size).toBe(0);
+  expect(plain.progress.points).toBe(8);
+  // 2% for tier 5 and 5% for a rare item.
+  expect(dressed.progress.points).toBeCloseTo(8 * 1.07);
+  expect(watcher.progress.points).toBe(0);
+});
+
+test('a far too weak monster gives few points, also on the highest level', () => {
+  const { instance, monster, addPlayer, run } = arena(1);
+  const player = addPlayer('archer', MAX_LEVEL);
+  monster.hp = 1;
+  instance.queueShot(player, 0);
+  run(TICKS_PER_SECOND);
+  expect(player.progress.points).toBeCloseTo(0.1);
+});

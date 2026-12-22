@@ -145,6 +145,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 ### Death
 
+- Kill points and the equipment bonus are in `packages/shared/src/ranking.ts`, and `rewardKill` adds them. The board is `GET /api/ranking` (`apps/server/src/ranking.ts`), which reads the database, so it is as old as the last save.
 - The price of death and the way luck comes back are in `packages/shared/src/death.ts`. `Instance` takes the price at the moment of death, and `rewardKill` gives luck back for every monster of the rank `boss`, so a new boss needs nothing more.
 - `player.death` holds what the death screen shows. The message `died` is sent right before `entered` and repeated after a reconnection, until the client answers with `arrived`.
 - `player.combat` counts down the ticks for which a player still counts as fighting. The game looks at it when a player leaves, whatever the reason, because a modified client can close the connection with any code.

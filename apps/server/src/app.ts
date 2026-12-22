@@ -9,6 +9,7 @@ import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
 import { createItemStore } from './items.js';
 import { createProgressStore } from './progress.js';
+import { createRanking } from './ranking.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -50,6 +51,7 @@ export function createApp({
     }
     if (path === '/api/characters' || path.startsWith('/api/characters/'))
       return void characters.handle(path, req, res);
+    if (path === '/api/ranking') return void ranking.handle(path, req, res);
     if (path.startsWith('/api/')) return void accounts.handle(path, req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
     void serveFile(root, path, req.method === 'HEAD', res);
@@ -57,6 +59,7 @@ export function createApp({
 
   const accounts = createAccounts(db, (session) => game.kick(session));
   const characters = createCharacters(db, accounts.authenticate, (id) => game.drop(id));
+  const ranking = createRanking(db, accounts.authenticate);
   const game = createGame(
     server,
     accounts.authenticate,
