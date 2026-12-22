@@ -22,7 +22,7 @@ export interface AppOptions {
 
 export function createApp({ staticDir, version }: AppOptions) {
   const root = resolve(staticDir);
-  /** Połączenia, które się przywitały. Wartość: czy odpowiedziały na ostatni ping. */
+  /** Connections that said hello. Value: whether they answered the last ping. */
   const players = new Map<WebSocket, boolean>();
 
   const server = createServer((req, res) => {
@@ -48,7 +48,7 @@ export function createApp({ staticDir, version }: AppOptions) {
     ws.on('pong', () => players.has(ws) && players.set(ws, true));
     ws.on('message', (data, isBinary) => {
       const message = isBinary ? null : parseClientMessage(data.toString());
-      if (!message) return ws.close(1008, 'Nieznana wiadomość');
+      if (!message) return ws.close(1008, 'Unknown message');
       if (message.v !== PROTOCOL_VERSION) {
         send(ws, { t: 'outdated' });
         return ws.close(1000);
@@ -75,8 +75,8 @@ export function createApp({ staticDir, version }: AppOptions) {
   const close = () =>
     new Promise<void>((done) => {
       clearInterval(heartbeat);
-      for (const ws of wss.clients) ws.close(1012, 'Restart serwera');
-      // Klient, który nie domknie połączenia, nie może zablokować wdrożenia.
+      for (const ws of wss.clients) ws.close(1012, 'Server restarting');
+      // A client that never finishes closing must not block a deployment.
       setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 2000).unref();
       wss.close();
       server.close(() => done());
@@ -90,16 +90,16 @@ async function serveFile(root: string, urlPath: string, headOnly: boolean, res: 
   let file: string;
   try {
     file = resolve(join(root, decodeURIComponent(urlPath === '/' ? '/index.html' : urlPath)));
-    if (!file.startsWith(root + sep)) throw new Error('Ścieżka poza katalogiem');
-    if (!(await stat(file)).isFile()) throw new Error('To nie plik');
+    if (!file.startsWith(root + sep)) throw new Error('Path outside the directory');
+    if (!(await stat(file)).isFile()) throw new Error('Not a file');
   } catch {
-    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Nie znaleziono');
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not found');
     return;
   }
   res.writeHead(200, {
     'content-type': MIME[extname(file)] ?? 'application/octet-stream',
     'x-content-type-options': 'nosniff',
-    // Vite dodaje hash do nazw w assets/, więc tylko te pliki są niezmienne.
+    // Vite hashes the names in assets/, so only those files are immutable.
     'cache-control': urlPath.startsWith('/assets/')
       ? 'public, max-age=31536000, immutable'
       : 'no-cache',

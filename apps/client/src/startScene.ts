@@ -5,7 +5,7 @@ const TILE = 16;
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 200;
 const PLAZA = { left: -4, right: 3, top: -2, bottom: 3 };
-/** Ułożone od najdalszych, bo kolejność dodania decyduje o zasłanianiu. */
+/** Farthest first, because insertion order decides what covers what. */
 const TREES = [
   [-118, -20],
   [104, -30],
@@ -17,7 +17,7 @@ const TREES = [
 
 type Frames = (name: AnimationName) => Texture[];
 
-/** Animowane tło strony startowej, narysowane wokół środka ekranu. */
+/** Animated start page backdrop, drawn around the centre of the screen. */
 export function createStartScene(frames: Frames) {
   const root = new Container();
   const ground = root.addChild(new Container());
@@ -34,16 +34,16 @@ export function createStartScene(frames: Frames) {
     sprite.texture = list[Math.floor(frame) % list.length] as Texture;
   };
 
-  for (const [x, y] of TREES) add(actors, 'obiekty/drzewo/idle').position.set(x, y);
-  const well = add(actors, 'obiekty/studnia/idle');
+  for (const [x, y] of TREES) add(actors, 'objects/tree/idle').position.set(x, y);
+  const well = add(actors, 'objects/well/idle');
   well.position.set(0, 26);
-  const hero = add(actors, 'postacie/studniarz/idle-side');
-  const monster = add(actors, 'potwory/utopiec/idle');
-  const pick = add(actors, 'pociski/kilof/fly', 0.5);
-  const drop = add(actors, 'pociski-potworow/kropla/fly', 0.5);
+  const hero = add(actors, 'characters/welldigger/idle-side');
+  const monster = add(actors, 'monsters/drowner/idle');
+  const pick = add(actors, 'projectiles/pickaxe/fly', 0.5);
+  const drop = add(actors, 'monster-projectiles/droplet/fly', 0.5);
 
   const logo = add(overlay, 'ui/logo/idle', 0);
-  const lamp = add(overlay, 'ui/latarnia/zgaszona');
+  const lamp = add(overlay, 'ui/lantern/unlit');
   let online = false;
 
   function layGround(width: number, height: number) {
@@ -60,15 +60,15 @@ export function createStartScene(frames: Frames) {
         const noise = hash(x, y);
         const { left, right, top, bottom } = PLAZA;
         if (x < left || x > right || y < top || y > bottom) {
-          // Kwiaty (ostatni wariant) mają być rzadkie.
-          tile('kafle/trawa/base', noise % 11 === 0 ? 3 : noise % 3, x, y);
+          // Flowers (the last variant) should be rare.
+          tile('tiles/grass/base', noise % 11 === 0 ? 3 : noise % 3, x, y);
           continue;
         }
-        tile('kafle/bruk/base', noise, x, y);
-        if (y === top) tile('kafle/trawa-brzeg/brzeg', 0, x, y);
-        if (x === right) tile('kafle/trawa-brzeg/brzeg', 1, x, y);
-        if (y === bottom) tile('kafle/trawa-brzeg/brzeg', 2, x, y);
-        if (x === left) tile('kafle/trawa-brzeg/brzeg', 3, x, y);
+        tile('tiles/cobble/base', noise, x, y);
+        if (y === top) tile('tiles/grass-edge/edge', 0, x, y);
+        if (x === right) tile('tiles/grass-edge/edge', 1, x, y);
+        if (y === bottom) tile('tiles/grass-edge/edge', 2, x, y);
+        if (x === left) tile('tiles/grass-edge/edge', 3, x, y);
       }
   }
 
@@ -78,7 +78,7 @@ export function createStartScene(frames: Frames) {
       online = value;
     },
     resize(screenWidth: number, screenHeight: number) {
-      // Tylko całkowite powiększenie, inaczej piksele miałyby różne rozmiary.
+      // Integer scaling only, otherwise pixels would differ in size.
       const scale = Math.max(
         1,
         Math.floor(Math.min(screenWidth / MIN_WIDTH, screenHeight / MIN_HEIGHT)),
@@ -91,34 +91,34 @@ export function createStartScene(frames: Frames) {
       lamp.position.set(0, Math.floor(height / 2) - Math.ceil(64 / scale));
       layGround(width, height);
     },
-    /** Zapętlona potyczka: 4 s, czas w sekundach. */
+    /** A looping 4 s skirmish, time in seconds. */
     update(time: number) {
-      animate(well, 'obiekty/studnia/idle', time * 5);
-      animate(lamp, online ? 'ui/latarnia/swieci' : 'ui/latarnia/zgaszona', time * 3);
+      animate(well, 'objects/well/idle', time * 5);
+      animate(lamp, online ? 'ui/lantern/lit' : 'ui/lantern/unlit', time * 3);
 
       const t = time % 4;
       const walking = t < 1 || t >= 3;
       const step = t < 1 ? t : t >= 3 ? 4 - t : 1;
       hero.position.set(Math.round(-62 + step * 20), 52);
       hero.scale.x = t >= 3 ? -1 : 1;
-      if (walking) animate(hero, 'postacie/studniarz/walk-side', time * 8);
-      else if (t < 1.4) animate(hero, 'postacie/studniarz/attack-side', (t - 1) * 5);
-      else animate(hero, 'postacie/studniarz/idle-side', time * 2);
+      if (walking) animate(hero, 'characters/welldigger/walk-side', time * 8);
+      else if (t < 1.4) animate(hero, 'characters/welldigger/attack-side', (t - 1) * 5);
+      else animate(hero, 'characters/welldigger/idle-side', time * 2);
 
       monster.position.set(58, 52);
-      if (t >= 1.6 && t < 2) animate(monster, 'potwory/utopiec/attack', (t - 1.6) * 5);
-      else animate(monster, 'potwory/utopiec/idle', time * 2);
+      if (t >= 1.6 && t < 2) animate(monster, 'monsters/drowner/attack', (t - 1.6) * 5);
+      else animate(monster, 'monsters/drowner/idle', time * 2);
 
       pick.visible = t >= 1.2 && t < 1.9;
       pick.position.set(Math.round(-32 + (t - 1.2) * 115), 44);
       drop.visible = t >= 1.8 && t < 2.6;
       drop.position.set(Math.round(48 - (t - 1.8) * 105), 45);
-      animate(drop, 'pociski-potworow/kropla/fly', time * 10);
+      animate(drop, 'monster-projectiles/droplet/fly', time * 10);
     },
   };
 }
 
-/** Stała pseudolosowa liczba dla kafla, żeby mapa nie migała przy zmianie rozmiaru okna. */
+/** A stable pseudo-random number per tile, so the map does not flicker on resize. */
 function hash(x: number, y: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);

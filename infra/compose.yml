@@ -2,21 +2,21 @@ name: damn
 
 services:
   app:
-    image: ${IMAGE:?ustawia deploy.sh}
+    image: ${IMAGE:?set by deploy.sh}
     restart: unless-stopped
     stop_grace_period: 15s
     logging: &logging
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
 
-  # Gra zacznie korzystać z bazy w M2.
+  # The game starts using the database in M2.
   db:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: damn
       POSTGRES_USER: damn
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ustaw w .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
     volumes: ['db:/var/lib/postgresql/data']
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U damn -d damn']
@@ -32,9 +32,9 @@ services:
       - '${HTTPS_PORT:-443}:443'
       - '${HTTPS_PORT:-443}:443/udp'
     environment:
-      DOMAIN: ${DOMAIN:?ustaw w .env}
+      DOMAIN: ${DOMAIN:?set it in .env}
     volumes:
-      # Cały katalog, bo podmieniony pojedynczy plik nie byłby widoczny w kontenerze.
+      # The whole directory, because a replaced single file would not show up in the container.
       - ./caddy:/etc/caddy:ro
       - caddy_data:/data
       - caddy_config:/config

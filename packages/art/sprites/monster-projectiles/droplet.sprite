@@ -1,4 +1,4 @@
-# Zwykły pocisk potwora. Jasny środek i róż zarezerwowany tylko dla zagrożeń.
+# Basic monster projectile. Bright core, and a pink reserved for threats only.
 size 8 8
 frame fly-0
 ..0000..

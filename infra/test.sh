@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Sprawdza wdrożenie od początku do końca na lokalnym Dockerze: start, HTTPS, WebSocket i powrót
-# do poprzedniej wersji. Użycie: infra/test.sh OBRAZ, gdzie obraz ma APP_VERSION=test.
+# Tests a deployment end to end on local Docker: startup, HTTPS, WebSocket and rollback to the
+# previous version. Usage: infra/test.sh IMAGE, where the image has APP_VERSION=test.
 set -euo pipefail
 
-image=${1:?Użycie: test.sh OBRAZ}
+image=${1:?Usage: test.sh IMAGE}
 registry=localhost:5000
 dir=$(mktemp -d)
-# Własne porty, bo na maszynach CI 443 bywa zajęty.
+# Its own ports, because 443 is sometimes taken on CI machines.
 export COMPOSE_PROJECT_NAME=damn-test WAIT=60 HTTP_PORT=18080 HTTPS_PORT=18443
 site=https://localhost:$HTTPS_PORT
 
@@ -32,21 +32,21 @@ check_health() {
   curl -kfsS --retry 10 --retry-all-errors --retry-delay 1 "$site/health" | grep '"version":"test"'
 }
 
-echo '== Dobra wersja'
+echo '== Good version'
 "$dir/deploy.sh" "$registry/damn:good"
 check_health
 
-echo '== WebSocket przez Caddy'
+echo '== WebSocket through Caddy'
 status=$(curl -ks --http1.1 --max-time 3 -o /dev/null -w '%{http_code}' "$site/ws" \
   -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
   -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdHRlc3R0ZXN0dGVzdA==' || true)
-[ "$status" = 101 ] || { echo "Oczekiwano 101, jest $status"; exit 1; }
+[ "$status" = 101 ] || { echo "Expected 101, got $status"; exit 1; }
 
-echo '== Zepsuta wersja ma się wycofać'
+echo '== Broken version must roll back'
 if "$dir/deploy.sh" "$registry/damn:broken"; then
-  echo 'Zepsuta wersja została uznana za wdrożoną'
+  echo 'The broken version was reported as deployed'
   exit 1
 fi
 check_health
 [ "$(cat "$dir/.image")" = "$registry/damn:good" ]
-echo 'Wdrożenie działa.'
+echo 'Deployment works.'

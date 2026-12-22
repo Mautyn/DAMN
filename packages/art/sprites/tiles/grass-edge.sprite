@@ -1,7 +1,7 @@
-# Trawa zachodząca na sąsiedni kafel. Klatki: górna, prawa, dolna, lewa krawędź.
+# Grass overlapping the neighbouring tile. Frames: north, east, south, west edge.
 size 16 16
 
-frame brzeg-0
+frame edge-0
 ffffffffffffffff
 fffeffffgffffggf
 efgegffgeeffeeee
@@ -19,7 +19,7 @@ ege.efee.egfe..e
 ................
 ................
 
-frame brzeg-1
+frame edge-1
 ............eeff
 ...........egfff
 ............egff
@@ -37,7 +37,7 @@ frame brzeg-1
 .............egf
 ............eeff
 
-frame brzeg-2
+frame edge-2
 ................
 ................
 ................
@@ -55,7 +55,7 @@ efgegffgeeffeeee
 fffeffffgffffggf
 ffffffffffffffff
 
-frame brzeg-3
+frame edge-3
 ffee............
 fffge...........
 ffge............

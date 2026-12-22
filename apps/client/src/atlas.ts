@@ -9,6 +9,6 @@ export async function loadAtlas() {
   texture.source.scaleMode = 'nearest';
   const sheet = new Spritesheet(texture, data);
   await sheet.parse();
-  /** Zwraca klatki animacji. Literówka w nazwie jest błędem kompilacji. */
+  /** Returns the frames of an animation. A typo in the name is a compile error. */
   return (name: AnimationName): Texture[] => sheet.animations[name] as Texture[];
 }

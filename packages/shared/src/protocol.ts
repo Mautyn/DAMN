@@ -1,11 +1,11 @@
-/** Podnoś przy każdej zmianie, po której stary klient przestaje rozumieć serwer. */
+/** Bump on every change after which an old client no longer understands the server. */
 export const PROTOCOL_VERSION = 1;
 
-/** Wiadomości powitalne. Binarny protokół rozgrywki powstaje w M1. */
+/** Handshake messages. The binary gameplay protocol arrives in M1. */
 export type ClientMessage = { t: 'hello'; v: number };
 export type ServerMessage = { t: 'online'; count: number } | { t: 'outdated' };
 
-/** Zwraca null dla wszystkiego, co nie jest poprawną wiadomością. */
+/** Returns null for anything that is not a valid message. */
 export function parseClientMessage(raw: string): ClientMessage | null {
   try {
     const m: unknown = JSON.parse(raw);

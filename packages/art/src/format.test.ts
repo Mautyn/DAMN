@@ -2,34 +2,34 @@ import { expect, test } from 'vitest';
 import { pack, parseSprite } from './format.js';
 import { PALETTE } from './palette.js';
 
-test('paleta ma 32 różne kolory', () => {
+test('the palette has 32 distinct colours', () => {
   expect(new Set(Object.values(PALETTE)).size).toBe(32);
 });
 
-test('klatka może kopiować poprzednią i podmieniać wiersze', () => {
-  const s = parseSprite('ui/x', 'size 2 2\n# opis\nframe a-0\n01\n..\nframe a-1 from a-0\n1: 22');
+test('a frame can copy an earlier one and replace rows', () => {
+  const s = parseSprite('ui/x', 'size 2 2\n# note\nframe a-0\n01\n..\nframe a-1 from a-0\n1: 22');
   expect(s.frames.get('a-0')).toEqual(['01', '..']);
   expect(s.frames.get('a-1')).toEqual(['01', '22']);
 });
 
 test.each([
-  ['ui/x', 'size 2 1\nframe a-0\n0z', 'x.sprite:3: kolor „z” spoza palety'],
-  ['ui/x', 'size 2 1\nframe a-0\n0u', 'zarezerwowany'],
-  ['ui/x', 'size 2 1\nframe a-0\n000', '3 znaków zamiast 2'],
-  ['ui/x', 'size 2 2\nframe a-0\n00', '1 wierszy zamiast 2'],
-  ['ui/x', 'size 2 1\nframe a-0\n00\nframe b-0 from c-0', 'brak klatki c-0'],
-  ['ui/x', 'size 2 1\nframe a-0\n00\nframe a-0\n00', 'już istnieje'],
-  ['postacie/x', 'size 8 8', 'niedozwolony'],
-  ['ui/x', '', 'brak klatek'],
-])('odrzuca błędny plik %s %j', (id, text, message) => {
+  ['ui/x', 'size 2 1\nframe a-0\n0z', 'x.sprite:3: colour "z" is not in the palette'],
+  ['ui/x', 'size 2 1\nframe a-0\n0u', 'reserved'],
+  ['ui/x', 'size 2 1\nframe a-0\n000', '3 characters instead of 2'],
+  ['ui/x', 'size 2 2\nframe a-0\n00', '1 rows instead of 2'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\nframe b-0 from c-0', 'no frame c-0'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\nframe a-0\n00', 'already exists'],
+  ['characters/x', 'size 8 8', 'not allowed'],
+  ['ui/x', '', 'no frames'],
+])('rejects invalid file %s %j', (id, text, message) => {
   expect(() => parseSprite(id, text)).toThrow(message);
 });
 
-test('pocisk potwora może użyć zarezerwowanego koloru', () => {
-  expect(parseSprite('pociski-potworow/x', 'size 2 1\nframe a-0\nuv').frames.size).toBe(1);
+test('a monster projectile may use the reserved colour', () => {
+  expect(parseSprite('monster-projectiles/x', 'size 2 1\nframe a-0\nuv').frames.size).toBe(1);
 });
 
-test('grafiki w atlasie nie nachodzą na siebie', () => {
+test('sprites in the atlas do not overlap', () => {
   const rects = Array.from({ length: 60 }, (_, i) => ({ w: 5 + (i % 7), h: 4 + (i % 11) }));
   const { placed, height } = pack(rects, 64);
   const used = new Set<number>();

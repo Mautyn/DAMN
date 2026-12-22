@@ -1,132 +1,132 @@
-# Plan prac
+# Work plan
 
-Każde zadanie to osobne issue z zakresem i warunkami ukończenia. Etapy są ułożone tak, żeby po każdym dało się coś uruchomić i sprawdzić. Balans jest mierzony od M3, a nie dopiero przed premierą.
+Each task is a separate issue with a scope and completion criteria. Milestones are ordered so that something can be run and checked after each one. Balance is measured from M3 on, not just before launch.
 
-## M0 Fundamenty
+## M0 Foundations
 
-**Efekt:** Pusta gra działa pod well-damn.pl, a każdy merge wdraża się sam.
+**Outcome:** An empty game runs at well-damn.pl and every merge deploys itself.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#1](https://github.com/Mautyn/DAMN/issues/1) | Szkielet repozytorium i CI | infra | – |
-| [#2](https://github.com/Mautyn/DAMN/issues/2) | Paleta, siatka i wzorcowe sprite’y | design, art | – |
-| [#3](https://github.com/Mautyn/DAMN/issues/3) | Narzędzie budujące atlas z plików tekstowych | art, infra | [#1](https://github.com/Mautyn/DAMN/issues/1), [#2](https://github.com/Mautyn/DAMN/issues/2) |
-| [#4](https://github.com/Mautyn/DAMN/issues/4) | Deploy na well-damn.pl | infra | [#1](https://github.com/Mautyn/DAMN/issues/1) |
+| [#1](https://github.com/Mautyn/DAMN/issues/1) | Repository skeleton and CI | infra | – |
+| [#2](https://github.com/Mautyn/DAMN/issues/2) | Palette, grid and reference sprites | design, art | – |
+| [#3](https://github.com/Mautyn/DAMN/issues/3) | Tool that builds the atlas from text files | art, infra | [#1](https://github.com/Mautyn/DAMN/issues/1), [#2](https://github.com/Mautyn/DAMN/issues/2) |
+| [#4](https://github.com/Mautyn/DAMN/issues/4) | Deployment to well-damn.pl | infra | [#1](https://github.com/Mautyn/DAMN/issues/1) |
 
-## M1 Prototyp walki
+## M1 Combat prototype
 
-**Efekt:** Kilku graczy chodzi po wspólnej mapie i walczy z potworami.
+**Outcome:** Several players walk a shared map and fight monsters.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#5](https://github.com/Mautyn/DAMN/issues/5) | Pętla serwera i protokół | server | [#1](https://github.com/Mautyn/DAMN/issues/1) |
-| [#6](https://github.com/Mautyn/DAMN/issues/6) | Ruch, kamera i kolizje | client, server | [#5](https://github.com/Mautyn/DAMN/issues/5), [#3](https://github.com/Mautyn/DAMN/issues/3) |
-| [#7](https://github.com/Mautyn/DAMN/issues/7) | Strzelanie i pociski | client, server | [#6](https://github.com/Mautyn/DAMN/issues/6) |
-| [#8](https://github.com/Mautyn/DAMN/issues/8) | Zachowanie potworów | server | [#7](https://github.com/Mautyn/DAMN/issues/7) |
+| [#5](https://github.com/Mautyn/DAMN/issues/5) | Server loop and protocol | server | [#1](https://github.com/Mautyn/DAMN/issues/1) |
+| [#6](https://github.com/Mautyn/DAMN/issues/6) | Movement, camera and collisions | client, server | [#5](https://github.com/Mautyn/DAMN/issues/5), [#3](https://github.com/Mautyn/DAMN/issues/3) |
+| [#7](https://github.com/Mautyn/DAMN/issues/7) | Shooting and projectiles | client, server | [#6](https://github.com/Mautyn/DAMN/issues/6) |
+| [#8](https://github.com/Mautyn/DAMN/issues/8) | Monster behaviour | server | [#7](https://github.com/Mautyn/DAMN/issues/7) |
 
-## M2 Konta i postacie
+## M2 Accounts and characters
 
-**Efekt:** Rejestracja, 3 sloty postaci i trwały zapis postępu.
+**Outcome:** Registration, 3 character slots and persistent progress.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#9](https://github.com/Mautyn/DAMN/issues/9) | Baza danych i migracje | server | [#1](https://github.com/Mautyn/DAMN/issues/1) |
-| [#10](https://github.com/Mautyn/DAMN/issues/10) | Rejestracja i logowanie | server, client | [#9](https://github.com/Mautyn/DAMN/issues/9) |
-| [#11](https://github.com/Mautyn/DAMN/issues/11) | Trzy sloty postaci | client, server | [#10](https://github.com/Mautyn/DAMN/issues/10) |
-| [#12](https://github.com/Mautyn/DAMN/issues/12) | Zapis postępu | server | [#11](https://github.com/Mautyn/DAMN/issues/11) |
+| [#9](https://github.com/Mautyn/DAMN/issues/9) | Database and migrations | server | [#1](https://github.com/Mautyn/DAMN/issues/1) |
+| [#10](https://github.com/Mautyn/DAMN/issues/10) | Registration and login | server, client | [#9](https://github.com/Mautyn/DAMN/issues/9) |
+| [#11](https://github.com/Mautyn/DAMN/issues/11) | Three character slots | client, server | [#10](https://github.com/Mautyn/DAMN/issues/10) |
+| [#12](https://github.com/Mautyn/DAMN/issues/12) | Saving progress | server | [#11](https://github.com/Mautyn/DAMN/issues/11) |
 
-## M3 Klasy, poziomy i itemy
+## M3 Classes, levels and items
 
-**Efekt:** 6 klas, levelowanie, łup i pierwszy pełny test balansu.
+**Outcome:** 6 classes, levelling, loot and the first full balance test.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#13](https://github.com/Mautyn/DAMN/issues/13) | Statystyki, wzory walki i XP | server, balans | [#8](https://github.com/Mautyn/DAMN/issues/8), [#12](https://github.com/Mautyn/DAMN/issues/12) |
-| [#14](https://github.com/Mautyn/DAMN/issues/14) | Sześć klas i ich ataki | server, client, balans | [#13](https://github.com/Mautyn/DAMN/issues/13) |
-| [#15](https://github.com/Mautyn/DAMN/issues/15) | Grafiki sześciu klas | art | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
-| [#16](https://github.com/Mautyn/DAMN/issues/16) | Przedmioty klasowe | server, client | [#14](https://github.com/Mautyn/DAMN/issues/14) |
-| [#17](https://github.com/Mautyn/DAMN/issues/17) | Ekwipunek, itemy i łup | server, client | [#14](https://github.com/Mautyn/DAMN/issues/14) |
-| [#18](https://github.com/Mautyn/DAMN/issues/18) | Symulator balansu | balans, infra | [#14](https://github.com/Mautyn/DAMN/issues/14), [#17](https://github.com/Mautyn/DAMN/issues/17) |
+| [#13](https://github.com/Mautyn/DAMN/issues/13) | Stats, combat formulas and XP | server, balance | [#8](https://github.com/Mautyn/DAMN/issues/8), [#12](https://github.com/Mautyn/DAMN/issues/12) |
+| [#14](https://github.com/Mautyn/DAMN/issues/14) | Six classes and their attacks | server, client, balance | [#13](https://github.com/Mautyn/DAMN/issues/13) |
+| [#15](https://github.com/Mautyn/DAMN/issues/15) | Art for the six classes | art | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
+| [#16](https://github.com/Mautyn/DAMN/issues/16) | Class items | server, client | [#14](https://github.com/Mautyn/DAMN/issues/14) |
+| [#17](https://github.com/Mautyn/DAMN/issues/17) | Equipment, items and loot | server, client | [#14](https://github.com/Mautyn/DAMN/issues/14) |
+| [#18](https://github.com/Mautyn/DAMN/issues/18) | Balance simulator | balance, infra | [#14](https://github.com/Mautyn/DAMN/issues/14), [#17](https://github.com/Mautyn/DAMN/issues/17) |
 
-## M4 Miasto i Rubieże
+## M4 Town and Outlands
 
-**Efekt:** Miasto, skarbiec i otwarty świat ze strefami trudności.
+**Outcome:** The town, the vault and an open world with difficulty zones.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#19](https://github.com/Mautyn/DAMN/issues/19) | Cembrowina | art, client, server | [#12](https://github.com/Mautyn/DAMN/issues/12), [#3](https://github.com/Mautyn/DAMN/issues/3) |
-| [#20](https://github.com/Mautyn/DAMN/issues/20) | Teleport i przejścia między lokacjami | server, client | [#19](https://github.com/Mautyn/DAMN/issues/19) |
-| [#21](https://github.com/Mautyn/DAMN/issues/21) | Skarbiec | server, client, art | [#17](https://github.com/Mautyn/DAMN/issues/17), [#20](https://github.com/Mautyn/DAMN/issues/20) |
-| [#22](https://github.com/Mautyn/DAMN/issues/22) | Generator Rubieży i strefy trudności | server | [#20](https://github.com/Mautyn/DAMN/issues/20), [#13](https://github.com/Mautyn/DAMN/issues/13) |
-| [#23](https://github.com/Mautyn/DAMN/issues/23) | Grafiki stref i potworów | art | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
-| [#24](https://github.com/Mautyn/DAMN/issues/24) | Drużyny | client, server | [#22](https://github.com/Mautyn/DAMN/issues/22) |
+| [#19](https://github.com/Mautyn/DAMN/issues/19) | Wellrim | art, client, server | [#12](https://github.com/Mautyn/DAMN/issues/12), [#3](https://github.com/Mautyn/DAMN/issues/3) |
+| [#20](https://github.com/Mautyn/DAMN/issues/20) | Teleport and travel between locations | server, client | [#19](https://github.com/Mautyn/DAMN/issues/19) |
+| [#21](https://github.com/Mautyn/DAMN/issues/21) | Vault | server, client, art | [#17](https://github.com/Mautyn/DAMN/issues/17), [#20](https://github.com/Mautyn/DAMN/issues/20) |
+| [#22](https://github.com/Mautyn/DAMN/issues/22) | Outlands generator and difficulty zones | server | [#20](https://github.com/Mautyn/DAMN/issues/20), [#13](https://github.com/Mautyn/DAMN/issues/13) |
+| [#23](https://github.com/Mautyn/DAMN/issues/23) | Art for zones and monsters | art | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
+| [#24](https://github.com/Mautyn/DAMN/issues/24) | Parties | client, server | [#22](https://github.com/Mautyn/DAMN/issues/22) |
 
-## M5 Dungeony i bossowie
+## M5 Dungeons and bosses
 
-**Efekt:** 3 dungeony z bossami, gwarantowanymi nagrodami i zestawami.
+**Outcome:** 3 dungeons with bosses, guaranteed rewards and item sets.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#25](https://github.com/Mautyn/DAMN/issues/25) | Generator dungeonów i portale | server | [#22](https://github.com/Mautyn/DAMN/issues/22) |
-| [#26](https://github.com/Mautyn/DAMN/issues/26) | Zatopiona Krypta: Król Utopców | server, art, balans | [#25](https://github.com/Mautyn/DAMN/issues/25), [#17](https://github.com/Mautyn/DAMN/issues/17) |
-| [#27](https://github.com/Mautyn/DAMN/issues/27) | Gniazdo Strzygi: Strzyga Matka | server, art, balans | [#26](https://github.com/Mautyn/DAMN/issues/26) |
-| [#28](https://github.com/Mautyn/DAMN/issues/28) | Dno Studni: Bies Cembrowy | server, art, balans | [#26](https://github.com/Mautyn/DAMN/issues/26) |
-| [#29](https://github.com/Mautyn/DAMN/issues/29) | Itemy kolekcjonerskie i synergie | server, client | [#26](https://github.com/Mautyn/DAMN/issues/26) |
+| [#25](https://github.com/Mautyn/DAMN/issues/25) | Dungeon generator and portals | server | [#22](https://github.com/Mautyn/DAMN/issues/22) |
+| [#26](https://github.com/Mautyn/DAMN/issues/26) | Sunken Crypt: Drowner King | server, art, balance | [#25](https://github.com/Mautyn/DAMN/issues/25), [#17](https://github.com/Mautyn/DAMN/issues/17) |
+| [#27](https://github.com/Mautyn/DAMN/issues/27) | Striga’s Nest: Striga Mother | server, art, balance | [#26](https://github.com/Mautyn/DAMN/issues/26) |
+| [#28](https://github.com/Mautyn/DAMN/issues/28) | Bottom of the Well: Bies of the Well | server, art, balance | [#26](https://github.com/Mautyn/DAMN/issues/26) |
+| [#29](https://github.com/Mautyn/DAMN/issues/29) | Collector items and synergies | server, client | [#26](https://github.com/Mautyn/DAMN/issues/26) |
 
-## M6 Śmierć i ranking
+## M6 Death and ranking
 
-**Efekt:** Kary za śmierć, punkty i wspólna tablica.
+**Outcome:** Death penalties, points and a shared board.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#30](https://github.com/Mautyn/DAMN/issues/30) | Śmierć i szczęście | server, client | [#19](https://github.com/Mautyn/DAMN/issues/19), [#29](https://github.com/Mautyn/DAMN/issues/29) |
-| [#31](https://github.com/Mautyn/DAMN/issues/31) | Punkty i tablica rankingowa | server, client | [#17](https://github.com/Mautyn/DAMN/issues/17), [#30](https://github.com/Mautyn/DAMN/issues/30) |
+| [#30](https://github.com/Mautyn/DAMN/issues/30) | Death and luck | server, client | [#19](https://github.com/Mautyn/DAMN/issues/19), [#29](https://github.com/Mautyn/DAMN/issues/29) |
+| [#31](https://github.com/Mautyn/DAMN/issues/31) | Points and the ranking board | server, client | [#17](https://github.com/Mautyn/DAMN/issues/17), [#30](https://github.com/Mautyn/DAMN/issues/30) |
 
-## M7 UI, dźwięk i oprawa
+## M7 UI, sound and polish
 
-**Efekt:** Kompletny pixelartowy interfejs, muzyka, efekty i ustawienia.
+**Outcome:** A complete pixel art interface, music, effects and settings.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#32](https://github.com/Mautyn/DAMN/issues/32) | Biblioteka UI i pixelowy font | art, client | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
-| [#33](https://github.com/Mautyn/DAMN/issues/33) | HUD i wszystkie ekrany | client, art | [#32](https://github.com/Mautyn/DAMN/issues/32), [#31](https://github.com/Mautyn/DAMN/issues/31), [#16](https://github.com/Mautyn/DAMN/issues/16) |
-| [#34](https://github.com/Mautyn/DAMN/issues/34) | Muzyka i efekty dźwiękowe | client | [#7](https://github.com/Mautyn/DAMN/issues/7) |
-| [#35](https://github.com/Mautyn/DAMN/issues/35) | Ustawienia | client | [#32](https://github.com/Mautyn/DAMN/issues/32), [#34](https://github.com/Mautyn/DAMN/issues/34) |
+| [#32](https://github.com/Mautyn/DAMN/issues/32) | UI library and pixel font | art, client | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3) |
+| [#33](https://github.com/Mautyn/DAMN/issues/33) | HUD and all screens | client, art | [#32](https://github.com/Mautyn/DAMN/issues/32), [#31](https://github.com/Mautyn/DAMN/issues/31), [#16](https://github.com/Mautyn/DAMN/issues/16) |
+| [#34](https://github.com/Mautyn/DAMN/issues/34) | Music and sound effects | client | [#7](https://github.com/Mautyn/DAMN/issues/7) |
+| [#35](https://github.com/Mautyn/DAMN/issues/35) | Settings | client | [#32](https://github.com/Mautyn/DAMN/issues/32), [#34](https://github.com/Mautyn/DAMN/issues/34) |
 
-## M8 Balans i premiera
+## M8 Balance and launch
 
-**Efekt:** Gra zbalansowana, przetestowana pod obciążeniem i zabezpieczona.
+**Outcome:** The game is balanced, load-tested and secured.
 
-| Issue | Zadanie | Obszar | Zależy od |
+| Issue | Task | Area | Depends on |
 |---|---|---|---|
-| [#36](https://github.com/Mautyn/DAMN/issues/36) | Pełny test balansu | balans | [#18](https://github.com/Mautyn/DAMN/issues/18), [#27](https://github.com/Mautyn/DAMN/issues/27), [#28](https://github.com/Mautyn/DAMN/issues/28), [#29](https://github.com/Mautyn/DAMN/issues/29), [#31](https://github.com/Mautyn/DAMN/issues/31) |
-| [#37](https://github.com/Mautyn/DAMN/issues/37) | Testy obciążenia i optymalizacja | infra, server, client | [#24](https://github.com/Mautyn/DAMN/issues/24), [#28](https://github.com/Mautyn/DAMN/issues/28) |
-| [#38](https://github.com/Mautyn/DAMN/issues/38) | Bezpieczeństwo, kopie i dokumenty prawne | infra, server | [#4](https://github.com/Mautyn/DAMN/issues/4), [#10](https://github.com/Mautyn/DAMN/issues/10) |
-| [#39](https://github.com/Mautyn/DAMN/issues/39) | Zamknięte testy i premiera | infra | [#36](https://github.com/Mautyn/DAMN/issues/36), [#37](https://github.com/Mautyn/DAMN/issues/37), [#38](https://github.com/Mautyn/DAMN/issues/38), [#33](https://github.com/Mautyn/DAMN/issues/33), [#35](https://github.com/Mautyn/DAMN/issues/35) |
+| [#36](https://github.com/Mautyn/DAMN/issues/36) | Full balance test | balance | [#18](https://github.com/Mautyn/DAMN/issues/18), [#27](https://github.com/Mautyn/DAMN/issues/27), [#28](https://github.com/Mautyn/DAMN/issues/28), [#29](https://github.com/Mautyn/DAMN/issues/29), [#31](https://github.com/Mautyn/DAMN/issues/31) |
+| [#37](https://github.com/Mautyn/DAMN/issues/37) | Load tests and optimisation | infra, server, client | [#24](https://github.com/Mautyn/DAMN/issues/24), [#28](https://github.com/Mautyn/DAMN/issues/28) |
+| [#38](https://github.com/Mautyn/DAMN/issues/38) | Security, backups and legal documents | infra, server | [#4](https://github.com/Mautyn/DAMN/issues/4), [#10](https://github.com/Mautyn/DAMN/issues/10) |
+| [#39](https://github.com/Mautyn/DAMN/issues/39) | Closed tests and launch | infra | [#36](https://github.com/Mautyn/DAMN/issues/36), [#37](https://github.com/Mautyn/DAMN/issues/37), [#38](https://github.com/Mautyn/DAMN/issues/38), [#33](https://github.com/Mautyn/DAMN/issues/33), [#35](https://github.com/Mautyn/DAMN/issues/35) |
 
-## Pokrycie wymagań
+## Requirement coverage
 
-| Wymaganie | Zadania |
+| Requirement | Tasks |
 |---|---|
-| Klasy z własnymi cechami (6) | [#14](https://github.com/Mautyn/DAMN/issues/14), [#15](https://github.com/Mautyn/DAMN/issues/15) |
-| Dedykowany przedmiot klasowy z limitem czasu | [#16](https://github.com/Mautyn/DAMN/issues/16) |
-| Rozwój przez poziomy | [#13](https://github.com/Mautyn/DAMN/issues/13) |
-| Lepszy ekwipunek z silniejszych potworów | [#17](https://github.com/Mautyn/DAMN/issues/17) |
-| Itemy podstawowe, rzadkie i kolekcjonerskie (5%) | [#17](https://github.com/Mautyn/DAMN/issues/17), [#29](https://github.com/Mautyn/DAMN/issues/29) |
-| Miasto, teleport i leczenie | [#19](https://github.com/Mautyn/DAMN/issues/19), [#20](https://github.com/Mautyn/DAMN/issues/20) |
-| Otwarty świat, trudniejszy z odległością | [#22](https://github.com/Mautyn/DAMN/issues/22), [#23](https://github.com/Mautyn/DAMN/issues/23) |
-| Dungeony, bossowie, nagrody i powrót | [#25](https://github.com/Mautyn/DAMN/issues/25), [#26](https://github.com/Mautyn/DAMN/issues/26), [#27](https://github.com/Mautyn/DAMN/issues/27), [#28](https://github.com/Mautyn/DAMN/issues/28), [#29](https://github.com/Mautyn/DAMN/issues/29) |
-| Testy balansu | [#18](https://github.com/Mautyn/DAMN/issues/18), [#36](https://github.com/Mautyn/DAMN/issues/36) |
-| Wykrywanie i pościg potworów | [#8](https://github.com/Mautyn/DAMN/issues/8) |
-| Spójny motyw i pixelart | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3), [#32](https://github.com/Mautyn/DAMN/issues/32) |
-| Gra w przeglądarce z zapisem postępu | [#1](https://github.com/Mautyn/DAMN/issues/1), [#12](https://github.com/Mautyn/DAMN/issues/12) |
-| 3 sloty postaci | [#11](https://github.com/Mautyn/DAMN/issues/11) |
-| Kara za śmierć, szansa nigdy 0% | [#30](https://github.com/Mautyn/DAMN/issues/30) |
-| Ranking z premią za ekwipunek | [#31](https://github.com/Mautyn/DAMN/issues/31) |
-| Wspólna gra w mieście, świecie i na bossach | [#5](https://github.com/Mautyn/DAMN/issues/5), [#19](https://github.com/Mautyn/DAMN/issues/19), [#24](https://github.com/Mautyn/DAMN/issues/24) |
-| Brak PvP | [#7](https://github.com/Mautyn/DAMN/issues/7) |
-| Logowanie i rejestracja | [#10](https://github.com/Mautyn/DAMN/issues/10) |
-| UI, muzyka, efekty i ustawienia | [#32](https://github.com/Mautyn/DAMN/issues/32), [#33](https://github.com/Mautyn/DAMN/issues/33), [#34](https://github.com/Mautyn/DAMN/issues/34), [#35](https://github.com/Mautyn/DAMN/issues/35) |
-| Skrzynia wspólna dla postaci | [#21](https://github.com/Mautyn/DAMN/issues/21) |
-| Ukryte pociski innych graczy | [#7](https://github.com/Mautyn/DAMN/issues/7), [#35](https://github.com/Mautyn/DAMN/issues/35) |
-| Deploy na well-damn.pl | [#4](https://github.com/Mautyn/DAMN/issues/4) |
+| 6 classes with their own traits | [#14](https://github.com/Mautyn/DAMN/issues/14), [#15](https://github.com/Mautyn/DAMN/issues/15) |
+| A dedicated, time-limited class item | [#16](https://github.com/Mautyn/DAMN/issues/16) |
+| Progress through levels | [#13](https://github.com/Mautyn/DAMN/issues/13) |
+| Better equipment from stronger monsters | [#17](https://github.com/Mautyn/DAMN/issues/17) |
+| Basic, rare and collector items (5%) | [#17](https://github.com/Mautyn/DAMN/issues/17), [#29](https://github.com/Mautyn/DAMN/issues/29) |
+| Town, teleport and healing | [#19](https://github.com/Mautyn/DAMN/issues/19), [#20](https://github.com/Mautyn/DAMN/issues/20) |
+| An open world that gets harder with distance | [#22](https://github.com/Mautyn/DAMN/issues/22), [#23](https://github.com/Mautyn/DAMN/issues/23) |
+| Dungeons, bosses, rewards and the way back | [#25](https://github.com/Mautyn/DAMN/issues/25), [#26](https://github.com/Mautyn/DAMN/issues/26), [#27](https://github.com/Mautyn/DAMN/issues/27), [#28](https://github.com/Mautyn/DAMN/issues/28), [#29](https://github.com/Mautyn/DAMN/issues/29) |
+| Balance testing | [#18](https://github.com/Mautyn/DAMN/issues/18), [#36](https://github.com/Mautyn/DAMN/issues/36) |
+| Monster detection and pursuit | [#8](https://github.com/Mautyn/DAMN/issues/8) |
+| A consistent theme and pixel art | [#2](https://github.com/Mautyn/DAMN/issues/2), [#3](https://github.com/Mautyn/DAMN/issues/3), [#32](https://github.com/Mautyn/DAMN/issues/32) |
+| A browser game that saves progress | [#1](https://github.com/Mautyn/DAMN/issues/1), [#12](https://github.com/Mautyn/DAMN/issues/12) |
+| 3 character slots | [#11](https://github.com/Mautyn/DAMN/issues/11) |
+| Death penalty, chance never 0% | [#30](https://github.com/Mautyn/DAMN/issues/30) |
+| Ranking with an equipment bonus | [#31](https://github.com/Mautyn/DAMN/issues/31) |
+| Playing together in town, the world and on bosses | [#5](https://github.com/Mautyn/DAMN/issues/5), [#19](https://github.com/Mautyn/DAMN/issues/19), [#24](https://github.com/Mautyn/DAMN/issues/24) |
+| No PvP | [#7](https://github.com/Mautyn/DAMN/issues/7) |
+| Login and registration | [#10](https://github.com/Mautyn/DAMN/issues/10) |
+| UI, music, effects and settings | [#32](https://github.com/Mautyn/DAMN/issues/32), [#33](https://github.com/Mautyn/DAMN/issues/33), [#34](https://github.com/Mautyn/DAMN/issues/34), [#35](https://github.com/Mautyn/DAMN/issues/35) |
+| Storage shared between characters | [#21](https://github.com/Mautyn/DAMN/issues/21) |
+| Other players’ projectiles hidden | [#7](https://github.com/Mautyn/DAMN/issues/7), [#35](https://github.com/Mautyn/DAMN/issues/35) |
+| Deployment to well-damn.pl | [#4](https://github.com/Mautyn/DAMN/issues/4) |
