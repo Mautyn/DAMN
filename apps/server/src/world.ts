@@ -49,6 +49,7 @@ import { carry, NOTHING, type Carried } from './items.js';
 import { addDrop, expireDrops, rollLoot, type Drop } from './loot.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
+import { Parties } from './parties.js';
 import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions, type Passage } from './travel.js';
@@ -435,18 +436,25 @@ function createInstance(location: Location, nextId: () => number) {
 /** All instances in the process. */
 export class World {
   readonly instances = new Set<Instance>();
+  readonly parties = new Parties();
   private lastId = 0;
   private readonly nextId = () => ++this.lastId;
 
   /** New players land in `start`. */
   constructor(private readonly start: Location = Location.outlands) {}
 
-  /** The first copy of a location with a free place, or a new one. */
-  private copyOf(wanted: Location) {
-    const instance = [...this.instances].find(
-      ({ location, players }) => location === wanted && players.size < INSTANCE_CAPACITY,
+  /**
+   * The copy of a location where the traveller's party is, even if it is full. Otherwise the first
+   * one with a free place, or a new one.
+   */
+  private copyOf(wanted: Location, traveller?: Player) {
+    const party = traveller ? [...this.parties.membersOf(traveller)] : [];
+    const copies = [...this.instances].filter(({ location }) => location === wanted);
+    return (
+      copies.find(({ players }) => party.some((member) => players.has(member))) ??
+      copies.find(({ players }) => players.size < INSTANCE_CAPACITY) ??
+      this.create(wanted)
     );
-    return instance ?? this.create(wanted);
   }
 
   private create(location: Location) {
@@ -511,7 +519,7 @@ export class World {
     } else {
       const isOpen = origin && this.instances.has(origin.instance);
       const hasPlace = origin && origin.instance.players.size < INSTANCE_CAPACITY;
-      instance = isOpen && hasPlace ? origin.instance : this.copyOf(to);
+      instance = isOpen && hasPlace ? origin.instance : this.copyOf(to, player);
       player.origin = null;
     }
     instance.enter(player, origin ?? undefined);

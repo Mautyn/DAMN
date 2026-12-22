@@ -12,7 +12,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 17;
+export const PROTOCOL_VERSION = 18;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -72,7 +72,13 @@ export type ClientMessage =
   /** Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. */
   | { t: 'moveItem'; from: number; to: number }
   /** Put the item from this position on the ground. */
-  | { t: 'dropItem'; position: number };
+  | { t: 'dropItem'; position: number }
+  /** Invite this player to the party. Works only in town. */
+  | { t: 'invite'; player: number }
+  /** Join the party of the player who sent an invitation, or turn it down. */
+  | { t: 'acceptInvitation'; player: number }
+  | { t: 'declineInvitation'; player: number }
+  | { t: 'leaveParty' };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -127,6 +133,20 @@ export interface EffectState {
   /** The player it surrounds, or who used it when it stays on a spot. */
   player: number;
   /** Where it began. */
+  x: number;
+  y: number;
+}
+
+export interface NamedPlayer {
+  id: number;
+  name: string;
+}
+
+/** Another player in the party. Their HP is secret here too. */
+export interface PartyMember extends NamedPlayer {
+  location: Location;
+  /** Whether they are in the same copy of the location. Only then the position means anything. */
+  isHere: boolean;
   x: number;
   y: number;
 }
@@ -192,6 +212,13 @@ export type ServerMessage =
       speed: number;
       fireRate: number;
     }
+  /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
+  | { t: 'players'; players: NamedPlayer[] }
+  /**
+   * The rest of the player's party, who invites the player, and the IDs of those the player has
+   * invited. Sent a few times per second while there is any of that, and once when it is over.
+   */
+  | { t: 'party'; members: PartyMember[]; invitations: NamedPlayer[]; invited: number[] }
   | Snapshot;
 
 const CLIENT = {
@@ -207,6 +234,10 @@ const CLIENT = {
   pickUp: 10,
   moveItem: 11,
   dropItem: 12,
+  invite: 13,
+  acceptInvitation: 14,
+  declineInvitation: 15,
+  leaveParty: 16,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -221,6 +252,10 @@ const CLIENT_PAYLOAD = {
   pickUp: 4,
   moveItem: 2,
   dropItem: 1,
+  invite: 4,
+  acceptInvitation: 4,
+  declineInvitation: 4,
+  leaveParty: 0,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -232,7 +267,9 @@ const SERVER = {
   status: 7,
   inventory: 8,
   drops: 9,
-  portals: 10,
+  players: 10,
+  party: 11,
+  portals: 12,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -284,6 +321,54 @@ function unpackItems<T>(view: DataView, fixedBytes: number, read: (at: number) =
   return records;
 }
 
+/** Collects the bytes of a message whose length is not known in advance. */
+class Writer {
+  private readonly bytes: number[] = [];
+
+  u8(value: number) {
+    this.bytes.push(value & 0xff);
+  }
+  u16(value: number) {
+    this.u8(value >> 8);
+    this.u8(value);
+  }
+  u32(value: number) {
+    this.u16(value >>> 16);
+    this.u16(value);
+  }
+  /** Names of characters have only ASCII characters, see `checkCharacterName`. */
+  player({ id, name }: NamedPlayer) {
+    this.u32(id);
+    this.u8(name.length);
+    for (let i = 0; i < name.length; i++) this.u8(name.charCodeAt(i));
+  }
+  list<T>(items: T[], write: (item: T) => void) {
+    this.u8(items.length);
+    items.forEach(write);
+  }
+  frame(type: number) {
+    const view = frame(type, this.bytes.length);
+    new Uint8Array(view.buffer).set(this.bytes, 1);
+    return view;
+  }
+}
+
+/** Reads what `Writer` wrote. */
+class Reader {
+  private at = 1;
+  constructor(private readonly view: DataView) {}
+
+  u8 = () => this.view.getUint8(this.at++);
+  u16 = () => this.view.getUint16((this.at += 2) - 2);
+  u32 = () => this.view.getUint32((this.at += 4) - 4);
+  player = (): NamedPlayer => {
+    const id = this.u32();
+    const name = String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
+    return { id, name };
+  };
+  list = <T>(read: () => T): T[] => Array.from({ length: this.u8() }, read);
+}
+
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
 /**
@@ -317,6 +402,12 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setInt8(2, Math.round(message.y * DIRECTION_STEPS));
   }
   if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
+  if (
+    message.t === 'invite' ||
+    message.t === 'acceptInvitation' ||
+    message.t === 'declineInvitation'
+  )
+    view.setUint32(1, message.player);
   if (message.t === 'showProjectiles') view.setUint8(1, Number(message.show));
   if (message.t === 'useItem') {
     view.setUint16(1, packPosition(message.x));
@@ -364,6 +455,13 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   }
   if (type === CLIENT.dropItem && data.length === 2 && view.getUint8(1) < POSITIONS)
     return { t: 'dropItem', position: view.getUint8(1) };
+  if (type === CLIENT.invite && data.length === 5)
+    return { t: 'invite', player: view.getUint32(1) };
+  if (type === CLIENT.acceptInvitation && data.length === 5)
+    return { t: 'acceptInvitation', player: view.getUint32(1) };
+  if (type === CLIENT.declineInvitation && data.length === 5)
+    return { t: 'declineInvitation', player: view.getUint32(1) };
+  if (type === CLIENT.leaveParty && data.length === 1) return { t: 'leaveParty' };
   return null;
 }
 
@@ -442,6 +540,26 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         to.setUint16(at + 6, packPosition(y));
       });
       break;
+    case 'players': {
+      const to = new Writer();
+      to.list(message.players, (player) => to.player(player));
+      view = to.frame(type);
+      break;
+    }
+    case 'party': {
+      const to = new Writer();
+      to.list(message.members, (member) => {
+        to.player(member);
+        to.u8(member.location);
+        to.u8(Number(member.isHere));
+        to.u16(Math.round(member.x * POSITION_STEPS));
+        to.u16(Math.round(member.y * POSITION_STEPS));
+      });
+      to.list(message.invitations, (player) => to.player(player));
+      to.list(message.invited, (id) => to.u32(id));
+      view = to.frame(type);
+      break;
+    }
     case 'snapshot':
       view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
       view.setUint32(1, message.tick);
@@ -548,6 +666,25 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           y: view.getUint16(at + 6) / POSITION_STEPS,
         })),
       };
+    case SERVER.players: {
+      const from = new Reader(view);
+      return { t: 'players', players: from.list(from.player) };
+    }
+    case SERVER.party: {
+      const from = new Reader(view);
+      return {
+        t: 'party',
+        members: from.list(() => ({
+          ...from.player(),
+          location: from.u8() as Location,
+          isHere: from.u8() === 1,
+          x: from.u16() / POSITION_STEPS,
+          y: from.u16() / POSITION_STEPS,
+        })),
+        invitations: from.list(from.player),
+        invited: from.list(from.u32),
+      };
+    }
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
       for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES) {

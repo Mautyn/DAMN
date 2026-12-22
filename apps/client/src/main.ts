@@ -8,7 +8,9 @@ import { connect } from './connection.js';
 import { createInventory } from './inventory.js';
 import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
+import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
+import { createParty } from './party.js';
 import { createSettings } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
@@ -26,6 +28,8 @@ try {
   await app.init({ background: '#08070c', resizeTo: window, antialias: false, roundPixels: true });
   document.body.prepend(app.canvas);
 
+  // Pixi draws nicknames with it, and would not wait for it like the page does.
+  await document.fonts.load("12px 'Well Damn'");
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
   const settings = createSettings(() => localStorage);
@@ -42,10 +46,17 @@ try {
     () => nameOf(settings.get().keys.item),
   );
   // Only what exists so far. The full HUD fills the rest.
-  const panel = el('aside', 'side-panel', vitals.root, inventory.root);
+  const minimap = createMinimap();
+  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root);
   panel.hidden = true;
   const travel = createTravel();
+  const party = createParty({
+    invite: (player) => connection.invite(player),
+    answer: (player, accepts) => connection.answer(player, accepts),
+    leave: () => connection.leaveParty(),
+  });
   document.body.append(panel, inventory.description, travel.root);
+  document.body.append(party.opener, party.invitations, party.dialog);
   /** What the key for interacting does now. An item comes before a well. */
   const interaction = () => {
     const drop = world.reachableDrop();
@@ -74,16 +85,18 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    const input = settingsWindow.isOpen()
+    const input = isWindowOpen()
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
       : { direction: direction(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
     const now = interaction();
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
+    minimap.update(world.position());
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
+  const isWindowOpen = () => settingsWindow.isOpen() || party.isOpen();
   const characters = createCharacterSelect((character) => connection.join(character));
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
@@ -117,6 +130,8 @@ try {
       inventory.receive(message);
       panel.hidden = false;
       travel.receive(message);
+      minimap.receive(message);
+      party.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
@@ -136,10 +151,13 @@ try {
   };
   const keys = () => settings.get().keys;
   listenToAction('interact', keys, () => {
-    if (!settingsWindow.isOpen()) interaction()?.run?.();
+    if (!isWindowOpen()) interaction()?.run?.();
   });
   listenToAction('teleport', keys, () => {
-    if (!settingsWindow.isOpen()) connection.teleport();
+    if (!isWindowOpen()) connection.teleport();
+  });
+  listenToAction('party', keys, () => {
+    if (!settingsWindow.isOpen()) party.toggle();
   });
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));

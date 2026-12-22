@@ -30,6 +30,7 @@ import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
 import type { Aim } from './mouse.js';
+import { createNicknames } from './nicknames.js';
 import { createPortals } from './portals.js';
 import { createPrediction } from './prediction.js';
 import { createProjectiles, createTrigger, type FlyingProjectile } from './projectiles.js';
@@ -108,7 +109,10 @@ export function createWorldScene(
   const standing = camera.addChild(new Container({ sortableChildren: true }));
   /** Above everything else, so that a threat never hides behind a tree. */
   const threats = camera.addChild(new Container());
-  /** Covers everything but threats. */
+  const nicknames = createNicknames(
+    camera.addChildAt(new Container({ sortableChildren: true }), camera.getChildIndex(threats)),
+  );
+  /** Covers everything but nicknames and threats. */
   let night: Sprite | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, Sprite>();
@@ -154,7 +158,7 @@ export function createWorldScene(
     night?.destroy({ texture: true, textureSource: true });
     night = null;
     if (location === Location.town)
-      night = camera.addChildAt(createTownNight(map), camera.getChildIndex(threats));
+      night = camera.addChildAt(createTownNight(map), camera.getChildIndex(standing) + 1);
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
     prediction = null;
@@ -297,6 +301,7 @@ export function createWorldScene(
   return {
     root,
     receive(message: WorldMessage) {
+      nicknames.receive(message);
       switch (message.t) {
         case 'entered':
           return enter(message);
@@ -324,6 +329,8 @@ export function createWorldScene(
       const to = wellAt(map, location, position);
       return portals.nearest(position) ?? (to === null ? null : { to, isFull: false });
     },
+    /** Where the player is, or null before that is known. */
+    position: () => prediction && prediction.position(),
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
       scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
@@ -376,6 +383,11 @@ export function createWorldScene(
       for (const other of others) draw(other, other.dx, other.dy, time);
       const drawn = new Map([me, ...others].map((entity) => [entity.id, entity]));
       effects.update(seconds, (player) => drawn.get(player));
+      nicknames.draw(
+        others
+          .filter(({ kind }) => kind === Kind.player)
+          .map(({ id, x, y }) => ({ id, x: snap(x), y: snap(y) })),
+      );
       const flying = projectiles.update(seconds, [me, ...others], (target) => {
         if (target.id === self) hitTime = time;
       });
