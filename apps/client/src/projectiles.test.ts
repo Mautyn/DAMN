@@ -1,10 +1,10 @@
 import {
   newProgress,
   Kind,
-  PICKAXE,
   TICKS_PER_SECOND,
   TileMap,
   volley,
+  WEAPONS,
   type Shot,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
@@ -47,7 +47,7 @@ test('the server fires every shot of a client that holds the button', () => {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
   const watcher = { ...player, showsProjectiles: true };
-  player.weapon = { ...PICKAXE, rate: 2.2 };
+  player.weapon = { ...WEAPONS.warrior, rate: 2.2 };
   const trigger = createTrigger();
   const rate = shotsPerTick(player) * TICKS_PER_SECOND;
   // Shots arrive with up to 40 ms of jitter.
@@ -130,7 +130,7 @@ test('the shot of another player starts at the character, which is drawn in the 
 test('the client and the server start a shot at the same point', () => {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
-  const [predicted] = volley(PICKAXE, player, 1);
+  const [predicted] = volley(WEAPONS.warrior, player, 1);
   instance.queueShot(player, 1);
   world.tick();
   expect([...instance.projectiles][0]?.flight.shot).toEqual(predicted);

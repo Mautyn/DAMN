@@ -9,7 +9,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -57,6 +57,8 @@ export interface EntityState {
   y: number;
   /** The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. */
   health: number;
+  /** Only players have one. */
+  class?: ClassId;
 }
 
 /** The state after one server tick. */
@@ -112,6 +114,9 @@ function frame(type: number, payloadBytes = 0) {
 const packAngle = (angle: number) => Math.round((angle / (2 * Math.PI)) * ANGLE_STEPS) & 0xffff;
 const unpackAngle = (steps: number) => (steps / ANGLE_STEPS) * 2 * Math.PI;
 
+const packClass = (classId: ClassId) => CLASSES.findIndex(({ id }) => id === classId);
+const unpackClass = (index: number) => (CLASSES[index] ?? CLASSES[0]).id;
+
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
@@ -162,10 +167,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(1, message.self);
       view.setUint16(5, message.width);
       view.setUint16(7, message.height);
-      view.setUint8(
-        9,
-        CLASSES.findIndex(({ id }) => id === message.class),
-      );
+      view.setUint8(9, packClass(message.class));
       view.setUint8(10, message.location);
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
@@ -193,14 +195,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(26, message.xp);
       view.setUint16(30, message.hp);
       view.setUint16(32, message.maxHp);
-      message.entities.forEach(({ id, kind, x, y, health }, i) => {
+      message.entities.forEach(({ id, kind, x, y, health, class: classId }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
         view.setUint16(at + 4, Math.round(x * POSITION_STEPS));
         view.setUint16(at + 6, Math.round(y * POSITION_STEPS));
         view.setUint8(at + 8, kind);
-        // Rounded up, so that only the dead have none.
-        view.setUint8(at + 9, Math.ceil(health * HEALTH_STEPS));
+        // The HP of players is secret, so their class takes its place. The HP of monsters is
+        // rounded up, so that only the dead have none.
+        view.setUint8(at + 9, classId ? packClass(classId) : Math.ceil(health * HEALTH_STEPS));
       });
   }
   return new Uint8Array(view.buffer);
@@ -219,7 +222,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       return {
         t: 'entered',
         self: view.getUint32(1),
-        class: (CLASSES[view.getUint8(9)] ?? CLASSES[0]).id,
+        class: unpackClass(view.getUint8(9)),
         width: view.getUint16(5),
         height: view.getUint16(7),
         location: view.getUint8(10) as Location,
@@ -243,14 +246,19 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
-      for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES)
+      for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES) {
+        const kind = view.getUint8(at + 8) as Kind;
+        const last = view.getUint8(at + 9);
         entities.push({
           id: view.getUint32(at),
           x: view.getUint16(at + 4) / POSITION_STEPS,
           y: view.getUint16(at + 6) / POSITION_STEPS,
-          kind: view.getUint8(at + 8) as Kind,
-          health: view.getUint8(at + 9) / HEALTH_STEPS,
+          kind,
+          ...(kind === Kind.player
+            ? { health: 1, class: unpackClass(last) }
+            : { health: last / HEALTH_STEPS }),
         });
+      }
       return {
         t: 'snapshot',
         tick: view.getUint32(1),
