@@ -8,12 +8,14 @@ import {
   Kind,
   Location,
   MAX_HIT_RADIUS,
+  payForDeath,
   PORTAL_TICKS,
   TICKS_PER_SECOND,
   volley,
   walk,
   weaponOf,
   type ClassId,
+  type Death,
   type EntityState,
   type Equipment,
   type Item,
@@ -29,6 +31,7 @@ import {
 } from '@damn/shared';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
+  COMBAT_TICKS,
   countHit,
   damageOf,
   heal,
@@ -118,6 +121,10 @@ export interface Player extends EntityState {
   progress: Progress;
   /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
   isDead: boolean;
+  /** What the client still has to be told about the last death. */
+  death: Death | null;
+  /** Ticks for which it still counts as fighting. Leaving the game does not save it then. */
+  combat: number;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
   /** Where a player in a dungeon came from and goes back to. */
@@ -215,7 +222,7 @@ export class Instance {
         players: this.players,
         monsters: this.monsters,
         nextId,
-        kill: (player) => this.die(player),
+        kill: (player, killer) => this.die(player, killer),
         erupt: (at, attack) => this.fire(boss, attack, attack.turn ?? 0, 1, at),
       });
   }
@@ -258,6 +265,7 @@ export class Instance {
       expireDrops(player, this.ticks);
       if (player.isDead) continue;
       if (player.potionPause > 0) player.potionPause--;
+      if (player.combat > 0) player.combat--;
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       chargeTeleport(player);
@@ -292,6 +300,7 @@ export class Instance {
           : players;
       const targets = this.fight?.targets(monster, visible ?? NOBODY) ?? visible ?? NOBODY;
       const attack = act(monster, this.map, targets);
+      if (monster.target?.kind === Kind.player) (monster.target as Player).combat = COMBAT_TICKS;
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
     this.fight?.tick();
@@ -366,10 +375,13 @@ export class Instance {
     if (this.fight?.isOutOfReach(target, attacker)) return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
-      if (isDead) this.die(target);
+      if (isDead) this.die(target, attacker.kind === Kind.player ? null : attacker);
       return;
     }
-    if (attacker.kind === Kind.player) countHit(attacker);
+    if (attacker.kind === Kind.player) {
+      attacker.combat = COMBAT_TICKS;
+      countHit(attacker);
+    }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
     if (isDead) this.kill(target);
   }
@@ -391,9 +403,16 @@ export class Instance {
     return { x: this.start.x + scatter(), y: this.start.y + scatter() };
   }
 
-  /** The game then moves the player to town. Death costs nothing else yet. */
-  private die(player: Player) {
+  /** Takes the price of death. The game then moves the player to town. */
+  private die(player: Player, killer: Monster | null) {
     player.isDead = true;
+    const { progress } = player;
+    const lost = payForDeath(progress);
+    player.death = {
+      killer: killer && { kind: killer.kind, level: killer.level },
+      lost,
+      left: { points: progress.points, luck: progress.luck },
+    };
     clearActions(player);
     for (const monster of this.monsters) if (monster.target === player) monster.target = null;
   }
@@ -495,6 +514,7 @@ export class Instance {
       maxMana,
       healthPotions: progress.healthPotions,
       manaPotions: progress.manaPotions,
+      luck: progress.luck,
       teleport: player.teleport ?? 0,
       entities: this.near(player),
     };
@@ -609,6 +629,8 @@ export class World {
       showsProjectiles: false,
       progress,
       isDead: false,
+      death: null,
+      combat: 0,
       teleport: null,
       origin: null,
       mustSave: false,

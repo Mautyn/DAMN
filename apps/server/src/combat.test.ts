@@ -21,7 +21,7 @@ import {
   type SetId,
 } from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
-import { heal, playerStats, shotsPerTick } from './combat.js';
+import { COMBAT_TICKS, heal, playerStats, shotsPerTick } from './combat.js';
 import { carry } from './items.js';
 import type { Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
@@ -119,12 +119,12 @@ test('the player learns the own HP and nobody else does', () => {
   expect(instance.snapshot(player).hp).toBe(90);
 });
 
-test('a dead player does nothing until the move to town, and keeps the progress', () => {
+test('a dead player does nothing until the move to town, and keeps the level', () => {
   const world = new World();
   const fight = arena();
   const { instance, run } = fight;
   const player = fight.addPlayer();
-  player.progress.xp = 30;
+  Object.assign(player.progress, { xp: 30, points: 50 });
   player.hp = 1;
   shootAt(fight, player);
   const { x, y } = player;
@@ -138,7 +138,12 @@ test('a dead player does nothing until the move to town, and keeps the progress'
   const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
-  expect(player.progress).toEqual({ ...newProgress(), xp: 30 });
+  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90 });
+  expect(player.death).toEqual({
+    killer: { kind: Kind.drowner, level: 1 },
+    lost: { points: 5, luck: 10 },
+    left: { points: 45, luck: 90 },
+  });
   run(1);
   expect(fight.monster.target).toBeNull();
 });
@@ -161,6 +166,26 @@ test('steps and shots sent before death are dropped, but acknowledged', () => {
   expect(player.isDead).toBe(true);
   expect(player.queue).toEqual([]);
   expect(player.steps).toBe(sent);
+});
+
+test('a player counts as fighting while chased and for a while after the last hit', () => {
+  const { instance, monster, addPlayer, run } = arena();
+  const [chased, shooter, watcher] = [addPlayer(), addPlayer(), addPlayer()];
+  run(1);
+  expect(chased.combat).toBe(0);
+  Object.assign(monster, { target: chased, state: 'chase' });
+  monster.species = { ...monster.species, detection: 8 };
+  run(1);
+  expect(chased.combat).toBe(COMBAT_TICKS);
+  expect(watcher.combat).toBe(0);
+
+  monster.hp = monster.maxHp = 1000;
+  instance.queueShot(shooter, 0);
+  run(TICKS_PER_SECOND);
+  expect(shooter.combat).toBeGreaterThan(0);
+  instance.monsters.delete(monster);
+  run(COMBAT_TICKS);
+  expect([chased, shooter].map(({ combat }) => combat)).toEqual([0, 0]);
 });
 
 test('death stops the teleport to town', () => {

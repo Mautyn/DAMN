@@ -24,8 +24,10 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
+import { COMBAT_TICKS } from './combat.js';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
+import { createMonster } from './monsters.js';
 import { OUTLANDS_SIZE } from './outlands.js';
 
 let app: ReturnType<typeof createApp>;
@@ -194,6 +196,17 @@ test('only an existing character of the account can be played', async () => {
   }
 });
 
+test('nobody can take over a character of another account that is in the game', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  const { cookie } = await addPlayer();
+  const thief = await play({ cookie, character: me.character });
+  expect(await thief.closed).toBe(CLOSE_NO_CHARACTER);
+  expect(thief.last('entered')).toBeUndefined();
+  expect(player.ws.readyState).toBe(WebSocket.OPEN);
+});
+
 test('deleting the character takes it out of the game', async () => {
   const me = await addPlayer();
   const { cookie, character: id } = me;
@@ -316,12 +329,94 @@ test('the dead are moved to town with their progress, which is saved at once', a
   const me = await addPlayer();
   const player = await play(me);
   await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.outlands });
-  Object.assign(onlyPlayer().progress, { level: 3, xp: 50 });
-  Object.assign(onlyPlayer(), { hp: 0, isDead: true });
+  Object.assign(onlyPlayer().progress, { level: 3, xp: 50, points: 100 });
+  killOnlyPlayer();
   await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.town });
-  await expect.poll(() => saved(me.character)).toMatchObject({ level: 3, xp: 50 });
+  await expect
+    .poll(() => saved(me.character))
+    .toMatchObject({ level: 3, xp: 50, points: 90, luck: 90 });
   await expect.poll(() => player.last('snapshot')?.hp).toBe(statsOf('mage', 3).hp);
   expect(onlyPlayer().isDead).toBe(false);
+  expect(player.inbox.filter(({ t }) => t === 'died')).toEqual([
+    {
+      t: 'died',
+      killer: { kind: Kind.drowner, level: 4 },
+      lost: { points: 10, luck: 10 },
+      left: { points: 90, luck: 90 },
+    },
+  ]);
+  // Before the place, so that the client knows why it is there.
+  const order = player.inbox.map(({ t }) => t).filter((t) => t === 'died' || t === 'entered');
+  expect(order).toEqual(['entered', 'died', 'entered']);
+  // Told once is enough.
+  await expect.poll(() => onlyPlayer().death).toBeNull();
+});
+
+/** Lets a monster next to the only player kill it with its next shot. */
+function killOnlyPlayer() {
+  const [instance] = app.world.instances;
+  const player = onlyPlayer();
+  player.hp = 0.001;
+  const { x, y } = player;
+  const home = { x: x + 1, y, kind: Kind.drowner, level: 4 };
+  instance?.monsters.add(createMonster(1e6, home, new Set()));
+}
+
+test.each([
+  ['closing the page', (ws: WebSocket) => ws.close(1001)],
+  ['a made-up reason', (ws: WebSocket) => ws.close(4999)],
+  ['pulling the plug', (ws: WebSocket) => ws.terminate()],
+])('leaving in a fight does not avoid death: %s', async (_name, leave) => {
+  const me = await addPlayer();
+  const first = await play(me);
+  await expect.poll(() => first.last('snapshot')).toBeDefined();
+  onlyPlayer().combat = COMBAT_TICKS;
+  leave(first.ws);
+  await first.closed;
+  await expect.poll(async () => (await get('/health')).body).toContain('"online":0');
+  killOnlyPlayer();
+  await expect.poll(() => saved(me.character)).toMatchObject({ luck: 90 });
+  expect([...app.world.instances].map(({ location }) => location)).toEqual([Location.town]);
+
+  // Whoever comes back soon still learns what happened.
+  const second = await play(me);
+  await expect.poll(() => second.last('died')).toMatchObject({ left: { luck: 90 } });
+  await expect.poll(() => second.last('entered')).toMatchObject({ location: Location.town });
+});
+
+test('logging out in a fight does not avoid death', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  onlyPlayer().combat = COMBAT_TICKS;
+  const url = `http://localhost:${port}/api/logout`;
+  await fetch(url, { method: 'POST', headers: { cookie: me.cookie } });
+  expect(await player.closed).toBe(CLOSE_LOGGED_OUT);
+  killOnlyPlayer();
+  await expect.poll(() => saved(me.character)).toMatchObject({ luck: 90 });
+});
+
+test('switching to another character in a fight leaves the first one in it', async () => {
+  const me = await addPlayer();
+  const first = await play(me);
+  await expect.poll(() => first.last('snapshot')).toBeDefined();
+  const fighter = onlyPlayer();
+  fighter.combat = COMBAT_TICKS;
+  const other = await play({ ...me, character: await addCharacter(me.account, 2) });
+  await expect.poll(() => other.players()?.length).toBe(2);
+
+  // Meanwhile the other one puts something in the chest they share.
+  await db.query(
+    `INSERT INTO items (definition, account_id, place, slot) VALUES ('ring-0', $1, 'storage', 0)`,
+    [me.account],
+  );
+  const again = await play(me);
+  await expect
+    .poll(() => again.last('inventory')?.items)
+    .toEqual([{ position: POSITIONS, item: 'ring-0' }]);
+  expect(again.last('entered')?.self).toBe(first.last('entered')?.self);
+  // The other one was not fighting, so it is gone.
+  expect(onlyPlayer()).toBe(fighter);
 });
 
 /** The only player on the server, whose progress a test may change. */

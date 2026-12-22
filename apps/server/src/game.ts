@@ -15,7 +15,7 @@ import {
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
 import { forgetTold } from './effects.js';
-import { createInventory, type Carried, type ItemStore } from './items.js';
+import { carry, createInventory, type Carried, type ItemStore } from './items.js';
 import { NO_CHESTS } from './lairs.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
@@ -25,7 +25,10 @@ import { passageNear, startTeleport, type Passage } from './travel.js';
 import { World, type Instance, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
-/** How long a character waits in the world for a player whose connection broke. */
+/**
+ * How long a character waits in the world for a player whose connection broke, or who left in the
+ * middle of a fight.
+ */
 const LINGER_MS = 30_000;
 /** What the server sees when a connection breaks without a goodbye. */
 const CLOSE_BROKEN = 1006;
@@ -34,15 +37,20 @@ const MAX_BUFFERED_BYTES = 64 * 1024;
 /** How often a party learns where its members are. Often enough for markers on a map. */
 const PARTY_INTERVAL_TICKS = 5;
 
-/** A character in the world. An account has at most one. */
+/**
+ * A character in the world. An account plays at most one, but others whose player left them in the
+ * middle of a fight may stay for a while.
+ */
 interface Playing extends ReturnType<World['join']> {
   accountId: number;
   character: number;
   /** Whether a change of its items is on its way to the database. */
   changesItems?: boolean;
   name: string;
-  /** Takes it out of the world. Runs only while its player is disconnected. */
+  /** Takes it out of the world. Set only while its player is gone. */
   leaving?: NodeJS.Timeout;
+  /** Whether another character of the account may have changed the shared chest since. */
+  hasOldChest?: boolean;
 }
 
 interface Connection {
@@ -82,7 +90,7 @@ export function createGame(
   const world = new World(start);
   const inventory = createInventory(itemStore);
   const connections = new Map<WebSocket, Connection>();
-  /** By account. */
+  /** By character. */
   const games = new Map<number, Playing>();
   const sessions = new WeakMap<IncomingMessage, Session | null>();
   const wss = new WebSocketServer({
@@ -116,8 +124,8 @@ export function createGame(
   /** Takes a character out of the world and saves it. */
   function leave(playing: Playing) {
     // It may have left already, for example because the character was deleted.
-    if (games.get(playing.accountId) !== playing) return;
-    games.delete(playing.accountId);
+    if (games.get(playing.character) !== playing) return;
+    games.delete(playing.character);
     clearTimeout(playing.leaving);
     world.parties.forget(playing.player);
     world.leave(playing.instance, playing.player);
@@ -127,14 +135,20 @@ export function createGame(
 
   /** Keeps a character in the world for a while, so that its player can come back to it. */
   function linger(playing: Playing) {
-    if (games.get(playing.accountId) !== playing) return;
+    if (games.get(playing.character) !== playing || playing.leaving) return;
     void save(playing);
     playing.leaving = setTimeout(() => leave(playing), LINGER_MS);
   }
 
+  /** Ends the game of a player who wants to leave, but not in time to avoid death in a fight. */
+  function quit(playing: Playing) {
+    if (playing.player.combat > 0) linger(playing);
+    else leave(playing);
+  }
+
   /** Ends the game of a connection at once, even if its client never answers. */
   function expel(ws: WebSocket, connection: Connection, code: number) {
-    if (connection.playing) leave(connection.playing);
+    if (connection.playing) quit(connection.playing);
     connection.playing = null;
     ws.close(code);
   }
@@ -151,9 +165,31 @@ export function createGame(
 
   /** Continues the game that is still running, or loads the character. Null if there is none. */
   async function resumeOrLoad(ws: WebSocket, accountId: number, character: number) {
-    const running = games.get(accountId);
-    if (running?.character === character) {
+    const owner = { accountId, character };
+    /** The game of this character, unless it belongs to another account. */
+    const find = () => {
+      const game = games.get(character);
+      return game?.accountId === accountId ? game : undefined;
+    };
+    for (const other of games.values()) {
+      if (other.accountId !== accountId || other.character === character) continue;
+      other.hasOldChest = true;
+      quit(other);
+    }
+    if (find()?.hasOldChest) {
+      const items = await itemStore.load(owner);
+      if (ws.readyState !== ws.OPEN) return null;
+      // It may have left in the meantime.
+      const waiting = find();
+      if (waiting) {
+        carry(waiting.player, items);
+        waiting.hasOldChest = false;
+      }
+    }
+    const running = find();
+    if (running) {
       clearTimeout(running.leaving);
+      running.leaving = undefined;
       const { player } = running;
       // Sent by the previous connection. The new one counts its steps from here.
       player.queue = [];
@@ -163,15 +199,14 @@ export function createGame(
       player.showsProjectiles = false;
       return running;
     }
-    if (running) leave(running);
     const loaded = await store.load(accountId, character);
     if (!loaded) return null;
-    const items = await itemStore.load({ accountId, character });
+    const items = await itemStore.load(owner);
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items);
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
-    games.set(accountId, playing);
+    games.set(character, playing);
     return playing;
   }
 
@@ -210,6 +245,7 @@ export function createGame(
     connection.changes = instance.changes.last;
     const { location, map } = instance;
     const { width, height, tiles } = map;
+    if (player.death) send(ws, { t: 'died', ...player.death });
     send(ws, {
       t: 'entered',
       self: player.id,
@@ -267,6 +303,7 @@ export function createGame(
     const { instance, player } = playing;
     if (message.t === 'arrived') {
       connection.arrived = true;
+      player.death = null;
       return true;
     }
     if (message.t === 'showProjectiles') {
@@ -396,7 +433,7 @@ export function createGame(
       const { playing } = connection;
       if (playing && (code === CLOSE_BROKEN || code === CLOSE_RECONNECTING)) {
         linger(playing);
-      } else if (playing) leave(playing);
+      } else if (playing) quit(playing);
       if (connection.greeted) broadcastOnline();
     });
   });

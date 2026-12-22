@@ -36,6 +36,7 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
   const [mage] = players as [Player];
   boss.hp = 0.001;
   boss.attackers.add(mage);
+  for (const { progress } of players) progress.luck = 70;
   const { drops } = mage;
   Object.assign(mage, { x: boss.x, y: boss.y - 0.5, charge: 1 });
   instance.queueShot(mage, Math.PI / 2);
@@ -43,6 +44,8 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
   expect(instance.monsters.size).toBe(0);
   expect(tiles(Tile.gate)).toBe(0);
   expect(instance.portals.size).toBe(1);
+  // Luck comes back to whoever fought it.
+  expect(players.map(({ progress }) => progress.luck)).toEqual([75, 70, 70]);
   // The reward for sure.
   expect(mage.drops.length).toBeGreaterThan(drops.length);
   expect(mage.drops[0]?.item).toMatchObject({ tier: bestTier(level) });

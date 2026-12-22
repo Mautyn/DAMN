@@ -89,8 +89,8 @@ interface Place {
   players: ReadonlySet<Player>;
   monsters: Set<Monster>;
   nextId: () => number;
-  /** Called with a player whom the arena has killed. */
-  kill: (player: Player) => void;
+  /** Called with a player whom the arena has killed, and the boss if it was not the water. */
+  kill: (player: Player, killer: Monster | null) => void;
   /** Makes the boss fire from this place instead of from where it stands. */
   erupt: (at: Vector, attack: Attack) => void;
 }
@@ -178,7 +178,7 @@ export class BossFight {
     for (const player of inside) {
       const { x, y } = middleOf(player);
       const isInWater = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.flood;
-      if (isInWater && drown(player)) this.place.kill(player);
+      if (isInWater && drown(player)) this.place.kill(player, null);
     }
   }
 
@@ -323,7 +323,7 @@ export class BossFight {
       const isNear = Math.hypot(x - boss.x, y - boss.y) <= CHARGE_REACH;
       if (!isOnLane || !isNear || this.trampled.has(player)) continue;
       this.trampled.add(player);
-      if (hurt(player, damage)) this.place.kill(player);
+      if (hurt(player, damage)) this.place.kill(player, boss);
     }
   }
 

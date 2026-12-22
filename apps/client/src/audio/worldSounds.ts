@@ -67,6 +67,11 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           location = message.location;
           map = new TileMap(message.width, message.height, message.tiles);
           return playMusic();
+        case 'died':
+          audio.play('death');
+          // The way back to town is part of it and has no sound of its own.
+          location = null;
+          return;
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
           return playMusic();

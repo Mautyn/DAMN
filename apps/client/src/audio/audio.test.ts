@@ -96,6 +96,7 @@ describe('world sounds', () => {
       maxMana: 1,
       healthPotions: 2,
       manaPotions: 2,
+      luck: 100,
       teleport: 0,
     };
     const snapshot = (...entities: EntityState[]) =>
@@ -113,6 +114,14 @@ describe('world sounds', () => {
     enter();
     return { own, heard, music, receive, snapshot, enter };
   }
+
+  it('hears the own death instead of the way to town', () => {
+    const { receive, enter } = start();
+    const nothing = { points: 0, luck: 0 };
+    expect(receive({ t: 'died', killer: null, lost: nothing, left: nothing })).toEqual(['death']);
+    expect(enter(Location.town)).toEqual([]);
+    expect(enter(Location.outlands)).toEqual(['travel']);
+  });
 
   it('plays the music of a boss while the gate of its arena is shut', () => {
     const { receive, music } = start();

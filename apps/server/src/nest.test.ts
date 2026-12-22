@@ -148,3 +148,14 @@ test(
   },
   LONG,
 );
+
+test('the death screen blames the boss for a charge', () => {
+  const { player, instance, charge } = awaitCharge();
+  const { from, to } = charge;
+  Object.assign(player, { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, hp: 1 });
+  for (let i = 0; i < 100 && !player.isDead; i++) {
+    instance.projectiles.clear();
+    instance.tick();
+  }
+  expect(player.death?.killer).toMatchObject({ kind: Kind['striga-mother'] });
+});

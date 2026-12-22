@@ -5,6 +5,7 @@ import {
   itemFor,
   ITEMS,
   MAX_TIER,
+  MIN_LUCK,
   MONSTERS,
   partsOf,
   POTIONS,
@@ -111,6 +112,16 @@ test('stronger monsters drop better tiers', () => {
   const tiers = (level: number) => new Set(simulate('elite', level).map(({ tier }) => tier));
   expect(tiers(1)).toEqual(new Set([0, 1]));
   expect(tiers(20)).toEqual(new Set([5, 6]));
+});
+
+test('the worst luck never makes a chance 0', () => {
+  for (const rank of Object.keys(LOOT) as MonsterRank[]) {
+    const { basic, rare } = LOOT[rank];
+    const loot = simulate(rank, 15, MIN_LUCK);
+    expect(basic).toBeGreaterThan(0);
+    expectShare(loot.filter(({ rarity }) => rarity === 'basic').length, basic);
+    expectShare(loot.filter(({ rarity }) => rarity === 'rare').length, rare / 2);
+  }
 });
 
 test('everything a class can use drops somewhere', () => {

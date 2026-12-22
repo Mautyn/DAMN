@@ -1,9 +1,10 @@
 import { MAX_LEVEL, POTIONS, xpToNext, type PotionKind } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { createBar, createPotion, el } from './ui/components.js';
+import { formatLuck } from './ui/format.js';
 
 /**
- * The level, health, mana, potions and experience of the player. The full HUD will take their
+ * The level, luck, health, mana, potions and experience of the player. The full HUD will take their
  * place.
  */
 export function createVitals(
@@ -11,6 +12,7 @@ export function createVitals(
   keyName: (potion: PotionKind) => string,
 ) {
   const level = el('strong', 'title');
+  const luck = el('span', 'muted');
   const hp = createBar('hp', 'Health');
   const mana = createBar('mana', 'Mana');
   const xp = createBar('xp', 'Experience');
@@ -19,7 +21,7 @@ export function createVitals(
   const root = el(
     'div',
     '',
-    level,
+    el('p', 'row', level, luck),
     el('div', 'with-potion', hp.root, healthPotion.root),
     el('div', 'with-potion', mana.root, manaPotion.root),
     xp.root,
@@ -44,12 +46,14 @@ export function createVitals(
         message.maxMana,
         healthPotions,
         manaPotions,
+        message.luck,
         ...keys,
       ].join();
       if (next === shown) return;
       shown = next;
       root.hidden = false;
       level.textContent = `Lv ${message.level}`;
+      luck.textContent = `Luck ${formatLuck(message.luck)}`;
       hp.set(message.hp, message.maxHp);
       mana.set(message.mana, message.maxMana);
       healthPotion.set(healthPotions, keys[0]);
