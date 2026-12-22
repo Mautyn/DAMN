@@ -229,6 +229,11 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     isFull: () =>
       items.filter((item, position) => item && !isEquipped(position) && !isStored(position))
         .length === BACKPACK_SLOTS,
+    /** The name of an item on the ground, with its class when that is not the player's. */
+    nameOnGround: (item: Item) =>
+      item.class && item.class !== classId
+        ? `${item.name} (${classOf(item.class).name})`
+        : item.name,
     /** Runs `send` unless the server still works on the previous request. */
     request,
     receive(message: WorldMessage) {

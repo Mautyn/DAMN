@@ -1,4 +1,5 @@
 import {
+  CLASSES,
   ITEM_KINDS,
   itemsFor,
   partsOf,
@@ -8,6 +9,7 @@ import {
   TICKS_PER_SECOND,
   type ClassId,
   type Item,
+  type ItemKind,
   type MonsterRank,
   type SetId,
   type Potion,
@@ -43,13 +45,18 @@ export const COLLECTOR_CHANCE = 0.05;
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
 
+/** How often an item brings along a weapon or a class item for one of the other classes. */
+export const OTHER_CLASS_CHANCE = 0.25;
+const BOUND_KINDS = ['weapon', 'classItem'] as const;
+
 /** The best tier that monsters of this level drop. */
 export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.round(0.3 * level)));
 
 /**
  * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
- * do are equally likely. `luck` is in
- * percent, like in `Progress`.
+ * do are equally likely. On top of each there can be one of the same tier and rarity for another
+ * class, so the player's own class never gets less because of the others. `luck` is in percent,
+ * like in `Progress`.
  */
 export function rollLoot(
   monster: { rank: MonsterRank; level: number; set?: SetId },
@@ -58,21 +65,36 @@ export function rollLoot(
 ): Item[] {
   const { basic, rare, best } = LOOT[monster.rank];
   const loot: Item[] = [];
-  const roll = (rarity: 'basic' | 'rare', isBest: boolean) => {
-    const kind = ITEM_KINDS[Math.floor(random() * ITEM_KINDS.length)] ?? 'weapon';
-    const top = bestTier(monster.level);
-    const tier = isBest || random() < BEST_TIER_CHANCE ? top : top - 1;
-    const items = itemsFor(player.class, kind, tier, rarity);
-    const item = items[Math.floor(random() * items.length)];
+  const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
+  const others = CLASSES.filter(({ id }) => id !== player.class);
+
+  /** `itemsOf` lists what can drop for a class. */
+  const leave = (
+    kind: ItemKind,
+    itemsOf: (classId: ClassId, kind: ItemKind) => readonly Item[],
+  ) => {
+    const item = pick(itemsOf(player.class, kind));
     if (item) loot.push(item);
+    if (random() >= OTHER_CLASS_CHANCE) return;
+    const other = pick(others);
+    const boundKind = pick(BOUND_KINDS);
+    const extra = other && boundKind && pick(itemsOf(other.id, boundKind));
+    if (extra) loot.push(extra);
   };
-  if (random() < basic) roll('basic', best);
-  if (random() < (rare * player.luck) / 100) roll('rare', best);
-  if (monster.set && random() < (COLLECTOR_CHANCE * player.luck) / 100) {
-    const parts = partsOf(monster.set, player.class);
-    const part = parts[Math.floor(random() * parts.length)];
-    if (part) loot.push(part);
-  }
+  const roll = (rarity: 'basic' | 'rare') => {
+    const kind = pick(ITEM_KINDS) ?? 'weapon';
+    const top = bestTier(monster.level);
+    const tier = best || random() < BEST_TIER_CHANCE ? top : top - 1;
+    leave(kind, (classId, wanted) => itemsFor(classId, wanted, tier, rarity));
+  };
+
+  if (random() < basic) roll('basic');
+  if (random() < (rare * player.luck) / 100) roll('rare');
+  const { set } = monster;
+  if (set && random() < (COLLECTOR_CHANCE * player.luck) / 100)
+    leave(pick(ITEM_KINDS) ?? 'weapon', (classId, wanted) =>
+      partsOf(set, classId).filter(({ kind }) => kind === wanted),
+    );
   return loot;
 }
 
