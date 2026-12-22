@@ -8,7 +8,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:3100', viewport: { width: 1280, height: 720 } },
   webServer: {
     command: 'pnpm start',
-    env: { PORT: '3100', APP_VERSION: 'e2e' },
+    env: { PORT: '3100', APP_VERSION: 'e2e', PGLITE_DIR: 'memory://' },
     url: 'http://localhost:3100/health',
   },
 });

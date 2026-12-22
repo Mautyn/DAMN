@@ -1,4 +1,3 @@
-import pg from 'pg';
 import { migrations, type Migration } from './migrations.js';
 
 /** The part of a client that migrations need. A query without params may hold many statements. */
@@ -32,27 +31,5 @@ export async function migrate(db: Db, list: readonly Migration[] = migrations): 
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;
-  }
-}
-
-/**
- * Brings the database named by DATABASE_URL or the standard PG* variables up to date. Without
- * either, does nothing: the game does not need a database yet.
- */
-export async function migrateOnStart(env: NodeJS.ProcessEnv = process.env): Promise<void> {
-  if (!env.DATABASE_URL && !env.PGHOST) {
-    console.log('No database configured, skipping migrations');
-    return;
-  }
-  const client = new pg.Client({
-    connectionString: env.DATABASE_URL,
-    connectionTimeoutMillis: 10_000,
-  });
-  await client.connect();
-  try {
-    const applied = await migrate(client);
-    console.log(`Migrations applied: ${applied.join(', ') || 'none'}`);
-  } finally {
-    await client.end();
   }
 }

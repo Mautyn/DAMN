@@ -2,6 +2,8 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import { createAccounts } from './accounts.js';
+import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
 
 const MIME: Record<string, string> = {
@@ -14,11 +16,12 @@ const MIME: Record<string, string> = {
 };
 
 export interface AppOptions {
+  db: Db;
   staticDir: string;
   version: string;
 }
 
-export function createApp({ staticDir, version }: AppOptions) {
+export function createApp({ db, staticDir, version }: AppOptions) {
   const root = resolve(staticDir);
   const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0] ?? '/';
@@ -27,11 +30,13 @@ export function createApp({ staticDir, version }: AppOptions) {
       res.end(JSON.stringify({ ok: true, version, online: game.online() }));
       return;
     }
+    if (path.startsWith('/api/')) return void accounts.handle(path, req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
     void serveFile(root, path, req.method === 'HEAD', res);
   });
 
-  const game = createGame(server);
+  const accounts = createAccounts(db, (session) => game.kick(session));
+  const game = createGame(server, accounts.authenticate);
 
   const close = () =>
     new Promise<void>((done) => {

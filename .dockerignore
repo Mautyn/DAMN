@@ -8,3 +8,4 @@ playwright-report
 docs
 infra
 .env
+**/.pglite
