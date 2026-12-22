@@ -13,6 +13,7 @@ import {
   encodeClientMessage,
   Kind,
   Location,
+  Look,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -228,7 +229,7 @@ test('other players’ projectiles are sent only to those who turned them on', a
   const shooter = await connect(hello, joinAs);
   await expect.poll(() => curious.players()?.length).toBe(3);
   shooter.ws.send(shoot);
-  await expect.poll(() => curious.last('fired')).toMatchObject({ shot: { angle: 0 } });
+  await expect.poll(() => curious.last('fired')).toMatchObject({ shot: { look: Look.bolt } });
 
   const { tick = 0 } = curious.last('fired') ?? {};
   for (const player of [byDefault, shooter]) {

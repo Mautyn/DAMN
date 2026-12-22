@@ -4,12 +4,12 @@ import {
   monsterDefence,
   MONSTERS,
   newProgress,
-  PICKAXE,
   playerDamage,
   reduceDamage,
   statsOf,
   TICKS_PER_SECOND,
   Tile,
+  WEAPONS,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { createMonster } from './monsters.js';
@@ -131,7 +131,7 @@ const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] }
 function shootingRange(...distances: number[]) {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
-  Object.assign(player, { x: 10, y: 10 });
+  Object.assign(player, { x: 10, y: 10, weapon: WEAPONS.welldigger });
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();
   monsters.forEach((monster, i) => {
@@ -144,8 +144,11 @@ function shootingRange(...distances: number[]) {
   };
   return { world, instance, player, monsters, run, hp: () => monsters.map(({ hp }) => hp) };
 }
-/** What one hit of a new warrior takes away from a monster of level 1. */
-const DAMAGE = reduceDamage(playerDamage(PICKAXE.damage, 0, WARRIOR.attack), monsterDefence(1));
+/** What one hit with a pickaxe takes away from a monster of level 1. */
+const DAMAGE = reduceDamage(
+  playerDamage(WEAPONS.welldigger.damage, 0, WARRIOR.attack),
+  monsterDefence(1),
+);
 const HIT = MONSTER_HP - DAMAGE;
 
 test('a piercing projectile hits everything in its range once', () => {
@@ -159,7 +162,7 @@ test('a piercing projectile hits everything in its range once', () => {
 test('a projectile that does not pierce stops at the nearest target', () => {
   // So close together that it reaches both in the same tick.
   const { instance, player, run, hp } = shootingRange(2.2, 2);
-  player.weapon = { ...PICKAXE, piercing: false };
+  player.weapon = { ...WEAPONS.welldigger, piercing: false };
   instance.queueShot(player, 0);
   run(20);
   expect(hp()).toEqual([MONSTER_HP, HIT]);
@@ -167,7 +170,7 @@ test('a projectile that does not pierce stops at the nearest target', () => {
 
 test('every projectile of a shot can hit', () => {
   const { instance, player, run, hp } = shootingRange(1, 4);
-  player.weapon = { ...PICKAXE, projectiles: 2, spread: 0.1, piercing: false };
+  player.weapon = { ...WEAPONS.welldigger, projectiles: 2, spread: 0.1, piercing: false };
   instance.queueShot(player, 0);
   run(20);
   expect(hp()).toEqual([MONSTER_HP - DAMAGE - DAMAGE, MONSTER_HP]);
@@ -176,7 +179,7 @@ test('every projectile of a shot can hit', () => {
 test('a faster projectile arrives sooner', () => {
   const ticksToHit = (speed: number) => {
     const { instance, player, run, hp } = shootingRange(4);
-    player.weapon = { ...PICKAXE, speed };
+    player.weapon = { ...WEAPONS.welldigger, speed };
     instance.queueShot(player, 0);
     let ticks = 0;
     for (; hp()[0] === MONSTER_HP && ticks < 100; ticks++) run(1);
@@ -198,7 +201,7 @@ test('players cannot damage each other, and their bodies do not stop projectiles
   const { player: other } = world.join(newProgress(), 'warrior');
   Object.assign(other, { x: 11.5, y: 10 });
   const before = structuredClone(other);
-  player.weapon = { ...PICKAXE, piercing: false };
+  player.weapon = { ...WEAPONS.welldigger, piercing: false };
   instance.queueShot(player, 0);
   run(20);
   // The shot went right through the other player.
@@ -248,7 +251,7 @@ test('a client that sends more shots than time allows does not shoot faster', ()
   const watcher = { ...player };
   let fired = 0;
   const seconds = 20;
-  const rate = fireRate(PICKAXE.rate, WARRIOR.dexterity);
+  const rate = fireRate(WEAPONS.welldigger.rate, WARRIOR.dexterity);
   for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
     for (let j = 0; j < 10; j++) instance.queueShot(player, 0);
     run(1);

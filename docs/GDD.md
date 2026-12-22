@@ -34,14 +34,16 @@ Keys can be changed in the settings, and Escape opens them. A mobile version is 
 
 ## 4. Classes
 
-| Class | Role | Weapon | Range (tiles) | Projectile speed (tiles/s) | Shots/s | What sets it apart |
-|---|---|---|---|---|---|---|
-| **Warrior** | melee damage | sword | 3.5 | 14 | 1.6 | highest damage, has to get close |
-| **Welldigger** | tank | pickaxe | 4.5 | 12 | 1.1 | most HP and defence, projectile pierces targets |
-| **Archer** | ranged | bow | 9 | 18 | 1.6 | longest range and fastest projectiles |
-| **Shade** | mobile assassin | daggers | 5.5 | 16 | 2.2 | fastest movement and fastest attacks |
-| **Mage** | area damage | staff | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
-| **Herbalist** | support | wand | 8 | 16 | 1.5 | heals allies, weaker attack |
+| Class | Role | Weapon | Weapon base | Range (tiles) | Projectile speed (tiles/s) | Shots/s | What sets it apart |
+|---|---|---|---|---|---|---|---|
+| **Warrior** | melee damage | sword | 31 | 3.5 | 14 | 1.6 | highest damage, has to get close |
+| **Welldigger** | tank | pickaxe | 36 | 4.5 | 12 | 1.1 | most HP and defence, projectile pierces targets |
+| **Archer** | ranged | bow | 25 | 9 | 18 | 1.6 | longest range and fastest projectiles |
+| **Shade** | mobile assassin | daggers | 20 | 5.5 | 16 | 2.2 | fastest movement and fastest attacks |
+| **Mage** | area damage | staff | 14 | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
+| **Herbalist** | support | wand | 28 | 8 | 16 | 1.5 | heals allies, weaker attack |
+
+The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage fly apart by about 7°, just little enough for both to hit one target at the end of the range ⚑.
 
 ### Class looks ⚑
 
@@ -90,7 +92,7 @@ Each level adds the same amount. DEF excludes armour, which gives about 2 DEF pe
 - Reduction: `max(15% of damage, damage − DEF)`, so no target is immune
 - Fire rate: `base × (1 + DEX / 75)`
 
-The pickaxe has a weapon base of 36, which gives the longest times to kill in section 6.
+The weapon bases in section 4 follow from the times to kill in section 6 ⚑. From the quickest killer to the slowest: Warrior, Mage, Shade, Archer, Herbalist, Welldigger. The times assume that every projectile hits one target, so the pickaxe catches up when it pierces several.
 
 ## 5. Levelling
 

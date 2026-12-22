@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { Tile, TileMap } from './map.js';
-import { Flight, isInSight, middleOf, PICKAXE, volley, type Shot } from './projectile.js';
+import { Flight, isInSight, middleOf, volley, type Shot } from './projectile.js';
+import { WEAPONS } from './weapon.js';
 
 const RIGHT = 0;
 const DOWN = Math.PI / 2;
@@ -19,7 +20,7 @@ const shot: Shot = {
 };
 
 test('a volley spreads evenly around the aim and starts at the shooter', () => {
-  const weapon = { ...PICKAXE, projectiles: 3, spread: 0.2 };
+  const weapon = { ...WEAPONS.welldigger, projectiles: 3, spread: 0.2 };
   const shooter = { x: 4, y: 5 };
   const shots = volley(weapon, shooter, 1);
   expect(shots.map(({ angle }) => angle)).toEqual([0.8, 1, 1.2]);

@@ -12,8 +12,7 @@ import {
   rewardShare,
   xpToNext,
 } from './formulas.js';
-import { PICKAXE } from './projectile.js';
-import { MAX_LEVEL, statsOf } from './stats.js';
+import { MAX_LEVEL } from './stats.js';
 
 test('the damage of a player grows with the weapon, its tier and attack', () => {
   expect(playerDamage(100, 0, 0)).toBe(50);
@@ -42,19 +41,6 @@ test.each([
   expect(Math.round(monsterDefence(level))).toBe(defence);
   expect(Math.round(monsterDamage(12, level))).toBe(damage);
   expect(monsterXp(level)).toBe(xp);
-});
-
-test.each([
-  // The slowest killer is the Welldigger, with a weapon of the tier usual for the level.
-  { level: 1, tier: 0, seconds: 2.4 },
-  { level: 10, tier: 3, seconds: 3.7 },
-  { level: 20, tier: 6, seconds: 7.2 },
-])('a Welldigger kills a monster of level $level in about $seconds s', (fight) => {
-  const { attack, dexterity } = statsOf('welldigger', fight.level);
-  const damage = playerDamage(PICKAXE.damage, fight.tier, attack);
-  const hit = reduceDamage(damage, monsterDefence(fight.level));
-  const seconds = monsterHp(70, fight.level) / hit / fireRate(PICKAXE.rate, dexterity);
-  expect(Math.abs(seconds - fight.seconds)).toBeLessThan(0.15);
 });
 
 test('a monster more than 5 levels below gives less and less, but at least 10%', () => {

@@ -1,0 +1,79 @@
+import { expect, test } from '@playwright/test';
+import { CLASSES } from '../packages/shared/src/character.js';
+import type { EntityState } from '../packages/shared/src/protocol.js';
+import { statsOf } from '../packages/shared/src/stats.js';
+import { WEAPONS } from '../packages/shared/src/weapon.js';
+import { signIn } from './account.js';
+import { enter, watch } from './game.js';
+
+/** The server whose players enter the Outlands. */
+test.use({ baseURL: 'http://localhost:3102' });
+
+for (const { id: classId, name } of CLASSES)
+  test(`a new ${name} fights a monster and gets experience`, async ({ page, context }, info) => {
+    const seen = watch(page);
+    await signIn(context);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Create a character in slot 1' }).click();
+    await page.locator('label', { hasText: name }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Hero');
+    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await enter(page, seen, 'Hero');
+
+    const me = () => seen.players.find(({ id }) => id === seen.self) ?? { x: NaN, y: NaN };
+    expect(me()).toMatchObject({ class: classId });
+    const distance = ({ x, y }: EntityState) => Math.hypot(x - me().x, y - me().y);
+    const nearest = () => seen.monsters.toSorted((a, b) => distance(a) - distance(b))[0];
+
+    // Towards the monsters in the corner, until one of them comes close.
+    await page.keyboard.down('KeyD');
+    await page.keyboard.down('KeyS');
+    await expect
+      .poll(() => distance(nearest() as EntityState), { intervals: [20] })
+      .toBeLessThan(7);
+    await page.keyboard.up('KeyD');
+    await page.keyboard.up('KeyS');
+    await expect.poll(() => seen.threats).toBeGreaterThan(0);
+
+    const id = nearest()?.id;
+    const target = () => seen.monsters.find((monster) => monster.id === id);
+    /** Presses or releases a key. */
+    const walk = async (key: string, wanted: boolean) =>
+      wanted ? page.keyboard.down(key) : page.keyboard.up(key);
+    let photographed = false;
+    await page.mouse.down();
+    // Dead monsters are gone.
+    await expect
+      .poll(
+        async () => {
+          const monster = target();
+          if (!monster) return true;
+          const x = monster.x - me().x;
+          const y = monster.y - me().y;
+          // The player stands in the middle of the screen, where a tile is 48 pixels.
+          await page.mouse.move(640 + x * 48, 360 + y * 48 - 24);
+          const far = distance(monster) > WEAPONS[classId].range - 0.5;
+          await walk('KeyD', far && x > 0.5);
+          await walk('KeyA', far && x < -0.5);
+          await walk('KeyS', far && y > 0.5);
+          await walk('KeyW', far && y < -0.5);
+          if (monster.health < 1 && !photographed) {
+            photographed = true;
+            await page.screenshot({ path: info.outputPath(`${classId}.png`) });
+          }
+          return false;
+        },
+        { intervals: [50], timeout: 15_000 },
+      )
+      .toBe(true);
+    await page.mouse.up();
+    expect(seen.shots).toBeGreaterThan(0);
+    await expect.poll(() => seen.xp).toBeGreaterThan(0);
+    await expect(page.getByText('Lv 1', { exact: true })).toBeVisible();
+    const experience = page.getByRole('progressbar', { name: 'Experience' });
+    await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));
+    const { hp } = statsOf(classId, 1);
+    await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText(
+      new RegExp(`^\\d+/${hp}$`),
+    );
+  });
