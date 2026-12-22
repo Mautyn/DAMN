@@ -7,8 +7,9 @@ import {
   type ClassId,
   type Item,
 } from '@damn/shared';
-import { playerStats, speedOf } from '../../../apps/server/src/combat.js';
+import { heal, playerStats, speedOf } from '../../../apps/server/src/combat.js';
 import { createOutlands, OUTLANDS_SIZE } from '../../../apps/server/src/outlands.js';
+import { collectPotions } from '../../../apps/server/src/potions.js';
 import { createPlayer, equip, fight, rest, withSeed } from './fight.js';
 import { LEVELS, zoneOf } from './duels.js';
 
@@ -90,9 +91,16 @@ export function travel(classId: ClassId, seed: number): Milestone[] {
       }
       if (result === 'won') {
         now.kills++;
+        // Whoever wins also walks over the potions.
+        for (const drop of player.drops) Object.assign(drop, { x: player.x, y: player.y });
+        collectPotions(player);
         for (const { item } of player.drops)
           items = items.map((worn, i) =>
-            ITEM_KINDS[i] === item.kind && (!worn || powerOf(item) > powerOf(worn)) ? item : worn,
+            item.kind !== 'potion' &&
+            ITEM_KINDS[i] === item.kind &&
+            (!worn || powerOf(item) > powerOf(worn))
+              ? item
+              : worn,
           );
         equip(player, items);
       }
@@ -108,7 +116,7 @@ export function travel(classId: ClassId, seed: number): Milestone[] {
         const waiting = (HEALED - player.hp / hp) / healing;
         const visiting = TOWN + wayBack;
         wait(Math.min(waiting, visiting));
-        if (visiting < waiting) player.hp = hp;
+        if (visiting < waiting) heal(player);
       }
       wait(toNext / speedOf(player));
     }

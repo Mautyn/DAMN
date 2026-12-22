@@ -2,6 +2,7 @@ import {
   itemFor,
   ITEM_KINDS,
   Location,
+  MANA_REGENERATION,
   MAX_TIER,
   newProgress,
   TICKS_PER_SECOND,
@@ -10,6 +11,7 @@ import {
   type Item,
   type MonsterKind,
 } from '@damn/shared';
+import { playerStats } from '../../../apps/server/src/combat.js';
 import { endEffects } from '../../../apps/server/src/effects.js';
 import { carry } from '../../../apps/server/src/items.js';
 import { createRandom } from '../../../apps/server/src/random.js';
@@ -112,5 +114,8 @@ export function fight(player: Player, kind: MonsterKind, level: number): Fight {
 /** Lets time pass between two fights. */
 export function rest(player: Player, seconds: number) {
   const { item } = player;
+  const { mana } = playerStats(player);
+  player.mana = Math.min(mana, player.mana + mana * MANA_REGENERATION * seconds);
+  player.potionPause = 0;
   item.cooldown = Math.max(0, item.cooldown - Math.round(seconds * TICKS_PER_SECOND));
 }
