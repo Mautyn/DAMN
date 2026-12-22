@@ -17,35 +17,35 @@ export const ZONES = [
   {
     name: 'Meadows',
     from: 0,
-    levels: { min: 1, max: 4 },
+    levels: { min: 1, max: 5 },
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
   },
   {
     name: 'Deepwood',
     from: 40,
-    levels: { min: 5, max: 8 },
+    levels: { min: 6, max: 15 },
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
   },
   {
     name: 'Mire',
     from: 90,
-    levels: { min: 9, max: 13 },
+    levels: { min: 16, max: 27 },
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
   },
   {
     name: 'Cinderlands',
     from: 150,
-    levels: { min: 14, max: 17 },
+    levels: { min: 28, max: 39 },
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
   },
   {
     name: 'Blacklands',
     from: 210,
-    levels: { min: 18, max: 20 },
+    levels: { min: 40, max: 50 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
   },
@@ -54,8 +54,8 @@ export type ZoneName = (typeof ZONES)[number]['name'];
 
 /** No monster lives closer to the starting point, so that nobody is attacked on arrival. */
 export const MONSTER_FREE = 18;
-/** From here on monsters do not get any stronger. */
-const HARDEST = 240;
+/** From here on monsters do not get any stronger. Only the corners of the map are this far. */
+const HARDEST = 265;
 
 /** The zone this many tiles from the starting point. */
 export const zoneAt = (distance: number) =>

@@ -117,4 +117,11 @@ export const migrations: readonly Migration[] = [
     // The version before this one never creates characters, so it works with the new column too.
     sql: `ALTER TABLE characters ADD COLUMN name text NOT NULL DEFAULT ''`,
   },
+  {
+    name: '003-level-50',
+    sql: `
+      ALTER TABLE characters DROP CONSTRAINT characters_level_check;
+      ALTER TABLE characters ADD CONSTRAINT characters_level_check CHECK (level BETWEEN 1 AND 50);
+    `,
+  },
 ];

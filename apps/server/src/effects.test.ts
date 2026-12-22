@@ -321,10 +321,11 @@ test('death ends the effects of the player, but not the cooldown', () => {
   if (!attack) throw new Error('No attack');
   monster.species = { ...monster.species, pattern: [attack], detection: 8 };
   warrior.hp = 0.001;
-  for (let i = 0; i < toTicks(2) && warrior.hp < 1; i++) {
-    warrior.hp = Math.min(warrior.hp, 0.001);
+  for (let i = 0; i < toTicks(2) && !warrior.isDead; i++) {
+    warrior.hp = 0.001;
     run(1);
   }
+  expect(warrior.isDead).toBe(true);
   expect(warrior.item).toMatchObject({ active: 0, boost: { speed: 1 } });
   expect(warrior.item.cooldown).toBeGreaterThan(toTicks(13));
   run(1);
