@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["apps/*/src", "apps/*/*.ts", "packages/*/src", "e2e", "*.ts"]
+  "include": ["apps/*/src", "apps/*/*.ts", "packages/*/src", "tools/*/src", "e2e", "*.ts"]
 }

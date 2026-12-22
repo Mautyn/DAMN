@@ -1,6 +1,6 @@
 # Game design: Well, Damn
 
-The numbers in this document are **starting values**. They come from a simple model (one player, one monster, constant accuracy), not from play. The simulator and the tests in M3 and M8 will verify them.
+The numbers in this document are **starting values**. They come from a simple model and are checked by the simulator (`pnpm sim`), in which a bot of average skill plays with the real rules. The tests in M8 will verify them in play.
 
 The ⚑ mark means a decision that was not in the requirements and can be changed.
 
@@ -128,20 +128,40 @@ The times come from the balance simulator, whose bot fights regular monsters of 
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 12 | 15 | 1.8–2.4 s | 9 (Mage) – 43 (Welldigger) |
+| 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
 | 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 26 |
 | 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 22 |
 | 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 19 |
 
-The last two columns assume that nobody misses or dodges and that the player wears basic items of tier `0.3 × level`.
+The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
 Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
+
+### Agreed ranges ⚑
+
+`pnpm sim` lets a bot of every class fight on every level with the code of the server and prints a report. CI runs it too, shows the report in the summary of the run and warns about anything outside these ranges. The ranges are in `tools/sim/src/ranges.ts`.
+
+| What | Range |
+|---|---|
+| Fights won against each regular monster of the own level | at least 90% |
+| Length of such a fight | 0.7–12 s |
+| HP it costs on average | at most half |
+| Hits of a regular monster that kill a player, on paper | 5–70 |
+| Everything up to level 50, the mean of the classes | 9–13 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2 × |
+| Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
+
+Known and left for the full balance test:
+
+- The monsters are tuned for items of tiers up to 15. Until those exist, fights above level 30 are too hard and the simulator warns about them.
+- From the Mire on, the melee classes cannot beat an elite alone, while the ranged ones can.
+- The Warrior fights the shortest but heals the longest, so its whole way takes about twice as long as that of the Archer.
 
 ### Behaviour
 
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
-3. **Fight:** the monster keeps the distance typical of its kind and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
+3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
 4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way, and regains HP.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑.
@@ -167,7 +187,7 @@ The give-up range is larger than the detection range so that a monster does not 
 | Ember skull | rings of sparks |
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
-| Likho | dense fans that leave little room |
+| Likho | dense fans of weak projectiles that leave little room |
 
 **Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
 

@@ -26,6 +26,11 @@ const HEALING = 0.2;
 const ROUTE_INTERVAL = 0.25;
 /** How far from its favourite distance a monster fights without moving, in tiles. */
 const TOLERANCE = 1;
+/**
+ * The part of its speed at which a monster backs away. At full speed it would reach the end of its
+ * leash and heal at home before anyone with a short weapon could kill it.
+ */
+const BACKING_SPEED = 0.4;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -176,7 +181,8 @@ export function act(
   } else if (away < species.distance - TOLERANCE) {
     // Straight away from the player, or to the right when they stand on the same spot.
     const x = away > 0 ? monster.x - target.x : 1;
-    step(monster, map, { x: monster.x + x, y: monster.y + monster.y - target.y }, species.speed);
+    const to = { x: monster.x + x, y: monster.y + monster.y - target.y };
+    step(monster, map, to, species.speed * BACKING_SPEED);
   }
 
   const volley = species.pattern[monster.attack];
