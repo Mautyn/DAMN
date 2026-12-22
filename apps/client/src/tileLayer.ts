@@ -5,8 +5,31 @@ import { hash } from './startScene.js';
 
 /** Pixels per tile. */
 export const TILE = 16;
-/** Tiles drawn past the edge of the screen, because the well is 3 tiles wide and high. */
-const MARGIN = 3;
+/** Tiles drawn past the edge of the screen, because the vault is 4 tiles high. */
+const MARGIN = 4;
+
+/** What stands on a tile. The bottom middle of the picture is the bottom middle of the tile. */
+const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
+  [Tile.tree]: { name: 'objects/dead-tree/idle' },
+  [Tile.well]: { name: 'objects/well/idle', fps: 5 },
+  [Tile.cottage]: { name: 'objects/cottage/idle' },
+  [Tile.ruin]: { name: 'objects/ruin/idle' },
+  [Tile.vault]: { name: 'objects/vault/idle', fps: 5 },
+  [Tile.rankingBoard]: { name: 'objects/ranking-board/idle' },
+  [Tile.lamp]: { name: 'objects/lamp-post/idle', fps: 3 },
+  [Tile.grave]: { name: 'objects/grave/idle' },
+  [Tile.fence]: { name: 'objects/fence/idle' },
+};
+/** Tiles with grass under whatever stands on them. The others have cobble. */
+const ON_GRASS = new Set<Tile>([
+  Tile.grass,
+  Tile.grassFootprint,
+  Tile.tree,
+  Tile.cottage,
+  Tile.ruin,
+  Tile.grave,
+  Tile.fence,
+]);
 
 /** Draws the part of the map that is on the screen, so that the size of the map does not matter. */
 export function createTileLayer(
@@ -16,7 +39,7 @@ export function createTileLayer(
   standing: Container,
 ) {
   const drawn = new Map<string, Sprite[]>();
-  const wells = new Set<Sprite>();
+  const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
   let lastArea = '';
 
   const add = (parent: Container, name: AnimationName, variant = 0) => {
@@ -24,13 +47,18 @@ export function createTileLayer(
     return parent.addChild(new Sprite(list[variant % list.length]));
   };
 
+  /** Deep in the forest only every fourth tree is drawn. All of them would be a tangle. */
+  function isLeftOut(x: number, y: number) {
+    const isTree = (dx: number, dy: number) => map.at(x + dx, y + dy) === Tile.tree;
+    const deep = isTree(0, 0) && isTree(1, 0) && isTree(-1, 0) && isTree(0, 1) && isTree(0, -1);
+    // Every other row, shifted so that the trees do not stand in columns.
+    return deep && (y % 2 !== 0 || (x + y / 2) % 2 !== 0);
+  }
+
   function drawTile(x: number, y: number) {
     const tile = map.at(x, y);
     const noise = hash(x, y);
-    const isGrass = (tx: number, ty: number) => {
-      const other = map.at(tx, ty);
-      return other === Tile.grass || other === Tile.tree;
-    };
+    const isGrass = (tx: number, ty: number) => ON_GRASS.has(map.at(tx, ty));
 
     const sprites: Sprite[] = [];
     if (isGrass(x, y)) {
@@ -45,15 +73,14 @@ export function createTileLayer(
     }
     for (const sprite of sprites) sprite.position.set(x * TILE, y * TILE);
 
-    if (tile === Tile.tree || tile === Tile.well) {
-      const object = add(
-        standing,
-        tile === Tile.tree ? 'objects/dead-tree/idle' : 'objects/well/idle',
-      );
+    const standsHere = OBJECTS[tile];
+    if (standsHere && !isLeftOut(x, y)) {
+      const { name, fps } = standsHere;
+      const object = add(standing, name);
       object.anchor.set(0.5, 1);
       object.position.set((x + 0.5) * TILE, (y + 1) * TILE);
       object.zIndex = y + 1;
-      if (tile === Tile.well) wells.add(object);
+      if (fps) animated.set(object, { name, fps });
       sprites.push(object);
     }
     return sprites;
@@ -61,7 +88,7 @@ export function createTileLayer(
 
   function erase(key: string, sprites: Sprite[]) {
     for (const sprite of sprites) {
-      wells.delete(sprite);
+      animated.delete(sprite);
       sprite.destroy();
     }
     drawn.delete(key);
@@ -87,9 +114,10 @@ export function createTileLayer(
         for (const [key, sprites] of outside) erase(key, sprites);
       }
 
-      const water = frames('objects/well/idle');
-      for (const well of wells)
-        well.texture = water[Math.floor(time * 5) % water.length] as Texture;
+      for (const [sprite, { name, fps }] of animated) {
+        const list = frames(name);
+        sprite.texture = list[Math.floor(time * fps) % list.length] as Texture;
+      }
     },
     destroy() {
       for (const [key, sprites] of drawn) erase(key, sprites);

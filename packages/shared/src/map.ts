@@ -1,9 +1,25 @@
 /** One byte per tile on the wire. */
-export const Tile = { grass: 0, cobble: 1, tree: 2, well: 3, wellRim: 4 } as const;
+export const Tile = {
+  grass: 0,
+  cobble: 1,
+  tree: 2,
+  well: 3,
+  /** The rest of the space taken by an object bigger than one tile. */
+  footprint: 4,
+  cottage: 5,
+  ruin: 6,
+  vault: 7,
+  rankingBoard: 8,
+  lamp: 9,
+  grave: 10,
+  fence: 11,
+  /** Like `footprint`, but with grass around the object instead of cobble. */
+  grassFootprint: 12,
+} as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
-/** `well` is the bottom middle tile of the well and `wellRim` the rest of the space it takes. */
-const SOLID = new Set<Tile>([Tile.tree, Tile.well, Tile.wellRim]);
+/** Everything else is an object that stands in the way, given by its bottom middle tile. */
+const WALKABLE = new Set<Tile>([Tile.grass, Tile.cobble]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */
 export class TileMap {
@@ -21,7 +37,7 @@ export class TileMap {
   }
 
   isSolid(x: number, y: number) {
-    return SOLID.has(this.at(x, y));
+    return !WALKABLE.has(this.at(x, y));
   }
 
   /** Fills a rectangle of tiles that lies inside the map. */

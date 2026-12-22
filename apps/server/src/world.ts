@@ -1,7 +1,9 @@
 import {
   Flight,
   HIT_RADIUS,
+  isSafe,
   Kind,
+  Location,
   MONSTERS,
   PICKAXE,
   TICKS_PER_SECOND,
@@ -18,6 +20,7 @@ import {
 } from '@damn/shared';
 import { Grid } from './grid.js';
 import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
+import { createTown } from './town.js';
 import { act, createMonster, provoke, type Monster } from './monsters.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
@@ -80,6 +83,7 @@ export class Instance {
     private readonly nextId: () => number,
     readonly map: TileMap = createMeadow(),
     monsters: Vector[] = MEADOW_MONSTERS,
+    readonly location: Location = Location.outlands,
   ) {
     for (const home of monsters)
       this.monsters.add(createMonster(this.nextId(), Kind.drowner, MONSTERS[Kind.drowner], home));
@@ -92,7 +96,9 @@ export class Instance {
     player.steps++;
   }
 
+  /** Ignored in a safe place, where the client does not even ask. */
   queueShot(player: Player, angle: number) {
+    if (isSafe(this.location)) return;
     player.shots.push({ angle, step: player.steps + player.queue.length });
     if (player.shots.length > MAX_QUEUED_SHOTS) player.shots.shift();
   }
@@ -214,16 +220,31 @@ export class Instance {
   }
 }
 
+/** Makes a new copy of a location. */
+function createInstance(location: Location, nextId: () => number) {
+  switch (location) {
+    case Location.town:
+      return new Instance(nextId, createTown(), [], location);
+    case Location.outlands:
+      return new Instance(nextId);
+  }
+}
+
 /** All instances in the process. */
 export class World {
   readonly instances = new Set<Instance>();
   private lastId = 0;
   private readonly nextId = () => ++this.lastId;
 
-  /** Puts a new player in the first instance with a free place, or in a new one. */
+  /** New players land in `start`. */
+  constructor(private readonly start: Location = Location.outlands) {}
+
+  /** Puts a new player in the first copy with a free place, or in a new one. */
   join(progress: Progress) {
-    let instance = [...this.instances].find(({ players }) => players.size < INSTANCE_CAPACITY);
-    if (!instance) this.instances.add((instance = new Instance(this.nextId)));
+    let instance = [...this.instances].find(
+      ({ location, players }) => location === this.start && players.size < INSTANCE_CAPACITY,
+    );
+    if (!instance) this.instances.add((instance = createInstance(this.start, this.nextId)));
     const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
     const player: Player = {
       id: this.nextId(),

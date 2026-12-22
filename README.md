@@ -2,7 +2,7 @@
 
 A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Status:** milestone M1 in progress. Players can register, log in, create up to three characters, join a shared test meadow, walk with WASD between trees, see each other and shoot motionless monsters with the mouse. Nothing fights back yet.
+**Status:** milestones M3 and M4 in progress. Players can register, log in, create up to three characters and meet in the town of Wellrim. Its well does not lead anywhere yet: to fight the first monsters locally, start the server with `START_LOCATION=outlands`.
 
 ![Start page](docs/images/start.png)
 

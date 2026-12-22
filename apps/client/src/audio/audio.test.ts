@@ -88,7 +88,7 @@ describe('world sounds', () => {
     const snapshot = (...entities: EntityState[]) =>
       receive({ t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities });
     const enter = () =>
-      receive({ t: 'entered', self: 1, width: 0, height: 0, tiles: new Uint8Array() });
+      receive({ t: 'entered', self: 1, location: 1, width: 0, height: 0, tiles: new Uint8Array() });
     enter();
     return { heard, music, receive, snapshot, enter };
   }

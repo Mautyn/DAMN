@@ -12,6 +12,7 @@ import {
   decodeServerMessage,
   encodeClientMessage,
   Kind,
+  Location,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -38,8 +39,15 @@ beforeEach(async () => {
 });
 afterEach(() => app.close());
 
-async function start(saveIntervalMs?: number) {
-  app = createApp({ db, staticDir: join(dir, 'dist'), version: 'test', saveIntervalMs });
+/** Most tests need the open map of the Outlands. */
+async function start(saveIntervalMs?: number, location: Location = Location.outlands) {
+  app = createApp({
+    db,
+    staticDir: join(dir, 'dist'),
+    version: 'test',
+    saveIntervalMs,
+    start: location,
+  });
   await new Promise<void>((r) => app.server.listen(0, r));
   port = (app.server.address() as AddressInfo).port;
 }
@@ -219,6 +227,26 @@ test('other players’ projectiles are sent only to those who turned them on', a
     await expect.poll(() => player.last('snapshot')?.tick).toBeGreaterThan(tick + 2);
     expect(player.last('fired')).toBeUndefined();
   }
+});
+
+test('players see each other in town and cannot shoot there', async () => {
+  await app.close();
+  await start(undefined, Location.town);
+  const a = await connect(hello, joinAs);
+  const b = await connect(hello, joinAs);
+  await expect.poll(() => a.last('entered')).toMatchObject({ location: Location.town });
+  await expect.poll(() => a.players()?.length).toBe(2);
+  await expect.poll(() => b.players()?.length).toBe(2);
+
+  b.ws.send(encodeClientMessage({ t: 'showProjectiles', show: true }));
+  a.ws.send(shoot);
+  a.ws.send(right);
+  // The step was sent after the shot, so by now the server has dealt with both.
+  await expect.poll(() => a.last('snapshot')?.steps).toBe(1);
+  const { tick = 0 } = a.last('snapshot') ?? {};
+  await expect.poll(() => b.last('snapshot')?.tick).toBeGreaterThan(tick + 2);
+  expect(b.last('fired')).toBeUndefined();
+  expect(a.ws.readyState).toBe(WebSocket.OPEN);
 });
 
 test('a modified client flooding the server with steps gets no farther than the well', async () => {

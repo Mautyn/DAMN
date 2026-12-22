@@ -6,6 +6,7 @@ import {
   CLOSE_REPLACED,
   decodeClientMessage,
   encodeServerMessage,
+  type Location,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -50,8 +51,9 @@ export function createGame(
   authenticate: (req: IncomingMessage) => Promise<Session | null>,
   store: ProgressStore,
   saveIntervalMs: number,
+  start: Location,
 ) {
-  const world = new World();
+  const world = new World(start);
   const connections = new Map<WebSocket, Connection>();
   /** By account. */
   const games = new Map<number, Playing>();
@@ -154,8 +156,9 @@ export function createGame(
     // Does nothing if the connection is already closed.
     if (!connection.playing) return ws.close(CLOSE_NO_CHARACTER);
     const { instance, player } = connection.playing;
-    const { width, height, tiles } = instance.map;
-    send(ws, { t: 'entered', self: player.id, width, height, tiles });
+    const { location, map } = instance;
+    const { width, height, tiles } = map;
+    send(ws, { t: 'entered', self: player.id, location, width, height, tiles });
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */

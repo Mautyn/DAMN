@@ -1,3 +1,4 @@
+import type { Location } from './location.js';
 import type { Look, Shot } from './projectile.js';
 
 /**
@@ -25,7 +26,7 @@ const DIRECTION_STEPS = 127;
 const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
-const ENTERED_BYTES = 8;
+const ENTERED_BYTES = 9;
 const SNAPSHOT_BYTES = 24;
 const FIRED_BYTES = 20;
 
@@ -74,7 +75,14 @@ export type ServerMessage =
   | { t: 'outdated' }
   | { t: 'online'; count: number }
   /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
-  | { t: 'entered'; self: number; width: number; height: number; tiles: Uint8Array }
+  | {
+      t: 'entered';
+      self: number;
+      location: Location;
+      width: number;
+      height: number;
+      tiles: Uint8Array;
+    }
   /**
    * A projectile of a monster or another player started flying at this tick. The client replays
    * the flight and only the server knows what it hits. The player's own are never sent.
@@ -146,6 +154,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(1, message.self);
       view.setUint16(5, message.width);
       view.setUint16(7, message.height);
+      view.setUint8(9, message.location);
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
     case 'fired': {
@@ -196,6 +205,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         self: view.getUint32(1),
         width: view.getUint16(5),
         height: view.getUint16(7),
+        location: view.getUint8(9) as Location,
         tiles: data.slice(1 + ENTERED_BYTES),
       };
     case SERVER.fired:

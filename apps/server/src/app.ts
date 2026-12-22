@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
+import { Location } from '@damn/shared';
 import { createAccounts } from './accounts.js';
 import { createCharacters } from './characters.js';
 import type { Db } from './db/migrate.js';
@@ -24,9 +25,17 @@ export interface AppOptions {
   version: string;
   /** How often everyone in the game is saved. */
   saveIntervalMs?: number;
+  /** Where players enter the world. */
+  start?: Location;
 }
 
-export function createApp({ db, staticDir, version, saveIntervalMs = 30_000 }: AppOptions) {
+export function createApp({
+  db,
+  staticDir,
+  version,
+  saveIntervalMs = 30_000,
+  start = Location.town,
+}: AppOptions) {
   const root = resolve(staticDir);
   const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0] ?? '/';
@@ -44,7 +53,13 @@ export function createApp({ db, staticDir, version, saveIntervalMs = 30_000 }: A
 
   const accounts = createAccounts(db, (session) => game.kick(session));
   const characters = createCharacters(db, accounts.authenticate, (id) => game.drop(id));
-  const game = createGame(server, accounts.authenticate, createProgressStore(db), saveIntervalMs);
+  const game = createGame(
+    server,
+    accounts.authenticate,
+    createProgressStore(db),
+    saveIntervalMs,
+    start,
+  );
 
   /** Saves everyone and disconnects them. The database must stay open until it is done. */
   const close = async () => {

@@ -1,5 +1,7 @@
 import {
+  isSafe,
   Kind,
+  Location,
   Look,
   middleOf,
   PICKAXE,
@@ -20,6 +22,7 @@ import { createPrediction } from './prediction.js';
 import { createProjectiles, createTrigger, type FlyingProjectile } from './projectiles.js';
 import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
+import { createTownNight } from './townNight.js';
 
 const MIN_WIDTH = 320;
 const MIN_HEIGHT = 200;
@@ -78,10 +81,13 @@ export function createWorldScene(
   const standing = camera.addChild(new Container({ sortableChildren: true }));
   /** Above everything else, so that a threat never hides behind a tree. */
   const threats = camera.addChild(new Container());
+  /** Covers everything but threats. */
+  let night: Sprite | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, Sprite>();
 
   let self = 0;
+  let location: Location = Location.town;
   let map = new TileMap(0, 0);
   let tiles = createTileLayer(frames, map, ground, standing);
   let interpolation = createInterpolation();
@@ -97,9 +103,14 @@ export function createWorldScene(
 
   function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
     self = message.self;
+    location = message.location;
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
+    night?.destroy({ texture: true, textureSource: true });
+    night = null;
+    if (location === Location.town)
+      night = camera.addChildAt(createTownNight(map), camera.getChildIndex(threats));
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
     prediction = null;
@@ -250,7 +261,7 @@ export function createWorldScene(
           actors.delete(id);
         }
 
-      if (trigger(seconds, aim.held)) {
+      if (trigger(seconds, aim.held && !isSafe(location))) {
         const angle = angleTo(aim, position);
         const actor = actors.get(self);
         if (actor) actor.attack = { time, angle };

@@ -7,7 +7,7 @@ export const MEADOW_MONSTERS: Vector[] = [
   { x: 19, y: 38 },
 ];
 
-/** The test map everyone lands on until the town exists. The spawn point is its centre. */
+/** Stands in for the Outlands until they are generated. The spawn point is its centre. */
 export function createMeadow() {
   const map = new TileMap(64, 64);
   // A clearing fenced with trees, with a way out on each side.
@@ -22,7 +22,7 @@ export function createMeadow() {
 
   map.fill(Tile.cobble, 28, 36, 8, 7);
   // All 3 × 3 tiles, or the roof would hide whoever stands behind it.
-  map.fill(Tile.wellRim, 31, 37, 3, 3);
+  map.fill(Tile.footprint, 31, 37, 3, 3);
   map.fill(Tile.well, 32, 39);
   return map;
 }
