@@ -14,15 +14,16 @@ export default defineConfig({
       name: 'demo-entry',
       transformIndexHtml: {
         order: 'pre',
-        handler(html) {
-          const entry = '/src/main.ts';
-          if (!html.includes(entry)) throw new Error(`index.html does not load ${entry}`);
-          return html.replace(entry, '../demo/src/main.ts');
+        handler(html, { path }) {
+          const entry = path === '/plan.html' ? 'plan.ts' : 'main.ts';
+          if (!html.includes(`/src/${entry}`)) throw new Error(`${path} does not load ${entry}`);
+          return html.replace(`/src/${entry}`, `../demo/src/${entry}`);
         },
       },
     },
   ],
   build: {
+    rolldownOptions: { input: [path('../client/index.html'), path('../client/plan.html')] },
     outDir: path('./dist'),
     emptyOutDir: true,
     target: 'es2023',

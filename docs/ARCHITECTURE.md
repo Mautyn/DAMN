@@ -202,6 +202,15 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
 - Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.
 
+### The plan
+
+`/plan` is a page of its own (`apps/client/plan.html`, `src/plan.ts`) with a board of what is proposed, queued, in progress and done. It does not load the game and only shares the login with it.
+
+- The team's cards are in `apps/server/src/planTasks.ts`, so they change with the code and are the same in the demo. **To add an idea, add an entry with the status `proposed`.** Whoever starts or finishes a task changes its status in the same pull request.
+- What players suggest is in the table `proposals`, and all reactions in `plan_reactions`, one per account and card. The ID of a proposal's card is `p` and its number.
+- The API is `GET /api/plan`, which needs no login, and `POST /api/plan` (title, text), `/api/plan/react`, `/api/plan/move` and `/api/plan/delete`. Players suggest and react, admins move and delete any proposal, and authors can delete their own until it is accepted. The team's cards move only in the file.
+- An account can suggest 10 changes and react 300 times in an hour.
+
 ### One game per account
 
 - An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it, unless the first one is fighting.
@@ -243,6 +252,7 @@ GitHub Pages serves only files, so `apps/demo` runs the server code in the playe
 - The rows of all tables are saved as JSON in IndexedDB every 2 s. The next visit applies the migrations they were saved with, inserts them and then applies the newer migrations. The history of items is left out, because it only grows and saving it made long games stutter.
 - The first visit downloads about 10 MB, mostly PGlite.
 - Only one tab can be open, because two would overwrite each other's saves.
+- `/DAMN/plan` works the same way with a save of its own, so it can be open next to the game. Suggestions and reactions there are seen only in that browser.
 
 ### State of the domain (2026-12-22)
 

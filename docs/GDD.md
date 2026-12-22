@@ -646,6 +646,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
 8. Death screen showing what was lost.
+9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 
 A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be unique ⚑. Deleting a character requires typing its name. The interface is in English.
 

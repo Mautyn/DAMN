@@ -1,13 +1,12 @@
 import type { Server } from 'node:http';
 import { Location } from '@damn/shared';
-import type { Session } from '../../server/src/accounts.js';
 import { createCharacters } from '../../server/src/characters.js';
 import { createGame } from '../../server/src/game.js';
 import { createItemStore } from '../../server/src/items.js';
 import { createProgressStore } from '../../server/src/progress.js';
 import { createRanking } from '../../server/src/ranking.js';
 import { callApi } from './api.js';
-import { openDatabase, type Save } from './database.js';
+import { openDatabase, openDemoAccount, type Save } from './database.js';
 import { openStorage } from './storage.js';
 import type { LocalServer } from './ws.js';
 
@@ -16,18 +15,13 @@ const SAVE_INTERVAL_MS = 2000;
 
 /** Starts the game server in this page. Whoever connects is logged in to its only account. */
 export async function startServer() {
-  const storage = await openStorage<Save>();
+  const storage = await openStorage<Save>('damn-demo');
   const { db, dump } = await openDatabase(await storage.read());
   const store = async () => {
     const save = await dump();
     if (save) await storage.write(save);
   };
-  await db.query(
-    `INSERT INTO accounts (email, nickname, password_hash)
-     SELECT 'demo@example.com', 'Demo', '' WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
-  );
-  const { rows } = await db.query('SELECT id FROM accounts');
-  const session: Session = { id: 'demo', accountId: (rows as [{ id: number }])[0].id };
+  const session = await openDemoAccount(db);
   const authenticate = async () => session;
 
   const server: LocalServer = {};

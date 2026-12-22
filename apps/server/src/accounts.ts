@@ -17,6 +17,7 @@ const MINUTE = 60_000;
 export interface Session {
   id: string;
   accountId: number;
+  role: 'player' | 'admin';
 }
 
 const tooMany = () => new Refusal(429, 'Too many attempts. Try again later.');
@@ -127,7 +128,9 @@ export function createAccounts(db: Db, onLogout: (session: string) => void) {
       [hash],
     );
     const [session] = rows as { account_id: number }[];
-    return session ? { id: hash.toString('hex'), accountId: session.account_id } : null;
+    return session
+      ? { id: hash.toString('hex'), accountId: session.account_id, role: 'player' }
+      : null;
   }
 
   return { authenticate, handle };

@@ -1,40 +1,18 @@
+import { lock, replaceFetch } from './page.js';
 import { startServer } from './server.js';
 import { LocalWebSocket } from './ws.js';
-
-const LOCK_TIMEOUT_MS = 3000;
-
-/** Resolves to false when another tab has the demo open. Two of them would overwrite each other's saves. */
-function lockDatabase(): Promise<boolean> {
-  return new Promise((resolve) => {
-    // A page that has just been refreshed may still hold the lock for a moment.
-    const signal = AbortSignal.timeout(LOCK_TIMEOUT_MS);
-    navigator.locks
-      .request('damn-demo', { signal }, () => {
-        resolve(true);
-        // Held until the tab is closed.
-        return new Promise(() => undefined);
-      })
-      .catch(() => resolve(false));
-  });
-}
 
 const status = document.querySelector<HTMLElement>('#status');
 if (!status) throw new Error('Missing #status element');
 
 try {
   status.textContent = 'Loading the demo…';
-  if (await lockDatabase()) {
+  if (await lock('damn-demo')) {
     const { server, fetch } = await startServer();
 
     LocalWebSocket.server = server;
-    const realFetch = window.fetch.bind(window);
-    Object.assign(window, {
-      WebSocket: LocalWebSocket,
-      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-        typeof input === 'string' && input.startsWith('/api/')
-          ? fetch(input, init)
-          : realFetch(input, init),
-    });
+    Object.assign(window, { WebSocket: LocalWebSocket });
+    replaceFetch(fetch);
 
     const note = document.createElement('p');
     note.id = 'demo-note';
