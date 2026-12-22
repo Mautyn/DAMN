@@ -112,4 +112,9 @@ export const migrations: readonly Migration[] = [
         FOR EACH ROW EXECUTE FUNCTION log_item();
     `,
   },
+  {
+    name: '002-character-names',
+    // The version before this one never creates characters, so it works with the new column too.
+    sql: `ALTER TABLE characters ADD COLUMN name text NOT NULL DEFAULT ''`,
+  },
 ];

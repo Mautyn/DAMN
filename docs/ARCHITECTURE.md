@@ -51,7 +51,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 - `accounts`: email, nickname, password hash
 - `sessions`: login tokens
-- `characters`: account, slot 1–3, class, level, XP, points, luck
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `item_log`: history of drops and transfers, for detecting duplicates
 
@@ -68,8 +68,10 @@ A character is saved every 30 s and on changing location, death, gaining an item
 - Passwords: argon2id, computed in a worker thread so that the game loop does not wait for it.
 - Session: a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, valid for 30 days. The database holds only its hash.
 - The account API is `POST /api/register`, `/api/login` and `/api/logout`, with JSON bodies. Logging out also closes the game connections of that session.
+- The character API is `GET /api/characters`, `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
+- To enter the game a client names one of its characters. Naming any other closes the connection with code 4404, and so does deleting the character in play.
 - A WebSocket without a valid session is closed with code 4401 after its first message, and the client shows the login form.
-- Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account and 10 new accounts per address in an hour. An IPv6 /64 network counts as one address.
+- Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account 10 new accounts per address in an hour and 30 new characters per account in an hour. An IPv6 /64 network counts as one address.
 - Still to do: a limit on messages per connection.
 - The server validates every message.
 - An email address is personal data: we need a privacy policy, terms of service and account deletion.

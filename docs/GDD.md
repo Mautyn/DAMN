@@ -235,7 +235,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
 8. Death screen showing what was lost.
 
-Deleting a character requires typing its name. The interface is in English.
+A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be unique ⚑. Deleting a character requires typing its name. The interface is in English.
 
 ### Layout ⚑
 

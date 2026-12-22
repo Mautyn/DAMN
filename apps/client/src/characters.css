@@ -1,0 +1,139 @@
+/* Placeholders, replaced by pixel art screens in M7. */
+body #menu {
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: auto;
+  height: auto;
+  padding: 16px 16px 64px;
+  overflow: auto;
+}
+
+#characters,
+#characters form {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+
+#characters form {
+  box-sizing: border-box;
+  width: 520px;
+  padding: 16px;
+  border: 2px solid currentColor;
+  background: #08070c;
+}
+
+#characters h2,
+#characters p {
+  margin: 0;
+  font-size: inherit;
+  text-align: center;
+}
+
+#characters h2,
+#characters .hint {
+  padding: 4px 8px;
+  background: #08070c;
+}
+
+#characters p[role='alert'] {
+  color: #ff9d8a;
+  background: #08070c;
+}
+
+#characters p:empty {
+  display: none;
+}
+
+#characters ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#characters li {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 6px;
+  width: 200px;
+  padding: 12px;
+  border: 2px solid currentColor;
+  background: #08070c;
+}
+
+#characters canvas {
+  width: 48px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+#characters fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#characters legend {
+  margin-bottom: 4px;
+}
+
+#characters .class {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 2px solid #4a4658;
+  cursor: pointer;
+}
+
+#characters .class:has(:checked) {
+  border-color: #e8b84a;
+}
+
+#characters .class:has(:focus-visible) {
+  outline: 2px solid currentColor;
+}
+
+#characters .class input {
+  position: absolute;
+  opacity: 0;
+}
+
+#characters input[name='character'],
+#characters input[name='confirm'] {
+  padding: 8px 12px;
+  border: 2px solid currentColor;
+  background: #08070c;
+  color: inherit;
+  font: inherit;
+}
+
+#characters label:not(.class) {
+  display: grid;
+  gap: 4px;
+}
+
+#characters .actions {
+  display: flex;
+  gap: 12px;
+}
+
+#characters .quiet {
+  border-color: transparent;
+  font-weight: normal;
+  text-decoration: underline;
+}

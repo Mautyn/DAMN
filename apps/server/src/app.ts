@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { createAccounts } from './accounts.js';
+import { createCharacters } from './characters.js';
 import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
 
@@ -30,13 +31,16 @@ export function createApp({ db, staticDir, version }: AppOptions) {
       res.end(JSON.stringify({ ok: true, version, online: game.online() }));
       return;
     }
+    if (path === '/api/characters' || path.startsWith('/api/characters/'))
+      return void characters.handle(path, req, res);
     if (path.startsWith('/api/')) return void accounts.handle(path, req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
     void serveFile(root, path, req.method === 'HEAD', res);
   });
 
   const accounts = createAccounts(db, (session) => game.kick(session));
-  const game = createGame(server, accounts.authenticate);
+  const characters = createCharacters(db, accounts.authenticate, (id) => game.drop(id));
+  const game = createGame(server, accounts.authenticate, characters.owns);
 
   const close = () =>
     new Promise<void>((done) => {

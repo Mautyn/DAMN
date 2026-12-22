@@ -1,5 +1,6 @@
 import {
   CLOSE_LOGGED_OUT,
+  CLOSE_NO_CHARACTER,
   decodeServerMessage,
   encodeClientMessage,
   PROTOCOL_VERSION,
@@ -12,6 +13,8 @@ export type ConnectionState =
   | { kind: 'connecting' }
   | { kind: 'online'; count: number }
   | { kind: 'loggedOut' }
+  /** The character to play has been deleted. */
+  | { kind: 'noCharacter' }
   | { kind: 'outdated' };
 export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' }>;
 
@@ -26,7 +29,8 @@ const MAX_RETRY_MS = 15_000;
 export function connect({ onState, onWorld }: Handlers) {
   let attempt = 0;
   let ws: WebSocket;
-  let playing = false;
+  /** The character being played. */
+  let playing: number | null = null;
   /** The server knows this player's character, so it accepts movement. */
   let entered = false;
 
@@ -40,7 +44,7 @@ export function connect({ onState, onWorld }: Handlers) {
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
       send({ t: 'hello', version: PROTOCOL_VERSION });
-      if (playing) send({ t: 'join' });
+      if (playing !== null) send({ t: 'join', character: playing });
     };
     ws.onmessage = (event: MessageEvent<ArrayBuffer>) => {
       const message = decodeServerMessage(new Uint8Array(event.data));
@@ -62,9 +66,10 @@ export function connect({ onState, onWorld }: Handlers) {
       entered = false;
       if (outdated) return;
       if (code === CLOSE_LOGGED_OUT) {
-        playing = false;
+        playing = null;
         return onState({ kind: 'loggedOut' });
       }
+      if (code === CLOSE_NO_CHARACTER) return onState({ kind: 'noCharacter' });
       onState({ kind: 'connecting' });
       // Jitter spreads out all players reconnecting after a server restart.
       const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** attempt++) * (0.5 + Math.random() / 2);
@@ -77,10 +82,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Tries again after logging in. */
     reconnect: open,
     /** Enters the world, again after every reconnection. */
-    join() {
-      if (playing) return;
-      playing = true;
-      send({ t: 'join' });
+    join(character: number) {
+      if (playing !== null) return;
+      playing = character;
+      send({ t: 'join', character });
     },
     /** Walks for one tick. */
     step({ x, y }: Vector) {

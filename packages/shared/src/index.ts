@@ -1,4 +1,5 @@
 export * from './account.js';
+export * from './character.js';
 export * from './map.js';
 export * from './movement.js';
 export * from './protocol.js';
