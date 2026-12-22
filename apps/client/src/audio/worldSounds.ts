@@ -13,6 +13,7 @@ const MAX_PAN = 0.7;
 const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
+  [Location.vault]: 'town',
   [Location.crypt]: 'dungeon',
   [Location.nest]: 'dungeon',
   [Location.bottom]: 'dungeon',

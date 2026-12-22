@@ -38,12 +38,16 @@ export const Tile = {
   ribs: 28,
   thorns: 29,
 
+  // The inside of the vault.
+  chest: 30,
+  vaultWall: 31,
+
   // Dungeons. The others stand on the ground of their zones.
-  wall: 30,
+  wall: 32,
   /** The floor of the Sunken Crypt and what stands on it. */
-  crypt: 31,
-  pillar: 32,
-  tomb: 33,
+  crypt: 33,
+  pillar: 34,
+  tomb: 35,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 

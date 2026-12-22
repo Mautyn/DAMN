@@ -185,6 +185,9 @@ The give-up range is larger than the detection range so that a monster does not 
 
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
 
+- The vault is a small stone room with the chest and a well back to town. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
+- The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
+
 ### Outlands (open world)
 
 A 512 × 512 tile map with the starting point in the centre. Monster level depends on the distance from the start:

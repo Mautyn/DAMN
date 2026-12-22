@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND, type Vector } from './movement.js';
 export const LOCATION_NAMES: Record<Location, string> = {
   [Location.town]: 'Wellrim',
   [Location.outlands]: 'Outlands',
+  [Location.vault]: 'Vault',
   [Location.crypt]: 'Sunken Crypt',
   [Location.nest]: 'Striga’s Nest',
   [Location.bottom]: 'Bottom of the Well',
@@ -16,15 +17,26 @@ export const TELEPORT_TICKS = 1.5 * TICKS_PER_SECOND;
 /** How long the well that an elite monster opens stays open. */
 export const PORTAL_TICKS = 60 * TICKS_PER_SECOND;
 
-/** Where the wells on the map of each location lead. Dungeons have none. */
-const WELLS: Partial<Record<Location, Location>> = {
-  [Location.town]: Location.outlands,
-  [Location.outlands]: Location.town,
+/**
+ * Where the wells on the map of each location lead. The door of the vault is a well set in a wall,
+ * and dungeons have none.
+ */
+const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
+  [Location.town]: [
+    [Tile.well, Location.outlands],
+    [Tile.vault, Location.vault],
+  ],
+  [Location.outlands]: [[Tile.well, Location.town]],
+  [Location.vault]: [[Tile.well, Location.town]],
 };
 
-/** The tiles a well takes, around its bottom middle tile. */
-const WELL = { left: 1, right: 1, above: 2 };
-/** From the edge of a well to the point under the player's feet, in tiles. */
+/** The tiles an object takes, around its bottom middle tile. */
+const SIZES = {
+  [Tile.well]: { left: 1, right: 1, above: 2 },
+  [Tile.vault]: { left: 2, right: 2, above: 3 },
+  [Tile.chest]: { left: 1, right: 1, above: 1 },
+} as Partial<Record<Tile, { left: number; right: number; above: number }>>;
+/** From the edge of an object to the point under the player's feet, in tiles. */
 const REACH = 1;
 /** From the middle of an open portal to the point under the player's feet, in tiles. */
 const PORTAL_REACH = 1.5;
@@ -39,21 +51,22 @@ export interface PortalState extends Vector {
 
 const outside = (value: number, min: number, max: number) => Math.max(min - value, value - max, 0);
 
-/** Where a player standing on this point can go by the wells of the map, or null without one. */
-export function wellAt(map: TileMap, location: Location, { x, y }: Vector): Location | null {
-  // Every tile whose well could be that close.
-  const left = Math.floor(x - REACH - WELL.right) - 1;
-  const right = Math.floor(x + REACH + WELL.left);
-  const top = Math.floor(y - REACH) - 1;
-  const bottom = Math.floor(y + REACH + WELL.above);
-  for (let ty = top; ty <= bottom; ty++)
-    for (let tx = left; tx <= right; tx++) {
-      if (map.at(tx, ty) !== Tile.well) continue;
-      const dx = outside(x, tx - WELL.left, tx + 1 + WELL.right);
-      const dy = outside(y, ty - WELL.above, ty + 1);
-      if (dx ** 2 + dy ** 2 <= REACH ** 2) return WELLS[location] ?? null;
+/** Whether a player standing on this point can use an object of this kind. */
+function isBy(map: TileMap, object: Tile, { x, y }: Vector) {
+  const { left, right, above } = SIZES[object] ?? { left: 0, right: 0, above: 0 };
+  // Every tile whose object could be that close.
+  const fromX = Math.floor(x - REACH - right) - 1;
+  const toX = Math.floor(x + REACH + left);
+  const fromY = Math.floor(y - REACH) - 1;
+  const toY = Math.floor(y + REACH + above);
+  for (let ty = fromY; ty <= toY; ty++)
+    for (let tx = fromX; tx <= toX; tx++) {
+      if (map.at(tx, ty) !== object) continue;
+      const dx = outside(x, tx - left, tx + 1 + right);
+      const dy = outside(y, ty - above, ty + 1);
+      if (dx ** 2 + dy ** 2 <= REACH ** 2) return true;
     }
-  return null;
+  return false;
 }
 
 /** The nearest open portal within reach of a player standing on this point, or null. */
@@ -68,3 +81,11 @@ export function portalAt<T extends PortalState>(portals: Iterable<T>, { x, y }: 
   }
   return found;
 }
+
+/** Where a player standing on this point can go, by the wells of the map, or null without one. */
+export function wellAt(map: TileMap, location: Location, position: Vector): Location | null {
+  return WELLS[location]?.find(([object]) => isBy(map, object, position))?.[1] ?? null;
+}
+
+/** Whether a player standing on this point can open the chest of the vault. */
+export const isByChest = (map: TileMap, position: Vector) => isBy(map, Tile.chest, position);

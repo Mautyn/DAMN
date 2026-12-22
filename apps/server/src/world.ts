@@ -53,6 +53,7 @@ import { Parties } from './parties.js';
 import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions, type Passage } from './travel.js';
+import { createVault } from './vault.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
 export const INSTANCE_CAPACITY = 60;
@@ -86,7 +87,10 @@ export interface Player extends EntityState {
   /** Steps received and already taken or dropped. */
   steps: number;
   weapon: Weapon;
-  /** Everything it carries, a copy of what is in the database. Only `carry` changes it. */
+  /**
+   * Everything it carries and the chest of its account, a copy of what is in the database. Only
+   * `carry` changes it.
+   */
   items: Carried;
   /** The equipped part of `items`. */
   equipment: Equipment;
@@ -421,6 +425,8 @@ function createInstance(location: Location, nextId: () => number) {
   switch (location) {
     case Location.town:
       return new Instance(nextId, createTown(), [], location);
+    case Location.vault:
+      return new Instance(nextId, createVault(), [], location);
     case Location.outlands: {
       const { map, monsters } = createOutlands();
       return new Instance(nextId, map, monsters, location);

@@ -3,7 +3,10 @@ import type { MonsterKind } from './monster.js';
 import { Kind } from './protocol.js';
 import { ZONES, type ZoneName } from './zone.js';
 
-export type DungeonLocation = Exclude<Location, typeof Location.town | typeof Location.outlands>;
+export type DungeonLocation = Exclude<
+  Location,
+  typeof Location.town | typeof Location.outlands | typeof Location.vault
+>;
 
 export interface Dungeon {
   /** Where in the Outlands its wells open. Its monsters come from there too. */

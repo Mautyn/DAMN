@@ -31,6 +31,7 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.obelisk]: { name: 'objects/obelisk/idle' },
   [Tile.ribs]: { name: 'objects/ribs/idle' },
   [Tile.thorns]: { name: 'objects/thorns/idle' },
+  [Tile.chest]: { name: 'objects/chest/idle', fps: 3 },
   [Tile.pillar]: { name: 'objects/pillar/idle' },
   [Tile.tomb]: { name: 'objects/tomb/idle' },
 };
@@ -87,6 +88,7 @@ const GROUNDS: Ground[] = [
     under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
   },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
+  { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   COBBLE,
 ];

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Location } from './location.js';
 import { Tile, TileMap } from './map.js';
-import { portalAt, wellAt } from './travel.js';
+import { isByChest, portalAt, wellAt } from './travel.js';
 
 const map = new TileMap(20, 20);
 map.fill(Tile.footprint, 9, 8, 3, 3);
@@ -35,4 +35,22 @@ test('the nearest open portal within reach is the one to enter', () => {
   expect(portalAt(portals, { x: 6.2, y: 5 })?.id).toBe(2);
   expect(portalAt(portals, { x: 5, y: 6.5 })?.id).toBe(1);
   expect(portalAt(portals, { x: 5, y: 6.6 })).toBeNull();
+});
+
+test('the door of the vault leads in from the town and its well leads out', () => {
+  const town = new TileMap(20, 20);
+  town.fill(Tile.footprint, 8, 7, 5, 4);
+  town.fill(Tile.vault, 10, 10);
+  expect(wellAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
+  expect(wellAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
+  expect(wellAt(map, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
+});
+
+test('the chest is within reach from a tile away', () => {
+  const vault = new TileMap(20, 20);
+  vault.fill(Tile.footprint, 9, 9, 3, 2);
+  vault.fill(Tile.chest, 10, 10);
+  expect(isByChest(vault, { x: 10.5, y: 12 })).toBe(true);
+  expect(isByChest(vault, { x: 10.5, y: 12.1 })).toBe(false);
+  expect(wellAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBeNull();
 });
