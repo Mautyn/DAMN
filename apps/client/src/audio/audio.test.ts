@@ -126,8 +126,17 @@ describe('world sounds', () => {
 
   it('hears shots of others nearby', () => {
     const { receive } = start();
-    const shot = { look: Look.pickaxe, piercing: true, x: 3, y: 0, angle: 0, speed: 1, range: 1 };
-    expect(receive({ t: 'fired', tick: 0, shot })).toEqual(['shoot']);
-    expect(receive({ t: 'fired', tick: 0, shot: { ...shot, x: 20 } })).toEqual([]);
+    const shot = {
+      look: Look.pickaxe,
+      piercing: true,
+      hostile: false,
+      x: 3,
+      y: 0,
+      angle: 0,
+      speed: 1,
+      range: 1,
+    };
+    expect(receive({ t: 'fired', tick: 0, shooter: 2, shot })).toEqual(['shoot']);
+    expect(receive({ t: 'fired', tick: 0, shooter: 2, shot: { ...shot, x: 20 } })).toEqual([]);
   });
 });

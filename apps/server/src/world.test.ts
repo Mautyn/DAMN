@@ -1,10 +1,9 @@
-import { Kind, PICKAXE, PLAYER_SPEED, TICKS_PER_SECOND, Tile } from '@damn/shared';
+import { Kind, MONSTERS, PICKAXE, PLAYER_SPEED, TICKS_PER_SECOND, Tile } from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   INSTANCE_CAPACITY,
   MAX_QUEUED_STEPS,
   MAX_SAVED_STEPS,
-  MONSTER_HP,
   RESPAWN_TICKS,
   VIEW,
   World,
@@ -109,6 +108,10 @@ test('the well stops a player, however many steps are sent', () => {
   expect(player.y).toBeCloseTo(37);
 });
 
+const MONSTER_HP = MONSTERS[Kind.drowner].hp;
+/** Stands still and never attacks. */
+const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] };
+
 /** A shooter facing a row of monsters to the right, at these distances. */
 function shootingRange(...distances: number[]) {
   const world = new World();
@@ -117,7 +120,8 @@ function shootingRange(...distances: number[]) {
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();
   monsters.forEach((monster, i) => {
-    Object.assign(monster, { x: 10 + (distances[i] ?? 0), y: 10 });
+    const home = { x: 10 + (distances[i] ?? 0), y: 10 };
+    Object.assign(monster, { ...home, home, species: DUMMY });
     instance.monsters.add(monster);
   });
   const run = (ticks: number) => {

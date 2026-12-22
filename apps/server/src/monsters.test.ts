@@ -1,0 +1,271 @@
+import {
+  isInSight,
+  Kind,
+  MONSTERS,
+  PLAYER_SPEED,
+  TICKS_PER_SECOND,
+  Tile,
+  TileMap,
+  type Species,
+  type Vector,
+} from '@damn/shared';
+import { expect, test } from 'vitest';
+import { WANDER_RADIUS, type Monster } from './monsters.js';
+import { isClear, nextWaypoint } from './route.js';
+import { Instance, World, type Player } from './world.js';
+
+const DROWNER = MONSTERS[Kind.drowner];
+const HOME = { x: 50, y: 50 };
+
+/** One monster on an open map, or on this one, and players who stand where they are put. */
+function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
+  let id = 0;
+  const instance = new Instance(() => ++id, map, [HOME]);
+  const [monster] = instance.monsters as unknown as Iterable<Monster>;
+  if (!monster) throw new Error('No monster');
+  monster.species = { ...DROWNER, ...changes };
+  const addPlayer = (dx: number, dy = 0) => {
+    const { player } = new World().join();
+    Object.assign(player, { id: ++id, x: HOME.x + dx, y: HOME.y + dy });
+    instance.players.add(player);
+    return player;
+  };
+  /** Runs until the condition holds and returns the time it took in seconds. */
+  const until = (condition: () => boolean, seconds = 30) => {
+    for (let tick = 0; tick <= seconds * TICKS_PER_SECOND; tick++) {
+      if (condition()) return tick / TICKS_PER_SECOND;
+      instance.tick();
+    }
+    throw new Error(`Still ${monster.state} after ${seconds} s`);
+  };
+  const run = (seconds: number, eachTick = () => {}) => {
+    for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
+      instance.tick();
+      eachTick();
+    }
+  };
+  return { instance, monster, addPlayer, until, run };
+}
+const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+
+test('an idle monster wanders, but stays near its spawn point', () => {
+  const { monster, run } = arena();
+  let farthest = 0;
+  run(120, () => (farthest = Math.max(farthest, distance(monster, HOME))));
+  expect(monster.state).toBe('idle');
+  expect(farthest).toBeGreaterThan(0.5);
+  expect(farthest).toBeLessThanOrEqual(WANDER_RADIUS + 0.01);
+});
+
+test('chases a player who enters its range, and only then', () => {
+  const { instance, monster, addPlayer } = arena();
+  const player = addPlayer(DROWNER.detection + 0.1);
+  instance.tick();
+  expect(monster.state).toBe('idle');
+  player.x -= 0.2;
+  instance.tick();
+  expect(monster.state).toBe('chase');
+  expect(monster.x).toBeGreaterThan(HOME.x);
+});
+
+test('a player who runs away escapes, and the monster goes home', () => {
+  // Slow, so that the player gets away before the monster strays too far from home.
+  const { instance, monster, addPlayer, until } = arena({ speed: 2 });
+  const player = addPlayer(5);
+  until(() => monster.state === 'fight');
+  monster.hp = 10;
+  until(() => {
+    instance.queueStep(player, { x: 1, y: 0 });
+    return monster.state === 'return';
+  });
+  expect(distance(monster, player)).toBeGreaterThan(DROWNER.giveUp);
+  until(() => monster.state === 'idle');
+  expect(distance(monster, HOME)).toBeLessThan(0.1);
+  expect(monster).toMatchObject({ hp: DROWNER.hp, health: 1 });
+});
+
+test('does not flicker between states between the two ranges', () => {
+  const { monster, addPlayer, run } = arena({ speed: 0 });
+  const player = addPlayer(DROWNER.detection - 0.1);
+  run(1);
+  const states = new Set<string>();
+  for (let i = 0; i < 10; i++) {
+    player.x = HOME.x + DROWNER.detection + (i % 2 ? 1 : -1);
+    run(0.2, () => states.add(monster.state));
+  }
+  expect([...states]).toEqual(['chase']);
+});
+
+test('turns back when it strays too far, however close the player is', () => {
+  const { instance, monster, addPlayer, until, run } = arena();
+  const player = addPlayer(5);
+  until(() => {
+    // Teases it by staying just ahead.
+    player.x = Math.max(player.x, monster.x + 6);
+    return monster.state === 'return';
+  });
+  expect(distance(monster, HOME)).toBeLessThan(DROWNER.leash + 1);
+  run(1, () => (player.x = monster.x + 1));
+  expect(monster.state).toBe('return');
+  instance.players.delete(player);
+  until(() => monster.state === 'idle');
+});
+
+test('forgets a player who left the game and takes the next one in range', () => {
+  const { instance, monster, addPlayer, run } = arena();
+  const first = addPlayer(5);
+  const second = addPlayer(6);
+  run(0.1);
+  expect(monster.target).toBe(first);
+  instance.players.delete(first);
+  run(0.1);
+  expect(monster.target).toBe(second);
+  instance.players.delete(second);
+  run(0.1);
+  expect(monster.state).toBe('return');
+});
+
+test('goes after a player who shoots it from beyond its detection range', () => {
+  const { instance, monster, addPlayer, until } = arena({ detection: 2 });
+  const player = addPlayer(4);
+  monster.rest = Infinity;
+  instance.queueShot(player, Math.PI);
+  until(() => monster.state !== 'idle', 2);
+  expect(monster.target).toBe(player);
+});
+
+test('keeps its distance in a fight', () => {
+  for (const start of [0, 1, 7]) {
+    const { monster, addPlayer, run } = arena();
+    const player = addPlayer(start);
+    run(4);
+    expect(monster.state).toBe('fight');
+    expect(distance(monster, player)).toBeGreaterThan(DROWNER.distance - 1.5);
+    expect(distance(monster, player)).toBeLessThan(DROWNER.distance + 1.5);
+  }
+});
+
+test('attacks in the order and at the pace of its pattern, towards the player', () => {
+  const { instance, monster, addPlayer, run } = arena({ speed: 0 });
+  const player = addPlayer(0, 4);
+  const attacks: { time: number; projectiles: number }[] = [];
+  let time = 0;
+  run(8, () => {
+    time += 1 / TICKS_PER_SECOND;
+    const fired = instance.firedNear(player);
+    if (fired.length === 0) return;
+    attacks.push({ time, projectiles: fired.length });
+    const { shooter, shot } = fired[Math.floor(fired.length / 2)] ?? {};
+    expect(shooter).toBe(monster.id);
+    expect(shot).toMatchObject({ hostile: true, angle: Math.PI / 2 });
+  });
+  const { pattern } = DROWNER;
+  expect(attacks.length).toBeGreaterThan(pattern.length);
+  // The first one comes with a warning.
+  expect(attacks[0]?.time).toBeGreaterThanOrEqual(0.4);
+  attacks.forEach(({ time, projectiles }, i) => {
+    const attack = pattern[i % pattern.length];
+    expect(projectiles).toBe(attack?.projectiles);
+    const next = attacks[i + 1];
+    if (next) expect(next.time - time).toBeCloseTo(attack?.pause ?? NaN);
+  });
+});
+
+test('projectiles of a monster stop at a player and fly through other monsters', () => {
+  const { instance, monster, addPlayer, run } = arena({ speed: 0 });
+  const player = addPlayer(4);
+  const other: Monster = { ...monster, id: 999, x: HOME.x + 2, home: { ...HOME, x: HOME.x + 2 } };
+  other.species = { ...DROWNER, speed: 0, detection: 0, pattern: [] };
+  instance.monsters.add(other);
+  let farthest = 0;
+  run(5, () => {
+    for (const { flight, distance } of instance.projectiles)
+      if (flight.shot.angle === 0) farthest = Math.max(farthest, flight.at(distance).x);
+  });
+  expect(other.hp).toBe(DROWNER.hp);
+  expect(player.health).toBe(1);
+  expect(farthest).toBeGreaterThan(other.x + 1);
+  expect(farthest).toBeLessThan(player.x + 0.1);
+});
+
+test('does not shoot at a wall, but walks around it', () => {
+  const map = new TileMap(100, 100);
+  map.fill(Tile.tree, 52, 45, 1, 10);
+  const { instance, monster, addPlayer, until } = arena({}, map);
+  const player = addPlayer(5);
+  until(() => {
+    if (instance.firedNear(player).length > 0) expect(monster.state).toBe('fight');
+    return monster.state === 'fight';
+  }, 5);
+  expect(isInSight(map, monster, player)).toBe(true);
+});
+
+test('finds the way out of a dead end and back home', () => {
+  const map = new TileMap(100, 100);
+  // A room around the monster, open only on the side away from the player.
+  map.fill(Tile.tree, 46, 46, 9, 9);
+  map.fill(Tile.grass, 47, 47, 7, 7);
+  map.fill(Tile.grass, 46, 50);
+  const { instance, monster, addPlayer, until } = arena({}, map);
+  const player = addPlayer(7);
+  until(() => monster.state === 'fight', 10);
+  instance.players.delete(player);
+  until(() => monster.state === 'idle', 10);
+  expect(distance(monster, HOME)).toBeLessThan(0.1);
+});
+
+test('without a way back it appears at home', () => {
+  const map = new TileMap(100, 100);
+  const { instance, monster, addPlayer, until } = arena({}, map);
+  const player = addPlayer(7);
+  until(() => monster.x > HOME.x + 2);
+  map.fill(Tile.tree, 47, 40, 1, 20);
+  map.fill(Tile.tree, 51, 40, 1, 20);
+  map.fill(Tile.tree, 47, 40, 5);
+  map.fill(Tile.tree, 47, 59, 5);
+  instance.players.delete(player);
+  until(() => monster.state === 'idle', 2);
+  expect(monster).toMatchObject(HOME);
+});
+
+test('following waypoints leads through any maze', () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let ways = 0;
+  for (let round = 0; round < 60; round++) {
+    const map = new TileMap(24, 24);
+    for (let i = 0; i < 150; i++)
+      map.fill(Tile.tree, Math.floor(random() * 24), Math.floor(random() * 24));
+    map.fill(Tile.grass, 1, 1, 2, 2);
+    map.fill(Tile.grass, 21, 21, 2, 2);
+    const { instance, monster } = arena({}, map);
+    const goal = { x: 22 + random() * 0.6, y: 22 + random() * 0.6 };
+    // Not aligned with the tiles, as after a chase.
+    Object.assign(monster, { x: 1.4 + random(), y: 1.5 + random(), home: goal, state: 'return' });
+    if (!nextWaypoint(map, monster, goal)) continue;
+    ways++;
+    for (let i = 0; i < 30 * TICKS_PER_SECOND && monster.state === 'return'; i++) {
+      const before = { x: monster.x, y: monster.y };
+      instance.tick();
+      // Walked there instead of appearing.
+      expect(distance(before, monster)).toBeLessThan(PLAYER_SPEED / TICKS_PER_SECOND);
+    }
+    expect(monster.state).toBe('idle');
+  }
+  expect(ways).toBeGreaterThan(10);
+});
+
+test('a straight way must fit the whole body', () => {
+  const map = new TileMap(10, 10);
+  map.fill(Tile.tree, 5, 5);
+  expect(isClear(map, { x: 2, y: 4.9 }, { x: 8, y: 4.9 })).toBe(true);
+  expect(isClear(map, { x: 2, y: 5.1 }, { x: 8, y: 5.1 })).toBe(false);
+});
+
+test('monsters leave alone a player who has just joined', () => {
+  const world = new World();
+  const { instance, player }: { instance: Instance; player: Player } = world.join();
+  for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) world.tick();
+  expect(instance.firedNear(player)).toEqual([]);
+  for (const { state } of instance.monsters) expect(state).toBe('idle');
+});
