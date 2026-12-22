@@ -408,7 +408,10 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 80,
     speed: 4.4,
     distance: 5,
-    pattern: [fan(5, 0.22, { ...EYE, pause: 1.5 }), fan(4, 0.22, { ...EYE, pause: 1.5 })],
+    pattern: [
+      fan(5, 0.22, { ...EYE, damage: 9, pause: 1.5 }),
+      fan(4, 0.22, { ...EYE, damage: 9, pause: 1.5 }),
+    ],
   },
   /** Everything at once: aimed volleys between two rings. */
   [Kind.koshchei]: {

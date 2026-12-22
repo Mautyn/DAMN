@@ -22,7 +22,7 @@ apps/server      game loop, world instances, account API
 apps/demo        the client and the server in one page, for GitHub Pages
 packages/shared  formulas, protocol, class, monster and item data
 packages/art     pixel art sources and the atlas builder
-tools/sim        balance simulator and load-test bots (from M3)
+tools/sim        balance simulator (load-test bots will join it)
 infra            Docker Compose, Caddy, deployment, backups
 ```
 
@@ -63,6 +63,15 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
 - Every tick each player gets a full snapshot: 34 bytes about the player (position, level, XP, HP and the teleport) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
+
+## The balance simulator
+
+`pnpm sim` runs `tools/sim`. It imports the code of the server and calls `Instance.tick()` as fast as it can, so a change of the rules or of the data changes the report by itself. Nothing there is part of the game.
+
+- `bot.ts` plays through the same queues as a client. It reacts late, overlooks some projectiles and aims with an error, all set in `SKILL`.
+- `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 20 with only the loot it finds.
+- `ranges.ts` holds the agreed ranges. Leaving them is a warning in CI, not a failure.
+- Every fight has a fixed seed, so the report changes only when the game or the bot does.
 
 ## Sound
 
