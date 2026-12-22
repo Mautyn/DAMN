@@ -1,3 +1,17 @@
+# Deployment
+
+The single-player demo goes to GitHub Pages and the real game to a server. They are independent.
+
+# Demo on GitHub Pages
+
+Every merge to `main` publishes the demo at https://mautyn.github.io/DAMN/. Until GitHub Pages is turned on, publishing is skipped. To turn it on once:
+
+1. Settings → General → Default branch: `main`. GitHub Pages publishes only from the default branch.
+2. Settings → Pages → Source: **GitHub Actions**.
+3. Actions → CI → Run workflow, or merge anything.
+
+https://mautyn.github.io/DAMN/?start=outlands skips the town. What the demo is and what it leaves out is described in [ARCHITECTURE.md](ARCHITECTURE.md#demo-on-github-pages).
+
 # Setting up the server
 
 Every merge to `main` builds an image and publishes it to GHCR. Until the `DEPLOY_HOST` variable is set, the deployment itself is skipped.

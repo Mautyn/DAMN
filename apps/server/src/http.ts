@@ -57,15 +57,17 @@ export function apiHandler(routes: Record<string, Route>) {
 export async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   // Another site cannot send this type without asking first, which we never allow.
   if (req.headers['content-type'] !== 'application/json') throw new Refusal(415, 'Send JSON');
-  const chunks: Buffer[] = [];
+  // No Buffer, because the demo runs this in a browser.
+  const decoder = new TextDecoder();
+  let text = '';
   let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
+  for await (const chunk of req as AsyncIterable<Uint8Array>) {
     size += chunk.length;
     if (size > MAX_BODY_BYTES) throw new Refusal(413, 'Too much data');
-    chunks.push(chunk);
+    text += decoder.decode(chunk, { stream: true });
   }
   try {
-    const body: unknown = JSON.parse(Buffer.concat(chunks).toString());
+    const body: unknown = JSON.parse(text + decoder.decode());
     return (body ?? {}) as Record<string, unknown>;
   } catch {
     throw new Refusal(400, 'Invalid JSON');
