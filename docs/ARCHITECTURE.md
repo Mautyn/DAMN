@@ -59,17 +59,23 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 An item is one row with one place, and database constraints allow one item per slot, so an item cannot be in two places. Transfers are transactions. A trigger writes `item_log`.
 
+Production uses PostgreSQL. Without a configured database the server falls back to PGlite, which the production image does not contain, so there a missing configuration stops the start.
+
 The server applies pending migrations (`apps/server/src/db/migrations.ts`) in one transaction before it starts listening, so a failed one stops the deployment. A rollback restores the previous image but not the previous schema: each migration must leave the database usable by the version before it.
 
 A character is saved every 30 s and on changing location, death, gaining an item and leaving. An account can have one active game session.
 
 ## Security and personal data
 
-- Passwords: argon2id. Session in an `HttpOnly`, `Secure`, `SameSite` cookie.
-- Limits on login attempts, registrations and messages per connection.
+- Passwords: argon2id, computed in a worker thread so that the game loop does not wait for it.
+- Session: a random token in an `HttpOnly`, `Secure`, `SameSite=Strict` cookie, valid for 30 days. The database holds only its hash.
+- The account API is `POST /api/register`, `/api/login` and `/api/logout`, with JSON bodies. Logging out also closes the game connections of that session.
+- A WebSocket without a valid session is closed with code 4401 after its first message, and the client shows the login form.
+- Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account and 10 new accounts per address in an hour. An IPv6 /64 network counts as one address.
+- Still to do: a limit on messages per connection.
 - The server validates every message.
 - An email address is personal data: we need a privacy policy, terms of service and account deletion.
-- Email confirmation and password reset need a mail delivery service.
+- Email confirmation and password reset are not built yet, because they need a mail delivery service. Until then a forgotten password cannot be recovered.
 - The repository is **public**: no passwords or keys in the code, only in GitHub Secrets and on the server.
 
 ## Deployment to well-damn.pl

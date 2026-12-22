@@ -1,32 +1,57 @@
+import { randomBytes } from 'node:crypto';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  CLOSE_LOGGED_OUT,
   decodeServerMessage,
   encodeClientMessage,
   Kind,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
+import { migrate } from './db/migrate.js';
+import { openPglite } from './db/open.js';
 
 let app: ReturnType<typeof createApp>;
 let port: number;
+let cookie: string;
+
+const db = await openPglite('memory://');
+beforeAll(async () => {
+  await migrate(db);
+  await db.query(`
+    INSERT INTO accounts (email, nickname, password_hash) VALUES ('a@example.com', 'Ann', 'x')
+  `);
+});
+afterAll(() => db.close());
 
 beforeEach(async () => {
+  cookie = await addSession('1 day');
   const dir = await mkdtemp(join(tmpdir(), 'damn-'));
   await writeFile(join(dir, 'secret.txt'), 'secret');
   await mkdir(join(dir, 'dist'));
   await writeFile(join(dir, 'dist', 'index.html'), '<h1>game</h1>');
-  app = createApp({ staticDir: join(dir, 'dist'), version: 'test' });
+  app = createApp({ db, staticDir: join(dir, 'dist'), version: 'test' });
   await new Promise<void>((r) => app.server.listen(0, r));
   port = (app.server.address() as AddressInfo).port;
 });
 afterEach(() => app.close());
+
+async function addSession(validFor: string) {
+  const token = randomBytes(8).toString('hex');
+  await db.query(
+    `INSERT INTO sessions (token_hash, account_id, expires_at)
+     VALUES (sha256(convert_to($1, 'UTF8')), 1, now() + $2::interval)`,
+    [token, validFor],
+  );
+  return `__Host-session=${token}`;
+}
 
 /** A raw request, because fetch strips ".." from the path itself. */
 const get = (path: string) =>
@@ -39,8 +64,9 @@ const get = (path: string) =>
       .end();
   });
 
-const connect = async (...first: (Uint8Array | string)[]) => {
-  const ws = new WebSocket(`ws://localhost:${port}/ws`);
+const connect = (...first: (Uint8Array | string)[]) => connectAs(cookie, ...first);
+const connectAs = async (cookie: string, ...first: (Uint8Array | string)[]) => {
+  const ws = new WebSocket(`ws://localhost:${port}/ws`, { headers: { cookie } });
   const inbox: ServerMessage[] = [];
   ws.on('message', (d) => inbox.push(decodeServerMessage(d as Buffer)));
   const closed = new Promise<number>((r) => ws.on('close', r));
@@ -81,6 +107,28 @@ test('an old client is told to refresh', async () => {
   const old = await connect(encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION - 1 }));
   await old.closed;
   expect(old.inbox).toEqual([{ t: 'outdated' }]);
+});
+
+test('nobody enters the game without a valid session', async () => {
+  for (const cookie of ['', '__Host-session=made-up', await addSession('-1 second')]) {
+    const stranger = await connectAs(cookie, hello, joinGame);
+    expect(await stranger.closed).toBe(CLOSE_LOGGED_OUT);
+    expect(stranger.inbox).toEqual([]);
+  }
+});
+
+test('logging out ends the session and disconnects only its own player', async () => {
+  const other = await connect(hello, joinGame);
+  const mine = await addSession('1 day');
+  const player = await connectAs(mine, hello, joinGame);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+
+  const url = `http://localhost:${port}/api/logout`;
+  const response = await fetch(url, { method: 'POST', headers: { cookie: mine } });
+  expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+  expect(await player.closed).toBe(CLOSE_LOGGED_OUT);
+  expect(await (await connectAs(mine, hello)).closed).toBe(CLOSE_LOGGED_OUT);
+  expect(other.ws.readyState).toBe(WebSocket.OPEN);
 });
 
 test('players in the same place see each other joinGame, move and leave', async () => {

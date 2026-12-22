@@ -1,14 +1,9 @@
-import { PGlite } from '@electric-sql/pglite';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
-import { migrate, type Db } from './migrate.js';
+import { migrate } from './migrate.js';
 import { migrations } from './migrations.js';
+import { openPglite } from './open.js';
 
-/** PostgreSQL compiled to WebAssembly, so the tests need no running database. */
-const pglite = new PGlite();
-const db: Db = {
-  query: async (sql, params) =>
-    params ? pglite.query(sql, params) : ((await pglite.exec(sql)).at(-1) ?? { rows: [] }),
-};
+const db = await openPglite('memory://');
 const rows = async (sql: string, params?: unknown[]) => (await db.query(sql, params)).rows;
 
 let first: string[];
@@ -21,7 +16,7 @@ beforeAll(async () => {
       VALUES (1, 1, 'archer'), (1, 2, 'mage'), (2, 1, 'shade');
   `);
 });
-afterAll(() => pglite.close());
+afterAll(() => db.close());
 beforeEach(() => db.query('BEGIN'));
 afterEach(() => db.query('ROLLBACK'));
 

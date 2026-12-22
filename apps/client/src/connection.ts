@@ -1,4 +1,5 @@
 import {
+  CLOSE_LOGGED_OUT,
   decodeServerMessage,
   encodeClientMessage,
   PROTOCOL_VERSION,
@@ -8,7 +9,10 @@ import {
 } from '@damn/shared';
 
 export type ConnectionState =
-  { kind: 'connecting' } | { kind: 'online'; count: number } | { kind: 'outdated' };
+  | { kind: 'connecting' }
+  | { kind: 'online'; count: number }
+  | { kind: 'loggedOut' }
+  | { kind: 'outdated' };
 export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' | 'fired' }>;
 
 interface Handlers {
@@ -55,9 +59,13 @@ export function connect({ onState, onWorld }: Handlers) {
           return onWorld(message);
       }
     };
-    ws.onclose = () => {
+    ws.onclose = ({ code }) => {
       entered = false;
       if (outdated) return;
+      if (code === CLOSE_LOGGED_OUT) {
+        playing = false;
+        return onState({ kind: 'loggedOut' });
+      }
       onState({ kind: 'connecting' });
       // Jitter spreads out all players reconnecting after a server restart.
       const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** attempt++) * (0.5 + Math.random() / 2);
@@ -67,6 +75,8 @@ export function connect({ onState, onWorld }: Handlers) {
   open();
 
   return {
+    /** Tries again after logging in. */
+    reconnect: open,
     /** Enters the world, again after every reconnection. */
     join() {
       if (playing) return;

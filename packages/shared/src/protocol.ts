@@ -7,7 +7,10 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
+
+/** The WebSocket close code for a connection without a valid login session. */
+export const CLOSE_LOGGED_OUT = 4401;
 
 /** Positions, ranges and speeds travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
 const POSITION_STEPS = 64;

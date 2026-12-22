@@ -5,3 +5,4 @@ packages/art/preview.png
 test-results/
 playwright-report/
 .env
+.pglite

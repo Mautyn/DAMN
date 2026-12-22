@@ -46,6 +46,11 @@ status=$(curl -ks --http1.1 --max-time 3 -o /dev/null -w '%{http_code}' "$site/w
   -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdHRlc3R0ZXN0dGVzdA==' || true)
 [ "$status" = 101 ] || { echo "Expected 101, got $status"; exit 1; }
 
+echo '== Registration'
+curl -kfsS -D - "$site/api/register" -H 'Content-Type: application/json' \
+  -d '{"email":"test@example.com","nickname":"test","password":"correct horse"}' |
+  grep -i '^set-cookie: __Host-session='
+
 echo '== Broken version must roll back'
 if "$dir/deploy.sh" "$registry/damn:broken"; then
   echo 'The broken version was reported as deployed'

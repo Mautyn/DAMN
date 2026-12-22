@@ -4,10 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/index.js --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\""
+    "build": "esbuild src/index.ts src/passwordWorker.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --external:@electric-sql/pglite --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\""
   },
   "dependencies": {
     "@damn/shared": "workspace:*",
+    "hash-wasm": "^4.13.0",
     "pg": "^8.23.1",
     "ws": "^8.23.4"
   },
