@@ -30,6 +30,7 @@ export type WorldMessage = Extract<
       | 'snapshot'
       | 'fired'
       | 'effects'
+      | 'wave'
       | 'status'
       | 'inventory'
       | 'drops'
@@ -107,6 +108,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'chests':
         case 'tiles':
         case 'effects':
+        case 'wave':
         case 'status':
         case 'players':
         case 'party':

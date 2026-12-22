@@ -41,6 +41,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 dl,
 dd {
@@ -364,6 +365,15 @@ input:autofill {
 
 .item .worse {
   color: var(--text-worse);
+}
+
+/* Parts of a set have more to tell. */
+.item.collector {
+  width: calc(176 * var(--px));
+}
+
+.item h4 {
+  color: var(--text-title);
 }
 
 .item > footer {

@@ -4,6 +4,7 @@ import {
   equipmentOf,
   equippedStats,
   fireRate,
+  fireRateOf,
   isByChest,
   isSafe,
   ITEMS,
@@ -178,7 +179,7 @@ export function createWorldScene(
     actors.clear();
     debris.clear();
     prediction = null;
-    effects.receive([], self);
+    effects.clear();
     boost = noBoost;
     itemReady = 0;
     root.visible = true;
@@ -367,6 +368,8 @@ export function createWorldScene(
           return message.tiles.forEach(tiles.redraw);
         case 'effects':
           return effects.receive(message.effects, self);
+        case 'wave':
+          return effects.wave(message);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
           itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;
@@ -421,7 +424,8 @@ export function createWorldScene(
         }
 
       const weapon = weaponOf(hero.class, hero.equipment);
-      const rate = fireRate(weapon.rate, stats().dexterity) * boost.fireRate;
+      const rate =
+        fireRate(weapon.rate, stats().dexterity) * fireRateOf(hero.equipment) * boost.fireRate;
       if (trigger(seconds, aim.held && !isSafe(location), rate)) {
         const angle = angleTo(aim, position);
         const actor = actors.get(self);

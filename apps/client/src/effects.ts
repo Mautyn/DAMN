@@ -1,4 +1,4 @@
-import { CLASS_ITEMS, type ClassId, type EffectState, type Vector } from '@damn/shared';
+import { CLASS_ITEMS, WAVE, type ClassId, type EffectState, type Vector } from '@damn/shared';
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { particlesOf } from './effectParticles.js';
@@ -24,6 +24,8 @@ const AREAS: Partial<Record<ClassId, Area>> = {
 };
 /** The explosion of the Tome: a ring that grows in a few steps. */
 const BLAST = { edge: [0xb8, 0x45, 0x2e] as const, steps: 3, seconds: 0.2 };
+/** The ring of a wave on the ground, which grows like a blast. */
+const RING = { edge: [0x78, 0xb6, 0xba] as const, steps: 6, seconds: WAVE.seconds };
 /** Areas are drawn in blocks of this many art pixels. */
 const BLOCK = 4;
 const FILL_ALPHA = 130;
@@ -66,6 +68,7 @@ export function createEffects(
     { state: EffectState; age: number; root: Container; area: Sprite | null; particles: Sprite[] }
   >();
   const areas = new Map<string, Texture>();
+  const waves = new Set<{ at: Vector; age: number; sprite: Sprite }>();
 
   /** The picture of the reach of an item at this moment, or null when there is nothing to show. */
   function areaOf(classId: ClassId, age: number) {
@@ -86,12 +89,29 @@ export function createEffects(
     return texture;
   }
 
-  function createAreaSprite(classId: ClassId, root: Container) {
-    if (!AREAS[classId]) return null;
-    const area = root.addChild(new Sprite());
+  function addArea(parent: Container) {
+    const area = parent.addChild(new Sprite());
     area.anchor.set(0.5);
     area.scale.set(BLOCK);
     return area;
+  }
+
+  function drawWaves(seconds: number) {
+    for (const wave of waves) {
+      const { at, sprite } = wave;
+      const step = Math.floor((wave.age / RING.seconds) * RING.steps) + 1;
+      wave.age += seconds;
+      if (step > RING.steps) {
+        sprite.destroy();
+        waves.delete(wave);
+        continue;
+      }
+      const key = `wave-${step}`;
+      const texture = areas.get(key) ?? createArea((WAVE.radius * step) / RING.steps, RING.edge);
+      areas.set(key, texture);
+      sprite.texture = texture;
+      sprite.position.set(snap(at.x), snap(at.y));
+    }
   }
 
   return {
@@ -106,7 +126,7 @@ export function createEffects(
             state,
             age: 0,
             root,
-            area: createAreaSprite(state.class, root),
+            area: AREAS[state.class] ? addArea(root) : null,
             particles: [],
           });
         }
@@ -116,12 +136,26 @@ export function createEffects(
       }
     },
 
+    /** A wave starts to spread from here. */
+    wave({ x, y }: Vector) {
+      waves.add({ at: { x, y }, age: 0, sprite: addArea(marks) });
+    },
+
+    /** Removes everything at once. */
+    clear() {
+      for (const { root } of shown.values()) root.destroy({ children: true });
+      shown.clear();
+      for (const { sprite } of waves) sprite.destroy();
+      waves.clear();
+    },
+
     /** Whether this player is hidden from monsters. */
     isCloaked: (player: number) =>
       [...shown.values()].some(({ state }) => state.class === 'shade' && state.player === player),
 
     /** Advances by a frame. `positionOf` tells where a player is drawn, if anywhere. */
     update(seconds: number, positionOf: (player: number) => Vector | undefined) {
+      drawWaves(seconds);
       for (const effect of shown.values()) {
         const { state, root, area, particles } = effect;
         effect.age += seconds;

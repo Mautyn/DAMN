@@ -89,6 +89,19 @@ export const CLASS_ITEMS = {
 } as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
 
 /**
+ * The wave that a whole Drowned Crown adds to any class item. It starts at the user, wherever the
+ * item is aimed.
+ */
+export const WAVE = {
+  /** How far it reaches, in tiles. */
+  radius: 4,
+  /** How far it pushes a monster, in tiles. */
+  push: 3,
+  /** How long that takes. The monster does nothing else in the meantime. */
+  seconds: 0.3,
+} as const;
+
+/**
  * A share from the table for an item of this tier. From tier 7 on it grows more slowly, or a slowed
  * monster would stand still and a protected player could not be hurt.
  */

@@ -14,7 +14,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 26;
+export const PROTOCOL_VERSION = 27;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -40,6 +40,7 @@ const EFFECT_BYTES = 13;
 const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
+const WAVE_BYTES = 4;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
 /** What the player wants to do. The server decides what happens. */
@@ -245,6 +246,8 @@ export type ServerMessage =
   | { t: 'tiles'; tiles: TileChange[] }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
+  /** A wave spreads from here right now, see `WAVE`. */
+  | { t: 'wave'; x: number; y: number }
   /** What class items do to the player. Sent only when that changes. */
   | {
       t: 'status';
@@ -318,6 +321,7 @@ const SERVER = {
   portals: 12,
   chests: 13,
   tiles: 14,
+  wave: 15,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -595,6 +599,11 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'wave':
+      view = frame(type, WAVE_BYTES);
+      view.setUint16(1, packPosition(message.x));
+      view.setUint16(3, packPosition(message.y));
+      break;
     case 'status':
       view = frame(type, STATUS_BYTES);
       view.setUint16(1, message.active);
@@ -736,6 +745,12 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         });
       return { t: 'tiles', tiles };
     }
+    case SERVER.wave:
+      return {
+        t: 'wave',
+        x: view.getUint16(1) / POSITION_STEPS,
+        y: view.getUint16(3) / POSITION_STEPS,
+      };
     case SERVER.status:
       return {
         t: 'status',

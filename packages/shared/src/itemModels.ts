@@ -39,11 +39,57 @@ export interface Trait {
   regeneration?: number;
   /** The part of the full HP that a kill restores. */
   healOnKill?: number;
+  /** The part of the full mana that a kill restores. */
+  manaOnKill?: number;
+  /** The part of the full HP that every `HITS_TO_HEAL`th hit restores. */
+  healOnHits?: number;
+  /** Multiplies the full HP, together with what other items add. */
+  health?: number;
+  /** Multiplies the fire rate. */
+  fireRate?: number;
+  /** Multiplies all damage, also that of the class item. */
+  damage?: number;
+  /** Whether using the class item pushes monsters away. */
+  wave?: boolean;
+}
+
+/** See `healOnHits`. */
+export const HITS_TO_HEAL = 10;
+
+export type SetId = 'crown' | 'talons' | 'curse';
+interface ItemSet {
+  name: string;
+  /** What wearing at least this many parts gives, on top of the parts themselves. */
+  bonuses: { parts: number; trait: Trait }[];
 }
 
 /** The sets of collector items, each from one boss. */
-export const SET_NAMES = { crown: 'Drowned Crown' } as const;
-export type SetId = keyof typeof SET_NAMES;
+export const SETS: Record<SetId, ItemSet> = {
+  crown: {
+    name: 'Drowned Crown',
+    bonuses: [
+      { parts: 2, trait: { text: '+10% health', health: 1.1 } },
+      { parts: 4, trait: { text: 'Your class item pushes monsters back', wave: true } },
+    ],
+  },
+  talons: {
+    name: 'Mother’s Talons',
+    bonuses: [
+      { parts: 2, trait: { text: '+8% fire rate', fireRate: 1.08 } },
+      {
+        parts: 4,
+        trait: { text: `Every ${HITS_TO_HEAL}th hit restores 3% health`, healOnHits: 0.03 },
+      },
+    ],
+  },
+  curse: {
+    name: 'Curse of the Well',
+    bonuses: [
+      { parts: 2, trait: { text: '+8% damage', damage: 1.08 } },
+      { parts: 4, trait: { text: 'A kill restores 5% mana', manaOnKill: 0.05 } },
+    ],
+  },
+};
 
 /** One design of an item, which exists in a range of tiers. */
 export interface Model {
@@ -120,19 +166,22 @@ const models = (
   );
 
 /** A part of the Drowned Crown, of the best tier that the Drowner King drops. */
-const crown = (classId: ClassId | null, kind: ItemKind, type: string, name: string, hp = 30) => {
-  const { text, ...trait } = bonus({ hp });
-  return {
-    type: `drowned-${type}`,
-    name: `Drowned King’s ${name}`,
-    kind,
-    class: classId,
-    rarity: 'collector',
-    tiers: [5, 5],
-    set: 'crown',
-    trait: { text: `${text}. Part of the ${SET_NAMES.crown}`, ...trait },
-  } satisfies Model;
-};
+const crown = (
+  classId: ClassId | null,
+  kind: ItemKind,
+  type: string,
+  name: string,
+  hp = 30,
+): Model => ({
+  type: `drowned-${type}`,
+  name: `Drowned King’s ${name}`,
+  kind,
+  class: classId,
+  rarity: 'collector',
+  tiers: [5, 5],
+  set: 'crown',
+  trait: bonus({ hp }),
+});
 
 export const MODELS: Model[] = [
   ...models('warrior', 'weapon', {

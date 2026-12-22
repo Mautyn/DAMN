@@ -1,24 +1,32 @@
 import { expect, test } from 'vitest';
 import { CLASSES } from './character.js';
 import {
+  damageOfEquipment,
   equipmentOf,
   equippedStats,
+  fireRateOf,
   fits,
+  healOnHitsOf,
   healOnKillOf,
   ITEM_KINDS,
   itemFor,
   itemsFor,
   ITEMS,
   ALL_POSITIONS,
+  makesWave,
+  manaOnKillOf,
+  partsOf,
+  partsWorn,
   powerOf,
+  type Equipment,
   regenerationOf,
   startingItems,
   weaponOf,
 } from './item.js';
 import { fireRate, monsterDefence, playerDamage, reduceDamage } from './formulas.js';
-import { MAX_TIER, MODELS } from './itemModels.js';
+import { MAX_TIER, MODELS, SETS, type SetId } from './itemModels.js';
 import { TileMap } from './map.js';
-import { MAX_MONSTER_SPEED } from './monster.js';
+import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
 import { Flight, volley } from './projectile.js';
 import { statsOf } from './stats.js';
 import { WEAPONS } from './weapon.js';
@@ -164,4 +172,64 @@ test('no equipment makes anyone slower than monsters or takes all defence', () =
     expect(worst('speed')).toBeGreaterThan(MAX_MONSTER_SPEED);
     expect(worst('defence')).toBeGreaterThanOrEqual(0);
   }
+});
+
+test('every set has one boss, and a part of each kind for every class', () => {
+  const sets = new Set(MODELS.flatMap(({ set }) => set ?? []));
+  expect(sets.size).toBeGreaterThan(0);
+  for (const set of sets) {
+    const owners = Object.values(MONSTERS).filter((species) => species.set === set);
+    expect(owners).toMatchObject([{ rank: 'boss' }]);
+    for (const { id } of CLASSES)
+      expect(partsOf(set, id).map(({ kind }) => kind)).toEqual([...ITEM_KINDS]);
+  }
+});
+
+/** Plain items marked as parts of a set, so that only its bonuses differ from no set at all. */
+const wear = (set: SetId | undefined, count: number): Equipment =>
+  Object.fromEntries(
+    ITEM_KINDS.map((kind, i) => {
+      const item = itemFor('mage', kind, 5, 'basic');
+      return [kind, i < count ? { ...item, set } : item];
+    }),
+  );
+
+test('a set gives its bonuses from 2 and from 4 parts, and only while they are worn', () => {
+  const bonuses = (set: SetId | undefined, count: number) => {
+    const equipment = wear(set, count);
+    return {
+      hp: equippedStats('mage', 10, equipment).hp,
+      wave: makesWave(equipment),
+      fireRate: fireRateOf(equipment),
+      healOnHits: healOnHitsOf(equipment),
+      damage: damageOfEquipment(equipment),
+      manaOnKill: manaOnKillOf(equipment),
+    };
+  };
+  const plain = bonuses(undefined, 4);
+  expect(plain).toMatchObject({ wave: false, fireRate: 1, healOnHits: 0, damage: 1 });
+  const two = {
+    crown: { hp: Math.round(plain.hp * 1.1) },
+    talons: { fireRate: 1.08 },
+    curse: { damage: 1.08 },
+  };
+  const four = { crown: { wave: true }, talons: { healOnHits: 0.03 }, curse: { manaOnKill: 0.05 } };
+  for (const set of Object.keys(SETS) as SetId[]) {
+    expect(partsWorn(wear(set, 3), set)).toBe(3);
+    for (const count of [0, 1]) expect(bonuses(set, count)).toEqual(plain);
+    for (const count of [2, 3]) expect(bonuses(set, count)).toEqual({ ...plain, ...two[set] });
+    expect(bonuses(set, 4)).toEqual({ ...plain, ...two[set], ...four[set] });
+  }
+});
+
+test('two parts of two sets give the smaller bonus of both', () => {
+  const equipment = { ...wear('talons', 4), ...wear('curse', 2) };
+  const mixed = {
+    ...equipment,
+    armour: wear('talons', 4).armour,
+    ring: wear('talons', 4).ring,
+  };
+  expect(fireRateOf(mixed)).toBe(1.08);
+  expect(damageOfEquipment(mixed)).toBe(1.08);
+  expect(healOnHitsOf(mixed) + manaOnKillOf(mixed)).toBe(0);
 });

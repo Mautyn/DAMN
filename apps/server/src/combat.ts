@@ -1,10 +1,15 @@
 import {
+  damageOfEquipment,
   equippedStats,
   fireRate,
+  fireRateOf,
   FLOOD_DAMAGE,
   gainXp,
+  healOnHitsOf,
   healOnKillOf,
+  HITS_TO_HEAL,
   Kind,
+  manaOnKillOf,
   MANA_REGENERATION,
   monsterDamage,
   monsterDefence,
@@ -33,13 +38,19 @@ export const speedOf = (player: Player) => playerStats(player).speed * player.it
 
 /** How many shots a player may fire per tick. */
 export const shotsPerTick = (player: Player) =>
-  (fireRate(player.weapon.rate, playerStats(player).dexterity) * player.item.boost.fireRate) /
+  (fireRate(player.weapon.rate, playerStats(player).dexterity) *
+    fireRateOf(player.equipment) *
+    player.item.boost.fireRate) /
   TICKS_PER_SECOND;
+
+/** The damage of something with this base and tier that a player uses. */
+export const damageBy = (player: Player, base: number, tier: number) =>
+  playerDamage(base, tier, playerStats(player).attack) * damageOfEquipment(player.equipment);
 
 /** The damage of each projectile, before the defence of whoever it hits. */
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
-    ? playerDamage(damage, powerOf(shooter.equipment.weapon), playerStats(shooter).attack)
+    ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
     : monsterDamage(damage, shooter.level);
 
 /** Takes HP away. Returns whether the target has none left. */
@@ -75,11 +86,28 @@ export function drown(player: Player) {
   return player.hp === 0;
 }
 
+/** Counts a hit of a player on a monster, for the bonus that heals every few hits. */
+export function countHit(player: Player) {
+  const share = healOnHitsOf(player.equipment);
+  // Without the bonus nothing is saved up for later.
+  player.hits = share > 0 ? player.hits + 1 : 0;
+  if (player.hits < HITS_TO_HEAL) return;
+  player.hits = 0;
+  restore(player, share);
+}
+
+/** Gives back these parts of the full HP and mana. The dead get nothing. */
+function restore(player: Player, health: number, power = 0) {
+  if (player.isDead) return;
+  const { hp, mana } = playerStats(player);
+  player.hp = Math.min(hp, player.hp + hp * health);
+  player.mana = Math.min(mana, player.mana + mana * power);
+}
+
 /** Gives a player the full, unshared XP for a monster. A new level also heals. */
 export function rewardKill(player: Player, monster: Monster) {
-  const { progress } = player;
-  const { hp } = playerStats(player);
-  player.hp = Math.min(hp, player.hp + hp * healOnKillOf(player.equipment));
+  const { progress, equipment } = player;
+  restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
   const xp =
     monsterXp(monster.level) *
     xpShare(monster.species) *
