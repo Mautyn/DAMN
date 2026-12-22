@@ -7,15 +7,19 @@ import {
   healOnKillOf,
   ITEM_KINDS,
   itemFor,
+  itemsFor,
   ITEMS,
-  MAX_TIER,
   ALL_POSITIONS,
   powerOf,
   regenerationOf,
   startingItems,
   weaponOf,
 } from './item.js';
+import { fireRate, monsterDefence, playerDamage, reduceDamage } from './formulas.js';
+import { MAX_TIER, MODELS } from './itemModels.js';
+import { TileMap } from './map.js';
 import { MAX_MONSTER_SPEED } from './monster.js';
+import { Flight, volley } from './projectile.js';
 import { statsOf } from './stats.js';
 import { WEAPONS } from './weapon.js';
 
@@ -24,14 +28,57 @@ test('every class has basic and rare items of each kind and tier', () => {
     for (const kind of ITEM_KINDS)
       for (let tier = 0; tier <= MAX_TIER; tier++)
         for (const rarity of ['basic', 'rare'] as const) {
-          const item = itemFor(id, kind, tier, rarity);
-          expect(item).toMatchObject({ kind, tier, rarity });
-          expect([null, id]).toContain(item.class);
-          expect(!!item.trait).toBe(rarity === 'rare');
-          expect(ITEMS.get(item.id)).toBe(item);
+          const items = itemsFor(id, kind, tier, rarity);
+          expect(items[0]).toBe(itemFor(id, kind, tier, rarity));
+          // From the first zone on there is a choice of basic items.
+          if (rarity === 'basic' && tier > 1) expect(items.length).toBeGreaterThan(1);
+          for (const item of items) {
+            expect(item).toMatchObject({ kind, tier, rarity });
+            expect([null, id]).toContain(item.class);
+            expect(ITEMS.get(item.id)).toBe(item);
+          }
         }
-  // 6 classes with 2 kinds each, armour and rings, in 7 tiers and 2 rarities.
-  expect(ITEMS.size).toBe((6 * 2 + 2) * 7 * 2);
+});
+
+test('no two items share an ID, and all have a name and a picture of their own', () => {
+  const count = MODELS.reduce((sum, { tiers: [from, to] }) => sum + to - from + 1, 0);
+  expect(ITEMS.size).toBe(count);
+  expect(new Set(MODELS.map(({ name }) => name)).size).toBe(MODELS.length);
+  for (const { name } of ITEMS.values()) expect(name).not.toContain('undefined');
+});
+
+test('items that players already own keep working', () => {
+  const types = MODELS.filter(({ id }) => id).map(({ type }) => type);
+  expect(types.toSorted()).toEqual(
+    // The items of the first release, which had tiers 0 to 6.
+    [
+      ...['armour', 'bow', 'censer', 'cloak', 'daggers', 'horn', 'lantern', 'pickaxe', 'quiver'],
+      ...['ring', 'staff', 'sword', 'tome', 'wand'],
+    ],
+  );
+  for (const type of types)
+    for (let tier = 0; tier <= 6; tier++) {
+      expect(ITEMS.get(`${type}-${tier}`)).toMatchObject({ type, tier, rarity: 'basic' });
+      expect(ITEMS.get(`rare-${type}-${tier}`)).toMatchObject({ type, tier, rarity: 'rare' });
+    }
+});
+
+test('every weapon is about as strong as the plainest one of its class', () => {
+  for (const item of ITEMS.values()) {
+    if (item.kind !== 'weapon' || !item.class) continue;
+    const { class: classId, tier } = item;
+    const level = Math.max(1, tier / 0.3);
+    /** Damage per second when everything hits one target. */
+    const strength = (weapon: typeof item | undefined) => {
+      const { damage, projectiles, rate } = weaponOf(classId, { weapon });
+      const { attack, dexterity } = equippedStats(classId, level, { weapon });
+      const hit = reduceDamage(playerDamage(damage, tier, attack), monsterDefence(level));
+      return hit * projectiles * fireRate(rate, dexterity);
+    };
+    const ratio = strength(item) / strength(undefined);
+    expect(ratio, item.id).toBeGreaterThan(0.75);
+    expect(ratio, item.id).toBeLessThan(1.5);
+  }
 });
 
 test('an item can be equipped only in its own slot and by its own class', () => {
@@ -89,8 +136,32 @@ test('traits work only while the item is equipped', () => {
   expect([regenerationOf({}), healOnKillOf({})]).toEqual([1, 0]);
 });
 
-test('no item makes anyone slower than monsters', () => {
-  for (const item of ITEMS.values())
-    for (const { id } of CLASSES)
-      expect(equippedStats(id, 1, { [item.kind]: item }).speed).toBeGreaterThan(MAX_MONSTER_SPEED);
+test('every weapon can hit a target straight ahead at any distance within its range', () => {
+  const map = new TileMap(40, 20);
+  const shooter = { x: 15, y: 10 };
+  for (const item of ITEMS.values()) {
+    if (item.kind !== 'weapon' || !item.class) continue;
+    const weapon = weaponOf(item.class, { weapon: item });
+    const flights = volley(weapon, shooter, 0).map((shot) => new Flight(map, shot));
+    for (let away = 0; away <= weapon.range; away += 0.25) {
+      const target = { x: shooter.x + away, y: shooter.y };
+      const hits = flights.filter((flight) => flight.hit(target, 0, flight.length) !== null);
+      expect(hits.length, `${item.id} at ${away}`).toBeGreaterThan(0);
+    }
+  }
+});
+
+test('no equipment makes anyone slower than monsters or takes all defence', () => {
+  for (const { id } of CLASSES) {
+    /** The worst that items can do together. */
+    const worst = (stat: 'speed' | 'defence') =>
+      ITEM_KINDS.reduce((sum, kind) => {
+        const items = [...ITEMS.values()].filter(
+          (item) => item.kind === kind && (item.class ?? id) === id,
+        );
+        return sum + Math.min(0, ...items.map(({ trait }) => trait?.stats?.[stat] ?? 0));
+      }, statsOf(id, 1)[stat]);
+    expect(worst('speed')).toBeGreaterThan(MAX_MONSTER_SPEED);
+    expect(worst('defence')).toBeGreaterThanOrEqual(0);
+  }
 });

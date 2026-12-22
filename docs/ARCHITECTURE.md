@@ -128,7 +128,7 @@ An item is one row with one place, and database constraints allow one item per s
 ### Items
 
 - The chest of the vault is the storage of the account. Its 24 slots are the positions that follow those a character carries, so one `inventory` message lists both and `moveItem` moves between them. The server refuses such moves outside the vault. An account plays one character at a time, so the copy loaded with the character stays true.
-- What items exist and what they do is a table in `packages/shared/src/item.ts`. The database stores only the ID of the definition, so an ID must never change. A definition unknown to the running version keeps its place and is left alone.
+- What items exist and what they do is a table in `packages/shared/src/itemModels.ts`. The database stores only the ID of the definition, so an ID must never change. A definition unknown to the running version keeps its place and is left alone.
 - `apps/server/src/loot.ts` rolls the loot. A drop lives in the memory of the server, in `player.drops`, and gets its database ID at once. It is lost when the server stops.
 - `apps/server/src/items.ts` moves items. Each change reads the items of the character, changes them with one statement and reads them again. Changes of one account wait for each other, and so does loading a character. While one is running, the game ignores further requests of that player.
 - Picking up inserts a row with the ID of the drop, so repeating it cannot make a second item. Dropping deletes the row before the item appears on the ground: a crash in between loses it but never doubles it.
