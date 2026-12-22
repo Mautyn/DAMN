@@ -43,7 +43,9 @@ Keys can be changed in the settings, and Escape opens them. A mobile version is 
 | **Mage** | area damage | staff | 14 | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
 | **Herbalist** | support | wand | 28 | 8 | 16 | 1.5 | heals allies, weaker attack |
 
-The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage fly apart by about 7°, just little enough for both to hit one target at the end of the range ⚑.
+The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage wind around each other, so both can hit one target at any distance ⚑.
+
+Each weapon also flies in its own way ⚑, see [Projectiles](#projectiles): the slash of the Warrior starts fast and slows down, the pickaxe returns to the Welldigger, the arrow flies straight, the dagger of the Shade speeds up, and the leaves of the Herbalist flutter. A returning pickaxe hits each target only once.
 
 ### Class looks ⚑
 
@@ -162,14 +164,33 @@ The give-up range is larger than the detection range so that a monster does not 
 | Kikimora | tight groups of three |
 | Wisp | keeps away, slow projectiles all the time |
 | Toad | very tough and slow, fans of four |
-| Striga | fast, double claws from up close |
-| Noon witch | sickles to the sides, then one straight ahead |
+| Striga | fast, two claws from up close that close like pincers |
+| Noon witch | sickles that come back, then a needle straight ahead |
 | Ember skull | rings of sparks |
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
 | Likho | dense fans that leave little room |
 
 **Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+
+### Projectiles ⚑
+
+A projectile has a look and a motion, and any weapon, monster or boss can combine them freely. Speeds are averages, so a motion never changes how long a flight takes.
+
+| Motion | How it flies | Who uses it |
+|---|---|---|
+| Straight | at an even speed | drowner, wolf, Archer |
+| Dart | speeds up to 1.5 times its speed | raven, mora, vodyanoy, Shade |
+| Heave | starts 1.5 times as fast and slows down | ghoul, zmey, bies, Warrior |
+| Settle | almost stops at the end and hangs in the air | toadstool, toad |
+| Weave | a narrow wave, two make a braid | leshy, kikimora, Mage, Herbalist |
+| Snake | a wide wave | wisp, likho |
+| Swirl | curves to one side, so a ring turns like a wheel | scarecrow, ember skull |
+| Cross | neighbours curve towards each other | striga, borovoy, Koshchei |
+| Boomerang | there and back along one line | Koshchei, Welldigger |
+| Loop | out on one side and back on the other | noon witch |
+
+Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -385,6 +406,8 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
+  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are dark red, never the reserved colours, and leave no trail.
+  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.

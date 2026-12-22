@@ -1,4 +1,4 @@
-import { Kind, Location, Look, type EntityState } from '@damn/shared';
+import { Kind, Location, Look, Motion, type EntityState } from '@damn/shared';
 import { describe, expect, it } from 'vitest';
 import type { WorldMessage } from '../connection.js';
 import type { Placement } from './audio.js';
@@ -206,6 +206,8 @@ describe('world sounds', () => {
     const { receive } = start();
     const shot = {
       look: Look.pickaxe,
+      motion: Motion.straight,
+      mirrored: false,
       piercing: true,
       hostile: false,
       x: 3,

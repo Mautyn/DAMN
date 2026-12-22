@@ -2,8 +2,12 @@ import { CLASSES, type ClassId } from './character.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
+<<<<<<< HEAD
 import type { Tile } from './map.js';
 import type { Look, Shot } from './projectile.js';
+=======
+import type { Look, Motion, Shot } from './projectile.js';
+>>>>>>> origin/claude/project-thread-9v8jkz
 import type { PortalState } from './travel.js';
 
 /**
@@ -13,7 +17,11 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
+<<<<<<< HEAD
 export const PROTOCOL_VERSION = 21;
+=======
+export const PROTOCOL_VERSION = 20;
+>>>>>>> origin/claude/project-thread-9v8jkz
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -33,7 +41,7 @@ const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 34;
-const FIRED_BYTES = 20;
+const FIRED_BYTES = 21;
 const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
 const PORTAL_BYTES = 10;
@@ -516,17 +524,18 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     }
     case 'fired': {
-      const { look, piercing, hostile, x, y, angle, speed, range } = message.shot;
+      const { look, motion, mirrored, piercing, hostile, x, y, angle, speed, range } = message.shot;
       view = frame(type, FIRED_BYTES);
       view.setUint32(1, message.tick);
       view.setUint8(5, look);
-      view.setUint8(6, Number(piercing) | (Number(hostile) << 1));
+      view.setUint8(6, Number(piercing) | (Number(hostile) << 1) | (Number(mirrored) << 2));
       view.setUint16(7, Math.round(x * POSITION_STEPS));
       view.setUint16(9, Math.round(y * POSITION_STEPS));
       view.setUint16(11, packAngle(angle));
       view.setUint16(13, Math.round(speed * POSITION_STEPS));
       view.setUint16(15, Math.round(range * POSITION_STEPS));
       view.setUint32(17, message.shooter);
+      view.setUint8(21, motion);
       break;
     }
     case 'effects':
@@ -657,6 +666,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         shooter: view.getUint32(17),
         shot: {
           look: view.getUint8(5) as Look,
+          motion: view.getUint8(21) as Motion,
+          mirrored: (view.getUint8(6) & 4) !== 0,
           piercing: (view.getUint8(6) & 1) !== 0,
           hostile: (view.getUint8(6) & 2) !== 0,
           x: view.getUint16(7) / POSITION_STEPS,

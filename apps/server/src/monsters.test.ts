@@ -190,8 +190,9 @@ test('projectiles of a monster stop at a player and fly through other monsters',
   instance.monsters.add(other);
   let farthest = 0;
   run(5, () => {
-    for (const { flight, distance } of instance.projectiles)
-      if (flight.shot.angle === 0) farthest = Math.max(farthest, flight.at(distance).x);
+    for (const { flight, age } of instance.projectiles)
+      if (flight.shot.angle === 0)
+        farthest = Math.max(farthest, flight.at(flight.distanceAfter(age / TICKS_PER_SECOND)).x);
   });
   expect(other.hp).toBe(DROWNER.hp);
   expect(player.health).toBe(1);

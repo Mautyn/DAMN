@@ -148,8 +148,8 @@ interface Projectile {
   flight: Flight;
   /** Before the defence of whoever it hits. */
   damage: number;
-  /** How far it has flown. */
-  distance: number;
+  /** Ticks since it was fired. */
+  age: number;
   /** A piercing projectile hits each target once. */
   hit: Set<Player | Monster>;
 }
@@ -298,7 +298,7 @@ export class Instance {
     const damage = damageOf(shooter, fired) * multiplier;
     for (const shot of volley(fired, shooter, angle)) {
       const flight = new Flight(this.map, shot);
-      this.projectiles.add({ shooter, flight, damage, distance: 0, hit: new Set() });
+      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set() });
       const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };
       this.fired.push({ shooter, message });
     }
@@ -313,10 +313,17 @@ export class Instance {
     const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
     for (const projectile of this.projectiles) {
+<<<<<<< HEAD
       const { shooter, flight, damage, distance: from, hit } = projectile;
       const to = Math.min(flight.length, from + flight.shot.speed / TICKS_PER_SECOND);
       projectile.distance = to;
       // More than the radius, because a target's position is the point under its feet.
+=======
+      const { shooter, flight, damage, hit } = projectile;
+      const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
+      const to = flight.distanceAfter(++projectile.age / TICKS_PER_SECOND);
+      // One tile more than the radius, because a target's position is the point under its feet.
+>>>>>>> origin/claude/project-thread-9v8jkz
       const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), 2 * MAX_HIT_RADIUS + 1)
         .filter((target) => isAlive(target) && !hit.has(target))

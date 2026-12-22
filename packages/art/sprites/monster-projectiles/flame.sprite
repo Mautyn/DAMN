@@ -1,0 +1,26 @@
+# Dragon fire, drawn facing right.
+size 10 10
+
+frame fly-0
+...00000..
+.00uuuuu0.
+0uuuvvvuu0
+.0uvvvvvu0
+0uuvvvvvu0
+0uuvvvvvu0
+.0uvvvvvu0
+0uuuvvvuu0
+.00uuuuu0.
+...00000..
+
+frame fly-1
+..000000..
+00uuuuuu0.
+0uuuvvvuu0
+0uuvvvvvu0
+.0uvvvvvu0
+.0uvvvvvu0
+0uuvvvvvu0
+0uuuvvvuu0
+00uuuuuu0.
+..000000..
