@@ -65,6 +65,11 @@ export const Tile = {
   rising: 43,
   /** Deep water, which hurts whoever stands in it. */
   flood: 44,
+  /** Where a boss is about to charge. Harmless until it runs past. */
+  lane: 45,
+
+  /** A nest of twigs and bones in Striga’s Nest. */
+  nest: 46,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -81,6 +86,7 @@ const WALKABLE = new Set<Tile>([
   Tile.planks,
   Tile.rising,
   Tile.flood,
+  Tile.lane,
 ]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */

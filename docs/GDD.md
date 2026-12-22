@@ -367,6 +367,20 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 ![The fight with the Drowner King](images/drowner-king.png)
 
+#### Striga Mother ⚑
+
+A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Hunt | 100–67% | walks after the player: three fans of claws that close from both sides, a charge, and wheels of feathers |
+| Brood | 67–33% | stands in the middle and calls two of her young, the lesser strigas. Five arms of feathers turn, now one way and now the other, and after each turn she charges and walks back |
+| Frenzy | below 33% | calls two more, then three charges in a row, a lattice of claws and six curved arms of feathers |
+
+**A charge** goes from her straight through the player to the wall. The floor torn by claws shows its lane, almost 3 tiles wide, for 0.9 s before she runs at 18 tiles/s. Whoever she runs past on the lane gets hit once, about as hard as by two or three projectiles. She stops at the end and throws a ring of feathers, so it is best to be far from that place too. The arena is empty except for nests in its corners, so there is always room to step aside.
+
+![The fight with the Striga Mother](images/striga-mother.png)
+
 ## 8. Items
 
 Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
@@ -544,7 +558,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30 ⚑. They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30) and dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6). They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

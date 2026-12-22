@@ -34,6 +34,7 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.chest]: { name: 'objects/chest/idle', fps: 3 },
   [Tile.pillar]: { name: 'objects/pillar/idle' },
   [Tile.tomb]: { name: 'objects/tomb/idle' },
+  [Tile.nest]: { name: 'objects/nest/idle' },
   [Tile.barrel]: { name: 'objects/barrel/idle' },
   [Tile.anvil]: { name: 'objects/anvil/idle' },
   [Tile.lairChest]: { name: 'objects/lair-chest/closed' },
@@ -53,6 +54,9 @@ interface Ground {
 }
 const COBBLE: Ground = { base: 'tiles/cobble/base', rare: false, under: [] };
 const GROUNDS: Ground[] = [
+  // First, so that the ground around them does not reach over their edges.
+  { base: 'tiles/lane/base', rare: false, under: [Tile.lane] },
+  { base: 'tiles/gate/bars', rare: false, under: [Tile.gate] },
   {
     base: 'tiles/grass/base',
     edge: 'tiles/grass-edge/edge',
@@ -83,7 +87,7 @@ const GROUNDS: Ground[] = [
     base: 'tiles/cinderlands/base',
     edge: 'tiles/cinderlands-edge/edge',
     rare: true,
-    under: [Tile.cinderlands, Tile.burntTree, Tile.chimney, Tile.cinders],
+    under: [Tile.cinderlands, Tile.burntTree, Tile.chimney, Tile.cinders, Tile.nest],
   },
   {
     base: 'tiles/blacklands/base',
@@ -96,7 +100,6 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
-  { base: 'tiles/gate/bars', rare: false, under: [Tile.gate] },
   { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
   COBBLE,
 ];
