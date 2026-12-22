@@ -55,8 +55,8 @@ test('a monster more than 5 levels below gives less and less, but at least 10%',
 
 test('the XP curve follows the formula and only rises', () => {
   expect(xpToNext(1)).toBe(41);
-  expect(xpToNext(10)).toBe(1250);
-  expect(xpToNext(49)).toBe(51_416);
+  expect(xpToNext(10)).toBe(1350);
+  expect(xpToNext(49)).toBe(63_181);
   for (let level = 2; level < MAX_LEVEL; level++)
     expect(xpToNext(level)).toBeGreaterThan(xpToNext(level - 1));
 });

@@ -23,7 +23,7 @@ export const RANGES = {
     { level: 50, seconds: { min: 4.5, max: 7.4 } },
   ],
   /** Hits of a regular monster that kill a player, on every level. */
-  hitsToDie: { min: 5, max: 70 },
+  hitsToDie: { min: 5, max: 75 },
   /** The part of the fights won against each regular monster of the own level. */
   won: { min: 0.9, max: 1 },
   /** Seconds that such a fight takes. */

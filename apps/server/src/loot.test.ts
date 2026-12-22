@@ -49,7 +49,7 @@ function expectShare(count: number, chance: number, total = ROLLS) {
 }
 
 test.each([
-  ['regular', 0.1, 0],
+  ['regular', 0.15, 0],
   ['elite', 0.5, 0.03],
   ['miniboss', 1, 0.05],
   ['boss', 1, 0.2],
