@@ -20,10 +20,14 @@ test.each<ClientMessage>([
 test.each<ServerMessage>([
   { t: 'outdated' },
   { t: 'online', count: 300 },
-  { t: 'entered', self: 70_000, width: 512, height: 64 },
-  { t: 'snapshot', entities: [] },
+  { t: 'entered', self: 70_000, width: 2, height: 1, tiles: new Uint8Array([4, 0]) },
+  { t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities: [] },
   {
     t: 'snapshot',
+    tick: 4_000_000_000,
+    steps: 70_000,
+    x: 1 / 3,
+    y: 511.9999999,
     entities: [
       { id: 1, x: 0, y: 511.984375 },
       { id: 70_000, x: 512, y: 3.5 },

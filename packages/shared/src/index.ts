@@ -1,1 +1,3 @@
+export * from './map.js';
+export * from './movement.js';
 export * from './protocol.js';

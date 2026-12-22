@@ -4,6 +4,7 @@ import {
   PROTOCOL_VERSION,
   type ClientMessage,
   type ServerMessage,
+  type Vector,
 } from '@damn/shared';
 
 export type ConnectionState =
@@ -24,7 +25,6 @@ export function connect({ onState, onWorld }: Handlers) {
   let playing = false;
   /** The server knows this player's character, so it accepts movement. */
   let entered = false;
-  let direction = { x: 0, y: 0 };
 
   const send = (message: ClientMessage) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(encodeClientMessage(message));
@@ -49,8 +49,6 @@ export function connect({ onState, onWorld }: Handlers) {
           return onState({ kind: 'outdated' });
         case 'entered':
           entered = true;
-          // A key may already be held down, also while reconnecting.
-          send({ t: 'move', ...direction });
           return onWorld(message);
         case 'snapshot':
           return onWorld(message);
@@ -74,9 +72,8 @@ export function connect({ onState, onWorld }: Handlers) {
       playing = true;
       send({ t: 'join' });
     },
-    move(x: number, y: number) {
-      if (x === direction.x && y === direction.y) return;
-      direction = { x, y };
+    /** Walks for one tick. */
+    step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
     },
   };
