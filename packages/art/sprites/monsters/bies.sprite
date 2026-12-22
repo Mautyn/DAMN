@@ -1,0 +1,64 @@
+# Bies: a horned devil with hooves. Blacklands monster.
+size 16 16
+
+frame idle-0
+.0............0.
+0c0..........0c0
+0cc0000000000cc0
+.0c0tttttttt0c0.
+..00ttttttss00..
+...0t0tttt0s0...
+...0tq0tt0qs0...
+...0ttttttss0...
+...0t066660s0...
+..000ttttts000..
+.0tt0tttttt0ss0.
+0tt0tttttttt0ss0
+0t00tttttttt00s0
+0ss00tttttt00ss0
+.00088888888000.
+...0000000000...
+
+frame idle-1 from idle-0
+0: ................
+1: .0............0.
+2: 0c0..........0c0
+3: 0cc0000000000cc0
+4: .0c0tttttttt0c0.
+5: ..00ttttttss00..
+6: ...0t0tttt0s0...
+7: ...0tq0tt0qs0...
+8: ...0ttttttss0...
+9: ...0t066660s0...
+10: ..000ttttts000..
+11: .0tt0tttttt0ss0.
+12: 0tt0tttttttt0ss0
+
+frame walk-0 from idle-0
+14: .00008888888000.
+15: ......0000000...
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+14: .00088888880000.
+15: ...0000000......
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+6: ...0tqqttqqs0...
+8: 0s0t06666660s0s0
+9: 0st00tttttt00ss0
+10: .0ss0tttttt0ss0.
+11: ..00ttttttss00..
+12: ...0stttttss0...
+13: ....0ttttss0....
+
+frame attack-1 from attack-0
+7: ...0t000000s0...
+8: ...0t0nnnn0s0...
+9: ..0000nnnn0000..
+10: 0ts0t000000t0ss0
+11: 0s0s0tttttt0s0s0
+12: .0.0stttttss0.0.

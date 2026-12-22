@@ -1,0 +1,96 @@
+# Koshchei the Deathless: a crowned skeleton in a purple robe. Blacklands elite.
+size 24 24
+
+frame idle-0
+.......0...00...0.......
+......0p0.0pp0.0p0......
+......0pp0qqpp0pp0......
+......0qqqqqqqqpp0......
+......066666666550......
+......060066660050..000.
+......060l6666l050..050.
+......056666666550..050.
+......006666665500..050.
+.......0606006050...050.
+...00000066666500000050.
+..0qqqq0ss0660ss0qqp050.
+.0qqqqq0ssssssss0qqq050.
+.0ssss0ssssqqssss0ss050.
+0ssss0sssssqqsssss0s0500
+0sss0ssssssqqssssss00500
+0sss0ssssssqqssssss0qqq0
+0650sssssssqqsssssss0900
+0500sssssssqqsssssrr0000
+.0.0sssssssqqsssssrr0.0.
+...0sssssssqqsssssrr0...
+..0ssssssssqqssssssrr0..
+..0rrrrrrrrpprrrrrrrr0..
+..00000000000000000000..
+
+frame idle-1 from idle-0
+0: ........................
+1: .......0...00...0.......
+2: ......0p0.0pp0.0p0......
+3: ......0pp0qqpp0pp0......
+4: ......0qqqqqqqqpp0......
+5: ......066666666550......
+6: ......060066660050..000.
+7: ......060l6666l050..050.
+8: ......056666666550..050.
+9: ......006666665500..050.
+10: .......0606006050...050.
+11: ...00000066666500000050.
+12: ..0qqqq0ss0660ss0qqp050.
+13: .0qqqqq0ssssssss0qqq050.
+14: .0ssss0ssssqqssss0ss050.
+15: 0ssss0sssssqqsssss0s0500
+16: 0sss0ssssssqqssssss00500
+17: 0650sssssssqqssssss0qqq0
+18: 0500sssssssqqsssssrr0900
+19: .0.0sssssssqqsssssrr000.
+
+frame walk-0 from idle-0
+21: ..0rsssssssqqssssssrr0..
+22: ...0rrrrrrrpprrrrrrrr0..
+23: ...0000000000000000000..
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+22: ..0rrrrrrrrpprrrrrrr0...
+23: ..0000000000000000000...
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+0: .......0...00...0...000.
+1: ......0p0.0pp0.0p0..050.
+2: ......0pp0qqpp0pp0..050.
+3: ......0qqqqqqqqpp0..050.
+4: ......066666666550..050.
+5: ......06ll6666ll50..050.
+6: ......06ll6666ll50..050.
+11: ..0qqqq0ss0660ss0qq0qqq0
+12: .0qqqqq0ssssssss0qqq090.
+13: .0ssss0ssssqqssss0ss000.
+14: 0ssss0sssssqqsssss0ssrr0
+15: 0sss0ssssssqqssssss0srr0
+16: 0sss0ssssssqqssssss0srr0
+17: 0650sssssssqqsssssss0550
+18: 0500sssssssqqsssssrr0050
+
+frame attack-1 from idle-0
+5: ......06ll6666ll50......
+6: ......06ll6666ll50......
+7: ......056666666550......
+8: ......006000000500......
+9: .......06nn66nn50.......
+10: ...000000666665000000...
+11: ..0qqqq0ss0660ss0qqpp0..
+12: .0qqqqq0ssssssss0qqqpp0.
+13: .0ssss0ssssqqssss0ssrr0.
+14: 0ssss0sssssqqss0q00ssrr0
+15: 0s0000000000000q0000srr0
+16: 005555555555555q9660srr0
+17: 060000000000000q000s0550
+18: 0500sssssssqqss0q0rr0050

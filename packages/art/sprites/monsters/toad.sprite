@@ -1,0 +1,68 @@
+# Bog toad: fat, slow and all mouth. Mire monster.
+size 16 16
+
+frame idle-0
+................
+................
+................
+..000......000..
+.0qqq0....0qqq0.
+.0q0000000000q0.
+.0ggggggggggff0.
+0ggggggggggggff0
+0g000000000000f0
+0ghhhhhhhhhhhgf0
+0gghhhhhhhhhhff0
+00ghhhhhhhhhhf00
+0g0ghhhhhhhhg0f0
+0gg0ffffffff0ff0
+0fff00000000fff0
+00000......00000
+
+frame idle-1 from idle-0
+3: ................
+4: ..000......000..
+5: .0qqq0....0qqq0.
+6: .0q0000000000q0.
+7: .0ggggggggggff0.
+8: 0ggggggggggggff0
+9: 0g000000000000f0
+10: 0ghhhhhhhhhhhgf0
+
+frame walk-0 from idle-0
+2: ..000......000..
+3: .0qqq0....0qqq0.
+4: .0q0000000000q0.
+5: .0ggggggggggff0.
+6: 0ggggggggggggff0
+7: 0g000000000000f0
+8: 0ghhhhhhhhhhhgf0
+9: 0gghhhhhhhhhhff0
+10: 00ghhhhhhhhhhf00
+11: 0g0ghhhhhhhhg0f0
+12: 0gg0ffffffff0ff0
+13: 0fff00000000fff0
+14: 00000......00000
+15: ................
+
+frame walk-1 from idle-1
+
+frame walk-2 from walk-0
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-1
+5: .0qqq000000qqq0.
+6: .0q00gggggg00q0.
+7: 0gg0gggggggg0ff0
+8: 0ggg00000000gff0
+9: 0gghhhhhhhhhhff0
+10: 0gghhhhhhhhhhff0
+
+frame attack-1 from idle-0
+7: 0g000000000000f0
+8: 0g0mmmmmmmmmm0f0
+9: 0g0mmmnnnnmmm0f0
+10: 0gg0mmnnnnmm0ff0
+11: 00gg00nnnn00gf00
+12: 0g0ghh0nn0hhg0f0
