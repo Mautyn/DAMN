@@ -9,7 +9,17 @@ import {
 } from './protocol.js';
 
 /** What a snapshot says about the player, apart from the position. */
-const OWN = { level: 1, xp: 0, hp: 1, maxHp: 90, teleport: 0 };
+const OWN = {
+  level: 1,
+  xp: 0,
+  hp: 1,
+  maxHp: 90,
+  teleport: 0,
+  mana: 0,
+  maxMana: 0,
+  healthPotions: 0,
+  manaPotions: 0,
+};
 
 test.each<ClientMessage>([
   { t: 'hello', version: 513 },
@@ -31,6 +41,8 @@ test.each<ClientMessage>([
   { t: 'acceptInvitation', player: 1 },
   { t: 'declineInvitation', player: 4_000_000_000 },
   { t: 'leaveParty' },
+  { t: 'drink', potion: 'health' },
+  { t: 'drink', potion: 'mana' },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -58,6 +70,10 @@ test.each<ServerMessage>([
     xp: 70_000,
     hp: 645,
     maxHp: 1000,
+    mana: 28,
+    maxMana: 300,
+    healthPotions: 6,
+    manaPotions: 0,
     teleport: 30,
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },

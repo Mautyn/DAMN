@@ -1,4 +1,4 @@
-import { ITEM_KINDS, itemFor, MAX_TIER, type Item, type MonsterRank } from '@damn/shared';
+import { ITEM_KINDS, itemFor, MAX_TIER, POTIONS, type Item, type MonsterRank } from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   addDrop,
@@ -9,6 +9,7 @@ import {
   MAX_DROPS,
   reachableDrop,
   rollLoot,
+  rollPotion,
   type Drop,
 } from './loot.js';
 
@@ -55,6 +56,18 @@ test.each([
   const best = items.filter(({ tier }) => tier === bestTier(10)).length;
   expectShare(best, rank === 'boss' ? 1 : BEST_TIER_CHANCE, items.length);
   expect(items.every(({ class: classId }) => classId === null || classId === 'shade')).toBe(true);
+});
+
+test.each([
+  ['regular', 0.15],
+  ['elite', 0.6],
+  ['boss', 1],
+] as const)('100k rolls for a %s monster match the chance of a potion', (rank, chance) => {
+  const random = seeded(17);
+  const potions = Array.from({ length: ROLLS }, () => rollPotion(rank, random)).filter(Boolean);
+  expectShare(potions.length, chance);
+  const health = potions.filter((potion) => potion === POTIONS.health).length;
+  expectShare(health, 0.5, potions.length);
 });
 
 test('bad luck halves the chance of rare items and leaves basic ones alone', () => {

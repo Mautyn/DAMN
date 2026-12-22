@@ -46,9 +46,17 @@ for (const { id: classId, name } of CLASSES)
     await aimAt(nearest() as EntityState);
     await page.keyboard.press('Space', { delay: 100 });
     await expect.poll(() => seen.effects, { intervals: [20] }).toMatchObject([{ class: classId }]);
-    const { name: item, duration, cooldown } = CLASS_ITEMS[classId];
+    const { name: item, duration, cooldown, mana: cost } = CLASS_ITEMS[classId];
     expect(seen.cooldown).toBe(toTicks(duration + cooldown));
     await expect(page.getByRole('button', { name: item })).toBeVisible();
+    // It costs mana, and a potion gives that back.
+    const { mana: full } = statsOf(classId, 1);
+    const mana = page.getByRole('progressbar', { name: 'Mana' });
+    const left = async () => Number(await mana.getAttribute('aria-valuenow'));
+    expect(await left()).toBeLessThan(full - cost / 2);
+    await page.keyboard.press('KeyV');
+    await expect(page.getByRole('button', { name: 'Mana Potion: 1' })).toBeVisible();
+    await expect.poll(left).toBe(full);
     await page.waitForTimeout(150);
     await page.screenshot({ path: info.outputPath(`${classId}-item.png`) });
 

@@ -26,6 +26,8 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Move | WASD |
 | Aim and shoot | mouse, left button held |
 | Class item | space |
+| Drink a health potion | F |
+| Drink a mana potion | V |
 | Teleport to town | R |
 | Interact (portal, storage, loot) | E |
 | Inventory | I |
@@ -60,16 +62,16 @@ Each class is recognised by its head shape and one main colour, even at the smal
 
 ### Class items
 
-Each class has its own slot for an active item. It works for a set time and then recharges, so the cooldown starts when the effect ends ⚑. A better tier strengthens the effect but does not shorten the cooldown. There is no mana ⚑.
+Each class has its own slot for an active item. Every use costs mana, and mana alone decides how often it can be used: after the effect ends the item is ready again within 1 s ⚑. A better tier strengthens the effect but does not change the cost.
 
-| Class | Item | Effect | Duration | Cooldown |
+| Class | Item | Effect | Duration | Mana |
 |---|---|---|---|---|
-| Warrior | War Horn | +40% fire rate and +15% movement for the user, half the bonus for nearby allies | 4 s | 14 s |
-| Welldigger | Lantern | draws monsters' attention, −30% damage taken | 4 s | 16 s |
-| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 2 s | 12 s |
-| Shade | Cloak | invisible to monsters, the first attack afterwards deals +75% | 3 s | 14 s |
-| Mage | Tome | an explosion at the target spot, then burning ground | 2 s | 12 s |
-| Herbalist | Censer | heals the user and allies within 5 tiles | 4 s | 14 s |
+| Warrior | War Horn | +40% fire rate and +15% movement for the user, half the bonus for nearby allies | 4 s | 28 |
+| Welldigger | Lantern | draws monsters' attention, −30% damage taken | 4 s | 28 |
+| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 2 s | 24 |
+| Shade | Cloak | invisible to monsters, the first attack afterwards deals +75% | 3 s | 26 |
+| Mage | Tome | an explosion at the target spot, then burning ground | 2 s | 28 |
+| Herbalist | Censer | heals the user and allies within 5 tiles | 4 s | 40 |
 
 Details, all ⚑ until the balance tests:
 
@@ -81,20 +83,31 @@ Details, all ⚑ until the balance tests:
 - **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 70, and the ground then burns once per second with a base of 15.
 - **Censer:** restores 30% of full HP over the whole duration.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
-- Class items do not work in town. Death and going to another place end the effect but not the cooldown, and leaving the game does not skip it.
+- Class items do not work in town. Death and going to another place end the effect.
+
+### Mana and potions
+
+Details, all ⚑ until the balance tests:
+
+- **Mana** grows with the level, see the table below. Everyone regains 2% of full mana per second. Whatever restores full HP (a new level, a safe place, coming back after death) also restores full mana.
+- Full mana is enough for 3 to 4 uses in a row on level 1. Without potions an item can then be used every 12–17 s on level 1 and every 6–9 s on the highest level, so no effect lasts more than about half of the time.
+- **Potions** are red (health) and blue (mana). A character carries up to 6 of each, apart from the backpack, and starts with 2 of each. They stay with the character after leaving the game.
+- A health potion restores 40% of full HP at once and a mana potion 50% of full mana. Between two potions of any kind there is 1 s. A potion that would change nothing is not used up.
+- Monsters leave them behind for each participant separately: a regular one with a chance of 15%, an elite with 60% and a boss always. Both kinds are equally likely, and luck does not matter.
+- Walking over a potion picks it up. One that does not fit stays on the ground for 2 minutes, like items.
 
 ### Stats
 
-HP, ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire rate), VIT (regeneration).
+HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire rate), VIT (regeneration).
 
-| Class | HP 1→20 | ATK 1→20 | DEF 1→20 | SPD 1→20 | DEX 1→20 |
-|---|---|---|---|---|---|
-| Warrior | 150→568 | 12→40 | 6→23 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→645 | 10→33 | 8→29 | 5.8→6.2 | 8→23 |
-| Archer | 110→376 | 12→40 | 2→11 | 6.4→7.0 | 12→35 |
-| Shade | 115→400 | 11→38 | 3→12 | 6.8→7.4 | 14→41 |
-| Mage | 90→299 | 15→51 | 1→7 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→371 | 10→33 | 2→11 | 6.2→6.6 | 10→29 |
+| Class | HP 1→20 | MP 1→20 | ATK 1→20 | DEF 1→20 | SPD 1→20 | DEX 1→20 |
+|---|---|---|---|---|---|---|
+| Warrior | 150→568 | 100→160 | 12→40 | 6→23 | 6.0→6.4 | 10→29 |
+| Welldigger | 170→645 | 100→160 | 10→33 | 8→29 | 5.8→6.2 | 8→23 |
+| Archer | 110→376 | 100→180 | 12→40 | 2→11 | 6.4→7.0 | 12→35 |
+| Shade | 115→400 | 100→180 | 11→38 | 3→12 | 6.8→7.4 | 14→41 |
+| Mage | 90→299 | 120→240 | 15→51 | 1→7 | 6.1→6.5 | 11→34 |
+| Herbalist | 105→371 | 120→240 | 10→33 | 2→11 | 6.2→6.6 | 10→29 |
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -115,7 +128,7 @@ The maximum level is 20 ⚑. After that, progress comes from equipment and ranki
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
-- A new level restores full HP ⚑
+- A new level restores full HP and mana ⚑
 
 | Level | 5 | 10 | 15 | 20 |
 |---|---|---|---|---|
@@ -293,7 +306,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 |---|---|---|
 | Drowned Crown (Drowner King) | +10% HP | the class item leaves a wave that pushes monsters back |
 | Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
-| Curse of the Well (Bies of the Well) | +8% damage | killing a monster shortens the class item cooldown by 1 s |
+| Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
 
 ## 9. Death
 
@@ -337,7 +350,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login and registration.
 2. Character select: 3 slots, each taken (play, delete) or empty (create).
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, XP, class item with cooldown, equipment, backpack, minimap, luck.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
@@ -349,7 +362,7 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 screen.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP and XP, equipment with the class item cooldown, backpack, luck and the teleport to town. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack, luck and the teleport to town. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
 - **Item description** opens next to the panel. The inventory key opens the character's stats.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.

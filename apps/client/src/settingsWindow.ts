@@ -7,6 +7,8 @@ const ACTIONS: Record<Action, string> = {
   down: 'Down',
   right: 'Right',
   item: 'Item',
+  healthPotion: 'Heal',
+  manaPotion: 'Mana',
   interact: 'Interact',
   teleport: 'Teleport',
   party: 'Party',

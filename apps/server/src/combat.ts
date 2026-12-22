@@ -4,6 +4,7 @@ import {
   gainXp,
   healOnKillOf,
   Kind,
+  MANA_REGENERATION,
   monsterDamage,
   monsterDefence,
   monsterXp,
@@ -50,16 +51,19 @@ export function hurt(target: Player | Monster, damage: number) {
   return target.hp === 0;
 }
 
-/** Gives a player full HP. */
+/** Gives a player full HP and mana. */
 export function heal(player: Player) {
-  player.hp = playerStats(player).hp;
+  const { hp, mana } = playerStats(player);
+  player.hp = hp;
+  player.mana = mana;
 }
 
-/** Runs one tick of natural healing. */
+/** Runs one tick of regaining HP and mana. */
 export function regenerate(player: Player) {
-  const { hp } = playerStats(player);
+  const { hp, mana } = playerStats(player);
   const rate = REGENERATION * regenerationOf(player.equipment);
   player.hp = Math.min(hp, player.hp + (hp * rate) / TICKS_PER_SECOND);
+  player.mana = Math.min(mana, player.mana + (mana * MANA_REGENERATION) / TICKS_PER_SECOND);
 }
 
 /** Gives a player the full, unshared XP for a monster. A new level also heals. */

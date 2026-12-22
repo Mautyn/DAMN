@@ -12,8 +12,8 @@ const db = {
     if (failing) throw new Error('No database');
     if (sql.startsWith('SELECT'))
       return { rows: params?.[1] === 1 ? [{ class: 'mage', ...row }] : [] };
-    const [, level, xp, points, luck] = params as number[];
-    row = { level, xp, points, luck } as typeof row;
+    const [, level, xp, points, luck, healthPotions, manaPotions] = params as number[];
+    row = { level, xp, points, luck, healthPotions, manaPotions } as typeof row;
     return { rows: [] };
   },
 };

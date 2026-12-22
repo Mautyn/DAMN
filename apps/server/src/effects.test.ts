@@ -18,7 +18,6 @@ import {
 } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { shotsPerTick } from './combat.js';
-import { createCooldowns, createItemState, type ItemState } from './effects.js';
 import { carry } from './items.js';
 import type { Monster } from './monsters.js';
 import { Instance, World, type Player } from './world.js';
@@ -279,14 +278,13 @@ test('healing never gives more than full HP and does not count when nobody needs
   expect(monster.attackers).not.toContain(herbalist);
 });
 
-test('a better tier strengthens the effect, but does not shorten the cooldown', () => {
+test('a better tier strengthens the effect', () => {
   const { addPlayer, use } = arena();
   const warrior = addPlayer('warrior');
   const item = itemFor('warrior', 'classItem', 6, 'basic');
   carry(warrior, [null, { id: '1', item }]);
   use(warrior);
   expect(warrior.item.boost.fireRate).toBeCloseTo(1.64);
-  expect(warrior.item.cooldown).toBe(toTicks(14));
 });
 
 test('everyone nearby learns about an effect once when it starts and once when it ends', () => {
@@ -301,7 +299,7 @@ test('everyone nearby learns about an effect once when it starts and once when i
   ]);
   use(herbalist);
   const [own = [], others = [], none] = tell();
-  expect(find(own, 'status')).toMatchObject({ active: toTicks(4), cooldown: toTicks(14) });
+  expect(find(own, 'status')).toMatchObject({ active: toTicks(4), cooldown: toTicks(1) });
   const effect = { class: 'herbalist', player: herbalist.id };
   expect(find(own, 'effects')).toMatchObject({ effects: [effect] });
   expect(others).toMatchObject([{ t: 'effects', effects: [effect] }]);
@@ -326,7 +324,7 @@ test('death ends the effects of the player, but not the cooldown', () => {
     run(1);
   }
   expect(warrior.item).toMatchObject({ active: 0, boost: { speed: 1 } });
-  expect(warrior.item.cooldown).toBeGreaterThan(toTicks(13));
+  expect(warrior.item.cooldown).toBeGreaterThan(0);
   run(1);
   expect(find(instance.effectsNear(warrior), 'effects')).toBeUndefined();
 });
@@ -342,25 +340,26 @@ test('going to another place ends the effect, but not the cooldown', () => {
   expect(find(town.effectsNear(player), 'status')).toEqual({
     t: 'status',
     active: 0,
-    cooldown: toTicks(14) - 1,
+    cooldown: toTicks(1) - 1,
     speed: 1,
     fireRate: 1,
   });
 });
 
-test('leaving the game and coming back does not skip the cooldown', () => {
-  let time = 1_000_000;
-  const cooldowns = createCooldowns(() => time);
-  const back = (character: number) => {
-    const item: ItemState = createItemState();
-    cooldowns.restore(character, item);
-    return item.cooldown;
-  };
-  cooldowns.keep(7, { ...createItemState(), active: 40, cooldown: 280 });
-  time += 6000;
-  cooldowns.keep(8, createItemState());
-  expect(back(7)).toBe(200);
-  expect(back(8)).toBe(0);
-  time += 10_000;
-  expect(back(7)).toBe(0);
+test('an item costs mana and does not work without it', () => {
+  const { addPlayer, run, use } = arena();
+  const mage = addPlayer('mage');
+  const { mana: cost } = CLASS_ITEMS.mage;
+  use(mage);
+  expect(mage.mana).toBeCloseTo(120 - cost);
+  run(toTicks(3));
+  mage.mana = cost - 1;
+  use(mage);
+  expect(mage.item.active).toBe(0);
+  expect(mage.mana).toBeLessThan(cost);
+  // 2% of the full mana per second.
+  run(TICKS_PER_SECOND);
+  expect(mage.mana).toBeGreaterThan(cost);
+  use(mage);
+  expect(mage.item.active).toBeGreaterThan(0);
 });

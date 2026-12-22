@@ -8,6 +8,7 @@ export * from './map.js';
 export * from './monster.js';
 export * from './movement.js';
 export * from './party.js';
+export * from './potion.js';
 export * from './projectile.js';
 export * from './protocol.js';
 export * from './stats.js';

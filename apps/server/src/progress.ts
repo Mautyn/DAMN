@@ -14,11 +14,12 @@ export function createProgressStore(db: Db) {
 
   async function write(character: number) {
     for (let next; (next = unsaved.get(character));) {
-      const { level, xp, points, luck } = next;
+      const { level, xp, points, luck, healthPotions, manaPotions } = next;
       try {
         await db.query(
-          'UPDATE characters SET level = $2, xp = $3, points = $4, luck = $5 WHERE id = $1',
-          [character, level, xp, points, luck],
+          `UPDATE characters SET level = $2, xp = $3, points = $4, luck = $5,
+             health_potions = $6, mana_potions = $7 WHERE id = $1`,
+          [character, level, xp, points, luck, healthPotions, manaPotions],
         );
       } catch (error) {
         console.error(`Cannot save character ${character}, will try again`, error);
@@ -60,7 +61,9 @@ export function createProgressStore(db: Db) {
       // Playing on from the older state in the database would lose the newer one.
       if (unsaved.has(character)) throw new Error('The last progress is not saved yet');
       const { rows } = await db.query(
-        'SELECT name, class, level, xp, points, luck FROM characters WHERE id = $1 AND account_id = $2',
+        `SELECT name, class, level, xp, points, luck,
+           health_potions AS "healthPotions", mana_potions AS "manaPotions"
+         FROM characters WHERE id = $1 AND account_id = $2`,
         [character, accountId],
       );
       const [row] = rows as ({ name: string; class: ClassId } & Progress)[];

@@ -12,6 +12,7 @@ import {
   type EntityState,
   type Equipment,
   type Item,
+  type Potion,
   type Progress,
   type ServerMessage,
   type Snapshot,
@@ -40,10 +41,11 @@ import {
 } from './effects.js';
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
-import { addDrop, expireDrops, rollLoot, type Drop } from './loot.js';
+import { addDrop, expireDrops, rollLoot, rollPotion, type Drop } from './loot.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
+import { collectPotions } from './potions.js';
 import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions } from './travel.js';
@@ -72,6 +74,9 @@ export interface Player extends EntityState {
   kind: typeof Kind.player;
   class: ClassId;
   hp: number;
+  mana: number;
+  /** Ticks until the next potion can be drunk. */
+  potionPause: number;
   /** Directions of the steps still to be taken, oldest first. */
   queue: Vector[];
   /** How many steps time allows right now. Each tick adds one, so nobody can walk faster. */
@@ -173,6 +178,7 @@ export class Instance {
     this.moveProjectiles();
     for (const player of this.players) {
       expireDrops(player, this.ticks);
+      if (player.potionPause > 0) player.potionPause--;
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       chargeTeleport(player);
@@ -190,6 +196,7 @@ export class Instance {
         player.steps++;
         this.shoot(player);
       } while (player.queue.length > 1 && player.allowance >= 1);
+      collectPotions(player);
       this.effects.act(player);
     }
     this.effects.tick();
@@ -308,12 +315,15 @@ export class Instance {
         { class: classId, luck: progress.luck },
       );
       for (const item of loot) this.drop(player, monster, item);
+      const potion = rollPotion(rank);
+      // To the side, so that it does not hide an item.
+      if (potion) this.drop(player, { x: monster.x - 0.6, y: monster.y }, potion);
     }
     this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
   }
 
   /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
-  drop(owner: Player, at: Vector, item: Item, itemId?: string) {
+  drop(owner: Player, at: Vector, item: Item | Potion, itemId?: string) {
     addDrop(owner, at, item, this.nextId(), this.ticks, itemId);
   }
 
@@ -327,6 +337,7 @@ export class Instance {
 
   snapshot(player: Player): Snapshot {
     const { steps, x, y, progress } = player;
+    const { hp: maxHp, mana: maxMana } = playerStats(player);
     return {
       t: 'snapshot',
       tick: this.ticks,
@@ -336,7 +347,12 @@ export class Instance {
       level: progress.level,
       xp: progress.xp,
       hp: Math.ceil(player.hp),
-      maxHp: playerStats(player).hp,
+      maxHp,
+      // Rounded down, so that whoever sees enough mana for the class item has it.
+      mana: Math.floor(player.mana),
+      maxMana,
+      healthPotions: progress.healthPotions,
+      manaPotions: progress.manaPotions,
       teleport: player.teleport ?? 0,
       entities: this.near(player),
     };
@@ -408,6 +424,8 @@ export class World {
       kind: Kind.player,
       class: classId,
       hp: 0,
+      mana: 0,
+      potionPause: 0,
       x: 0,
       y: 0,
       queue: [],

@@ -12,10 +12,11 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
-import { createCooldowns, forgetTold } from './effects.js';
+import { forgetTold } from './effects.js';
 import { createInventory, type Carried, type ItemStore } from './items.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
+import { drink } from './potions.js';
 import type { ProgressStore } from './progress.js';
 import { portalNear, startTeleport } from './travel.js';
 import { World, type Instance, type Player } from './world.js';
@@ -71,7 +72,6 @@ export function createGame(
 ) {
   const world = new World(start);
   const inventory = createInventory(itemStore);
-  const cooldowns = createCooldowns();
   const connections = new Map<WebSocket, Connection>();
   /** By account. */
   const games = new Map<number, Playing>();
@@ -110,7 +110,6 @@ export function createGame(
     if (games.get(playing.accountId) !== playing) return;
     games.delete(playing.accountId);
     clearTimeout(playing.leaving);
-    cooldowns.keep(playing.character, playing.player.item);
     world.parties.forget(playing.player);
     world.leave(playing.instance, playing.player);
     sendPlayers(playing.instance);
@@ -162,7 +161,6 @@ export function createGame(
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items);
-    cooldowns.restore(character, joined.player.item);
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(accountId, playing);
     return playing;
@@ -288,6 +286,9 @@ export function createGame(
         break;
       case 'useItem':
         instance.queueItem(player, message);
+        break;
+      case 'drink':
+        drink(player, message.potion);
         break;
       case 'teleport':
         startTeleport(instance, player);

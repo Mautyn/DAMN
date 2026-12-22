@@ -1,6 +1,7 @@
 import {
   ALL_POSITIONS,
   BACKPACK_SLOTS,
+  CLASS_ITEMS,
   CLASSES,
   fits,
   ITEM_KINDS,
@@ -41,6 +42,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   /** When the effect of the class item ends and when the item works again, in milliseconds. */
   let ends = 0;
   let ready = 0;
+  let mana = 0;
 
   const slots = items.map((_, position) =>
     createSlot(EMPTY[position] ?? `Empty ${isStored(position) ? 'chest' : 'backpack'} slot`, () => {
@@ -117,10 +119,12 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     return createItemWindow(described, buttons);
   }
 
-  function showCooldown() {
+  /** Shows whether the class item is at work, recharging or too expensive. */
+  function showReadiness() {
     const now = performance.now();
     const slot = slots[CLASS_ITEM];
     slot?.root.classList.toggle('active', now < ends);
+    slot?.root.classList.toggle('drained', now >= ends && mana < CLASS_ITEMS[classId].mana);
     slot?.setCooldown(now < ends ? 0 : (ready - now) / 1000);
   }
 
@@ -133,7 +137,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     description.replaceChildren(
       ...(item && selected !== null ? [createDescription(selected, item)] : []),
     );
-    showCooldown();
+    showReadiness();
   }
 
   function showChest(open: boolean) {
@@ -174,8 +178,9 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         ends = performance.now() + (message.active / TICKS_PER_SECOND) * 1000;
         ready = ends + (message.cooldown / TICKS_PER_SECOND) * 1000;
       }
+      if (message.t === 'snapshot') mana = message.mana;
       // Snapshots come 20 times per second, so they also serve as a clock.
-      showCooldown();
+      showReadiness();
       if (message.t !== 'inventory') return;
       waiting = false;
       const before = items;

@@ -7,6 +7,8 @@ interface ClassItem {
   name: string;
   /** Seconds. */
   duration: number;
+  /** What one use costs. This and not the cooldown limits how often the item is used. */
+  mana: number;
   /** Seconds from the end of the effect until the item works again. */
   cooldown: number;
   /** How far the effect reaches from its middle, in tiles. */
@@ -23,7 +25,8 @@ export const CLASS_ITEMS = {
   warrior: {
     name: 'War Horn',
     duration: 4,
-    cooldown: 14,
+    mana: 28,
+    cooldown: 1,
     radius: 5,
     range: 0,
     fireRate: 0.4,
@@ -34,7 +37,8 @@ export const CLASS_ITEMS = {
   welldigger: {
     name: 'Lantern',
     duration: 4,
-    cooldown: 16,
+    mana: 28,
+    cooldown: 1,
     radius: 8,
     range: 0,
     /** The part of the damage taken that is prevented. */
@@ -43,7 +47,8 @@ export const CLASS_ITEMS = {
   archer: {
     name: 'Quiver',
     duration: 2,
-    cooldown: 12,
+    mana: 24,
+    cooldown: 1,
     radius: 2,
     range: 9,
     slow: 0.4,
@@ -53,7 +58,8 @@ export const CLASS_ITEMS = {
   shade: {
     name: 'Cloak',
     duration: 3,
-    cooldown: 14,
+    mana: 26,
+    cooldown: 1,
     radius: 0,
     range: 0,
     /** Added to the damage of the first attack. */
@@ -62,7 +68,8 @@ export const CLASS_ITEMS = {
   mage: {
     name: 'Tome',
     duration: 2,
-    cooldown: 12,
+    mana: 28,
+    cooldown: 1,
     radius: 2,
     range: 8,
     explosion: 70,
@@ -72,7 +79,8 @@ export const CLASS_ITEMS = {
   herbalist: {
     name: 'Censer',
     duration: 4,
-    cooldown: 14,
+    mana: 40,
+    cooldown: 1,
     radius: 5,
     range: 0,
     /** The part of the full HP restored over the whole duration. */

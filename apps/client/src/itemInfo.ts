@@ -1,5 +1,6 @@
 import {
   armourDefence,
+  CLASS_ITEMS,
   classItemEffect,
   playerDamage,
   powerOf,
@@ -57,7 +58,9 @@ export function describeItem(
   const wearer = item.class ?? classId;
   const before = numbersOf(item.kind, worn, wearer);
   const effects = [
-    ...(item.kind === 'classItem' ? [classItemEffect(wearer)] : []),
+    ...(item.kind === 'classItem'
+      ? [classItemEffect(wearer), `Costs ${CLASS_ITEMS[wearer].mana} mana`]
+      : []),
     ...(item.trait ? [item.trait.text] : []),
   ];
   return {

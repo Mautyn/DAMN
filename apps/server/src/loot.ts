@@ -2,10 +2,13 @@ import {
   ITEM_KINDS,
   itemFor,
   MAX_TIER,
+  POTION_KINDS,
+  POTIONS,
   TICKS_PER_SECOND,
   type ClassId,
   type Item,
   type MonsterRank,
+  type Potion,
   type Vector,
 } from '@damn/shared';
 
@@ -18,12 +21,14 @@ interface Chances {
   rare: number;
   /** Whether the basic item is always of the best tier the monster can drop. */
   best: boolean;
+  /** Of a potion, on top of the items. */
+  potion: number;
 }
 
 export const LOOT: Record<MonsterRank, Chances> = {
-  regular: { basic: 0.1, rare: 0, best: false },
-  elite: { basic: 0.5, rare: 0.03, best: false },
-  boss: { basic: 1, rare: 0.2, best: true },
+  regular: { basic: 0.1, rare: 0, best: false, potion: 0.15 },
+  elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6 },
+  boss: { basic: 1, rare: 0.2, best: true, potion: 1 },
 };
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
@@ -53,13 +58,19 @@ export function rollLoot(
   return loot;
 }
 
-/** An item on the ground, which only its owner can see and pick up. */
+/** Rolls the potion one player gets for a monster. Both kinds are equally likely. */
+export function rollPotion(rank: MonsterRank, random: () => number = Math.random): Potion | null {
+  if (random() >= LOOT[rank].potion) return null;
+  return POTIONS[POTION_KINDS[Math.floor(random() * POTION_KINDS.length)] ?? 'health'];
+}
+
+/** An item or a potion on the ground, which only its owner can see and pick up. */
 export interface Drop extends Vector {
   /** Within the instance. */
   id: number;
   /** The ID of this copy of the item in the database, also before it gets there. */
   itemId: string;
-  item: Item;
+  item: Item | Potion;
   /** The tick at which it disappears. */
   expires: number;
 }
@@ -79,7 +90,7 @@ interface Owner extends Vector {
 export function addDrop(
   owner: Owner,
   { x, y }: Vector,
-  item: Item,
+  item: Item | Potion,
   id: number,
   tick: number,
   itemId: string = crypto.randomUUID(),

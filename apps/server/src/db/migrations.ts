@@ -117,4 +117,13 @@ export const migrations: readonly Migration[] = [
     // The version before this one never creates characters, so it works with the new column too.
     sql: `ALTER TABLE characters ADD COLUMN name text NOT NULL DEFAULT ''`,
   },
+  {
+    name: '003-potions',
+    // Every character starts with two of each, also those created before.
+    sql: `
+      ALTER TABLE characters
+        ADD COLUMN health_potions smallint NOT NULL DEFAULT 2 CHECK (health_potions >= 0),
+        ADD COLUMN mana_potions smallint NOT NULL DEFAULT 2 CHECK (mana_potions >= 0)
+    `,
+  },
 ];

@@ -239,13 +239,13 @@ test('everyone who hurt a monster gets their own loot, and nobody else does', ()
   for (const player of [mage, archer]) monster.attackers.add(player);
   monster.species = { ...monster.species, rank: 'boss' };
   monster.hp = 1;
-  // Always the first kind of item, and also a rare one.
+  // Always the first kind of item, a rare one and a potion.
   vi.spyOn(Math, 'random').mockReturnValue(0);
   instance.queueShot(mage, 0);
   run(TICKS_PER_SECOND);
   const loot = (player: Player) => player.drops.map(({ item }) => item.id);
-  expect(loot(mage)).toEqual(['staff-6', 'rare-staff-6']);
-  expect(loot(archer)).toEqual(['bow-6', 'rare-bow-6']);
+  expect(loot(mage)).toEqual(['staff-6', 'rare-staff-6', 'potion-health']);
+  expect(loot(archer)).toEqual(['bow-6', 'rare-bow-6', 'potion-health']);
   expect(loot(watcher)).toEqual([]);
   expect(mage.drops[0]).toMatchObject({ x: monster.x, y: monster.y });
   run(121 * TICKS_PER_SECOND);

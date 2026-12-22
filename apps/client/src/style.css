@@ -54,6 +54,13 @@ body:has(> .side-panel:not([hidden])) > #status {
   right: calc(88 * var(--px));
 }
 
+/* A bar and the potions that fill it. */
+#vitals > .with-potion {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(2 * var(--px));
+}
+
 #vitals,
 .inventory {
   display: grid;
@@ -198,5 +205,10 @@ dialog.window .option {
 .settings .pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: calc(3 * var(--px)) calc(8 * var(--px));
+  gap: calc(2 * var(--px)) calc(8 * var(--px));
+}
+
+/* Closer together, so that all keys fit on the smallest screen. */
+.settings.window[open] {
+  gap: calc(2 * var(--px));
 }
