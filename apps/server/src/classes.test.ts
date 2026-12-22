@@ -15,7 +15,7 @@ import { Instance, World } from './world.js';
 /** A new character facing a monster of level 1 that stands this far to the right. */
 function duel(classId: ClassId, distance: number) {
   let id = 0;
-  const home = { x: 20 + distance, y: 20, level: 1 };
+  const home = { x: 20 + distance, y: 20, level: 1, kind: Kind.drowner };
   const instance = new Instance(() => ++id, new TileMap(40, 40), [home]);
   for (const monster of instance.monsters)
     monster.species = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] };

@@ -1,4 +1,12 @@
-import { Tile, TileMap, zoneAt, type ZoneName } from '@damn/shared';
+import {
+  MONSTER_FREE,
+  monsterLevelAt,
+  Tile,
+  TileMap,
+  zoneAt,
+  type MonsterKind,
+  type ZoneName,
+} from '@damn/shared';
 import type { Spawn } from './monsters.js';
 import { createNoise, createRandom } from './random.js';
 
@@ -25,6 +33,8 @@ interface Landscape {
   thicketShare: number;
   /** The part of the zone covered by thickets, roughly. */
   thickets: number;
+  /** Tiles per monster. */
+  roominess: number;
 }
 
 const LANDSCAPES: Record<ZoneName, Landscape> = {
@@ -35,6 +45,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.grave, Tile.grave, Tile.fence, Tile.tree],
     thicketShare: 0.14,
     thickets: 0.15,
+    roominess: 120,
   },
   Deepwood: {
     ground: Tile.deepwood,
@@ -43,6 +54,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.spruce],
     thicketShare: 0.45,
     thickets: 0.35,
+    roominess: 110,
   },
   Mire: {
     ground: Tile.mire,
@@ -51,6 +63,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.willow, Tile.reeds, Tile.reeds],
     thicketShare: 0.16,
     thickets: 0.25,
+    roominess: 100,
   },
   Cinderlands: {
     ground: Tile.cinderlands,
@@ -60,6 +73,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.chimney, Tile.cinders, Tile.cinders],
     thicketShare: 0.12,
     thickets: 0.2,
+    roominess: 90,
   },
   Blacklands: {
     ground: Tile.blacklands,
@@ -68,15 +82,14 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.thorns],
     thicketShare: 0.4,
     thickets: 0.2,
+    roominess: 80,
   },
 };
 
-/** Stand in for the monsters of all zones, which come next. */
-export const OUTLANDS_MONSTERS: Spawn[] = [
-  { x: CENTRE + 13, y: CENTRE + 5, level: 1 },
-  { x: CENTRE + 11, y: CENTRE + 10, level: 1 },
-  { x: CENTRE - 13, y: CENTRE + 6, level: 3 },
-];
+/** The part of the monsters that are elite. */
+const ELITE_SHARE = 0.03;
+/** At most one monster lives in each square of this many tiles, so that they do not crowd. */
+const TERRITORY = 8;
 
 /** Tiles from the starting point to the middle of a tile. */
 const distanceOf = (x: number, y: number) => Math.hypot(x + 0.5 - CENTRE, y + 0.5 - CENTRE);
@@ -147,11 +160,35 @@ export function reachable(map: TileMap) {
   return reached;
 }
 
-/** Generated for the first copy and then reused. */
-let generated: TileMap | null = null;
+/** Where monsters live. The farther from the starting point, the stronger and the denser. */
+export function populate(map: TileMap, seed: number): Spawn[] {
+  const random = createRandom(seed);
+  const spawns: Spawn[] = [];
+  for (let top = 0; top < OUTLANDS_SIZE; top += TERRITORY)
+    for (let left = 0; left < OUTLANDS_SIZE; left += TERRITORY) {
+      const x = left + Math.floor(random() * TERRITORY);
+      const y = top + Math.floor(random() * TERRITORY);
+      const distance = distanceOf(x, y);
+      const { name, monsters, elite } = zoneAt(distance);
+      if (random() > TERRITORY ** 2 / LANDSCAPES[name].roominess) continue;
+      if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
+      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
+      const kind = random() < ELITE_SHARE ? elite : regular;
+      // Its body is in the middle of the tile.
+      spawns.push({ x: x + 0.5, y: y + 0.7, kind, level: monsterLevelAt(distance) });
+    }
+  return spawns;
+}
 
-/** The map for a new copy of the Outlands. */
+/** Generated for the first copy and then reused. */
+let generated: { map: TileMap; monsters: Spawn[] } | null = null;
+
+/** The map and the monsters for a new copy of the Outlands. */
 export function createOutlands() {
-  generated ??= generateOutlands(SEED);
-  return new TileMap(OUTLANDS_SIZE, OUTLANDS_SIZE, generated.tiles.slice());
+  if (!generated) {
+    const map = generateOutlands(SEED);
+    generated = { map, monsters: populate(map, SEED) };
+  }
+  const { map, monsters } = generated;
+  return { map: new TileMap(map.width, map.height, map.tiles.slice()), monsters };
 }

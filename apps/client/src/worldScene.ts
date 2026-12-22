@@ -48,13 +48,10 @@ const PROJECTILES: Record<Look, AnimationName> = {
   [Look.droplet]: 'monster-projectiles/droplet/fly',
 };
 
-const MONSTERS: Record<MonsterKind, Record<'idle' | 'walk' | 'attack', AnimationName>> = {
-  [Kind.drowner]: {
-    idle: 'monsters/drowner/idle',
-    walk: 'monsters/drowner/walk',
-    attack: 'monsters/drowner/attack',
-  },
-};
+type MonsterName = Exclude<keyof typeof Kind, 'player'>;
+const MONSTER_NAMES = new Map(Object.entries(Kind).map(([name, kind]) => [kind, name]));
+const monsterFrames = (kind: MonsterKind, animation: 'idle' | 'walk' | 'attack'): AnimationName =>
+  `monsters/${MONSTER_NAMES.get(kind) as MonsterName}/${animation}`;
 
 type Facing = 'up' | 'down' | 'side';
 interface Actor {
@@ -150,7 +147,8 @@ export function createWorldScene(
 
     const { width, height, border, fill: colour } = HEALTH_BAR;
     const bar = root.addChild(new Container());
-    bar.position.set(-width / 2, -TILE - height);
+    const [picture] = frames(monsterFrames(kind, 'idle'));
+    bar.position.set(-width / 2, -(picture?.height ?? TILE) - height);
     const rectangle = (tint: string, inset: number) => {
       const part = bar.addChild(new Sprite(Texture.WHITE));
       part.tint = tint;
@@ -169,10 +167,9 @@ export function createWorldScene(
   }
 
   function animateMonster(actor: Actor, kind: MonsterKind, walking: boolean, time: number) {
-    const { idle, walk, attack } = MONSTERS[kind];
-    const list = frames(walking ? walk : idle);
+    const list = frames(monsterFrames(kind, walking ? 'walk' : 'idle'));
     const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
-    return attackFrame(actor, attack, time) ?? frame;
+    return attackFrame(actor, monsterFrames(kind, 'attack'), time) ?? frame;
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
