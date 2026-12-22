@@ -1,7 +1,14 @@
 /** What the player can change. Kept in the browser, so it survives a refresh. */
 
 /** Keys are matched by position (`KeyboardEvent.code`), so the defaults fit any layout. */
-export const DEFAULT_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' };
+export const DEFAULT_KEYS = {
+  up: 'KeyW',
+  left: 'KeyA',
+  down: 'KeyS',
+  right: 'KeyD',
+  interact: 'KeyE',
+  teleport: 'KeyR',
+};
 
 export type Action = keyof typeof DEFAULT_KEYS;
 export type Keys = Record<Action, string>;
@@ -49,13 +56,13 @@ function parse(text: string | null): Settings {
     const value = stored[name];
     if (typeof value === 'boolean') settings[name] = value;
   }
-  const keys = { ...settings.keys };
-  for (const action of Object.keys(keys) as Action[]) {
+  for (const action of Object.keys(DEFAULT_KEYS) as Action[]) {
     const code = (stored.keys as Partial<Keys> | undefined)?.[action];
-    if (typeof code === 'string' && !RESERVED_KEYS.includes(code)) keys[action] = code;
+    // Like when the player chooses it, so that two actions never share a key. An action added after
+    // the keys were stored may find its default taken.
+    if (typeof code === 'string' && !RESERVED_KEYS.includes(code))
+      settings.keys = bind(settings.keys, action, code);
   }
-  // Two actions on one key would leave no way to do one of them.
-  if (new Set(Object.values(keys)).size === Object.keys(keys).length) settings.keys = keys;
   return settings;
 }
 

@@ -1,5 +1,5 @@
 import type { Vector } from '@damn/shared';
-import type { Keys } from './settings.js';
+import type { Action, Keys } from './settings.js';
 
 /** Returns a function that tells the direction held on the movement keys, as set by the player. */
 export function listenToMovement(keys: () => Keys): () => Vector {
@@ -16,4 +16,13 @@ export function listenToMovement(keys: () => Keys): () => Vector {
     const { up, left, down, right } = keys();
     return { x: axis(left, right), y: axis(up, down) };
   };
+}
+
+/** Calls `onPress` once for each press of the key of an action, as set by the player. */
+export function listenToAction(action: Action, keys: () => Keys, onPress: () => void) {
+  window.addEventListener('keydown', ({ code, repeat, ctrlKey, metaKey, altKey }) => {
+    // With these it is a shortcut of the browser, such as Ctrl+R.
+    if (repeat || ctrlKey || metaKey || altKey) return;
+    if (code === keys()[action]) onPress();
+  });
 }
