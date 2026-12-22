@@ -4,7 +4,6 @@ import {
   isSafe,
   Kind,
   Location,
-  MONSTERS,
   statsOf,
   TICKS_PER_SECOND,
   volley,
@@ -40,7 +39,8 @@ import {
 } from './effects.js';
 import { Grid } from './grid.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
-import { createOutlands, OUTLANDS_MONSTERS } from './outlands.js';
+import { createOutlands } from './outlands.js';
+import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions } from './travel.js';
 
@@ -48,6 +48,12 @@ import { chargeTeleport, clearActions } from './travel.js';
 export const INSTANCE_CAPACITY = 60;
 /** Half of the area sent to a client, in tiles. A little more than a landscape screen shows. */
 export const VIEW = { x: 22, y: 15 };
+/**
+ * Monsters farther than this from every player, in tiles, stand still until someone comes. More
+ * than `VIEW` and than any monster can see, so nobody can notice.
+ */
+const AWAKE_REACH = 26;
+const NOBODY: ReadonlySet<Player> = new Set();
 const SPAWN_SPREAD = 1;
 /** Steps a player can catch up on after a network hiccup. More would let cheaters jump. */
 export const MAX_SAVED_STEPS = 5;
@@ -55,7 +61,7 @@ export const MAX_SAVED_STEPS = 5;
 export const MAX_QUEUED_STEPS = 10;
 /** Older shots still waiting to be fired are dropped. */
 export const MAX_QUEUED_SHOTS = 2;
-export const RESPAWN_TICKS = 5 * TICKS_PER_SECOND;
+export const RESPAWN_TICKS = 30 * TICKS_PER_SECOND;
 
 export interface Player extends EntityState {
   kind: typeof Kind.player;
@@ -104,22 +110,23 @@ export class Instance {
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
+  /** The monsters by place, until they move. */
+  private monsterGrid: Grid<Monster> | null = null;
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
 
   constructor(
     private readonly nextId: () => number,
-    readonly map: TileMap = createOutlands(),
-    monsters: Spawn[] = OUTLANDS_MONSTERS,
+    readonly map: TileMap,
+    homes: Spawn[],
     readonly location: Location = Location.outlands,
   ) {
     this.effects = new Effects(nextId, {
       players: this.players,
-      monsters: this.monsters,
+      monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
     });
-    for (const home of monsters)
-      this.monsters.add(createMonster(this.nextId(), Kind.drowner, MONSTERS[Kind.drowner], home));
+    for (const home of homes) this.monsters.add(createMonster(this.nextId(), home));
   }
 
   queueStep(player: Player, { x, y }: Vector) {
@@ -144,9 +151,10 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
+    this.monsterGrid = null;
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
-      this.monsters.add(createMonster(this.nextId(), monster.kind, monster.species, monster.home));
+      this.monsters.add(createMonster(this.nextId(), monster.home));
     }
     this.moveProjectiles();
     for (const player of this.players) {
@@ -170,11 +178,24 @@ export class Instance {
       this.effects.act(player);
     }
     this.effects.tick();
-    const visible = new Set([...this.players].filter((player) => !isHidden(player)));
+    const surroundings = new Surroundings(this.players, AWAKE_REACH);
+    const isAnyoneHidden = [...this.players].some(isHidden);
     for (const monster of this.monsters) {
-      const attack = act(monster, this.map, visible);
+      const players = surroundings.near(monster);
+      if (!players && monster.state === 'idle') continue;
+      // Hidden players keep monsters awake, but cannot be their targets.
+      const visible =
+        players && isAnyoneHidden
+          ? new Set([...players].filter((player) => !isHidden(player)))
+          : players;
+      const attack = act(monster, this.map, visible ?? NOBODY);
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
+    this.monsterGrid = null;
+  }
+
+  private monstersByPlace() {
+    return (this.monsterGrid ??= new Grid(this.monsters));
   }
 
   /** Fires the waiting shots whose turn has come. */
@@ -204,7 +225,7 @@ export class Instance {
    */
   private moveProjectiles() {
     if (this.projectiles.size === 0) return;
-    const monsters = new Grid<Player | Monster>(this.monsters);
+    const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
     for (const projectile of this.projectiles) {
       const { shooter, flight, damage, distance: from, hit } = projectile;
@@ -267,8 +288,9 @@ export class Instance {
   }
 
   /** The only objects a player may learn about, including the player. */
-  near({ x, y }: Player): EntityState[] {
-    return [...this.players, ...this.monsters].filter(
+  near(player: Player): EntityState[] {
+    const { x, y } = player;
+    return [...this.players, ...this.monstersByPlace().between(player, player, VIEW)].filter(
       (other) => Math.abs(other.x - x) <= VIEW.x && Math.abs(other.y - y) <= VIEW.y,
     );
   }
@@ -315,8 +337,10 @@ function createInstance(location: Location, nextId: () => number) {
   switch (location) {
     case Location.town:
       return new Instance(nextId, createTown(), [], location);
-    case Location.outlands:
-      return new Instance(nextId);
+    case Location.outlands: {
+      const { map, monsters } = createOutlands();
+      return new Instance(nextId, map, monsters, location);
+    }
   }
 }
 

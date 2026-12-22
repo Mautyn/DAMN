@@ -21,7 +21,7 @@ import { createCooldowns, createItemState, type ItemState } from './effects.js';
 import type { Monster } from './monsters.js';
 import { Instance, World, type Player } from './world.js';
 
-const HOME = { x: 50, y: 20, level: 1 };
+const HOME = { x: 50, y: 20, level: 1, kind: Kind.drowner };
 
 /** A monster that stands still, never attacks and does not die, far from the starting point. */
 function arena() {
@@ -196,6 +196,16 @@ test('monsters lose a cloaked player, and find them again when the cloak ends', 
   }
   run(1);
   expect(monster.target).toBe(shade);
+});
+
+test('monsters around a cloaked player stay awake', () => {
+  const { monster, addPlayer, run, use } = arena();
+  const shade = addPlayer('shade');
+  use(shade);
+  monster.species = { ...monster.species, speed: 4 };
+  monster.rest = 1;
+  run(TICKS_PER_SECOND);
+  expect(Math.hypot(monster.x - HOME.x, monster.y - HOME.y)).toBeGreaterThan(0);
 });
 
 test('a hurt monster that lost a cloaked player for good goes home', () => {

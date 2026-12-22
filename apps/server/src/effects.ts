@@ -90,6 +90,9 @@ function passTime(item: ItemState) {
 
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Farther from its target than any monster gets before it gives up, in tiles. */
+const FIGHT_REACH = 24;
+
 /** An effect in an instance. It surrounds the player `follows` or stays on a spot. */
 interface Effect extends EffectState {
   user: Player;
@@ -101,7 +104,8 @@ interface Effect extends EffectState {
 /** The part of an instance that effects work on. */
 interface Place {
   players: ReadonlySet<Player>;
-  monsters: ReadonlySet<Monster>;
+  /** The monsters within this many tiles of a spot, and possibly a few more. */
+  monstersNear: (spot: Vector, reach: number) => Monster[];
   /** Hurts a monster. The damage is before its defence. */
   hit: (monster: Monster, attacker: Player, damage: number) => void;
 }
@@ -109,6 +113,8 @@ interface Place {
 /** The class items at work in one instance. */
 export class Effects {
   private readonly effects = new Set<Effect>();
+  /** The monsters slowed in the last tick. */
+  private slowed: Monster[] = [];
 
   constructor(
     private readonly nextId: () => number,
@@ -131,7 +137,8 @@ export class Effects {
 
   /** Runs one tick of all effects, after the players and before the monsters. */
   tick() {
-    for (const monster of this.place.monsters) monster.pace = 1;
+    for (const monster of this.slowed) monster.pace = 1;
+    this.slowed = [];
     for (const effect of this.effects) {
       if (this.isOver(effect)) this.effects.delete(effect);
       else this.apply(effect);
@@ -175,7 +182,7 @@ export class Effects {
         item.ambush = strengthen(CLASS_ITEMS.shade.ambush, item.tier);
         // Shots sent before the item was used no longer give the player away.
         player.shots = [];
-        for (const monster of this.place.monsters)
+        for (const monster of this.monstersNear(player, FIGHT_REACH))
           if (monster.target === player) lose(monster, item.active);
         return this.add(player, player);
       case 'archer':
@@ -204,8 +211,10 @@ export class Effects {
         const { damage, radius } = CLASS_ITEMS[effect.class];
         if (effect.class === 'archer') {
           const slow = strengthen(CLASS_ITEMS.archer.slow, user.item.tier);
-          for (const monster of this.monstersNear(effect, radius))
+          for (const monster of this.monstersNear(effect, radius)) {
             monster.pace = Math.min(monster.pace, 1 - slow);
+            this.slowed.push(monster);
+          }
         }
         // Once per second, in the middle of it.
         if (effect.left % TICKS_PER_SECOND === TICKS_PER_SECOND / 2)
@@ -263,7 +272,7 @@ export class Effects {
       if (player.hp >= hp) continue;
       player.hp = Math.min(hp, player.hp + hp * share);
       // Healing someone in a fight is taking part in it.
-      for (const { attackers } of this.place.monsters)
+      for (const { attackers } of this.monstersNear(player, FIGHT_REACH))
         if (attackers.has(player)) attackers.add(user);
     }
   }
@@ -275,7 +284,10 @@ export class Effects {
   }
 
   private monstersNear(spot: Vector, radius: number) {
-    return [...this.place.monsters].filter((monster) => distance(monster, spot) <= radius);
+    // Those killed in this tick are still among them.
+    return this.place
+      .monstersNear(spot, radius)
+      .filter((monster) => monster.hp > 0 && distance(monster, spot) <= radius);
   }
 
   /** The wanted spot, or the farthest one in range in its direction. */

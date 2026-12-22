@@ -9,7 +9,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -60,7 +60,30 @@ export type ClientMessage =
   /** Start charging the teleport to town. */
   | { t: 'teleport' };
 
-export const Kind = { player: 0, drowner: 1 } as const;
+/** The names of monsters are also the names of their sprites. */
+export const Kind = {
+  player: 0,
+  drowner: 1,
+  ghoul: 2,
+  raven: 3,
+  scarecrow: 4,
+  wolf: 5,
+  toadstool: 6,
+  leshy: 7,
+  borovoy: 8,
+  kikimora: 9,
+  wisp: 10,
+  toad: 11,
+  vodyanoy: 12,
+  striga: 13,
+  'noon-witch': 14,
+  'ember-skull': 15,
+  zmey: 16,
+  bies: 17,
+  mora: 18,
+  likho: 19,
+  koshchei: 20,
+} as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
 /** An object in an instance. The position is the point under its feet, in tiles. */

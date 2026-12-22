@@ -15,9 +15,9 @@ import { expect, test } from 'vitest';
 import { heal, shotsPerTick } from './combat.js';
 import type { Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
-import { Instance, World } from './world.js';
+import { Instance, RESPAWN_TICKS, World } from './world.js';
 
-const HOME = { x: 50, y: 20, level: 1 };
+const HOME = { x: 50, y: 20, level: 1, kind: Kind.drowner };
 
 /** A monster of this level that stands still and never attacks, far from the starting point. */
 function arena(level = 1) {
@@ -64,7 +64,7 @@ test('a monster is as strong as its level, also after it comes back', () => {
   instance.queueShot(player, 0);
   run(TICKS_PER_SECOND);
   expect(instance.monsters.size).toBe(0);
-  run(5 * TICKS_PER_SECOND);
+  run(RESPAWN_TICKS);
   expect([...instance.monsters]).toMatchObject([{ level: 10, hp: monsterHp(70, 10) }]);
 });
 
