@@ -1,12 +1,10 @@
 import {
-  BOSS_XP,
   equippedStats,
   fireRate,
   FLOOD_DAMAGE,
   gainXp,
   healOnKillOf,
   Kind,
-  MINIBOSS_XP,
   monsterDamage,
   monsterDefence,
   monsterXp,
@@ -17,7 +15,7 @@ import {
   regenerationOf,
   rewardShare,
   TICKS_PER_SECOND,
-  type MonsterRank,
+  xpShare,
   type Volley,
 } from '@damn/shared';
 import { damageTaken } from './effects.js';
@@ -73,21 +71,15 @@ export function drown(player: Player) {
   return player.hp === 0;
 }
 
-/** How many regular monsters one is worth in XP. */
-const WORTH: Record<MonsterRank, number> = {
-  regular: 1,
-  elite: 1,
-  miniboss: MINIBOSS_XP,
-  boss: BOSS_XP,
-};
-
 /** Gives a player the full, unshared XP for a monster. A new level also heals. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress } = player;
   const { hp } = playerStats(player);
   player.hp = Math.min(hp, player.hp + hp * healOnKillOf(player.equipment));
-  const worth = WORTH[monster.species.rank];
-  const xp = worth * monsterXp(monster.level) * rewardShare(progress.level, monster.level);
+  const xp =
+    monsterXp(monster.level) *
+    xpShare(monster.species) *
+    rewardShare(progress.level, monster.level);
   if (gainXp(progress, xp) === 0) return;
   heal(player);
   player.mustSave = true;

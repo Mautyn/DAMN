@@ -12,17 +12,24 @@ test('monsters get stronger with distance, level by level, until the last zone',
 });
 
 test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 400 })))(
-  '$name has its levels and its elite',
-  ({ from, end, levels, monsters, elite }) => {
+  '$name has its levels, its elite and its group',
+  ({ from, end, levels, monsters, elite, group }) => {
     expect(monsterLevelAt(from)).toBe(levels.min);
     expect(monsterLevelAt(end - 0.1)).toBe(levels.max);
     expect(MONSTERS[elite].rank).toBe('elite');
+    expect(MONSTERS[group.leader].rank).toBe('leader');
+    expect(MONSTERS[group.minion].rank).toBe('minion');
     for (const kind of monsters) expect(MONSTERS[kind].rank).toBe('regular');
   },
 );
 
 test('every monster lives in exactly one zone', () => {
-  const kinds = ZONES.flatMap(({ monsters, elite }) => [...monsters, elite]);
+  const kinds = ZONES.flatMap(({ monsters, elite, group }) => [
+    ...monsters,
+    elite,
+    group.leader,
+    group.minion,
+  ]);
   // Minibosses live only in lairs and bosses in dungeons.
   const others = Object.entries(MONSTERS).filter(
     ([, { rank }]) => rank !== 'miniboss' && rank !== 'boss',

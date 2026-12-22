@@ -28,6 +28,8 @@ export const LOOT: Record<MonsterRank, Chances> = {
   /** For each of the `CHEST_ROLLS`. */
   miniboss: { basic: 1, rare: 0.05, best: true },
   boss: { basic: 1, rare: 0.2, best: true },
+  leader: { basic: 0.35, rare: 0.015, best: false },
+  minion: { basic: 0.04, rare: 0, best: false },
 };
 /** How many times the loot of a miniboss is rolled for each player. */
 export const CHEST_ROLLS = 2;

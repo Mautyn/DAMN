@@ -1,0 +1,97 @@
+# Great toad: the mother of them all, covered in warts. Mire.
+size 24 24
+
+frame idle-0
+........................
+........................
+........................
+...0000..........0000...
+..0qqqq0........0qqpp0..
+.0qq00qq00000000qq00pp0.
+.0qq00qq0gggggg0qq00pp0.
+.0gqqqqggggggggggqqqpf0.
+.0gggggggghgghggggggff0.
+0ghgggggggggggggggggggf0
+0gggggghhgggggghhggggff0
+0gg000000000000000000ff0
+0g00600600600600600500f0
+0gg000000000000000000ff0
+0ghhhhhhhhhhhhhhhhhhhgf0
+0ghhhhhhhhhhhhhhhhhhhgf0
+00ghhhhhhhhhhhhhhhhhgf00
+0g0ghhhhhhhhhhhhhhhhf0f0
+0gg0hhhhhhhhhhhhhhhh0ff0
+0ggg0hhhhhhhhhhhhhh0gff0
+0ghgg0hhhhhhhhhhhh0gggf0
+0gggg0ffffffffffff0ggff0
+0ffgff000000000000ffgff0
+0000000..........0000000
+
+frame idle-1 from idle-0
+3: ........................
+4: ...0000..........0000...
+5: ..0qqqq0........0qqpp0..
+6: .0qq00qq00000000qq00pp0.
+7: .0qq00qq0gggggg0qq00pp0.
+8: .0gqqqqggggggggggqqqpf0.
+9: .0gggggggghgghggggggff0.
+10: 0ghgggggggggggggggggggf0
+11: 0gggggghhgggggghhggggff0
+12: 0gg000000000000000000ff0
+13: 0g00600600600600600500f0
+14: 0gg000000000000000000ff0
+16: 0ghhhhhhhhhhhhhhhhhhhgf0
+17: 00ghhhhhhhhhhhhhhhhhgf00
+
+frame walk-0 from idle-0
+1: ...0000..........0000...
+2: ..0qqqq0........0qqpp0..
+3: .0qq00qq00000000qq00pp0.
+4: .0qq00qq0gggggg0qq00pp0.
+5: .0gqqqqggggggggggqqqpf0.
+6: .0gggggggghgghggggggff0.
+7: 0ghgggggggggggggggggggf0
+8: 0gggggghhgggggghhggggff0
+9: 0gg000000000000000000ff0
+10: 0g00600600600600600500f0
+12: 0ghhhhhhhhhhhhhhhhhhhgf0
+13: 0ghhhhhhhhhhhhhhhhhhhgf0
+14: 00ghhhhhhhhhhhhhhhhhgf00
+15: 0g0ghhhhhhhhhhhhhhhhf0f0
+16: 0gg0hhhhhhhhhhhhhhhh0ff0
+17: 0ggg0hhhhhhhhhhhhhh0gff0
+18: 0ghgg0hhhhhhhhhhhh0gggf0
+19: 0gggg0ffffffffffff0ggff0
+20: 0ffgff000000000000ffgff0
+21: 0000000..........0000000
+22: ........................
+23: ........................
+
+frame walk-1 from idle-1
+
+frame walk-2 from walk-0
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-1
+4: ........................
+5: ...0000..........0000...
+6: ..0qqqq0........0qqpp0..
+7: .0qq00qq00000000qq00pp0.
+8: .0qq00qq0gggggg0qq00pp0.
+9: .0gqqqqggggggggggqqqpf0.
+10: .0gggggggghgghggggggff0.
+11: 0ghgggggggggggggggggggf0
+12: 0gggggghhgggggghhggggff0
+13: 0gg000000000000000000ff0
+14: 0g00600600600600600500f0
+15: 0gg000000000000000000ff0
+17: 0ghhhhhhhhhhhhhhhhhhhgf0
+
+frame attack-1 from idle-0
+12: 0g06006006006006006000f0
+13: 0g0mmmmmmmmmmmmmmmmmm0f0
+14: 0g0mmmmnnnnnnnnnnmmmm0f0
+15: 0g0mmmnnnnnnnnnnnnmmm0f0
+16: 0000mmnnnnnnnnnnnnmm0000
+17: 0g00060060060060060000f0

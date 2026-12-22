@@ -113,7 +113,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
 - XP to the next level: `0.3 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 200 ⚑
-- XP from a regular monster: `10 + 5 × level`
+- XP from a regular monster: `10 + 5 × level`. Elites and leaders of groups give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
@@ -164,9 +164,11 @@ Known and left for the full balance test:
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
 3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
-4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way, and regains HP.
+4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way who does not hit it.
 
-A monster hit from beyond its detection range chases whoever hit it ⚑.
+A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
+
+**Healing** is slow, so a monster that got away is still wounded when the player comes back. It starts 5 s after the last hit, only while the monster is idle or on its way home, and restores 2% of full HP per second, which is 50 s from nearly dead to full ⚑. A new fight stops it, and the wounds stay.
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
 
@@ -193,7 +195,30 @@ The give-up range is larger than the detection range so that a monster does not 
 
 **Minibosses** live only in lairs, see section 7.
 
-**Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their HP on level 1 divided by 70 ⚑), see one tile farther and mix fans with rings.
+
+### Groups
+
+Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 5 **minions**, smaller than any other monster. Each zone has its own group ⚑.
+
+| Zone | Leader | Minions | The leader's way of fighting |
+|---|---|---|---|
+| Meadows | great ghoul | lesser ghouls | swipes with both arms, then a ring |
+| Deepwood | great wolf | lesser wolves | two double bites and a wide howl |
+| Mire | great toad | lesser toads | very wide fans, then a ring |
+| Cinderlands | great ember skull | lesser ember skulls | two dense rings, then fire straight ahead |
+| Blacklands | great bies | lesser bieses | fans of five, then a ring |
+
+| | HP | Projectile damage | XP | Basic item | Rare item |
+|---|---|---|---|---|---|
+| Leader | 2.5 to 4 times a regular monster of its kind | 12–16 on level 1 | × 3 | 35% | 1.5% |
+| Minion | a third to a half | 6–7 on level 1 | × 0.4 | 4% | – |
+
+- All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes about as long to kill.
+- Whoever attacks or meets one of them has the whole group to fight. Each of them gives up and goes home on its own.
+- In a fight they keep about a tile apart, so that each can be seen and hit.
+- A killed member comes back after 30 s, like every monster, but never into a fight that its group is still in ⚑.
+- Groups take the place of 6–8% of the regular monsters, and of 35% in the small Meadows, where there would be hardly any otherwise. None live within 26 tiles of the starting point ⚑.
 
 ### Projectiles ⚑
 
@@ -212,7 +237,7 @@ A projectile has a look and a motion, and any weapon, monster or boss can combin
 | Boomerang | there and back along one line | Koshchei, Welldigger |
 | Loop | out on one side and back on the other | noon witch |
 
-Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
+Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -269,7 +294,7 @@ The first monsters live 18 tiles from the starting point, more than they can see
 
 ### Lairs ⚑
 
-Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. Closed chests are gold marks on the minimap.
+Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. The first ones are about 37 tiles from the starting point, so that new players meet weak monsters before the guards ⚑. Closed chests are gold marks on the minimap.
 
 | Zone | Lair | Number | Miniboss | Its phases, by HP left |
 |---|---|---|---|---|
@@ -279,8 +304,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the level of the place where the lair stands. A miniboss has about 12 times the HP of a regular monster and gives 8 times the XP.
-- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair, and regaining full HP at home takes it back to the first phase.
+- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 11 to 12 times the HP of a regular monster and gives as many times its XP.
+- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
+- In the simulator a ranged class of the miniboss's level wins alone in 25 to 80 s. The warrior and the shade, who have to come close, lose from the Mire on, as they do to elites of the farther zones, so there they need a party or a few more levels.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 30 s, also only when nobody is inside.
 - An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
@@ -312,7 +338,7 @@ Rules of every fight with a boss, all ⚑:
 - Nobody can hurt the boss from outside, and the boss does not leave.
 - When nobody is left inside, the boss is at full HP again, its helpers are gone and the door opens.
 - The panel shows its name and HP, with a notch where each phase begins.
-- A boss is worth 25 regular monsters of its level in XP.
+- A boss is worth 20 regular monsters of its level in XP, as many as it has times their HP.
 
 #### Drowner King ⚑
 
@@ -335,7 +361,7 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
 | Kind | Source | Traits |
 |---|---|---|
 | **Basic** | all monsters | tier 0–15, depending on monster level |
-| **Rare** | elites (3%), bosses (20%) | stats about 1 tier higher and a special trait |
+| **Rare** | elites (3%), leaders of groups (1.5%), bosses (20%) | stats about 1 tier higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
 Chances apply to each player separately.
@@ -347,6 +373,8 @@ Chances apply to each player separately.
 | Regular | 10% | – |
 | Elite | 50% | 3% |
 | Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
+| Leader of a group | 35% | 1.5% |
+| Minion | 4% | – |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
@@ -531,7 +559,7 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 Points belong to a character. The board is shared by everyone and shows nickname, class, level and points.
 
-- Regular monster: `level^1.5` points. Elite × 5, boss × 50.
+- Regular monster: `level^1.5` points. Leader of a group × 3, its minion × 0.4, elite × 5, boss × 50.
 - The bonus for **equipped** gear adds up across all four slots:
 
 | Item property | Bonus per slot |
@@ -591,7 +619,7 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites and leaders of groups 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.

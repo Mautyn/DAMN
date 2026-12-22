@@ -12,8 +12,11 @@ export interface Attack extends Volley {
   fixed?: boolean;
 }
 
-/** Decides what a monster drops. */
-export type MonsterRank = 'regular' | 'elite' | 'miniboss' | 'boss';
+/**
+ * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
+ * a group, and a miniboss lives in a lair.
+ */
+export type MonsterRank = 'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion';
 
 /** Another way of fighting, for a monster that is hurt. */
 export interface Phase {
@@ -73,10 +76,6 @@ export interface Species {
   phases?: Phase[];
 }
 
-/** How many regular monsters of its level a miniboss is worth in XP. */
-export const MINIBOSS_XP = 8;
-/** The same for a boss. */
-export const BOSS_XP = 25;
 /** How much HP a boss gains for every player in the arena after the first one. */
 export const BOSS_HP_PER_PLAYER = 0.7;
 
@@ -99,6 +98,8 @@ const MINIBOSS = {
   giveUp: 15,
   leash: 13,
 } as const;
+const LEADER = { ...DEFAULTS, rank: 'leader', detection: 9 } as const;
+const MINION = { ...DEFAULTS, rank: 'minion' } as const;
 
 /** Sees its whole arena, so nobody there is safe from it. */
 const BOSS = {
@@ -132,27 +133,6 @@ const fan = (projectiles: number, spread: number, changes: Partial<Attack> = {})
 const ring = (projectiles: number, changes: Partial<Attack> = {}) =>
   fan(projectiles, (2 * Math.PI) / projectiles, { speed: 5, pause: 2, ...changes });
 
-const FEATHER: Attack = {
-  ...DROPLET,
-  look: Look.feather,
-  motion: Motion.dart,
-  speed: 8,
-  damage: 9,
-};
-const NEEDLE: Attack = {
-  ...DROPLET,
-  look: Look.needle,
-  motion: Motion.dart,
-  speed: 10,
-  range: 8,
-};
-const SICKLE = { look: Look.sickle } as const;
-const THORN = { look: Look.thorn } as const;
-const TRIDENT = { look: Look.trident, motion: Motion.dart, speed: 9 } as const;
-const FLAME = { look: Look.flame, motion: Motion.heave, speed: 8, range: 8 } as const;
-const HORN = { look: Look.horn } as const;
-const EYE = { look: Look.eye, motion: Motion.snake } as const;
-
 /** A turn of this many degrees. */
 const degrees = (angle: number) => (angle * Math.PI) / 180;
 /** Arms that turn a little with every attack, and then a pause to breathe. */
@@ -168,13 +148,44 @@ const spiral = (arms: number, steps: number, step: number, changes: Partial<Atta
   );
 /** A ring with a hole, this many degrees to the side of the target. */
 const holedRing = (hole: number, changes: Partial<Attack> = {}) =>
-  fan(15, degrees(20), { speed: 4.5, range: 9, pause: 1.5, turn: degrees(180 + hole), ...changes });
+  fan(15, degrees(20), {
+    look: Look.spark,
+    speed: 4.5,
+    range: 9,
+    pause: 1.5,
+    turn: degrees(180 + hole),
+    ...changes,
+  });
 /** The same attack a few times in a row, like a column. */
 const burst = (attack: Attack, times: number, pause: number) =>
   Array.from({ length: times }, (_, i) => ({
     ...attack,
     pause: i === times - 1 ? pause : 0.15,
   }));
+const FEATHER: Attack = {
+  ...DROPLET,
+  look: Look.feather,
+  motion: Motion.dart,
+  speed: 8,
+  damage: 9,
+};
+const NEEDLE: Attack = {
+  ...DROPLET,
+  look: Look.needle,
+  motion: Motion.dart,
+  speed: 10,
+  range: 8,
+};
+const BONE = { look: Look.bone, motion: Motion.heave } as const;
+const FANG = { look: Look.fang } as const;
+const BUBBLE = { look: Look.bubble, motion: Motion.settle } as const;
+const SPARK = { look: Look.spark, motion: Motion.swirl } as const;
+const SICKLE = { look: Look.sickle } as const;
+const THORN = { look: Look.thorn } as const;
+const TRIDENT = { look: Look.trident, motion: Motion.dart, speed: 9 } as const;
+const FLAME = { look: Look.flame, motion: Motion.heave, speed: 8, range: 8 } as const;
+const HORN = { look: Look.horn } as const;
+const EYE = { look: Look.eye, motion: Motion.snake } as const;
 
 /** The arms of water around the Drowner King. The way out turns with them. */
 const whirlpool = (arms: number, steps: number, step: number) =>
@@ -210,8 +221,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     pattern: [
       {
         ...DROPLET,
-        look: Look.bone,
-        motion: Motion.heave,
+        ...BONE,
         speed: 8,
         range: 4,
         damage: 15,
@@ -248,7 +258,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     ...DEFAULTS,
     hp: 60,
     distance: 1.5,
-    pattern: [{ ...DROPLET, look: Look.fang, speed: 9, range: 3.5, pause: 0.8 }],
+    pattern: [{ ...DROPLET, ...FANG, speed: 9, range: 3.5, pause: 0.8 }],
   },
   /** Hardly moves and scatters spores. */
   [Kind.toadstool]: {
@@ -314,7 +324,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 120,
     speed: 3,
     distance: 3,
-    pattern: [fan(4, 0.4, { look: Look.bubble, motion: Motion.settle, range: 6, pause: 1.7 })],
+    pattern: [fan(4, 0.4, { ...BUBBLE, range: 6, pause: 1.7 })],
   },
   /** Thrusts its trident three times and then makes a wave. */
   [Kind.vodyanoy]: {
@@ -364,7 +374,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 50,
     speed: 5,
     distance: 3,
-    pattern: [ring(8, { look: Look.spark, motion: Motion.swirl, damage: 11, pause: 1.8 })],
+    pattern: [ring(8, { ...SPARK, damage: 11, pause: 1.8 })],
   },
   /** Three breaths of fire, each wider than the last. */
   [Kind.zmey]: {
@@ -426,6 +436,101 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       ring(16, { look: Look.skull, motion: Motion.boomerang, speed: 6, range: 8, pause: 1.8 }),
     ],
   },
+
+  // Groups
+  /** Swipes with both arms and then stamps. */
+  [Kind['great-ghoul']]: {
+    ...LEADER,
+    hp: 230,
+    speed: 3.8,
+    distance: 2.5,
+    pattern: [
+      fan(3, 0.4, { ...BONE, range: 5, damage: 16, pause: 1.4 }),
+      fan(3, 0.4, { ...BONE, range: 5, damage: 16, pause: 1.4 }),
+      ring(8, { ...BONE, range: 5 }),
+    ],
+  },
+  [Kind['lesser-ghoul']]: {
+    ...MINION,
+    hp: 35,
+    speed: 4.6,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, ...BONE, speed: 8, range: 3.5, damage: 7, pause: 1.4 }],
+  },
+  /** Two bites and a howl. */
+  [Kind['great-wolf']]: {
+    ...LEADER,
+    hp: 180,
+    distance: 2,
+    pattern: [
+      fan(2, 0.2, { ...FANG, speed: 9, range: 4.5, damage: 14, pause: 0.8 }),
+      fan(2, 0.2, { ...FANG, speed: 9, range: 4.5, damage: 14, pause: 1.2 }),
+      fan(5, 0.35, { ...FANG, range: 6, pause: 1.6 }),
+    ],
+  },
+  [Kind['lesser-wolf']]: {
+    ...MINION,
+    hp: 28,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, ...FANG, speed: 9, range: 3.5, damage: 6, pause: 1.1 }],
+  },
+  /** Spits even wider than its young, and then all around. */
+  [Kind['great-toad']]: {
+    ...LEADER,
+    hp: 300,
+    speed: 2.8,
+    distance: 3,
+    pattern: [
+      fan(5, 0.35, { ...BUBBLE, damage: 14, pause: 1.6 }),
+      fan(5, 0.35, { ...BUBBLE, damage: 14, pause: 1.6 }),
+      ring(10, { ...BUBBLE, speed: 4 }),
+    ],
+  },
+  [Kind['lesser-toad']]: {
+    ...MINION,
+    hp: 45,
+    speed: 3.6,
+    distance: 3,
+    pattern: [{ ...DROPLET, ...BUBBLE, range: 6, damage: 7, pause: 1.5 }],
+  },
+  /** Bursts twice and then breathes fire straight ahead. */
+  [Kind['great-ember-skull']]: {
+    ...LEADER,
+    hp: 210,
+    speed: 4.6,
+    distance: 4,
+    pattern: [
+      ring(12, { ...SPARK, damage: 13, pause: 1.2 }),
+      ring(12, { ...SPARK, damage: 13, pause: 1.2 }),
+      fan(3, 0.15, { ...FLAME, speed: 9, damage: 14, pause: 1.4 }),
+    ],
+  },
+  [Kind['lesser-ember-skull']]: {
+    ...MINION,
+    hp: 26,
+    speed: 5,
+    distance: 3,
+    pattern: [ring(4, { ...SPARK, range: 6, damage: 7, pause: 1.8 })],
+  },
+  /** Charges like the lesser ones, but takes up the whole path. */
+  [Kind['great-bies']]: {
+    ...LEADER,
+    hp: 290,
+    speed: 4.8,
+    distance: 3,
+    pattern: [
+      fan(5, 0.25, { ...HORN, damage: 14, pause: 1.1 }),
+      fan(5, 0.25, { ...HORN, damage: 14, pause: 1.1 }),
+      ring(12, { look: Look.spark, motion: Motion.heave, damage: 14 }),
+    ],
+  },
+  [Kind['lesser-bies']]: {
+    ...MINION,
+    hp: 40,
+    speed: 5,
+    distance: 2,
+    pattern: [{ ...DROPLET, ...HORN, speed: 8, range: 5, damage: 7, pause: 1.2 }],
+  },
   // Minibosses, one for the lairs of each zone
   /** Crosses that turn by half a step, so the way out is always the same. */
   [Kind.upir]: {
@@ -433,17 +538,21 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 800,
     speed: 3.8,
     distance: 3,
-    pattern: [fan(3, 0.35, { pause: 0.9 }), fan(3, 0.35, { pause: 1.2 }), ring(8, { pause: 1.8 })],
+    pattern: [
+      fan(3, 0.35, { look: Look.fang, pause: 0.9 }),
+      fan(3, 0.35, { look: Look.fang, pause: 1.2 }),
+      ring(8, { look: Look.fang, motion: Motion.swirl, pause: 1.8 }),
+    ],
     phases: [
       {
         below: 0.5,
         stands: true,
         pattern: [
-          ring(4, { fixed: true, range: 9, pause: 0.5 }),
-          ring(4, { fixed: true, range: 9, pause: 0.5 }),
-          ring(4, { fixed: true, range: 9, pause: 0.5, turn: degrees(45) }),
-          ring(4, { fixed: true, range: 9, pause: 0.8, turn: degrees(45) }),
-          { ...DROPLET, range: 9, pause: 1 },
+          ring(4, { look: Look.bone, fixed: true, range: 9, pause: 0.5 }),
+          ring(4, { look: Look.bone, fixed: true, range: 9, pause: 0.5 }),
+          ring(4, { look: Look.bone, fixed: true, range: 9, pause: 0.5, turn: degrees(45) }),
+          ring(4, { look: Look.bone, fixed: true, range: 9, pause: 0.8, turn: degrees(45) }),
+          { ...DROPLET, look: Look.fang, range: 9, pause: 1 },
         ],
       },
     ],
@@ -455,26 +564,26 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 5,
     distance: 2,
     pattern: [
-      fan(3, 0.25, { speed: 9, range: 4, pause: 0.6 }),
-      fan(3, 0.25, { speed: 9, range: 4, pause: 1.1 }),
-      ring(10, { pause: 1.5 }),
+      fan(3, 0.25, { look: Look.claw, speed: 9, range: 4, pause: 0.6 }),
+      fan(3, 0.25, { look: Look.claw, speed: 9, range: 4, pause: 1.1 }),
+      ring(10, { look: Look.fang, pause: 1.5 }),
     ],
     phases: [
       {
         below: 0.6,
         pattern: [
-          fan(3, 0.25, { speed: 9, range: 5, pause: 0.5 }),
-          fan(5, 0.25, { speed: 8, range: 5, pause: 0.9 }),
-          ring(12, { range: 8, pause: 1.4 }),
+          fan(3, 0.25, { look: Look.claw, speed: 9, range: 5, pause: 0.5 }),
+          fan(5, 0.25, { look: Look.claw, speed: 8, range: 5, pause: 0.9 }),
+          ring(12, { look: Look.fang, motion: Motion.swirl, range: 8, pause: 1.4 }),
         ],
       },
       {
         below: 0.25,
         stands: true,
         pattern: [
-          ring(12, { fixed: true, range: 9, pause: 0.8 }),
-          ring(12, { fixed: true, range: 9, pause: 0.8, turn: degrees(15) }),
-          ring(12, { fixed: true, range: 9, pause: 1.8 }),
+          ring(12, { look: Look.fang, fixed: true, range: 9, pause: 0.8 }),
+          ring(12, { look: Look.fang, fixed: true, range: 9, pause: 0.8, turn: degrees(15) }),
+          ring(12, { look: Look.fang, fixed: true, range: 9, pause: 1.8 }),
         ],
       },
     ],
@@ -486,23 +595,26 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 3.6,
     distance: 5,
     pattern: [
-      fan(5, 0.35, { speed: 4, range: 9, pause: 0.8 }),
-      fan(4, 0.35, { speed: 4, range: 9, pause: 0.8 }),
-      { ...DROPLET, speed: 9, range: 9, pause: 1.2 },
+      fan(5, 0.35, { look: Look.bubble, speed: 4, range: 9, pause: 0.8 }),
+      fan(4, 0.35, { look: Look.bubble, speed: 4, range: 9, pause: 0.8 }),
+      { ...DROPLET, look: Look.skull, speed: 9, range: 9, pause: 1.2 },
     ],
     phases: [
-      { below: 0.65, stands: true, pattern: spiral(3, 12, 14) },
+      { below: 0.65, stands: true, pattern: spiral(3, 12, 14, { look: Look.bubble }) },
       {
         below: 0.3,
         stands: true,
-        pattern: [...spiral(4, 10, 14), ...spiral(4, 10, -14)],
+        pattern: [
+          ...spiral(4, 10, 14, { look: Look.bubble }),
+          ...spiral(4, 10, -14, { look: Look.wisp }),
+        ],
       },
     ],
   },
   /** Every blow of its hammer leaves one hole to stand in. */
   [Kind['ash-smith']]: {
     ...MINIBOSS,
-    hp: 900,
+    hp: 750,
     speed: 3.8,
     distance: 4,
     pattern: [holedRing(0), holedRing(35), holedRing(-35, { pause: 2 })],
@@ -510,8 +622,16 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       {
         below: 0.65,
         pattern: [
-          ...burst({ ...DROPLET, speed: 9, range: 9 }, 4, 0.7),
-          ...burst(fan(2, 0.5, { speed: 9, range: 9 }), 4, 1.2),
+          ...burst(
+            { ...DROPLET, look: Look.flame, motion: Motion.dart, speed: 9, range: 9 },
+            4,
+            0.7,
+          ),
+          ...burst(
+            fan(2, 0.5, { look: Look.flame, motion: Motion.dart, speed: 9, range: 9 }),
+            4,
+            1.2,
+          ),
         ],
       },
       {
@@ -522,7 +642,11 @@ export const MONSTERS: Record<MonsterKind, Species> = {
           holedRing(40, { pause: 1 }),
           holedRing(0, { pause: 1 }),
           holedRing(-40, { pause: 1.2 }),
-          ...burst({ ...DROPLET, speed: 9, range: 9 }, 3, 1.2),
+          ...burst(
+            { ...DROPLET, look: Look.flame, motion: Motion.dart, speed: 9, range: 9 },
+            3,
+            1.2,
+          ),
         ],
       },
     ],
@@ -530,24 +654,38 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** A cross that turns like the arms of a mill, then everything it has. */
   [Kind['bone-priest']]: {
     ...MINIBOSS,
-    hp: 950,
+    hp: 750,
     speed: 4,
     distance: 5,
     pattern: [
-      fan(3, 0.15, { speed: 9, range: 9, pause: 0.6 }),
-      fan(3, 0.15, { speed: 9, range: 9, pause: 0.9 }),
-      ring(14, { range: 9, pause: 1.6 }),
+      fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.6 }),
+      fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.9 }),
+      ring(14, { look: Look.bone, motion: Motion.cross, range: 9, pause: 1.6 }),
     ],
     phases: [
-      { below: 0.7, stands: true, pattern: [...spiral(4, 16, 11), ...spiral(4, 16, -11)] },
+      {
+        below: 0.7,
+        stands: true,
+        pattern: [
+          ...spiral(4, 16, 11, { look: Look.bone }),
+          ...spiral(4, 16, -11, { look: Look.bone }),
+        ],
+      },
       {
         below: 0.35,
         stands: true,
         pattern: [
-          ring(16, { fixed: true, speed: 4, range: 9, pause: 0.7 }),
-          ring(16, { fixed: true, speed: 4, range: 9, pause: 0.7, turn: degrees(11.25) }),
-          fan(3, 0.15, { speed: 9, range: 9, pause: 0.7 }),
-          ...spiral(5, 10, 9),
+          ring(16, { look: Look.bone, fixed: true, speed: 4, range: 9, pause: 0.7 }),
+          ring(16, {
+            look: Look.bone,
+            fixed: true,
+            speed: 4,
+            range: 9,
+            pause: 0.7,
+            turn: degrees(11.25),
+          }),
+          fan(3, 0.15, { look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
+          ...spiral(5, 10, 9, { look: Look.eye }),
         ],
       },
     ],

@@ -50,7 +50,7 @@ import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
 import { isMiniboss, Lairs, type Emptied, type Lair } from './lairs.js';
 import { addDrop, CHEST_ROLLS, expireDrops, rollLoot, type Drop } from './loot.js';
-import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
+import { act, createMonster, provoke, recover, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
 import { Surroundings } from './surroundings.js';
@@ -194,9 +194,13 @@ export class Instance {
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
     });
-    for (const home of homes)
-      if (!home.lair || !this.lairs.isEmptied(home.lair))
-        this.monsters.add(createMonster(this.nextId(), home));
+    const groups = new Map<number, Set<Monster>>();
+    for (const home of homes) {
+      if (home.lair && this.lairs.isEmptied(home.lair)) continue;
+      const group = groups.get(home.group ?? NaN) ?? new Set();
+      if (home.group !== undefined) groups.set(home.group, group);
+      this.monsters.add(createMonster(this.nextId(), home, group));
+    }
     const boss = [...this.monsters].find(({ home }) => home.isBoss);
     if (arena && boss)
       this.fight = new BossFight(arena, boss, this.changes, {
@@ -232,7 +236,10 @@ export class Instance {
     this.monsterGrid = null;
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
-      this.monsters.add(createMonster(this.nextId(), monster.home));
+      const { home, group } = monster;
+      // Nobody joins a fight of its group, or a weak player could never win it.
+      if ([...group].some(({ state }) => state !== 'idle')) this.awaitRespawn(monster);
+      else this.monsters.add(createMonster(this.nextId(), home, group));
     }
     for (const home of this.lairs.returning(this.ticks, this.players))
       this.monsters.add(createMonster(this.nextId(), home));
@@ -264,6 +271,7 @@ export class Instance {
     const surroundings = new Surroundings(this.players, AWAKE_REACH);
     const isAnyoneHidden = [...this.players].some(isHidden);
     for (const monster of this.monsters) {
+      recover(monster);
       const players = surroundings.near(monster);
       if (!players && monster.state === 'idle') continue;
       // Hidden players keep monsters awake, but cannot be their targets.
@@ -373,6 +381,7 @@ export class Instance {
 
   private kill(monster: Monster) {
     this.monsters.delete(monster);
+    monster.group.delete(monster);
     const { rank, set } = monster.species;
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
@@ -394,10 +403,14 @@ export class Instance {
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
-    else this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
+    else this.awaitRespawn(monster);
     const dungeon = dungeonOpenedBy(monster.kind);
     if (dungeon !== null && Math.random() < OPENING_CHANCE)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
+  }
+
+  private awaitRespawn(monster: Monster) {
+    this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
   }
 
   /** Opens a portal. */

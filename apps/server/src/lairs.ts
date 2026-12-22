@@ -166,8 +166,11 @@ export const LAIRS: Record<ZoneName, Design> = {
 const YARD = 2;
 /** Tiles between the middle of a building and the borders of its zone, so that it fits inside. */
 const BORDER = 14;
-/** The first ones stand where no monster can see a player who has just arrived. */
-const NEAREST = 28;
+/**
+ * The first ones leave room for weak monsters around the starting point. New players would die to
+ * the guards otherwise.
+ */
+const NEAREST = 37;
 /** The farthest the middle of a building can be from the starting point. */
 const FARTHEST = 236;
 /** How far a building may be from its even place around the starting point, as a part of a gap. */
@@ -198,7 +201,8 @@ export function planLairs(centre: number, seed: number): Lair[] {
     const { count, miniboss, drawing } = LAIRS[name];
     const width = drawing[0]?.length ?? 0;
     const height = drawing.length;
-    const nearest = Math.max(NEAREST, from + BORDER);
+    // Those of the first zone reach into the second, whose own ones stand behind them.
+    const nearest = Math.max(NEAREST + i * 2 * BORDER, from + BORDER);
     const farthest = Math.max(
       nearest,
       Math.min(FARTHEST, (ZONES[i + 1]?.from ?? Infinity) - BORDER),
