@@ -97,6 +97,8 @@ export interface Player extends EntityState {
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
   progress: Progress;
+  /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
+  isDead: boolean;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
@@ -115,6 +117,9 @@ interface Projectile {
 }
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
+
+const isAlive = (target: Player | Monster) =>
+  target.kind === Kind.player ? !target.isDead : target.health > 0;
 
 /** One separate copy of a location. Players in different instances never meet. */
 export class Instance {
@@ -173,6 +178,7 @@ export class Instance {
     this.moveProjectiles();
     for (const player of this.players) {
       expireDrops(player, this.ticks);
+      if (player.isDead) continue;
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       chargeTeleport(player);
@@ -249,7 +255,7 @@ export class Instance {
       // One tile more than the radius, because a target's position is the point under its feet.
       const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), HIT_RADIUS + 1)
-        .filter((target) => target.health > 0 && !hit.has(target))
+        .filter((target) => isAlive(target) && !hit.has(target))
         .map((target) => ({ target, distance: flight.hit(target, from, to) ?? Infinity }))
         .filter(({ distance }) => distance < Infinity)
         .sort((a, b) => a.distance - b.distance);
@@ -266,7 +272,7 @@ export class Instance {
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
-      if (isDead) this.revive(target);
+      if (isDead) this.die(target);
       return;
     }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
@@ -277,7 +283,9 @@ export class Instance {
   enter(player: Player) {
     Object.assign(player, this.startingPoint());
     player.drops = [];
-    if (isSafe(this.location)) heal(player);
+    // Nobody arrives dead, wherever the dead are sent.
+    if (isSafe(this.location) || player.isDead) heal(player);
+    player.isDead = false;
     forgetTold(player);
     this.players.add(player);
   }
@@ -288,10 +296,9 @@ export class Instance {
     return { x: this.map.width / 2 + scatter(), y: this.map.height / 2 + scatter() };
   }
 
-  /** Brings a dead player back at the starting point. Death costs nothing yet. */
-  private revive(player: Player) {
-    Object.assign(player, this.startingPoint());
-    heal(player);
+  /** The game then moves the player to town. Death costs nothing else yet. */
+  private die(player: Player) {
+    player.isDead = true;
     clearActions(player);
     for (const monster of this.monsters) if (monster.target === player) monster.target = null;
   }
@@ -423,6 +430,7 @@ export class World {
       item: createItemState(),
       showsProjectiles: false,
       progress,
+      isDead: false,
       teleport: null,
       mustSave: false,
     };

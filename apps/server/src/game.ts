@@ -364,7 +364,7 @@ export function createGame(
     ticks++;
     world.tick();
     for (const playing of games.values()) {
-      if (playing.player.teleport === 0) travel(playing, Location.town);
+      if (playing.player.isDead || playing.player.teleport === 0) travel(playing, Location.town);
       if (!playing.player.mustSave) continue;
       playing.player.mustSave = false;
       void save(playing);

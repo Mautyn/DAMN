@@ -20,11 +20,11 @@ export const REGENERATION = 0.01;
 
 /** Scales the HP a species has on level 1. */
 export const monsterHp = (baseHp: number, level: number) =>
-  Math.round(baseHp * 1.14 ** (level - 1));
+  Math.round(baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2));
 
-/** Scales the damage an attack has on level 1. For the usual 12 it grows by 3.7 per level. */
+/** Scales the damage an attack has on level 1. For the usual 12 it grows by 3.3 per level. */
 export const monsterDamage = (baseDamage: number, level: number) =>
-  baseDamage * (1 + (3.7 / 12) * (level - 1));
+  baseDamage * (1 + (3.3 / 12) * (level - 1));
 
 export const monsterDefence = (level: number) => 0.8 * level;
 
@@ -38,8 +38,9 @@ const FULL_REWARD_LEVELS = 5;
 export const rewardShare = (playerLevel: number, monsterLevel: number) =>
   Math.min(1, Math.max(0.1, 1 - 0.15 * (playerLevel - monsterLevel - FULL_REWARD_LEVELS)));
 
-/** XP needed to get from this level to the next one. */
-export const xpToNext = (level: number) => Math.round(110 * level ** 1.6 + 110 * level);
+/** XP needed to get from this level to the next one. The first levels take only a few kills. */
+export const xpToNext = (level: number) =>
+  Math.round(0.3 * level ** 3 + 6 * level ** 2 + 35 * level);
 
 /** Adds XP and returns how many levels that gave. On the highest level XP no longer counts. */
 export function gainXp(progress: Progress, xp: number) {

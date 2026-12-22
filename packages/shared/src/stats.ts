@@ -2,7 +2,7 @@ import type { ClassId } from './character.js';
 
 /** The stats of characters, see docs/GDD.md. Balance changes belong in the table. */
 
-export const MAX_LEVEL = 20;
+export const MAX_LEVEL = 50;
 
 export interface Stats {
   /** Full health. */
@@ -20,44 +20,44 @@ export interface Stats {
 /** On level 1 and on the highest level. Every level in between adds the same amount. */
 export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, number]>> = {
   warrior: {
-    hp: [150, 568],
-    attack: [12, 40],
-    defence: [6, 23],
+    hp: [150, 1228],
+    attack: [12, 84],
+    defence: [6, 50],
     speed: [6, 6.4],
     dexterity: [10, 29],
   },
   welldigger: {
-    hp: [170, 645],
-    attack: [10, 33],
-    defence: [8, 29],
+    hp: [170, 1395],
+    attack: [10, 69],
+    defence: [8, 62],
     speed: [5.8, 6.2],
     dexterity: [8, 23],
   },
   archer: {
-    hp: [110, 376],
-    attack: [12, 40],
-    defence: [2, 11],
+    hp: [110, 796],
+    attack: [12, 84],
+    defence: [2, 25],
     speed: [6.4, 7],
     dexterity: [12, 35],
   },
   shade: {
-    hp: [115, 400],
-    attack: [11, 38],
-    defence: [3, 12],
+    hp: [115, 850],
+    attack: [11, 81],
+    defence: [3, 26],
     speed: [6.8, 7.4],
     dexterity: [14, 41],
   },
   mage: {
-    hp: [90, 299],
-    attack: [15, 51],
-    defence: [1, 7],
+    hp: [90, 629],
+    attack: [15, 104],
+    defence: [1, 17],
     speed: [6.1, 6.5],
     dexterity: [11, 34],
   },
   herbalist: {
-    hp: [105, 371],
-    attack: [10, 33],
-    defence: [2, 11],
+    hp: [105, 791],
+    attack: [10, 69],
+    defence: [2, 25],
     speed: [6.2, 6.6],
     dexterity: [10, 29],
   },
