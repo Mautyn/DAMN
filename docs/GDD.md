@@ -552,13 +552,18 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Synergies
 
-Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equipped parts. The weapon and class item parts match the class of the character that earned them.
+Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equipped parts and end as soon as a part is taken off. With 2 parts of each of two sets, both of the smaller bonuses work. The weapon and class item parts match the class of the character that earned them.
 
 | Set | 2 parts | 4 parts |
 |---|---|---|
-| Drowned Crown (Drowner King) | +10% HP | the class item leaves a wave that pushes monsters back |
+| Drowned Crown (Drowner King) | +10% HP | the class item leaves a wave that pushes monsters back 3 tiles |
 | Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
 | Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
+
+- **The wave** starts at the player, wherever the class item is aimed, and reaches 4 tiles ⚑. A monster it pushes does not attack for those 0.3 s. Bosses and minibosses are too heavy for it.
+- **Every 10th hit** counts hits on all monsters together, also those of the class item. Hits without the bonus do not count.
+- **+8% damage** also applies to the class item.
+- The description of a part shows how many parts of the set the player wears and which bonuses work.
 
 ## 9. Death
 

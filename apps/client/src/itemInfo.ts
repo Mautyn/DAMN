@@ -2,11 +2,14 @@ import {
   armourDefence,
   CLASS_ITEMS,
   classItemEffect,
+  partsWorn,
   playerDamage,
   powerOf,
   ringHealth,
+  SETS,
   weaponOf,
   type ClassId,
+  type Equipment,
   type Item,
   type ItemKind,
 } from '@damn/shared';
@@ -50,14 +53,27 @@ function numbersOf(kind: ItemKind, item: Item | undefined, classId: ClassId) {
   }
 }
 
-/** Describes an item. With `compare` it shows the difference from `worn`, or from nothing. */
+/** The set an item belongs to, with the bonuses that work now. */
+function describeSet({ set }: Item, equipment: Equipment) {
+  if (!set) return undefined;
+  const worn = partsWorn(equipment, set);
+  const { name, bonuses } = SETS[set];
+  return {
+    name,
+    worn,
+    size: Math.max(...bonuses.map(({ parts }) => parts)),
+    bonuses: bonuses.map(({ parts, trait }) => ({ parts, text: trait.text, works: worn >= parts })),
+  };
+}
+
+/** Describes an item. With `compare` it shows the difference from what is worn in its place. */
 export function describeItem(
   item: Item,
   classId: ClassId,
-  { compare, worn }: { compare: boolean; worn?: Item },
+  { compare, equipment }: { compare: boolean; equipment: Equipment },
 ): ItemDescription {
   const wearer = item.class ?? classId;
-  const before = numbersOf(item.kind, worn, wearer);
+  const before = numbersOf(item.kind, equipment[item.kind], wearer);
   const effects = [
     ...(item.kind === 'classItem'
       ? [classItemEffect(wearer), `Costs ${CLASS_ITEMS[wearer].mana} mana`]
@@ -72,5 +88,6 @@ export function describeItem(
       equipped: compare ? before[i]?.value : undefined,
     })),
     effects,
+    set: describeSet(item, equipment),
   };
 }

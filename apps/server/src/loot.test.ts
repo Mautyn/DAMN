@@ -1,5 +1,6 @@
 import {
   ITEM_KINDS,
+  MONSTERS,
   itemFor,
   ITEMS,
   MAX_TIER,
@@ -162,4 +163,18 @@ test('items on the ground disappear after 2 minutes or when there are too many',
   expect(owner.drops).toBe(drops);
   expireDrops(owner, 2402);
   expect(owner.drops[0]?.id).toBe(3);
+});
+
+test('no monster but the boss of a set drops its parts', () => {
+  const random = seeded(29);
+  for (const { rank, set } of Object.values(MONSTERS)) {
+    const found = new Set(
+      Array.from({ length: 1000 }, () =>
+        rollLoot({ rank, level: 15, set }, { class: 'mage', luck: 100 }, random),
+      )
+        .flat()
+        .flatMap((item) => item.set ?? []),
+    );
+    expect([...found]).toEqual(set ? [set] : []);
+  }
 });

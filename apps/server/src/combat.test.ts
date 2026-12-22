@@ -1,4 +1,6 @@
 import {
+  HITS_TO_HEAL,
+  ITEM_KINDS,
   itemFor,
   Kind,
   Location,
@@ -16,6 +18,7 @@ import {
   WEAPONS,
   xpToNext,
   type ClassId,
+  type SetId,
 } from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
 import { heal, playerStats, shotsPerTick } from './combat.js';
@@ -314,4 +317,85 @@ test('armour protects, a ring adds health, and rare ones also heal', () => {
   equip(player);
   fight.run(1);
   expect(player.hp).toBe(90);
+});
+
+/** Dresses a player in plain items, this many of which count as parts of a set. */
+function wear(player: Player, set: SetId, count: number) {
+  const items = ITEM_KINDS.map((kind, i) => {
+    const item = itemFor(player.class, kind, 0, 'basic');
+    return { id: kind, item: i < count ? { ...item, set } : item };
+  });
+  carry(player, items);
+}
+
+test('a bonus of a set ends as soon as a part is taken off', () => {
+  const { instance, addPlayer, run } = arena();
+  const player = addPlayer();
+  wear(player, 'crown', 1);
+  const { hp } = playerStats(player);
+  wear(player, 'crown', 2);
+  heal(player);
+  expect(player.hp).toBe(Math.round(hp * 1.1));
+  wear(player, 'crown', 1);
+  run(1);
+  expect(player.hp).toBe(hp);
+  expect(instance.snapshot(player)).toMatchObject({ hp, maxHp: hp });
+
+  const usual = shotsPerTick(player);
+  wear(player, 'talons', 2);
+  expect(shotsPerTick(player)).toBeCloseTo(usual * 1.08);
+  wear(player, 'talons', 1);
+  expect(shotsPerTick(player)).toBe(usual);
+});
+
+test('with all talons every 10th hit heals, and hits without them do not count', () => {
+  const { instance, monster, addPlayer, run } = arena();
+  const player = addPlayer();
+  monster.hp = monster.maxHp = 100_000;
+  const { hp } = playerStats(player);
+  /** Hits the monster this many times and returns the HP gained, apart from natural healing. */
+  const gain = (hits: number) => {
+    let gained = 0;
+    for (let i = 0; i < hits; i++) {
+      player.hp = 1;
+      player.charge = 1;
+      instance.queueShot(player, 0);
+      run(TICKS_PER_SECOND / 2);
+      gained += player.hp - 1 > hp * 0.02 ? 1 : 0;
+    }
+    return gained;
+  };
+  wear(player, 'talons', 3);
+  expect(gain(HITS_TO_HEAL)).toBe(0);
+  wear(player, 'talons', 4);
+  expect(gain(HITS_TO_HEAL - 1)).toBe(0);
+  expect(gain(1)).toBe(1);
+  expect(gain(HITS_TO_HEAL)).toBe(1);
+});
+
+test('the curse adds damage, and with all parts a kill restores mana', () => {
+  const damageWith = (count: number) => {
+    const { instance, monster, addPlayer, run } = arena();
+    const player = addPlayer();
+    wear(player, 'curse', count);
+    monster.hp = monster.maxHp = 100_000;
+    instance.queueShot(player, 0);
+    run(TICKS_PER_SECOND);
+    return monster.maxHp - monster.hp + monsterDefence(1);
+  };
+  expect(damageWith(2)).toBeCloseTo(damageWith(1) * 1.08);
+
+  const manaAfterKill = (count: number) => {
+    const { instance, monster, addPlayer, run } = arena();
+    const player = addPlayer();
+    wear(player, 'curse', count);
+    player.mana = 0;
+    monster.hp = 0.1;
+    instance.queueShot(player, 0);
+    run(TICKS_PER_SECOND);
+    expect(instance.monsters.size).toBe(0);
+    return player.mana;
+  };
+  const { mana } = statsOf('warrior', 1);
+  expect(manaAfterKill(4) - manaAfterKill(3)).toBeCloseTo(mana * 0.05);
 });

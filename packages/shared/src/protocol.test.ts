@@ -147,6 +147,7 @@ test.each<ServerMessage>([
       { x: 300, y: 7, tile: Tile.flood },
     ],
   },
+  { t: 'wave', x: 1.5, y: 512 },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
     t: 'players',

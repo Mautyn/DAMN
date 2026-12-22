@@ -4,6 +4,7 @@ import {
   MONSTERS,
   TICKS_PER_SECOND,
   walk,
+  WAVE,
   type Attack,
   type EntityState,
   type MonsterKind,
@@ -91,6 +92,8 @@ export interface Monster extends EntityState {
   sore: number;
   /** The multiplier of its speed, below 1 when something slows it. */
   pace: number;
+  /** Where something is pushing it, as a vector of length 1, and for how many more ticks. */
+  pushed: Vector & { ticks: number };
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
@@ -123,6 +126,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     wait: 0,
     sore: 0,
     pace: 1,
+    pushed: { x: 0, y: 0, ticks: 0 },
   };
   group.add(monster);
   return monster;
@@ -170,6 +174,19 @@ export function lose(monster: Monster, ticks: number) {
   monster.rest = ticks;
 }
 
+/** Pushes a monster away from a spot, unless it is too heavy. That alone does not rouse it. */
+export function push(monster: Monster, from: Vector) {
+  const { rank } = monster.species;
+  if (rank === 'boss' || rank === 'miniboss') return;
+  const away = distance(monster, from);
+  // On the very same spot each of them picks its own direction.
+  const direction =
+    away > 0
+      ? { x: (monster.x - from.x) / away, y: (monster.y - from.y) / away }
+      : { x: Math.cos(monster.id), y: Math.sin(monster.id) };
+  monster.pushed = { ...direction, ticks: ticks(WAVE.seconds) };
+}
+
 /**
  * Runs one tick of healing, which a fight or a chase stops. At full health the monster forgets who
  * hurt it.
@@ -192,6 +209,14 @@ export function act(
   const { species, home } = monster;
   const { pattern, stands, central } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
+
+  if (monster.pushed.ticks > 0) {
+    monster.pushed.ticks--;
+    Object.assign(monster, walk(map, monster, monster.pushed, WAVE.push / WAVE.seconds));
+    // The way it knew started somewhere else.
+    monster.route = { waypoint: null, ticks: 0 };
+    return null;
+  }
 
   if (monster.state === 'return') {
     goHome(monster, map);
