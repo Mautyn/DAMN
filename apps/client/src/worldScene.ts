@@ -7,6 +7,7 @@ import {
   Look,
   middleOf,
   PICKAXE,
+  portalAt,
   statsOf,
   TileMap,
   volley,
@@ -247,6 +248,8 @@ export function createWorldScene(
       else if (message.t === 'snapshot') receive(message);
       else fire(message);
     },
+    /** Where the well next to the player leads, or null without one. */
+    portal: () => prediction && portalAt(map, location, prediction.position()),
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
       scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));

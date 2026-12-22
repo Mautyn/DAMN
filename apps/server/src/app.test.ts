@@ -31,6 +31,7 @@ beforeAll(() => migrate(db));
 afterAll(() => db.close());
 
 beforeEach(async () => {
+  answers = true;
   dir = await mkdtemp(join(tmpdir(), 'damn-'));
   await writeFile(join(dir, 'secret.txt'), 'secret');
   await mkdir(join(dir, 'dist'));
@@ -94,10 +95,17 @@ const get = (path: string) =>
       .end();
   });
 
+/** Whether test clients answer `entered` like the real one. */
+let answers = true;
+
 const connectAs = async (cookie: string, ...first: (Uint8Array | string)[]) => {
   const ws = new WebSocket(`ws://localhost:${port}/ws`, { headers: { cookie } });
   const inbox: ServerMessage[] = [];
-  ws.on('message', (d) => inbox.push(decodeServerMessage(d as Buffer)));
+  ws.on('message', (d) => {
+    const message = decodeServerMessage(d as Buffer);
+    inbox.push(message);
+    if (message.t === 'entered' && answers) ws.send(encodeClientMessage({ t: 'arrived' }));
+  });
   const closed = new Promise<number>((r) => ws.on('close', r));
   await new Promise((r) => ws.on('open', r));
   for (const message of first) ws.send(message);
@@ -422,4 +430,75 @@ test('deleting a character whose player is disconnected removes it from the worl
     body: JSON.stringify({ id: me.character, name: 'Oleg' }),
   });
   expect(app.world.instances.size).toBe(0);
+});
+
+const interact = encodeClientMessage({ t: 'interact' });
+const teleport = encodeClientMessage({ t: 'teleport' });
+const arrived = encodeClientMessage({ t: 'arrived' });
+const WELL = { x: 24.5, y: 17.5 };
+
+test('a journey through the well and back keeps the connection and the character', async () => {
+  await app.close();
+  await start(undefined, Location.town);
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.town });
+  const self = player.last('entered')?.self;
+  Object.assign(onlyPlayer().progress, ADVANCED);
+
+  // Too far from the well.
+  player.ws.send(interact);
+  player.ws.send(right);
+  await expect.poll(() => player.last('snapshot')?.steps).toBe(1);
+  expect(player.last('entered')).toMatchObject({ location: Location.town });
+
+  Object.assign(onlyPlayer(), WELL);
+  player.ws.send(interact);
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.outlands });
+  expect(player.last('entered')?.self).toBe(self);
+  expect(app.world.instances.size).toBe(1);
+  // A journey is too important to wait for the next save.
+  await expect.poll(() => saved(me.character)).toEqual(ADVANCED);
+
+  onlyPlayer().hp = 10;
+  player.ws.send(teleport);
+  await expect.poll(() => player.last('snapshot')?.teleport).toBeGreaterThan(0);
+  await expect
+    .poll(() => player.last('entered'), { timeout: 3000 })
+    .toMatchObject({ location: Location.town, self });
+  expect(onlyPlayer().hp).toBeGreaterThan(10);
+  expect(onlyPlayer().progress).toEqual(ADVANCED);
+  expect(player.ws.readyState).toBe(WebSocket.OPEN);
+});
+
+test('actions sent before the client learned about a journey are ignored', async () => {
+  answers = false;
+  const player = await play(await addPlayer());
+  await expect.poll(() => player.last('entered')).toBeDefined();
+  player.ws.send(right);
+  player.ws.send(shoot);
+  player.ws.send(teleport);
+  player.ws.send(interact);
+  player.ws.send(arrived);
+  player.ws.send(right);
+  await expect.poll(() => player.last('snapshot')?.steps).toBe(1);
+  const { tick = 0 } = player.last('snapshot') ?? {};
+  await expect.poll(() => player.last('snapshot')?.tick).toBeGreaterThan(tick + 2);
+  expect(player.last('snapshot')).toMatchObject({ steps: 1, teleport: 0 });
+});
+
+test('a teleport finishes while its player is disconnected', async () => {
+  const me = await addPlayer();
+  let player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  player.ws.send(teleport);
+  await expect.poll(() => player.last('snapshot')?.teleport).toBeGreaterThan(0);
+  player.ws.terminate();
+  const location = () => [...app.world.instances].map((instance) => instance.location);
+  await expect.poll(location, { timeout: 3000 }).toEqual([Location.town]);
+
+  player = await play(me);
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.town });
+  player.ws.send(right);
+  await expect.poll(() => player.last('snapshot')?.steps).toBe(1);
 });

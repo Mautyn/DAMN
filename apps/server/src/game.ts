@@ -6,7 +6,7 @@ import {
   CLOSE_REPLACED,
   decodeClientMessage,
   encodeServerMessage,
-  type Location,
+  Location,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -14,6 +14,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
 import { startLoop } from './loop.js';
 import type { ProgressStore } from './progress.js';
+import { portalNear, startTeleport } from './travel.js';
 import { World } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -43,6 +44,8 @@ interface Connection {
   alive: boolean;
   /** Set once in the game. */
   playing: Playing | null;
+  /** Whether the client knows where its character is now. Until then its actions are ignored. */
+  arrived: boolean;
 }
 
 /** Runs the world and connects it to the WebSockets of logged-in players. */
@@ -156,7 +159,12 @@ export function createGame(
     }
     // Does nothing if the connection is already closed.
     if (!connection.playing) return ws.close(CLOSE_NO_CHARACTER);
-    const { instance, player } = connection.playing;
+    sendEntered(ws, connection, connection.playing);
+  }
+
+  /** Tells a client where its character is now. */
+  function sendEntered(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    connection.arrived = false;
     const { location, map } = instance;
     const { width, height, tiles } = map;
     send(ws, {
@@ -168,6 +176,13 @@ export function createGame(
       height,
       tiles,
     });
+  }
+
+  /** Moves a character to another location, also while its player is disconnected. */
+  function travel(playing: Playing, to: Location) {
+    playing.instance = world.travel(playing.instance, playing.player, to);
+    for (const [ws, connection] of connections)
+      if (connection.playing === playing) sendEntered(ws, connection, playing);
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */
@@ -192,19 +207,35 @@ export function createGame(
       void enter(ws, connection, message.character);
       return true;
     }
-    if (message?.t === 'move' && playing) {
-      playing.instance.queueStep(playing.player, message);
+    if (!message || !playing) return false;
+    const { instance, player } = playing;
+    if (message.t === 'arrived') {
+      connection.arrived = true;
       return true;
     }
-    if (message?.t === 'shoot' && playing) {
-      playing.instance.queueShot(playing.player, message.angle);
+    if (message.t === 'showProjectiles') {
+      player.showsProjectiles = message.show;
       return true;
     }
-    if (message?.t === 'showProjectiles' && playing) {
-      playing.player.showsProjectiles = message.show;
-      return true;
+    if (message.t === 'hello' || message.t === 'join') return false;
+    // Sent before the client learned that the character is somewhere else.
+    if (!connection.arrived) return true;
+    switch (message.t) {
+      case 'move':
+        instance.queueStep(player, message);
+        break;
+      case 'shoot':
+        instance.queueShot(player, message.angle);
+        break;
+      case 'teleport':
+        startTeleport(instance, player);
+        break;
+      case 'interact': {
+        const to = portalNear(instance, player);
+        if (to !== null) travel(playing, to);
+      }
     }
-    return false;
+    return true;
   }
 
   wss.on('connection', (ws, req) => {
@@ -215,6 +246,7 @@ export function createGame(
       greeted: false,
       alive: true,
       playing: null,
+      arrived: false,
     };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
@@ -238,6 +270,7 @@ export function createGame(
   const stopLoop = startLoop(() => {
     world.tick();
     for (const playing of games.values()) {
+      if (playing.player.teleport === 0) travel(playing, Location.town);
       if (!playing.player.mustSave) continue;
       playing.player.mustSave = false;
       void save(playing);
