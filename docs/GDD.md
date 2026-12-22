@@ -60,16 +60,28 @@ Each class is recognised by its head shape and one main colour, even at the smal
 
 ### Class items
 
-Each class has its own slot for an active item. It works for a set time and then recharges. A better tier strengthens the effect but does not shorten the cooldown. There is no mana ⚑.
+Each class has its own slot for an active item. It works for a set time and then recharges, so the cooldown starts when the effect ends ⚑. A better tier strengthens the effect but does not shorten the cooldown. There is no mana ⚑.
 
 | Class | Item | Effect | Duration | Cooldown |
 |---|---|---|---|---|
 | Warrior | War Horn | +40% fire rate and +15% movement for the user, half the bonus for nearby allies | 4 s | 14 s |
 | Welldigger | Lantern | draws monsters' attention, −30% damage taken | 4 s | 16 s |
-| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 3 s | 12 s |
+| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 2 s | 12 s |
 | Shade | Cloak | invisible to monsters, the first attack afterwards deals +75% | 3 s | 14 s |
-| Mage | Tome | an explosion at the target spot, then burning ground | 3 s | 12 s |
+| Mage | Tome | an explosion at the target spot, then burning ground | 2 s | 12 s |
 | Herbalist | Censer | heals the user and allies within 5 tiles | 4 s | 14 s |
+
+Details, all ⚑ until the balance tests:
+
+- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, and 22% to damage, like that of weapons.
+- **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up, the stronger one wins.
+- **Lantern:** draws all monsters within 8 tiles, except those on their way home.
+- **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 45.
+- **Cloak:** an attack ends it. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
+- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 70, and the ground then burns once per second with a base of 15.
+- **Censer:** restores 30% of full HP over the whole duration.
+- Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
+- Class items do not work in town. Death and going to another place end the effect but not the cooldown, and leaving the game does not skip it.
 
 ### Stats
 
@@ -101,7 +113,7 @@ The maximum level is 20 ⚑. After that, progress comes from equipment and ranki
 - XP to the next level: `110 × L^1.6 + 110 × L`
 - XP from a regular monster: `10 + 5 × level`
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
-- Taking part means having hurt the monster since it was last at full health at its spawn point ⚑
+- Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
 - A new level restores full HP ⚑
 
@@ -354,6 +366,11 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
+- **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
+  - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
+  - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
+  - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
+  - Effects of other players are half transparent.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.

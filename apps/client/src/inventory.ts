@@ -6,6 +6,7 @@ import {
   ITEMS,
   isEquipped,
   POSITIONS,
+  TICKS_PER_SECOND,
   type ClassId,
   type Item,
 } from '@damn/shared';
@@ -19,15 +20,20 @@ interface Actions {
   drop: (position: number) => void;
 }
 
+const CLASS_ITEM = ITEM_KINDS.indexOf('classItem');
+
 const EMPTY = ['No weapon', 'No class item', 'No armour', 'No ring'];
 
 /** The equipped items and the backpack, with a description of the chosen item next to them. */
-export function createInventory(actions: Actions) {
+export function createInventory(actions: Actions, itemKeyName: () => string) {
   let classId: ClassId = CLASSES[0].id;
   let items: (Item | null)[] = Array.from({ length: POSITIONS }, () => null);
   let selected: number | null = null;
   /** The server answers one request at a time and ignores others until then. */
   let waiting = false;
+  /** When the effect of the class item ends and when the item works again, in milliseconds. */
+  let ends = 0;
+  let ready = 0;
 
   const slots = items.map((_, position) =>
     createSlot(EMPTY[position] ?? 'Empty backpack slot', () => {
@@ -72,7 +78,16 @@ export function createInventory(actions: Actions) {
     move.disabled = target < 0 || !fits(item, target, classId);
     const drop = createButton('Drop', () => request(() => actions.drop(position)));
     const compared = { compare: !worn, worn: items[place] ?? undefined };
-    return createItemWindow(describeItem(item, classId, compared), [move, drop]);
+    const described = describeItem(item, classId, compared);
+    if (position === CLASS_ITEM) described.effects?.push(`Press ${itemKeyName()} to use it.`);
+    return createItemWindow(described, [move, drop]);
+  }
+
+  function showCooldown() {
+    const now = performance.now();
+    const slot = slots[CLASS_ITEM];
+    slot?.root.classList.toggle('active', now < ends);
+    slot?.setCooldown(now < ends ? 0 : (ready - now) / 1000);
   }
 
   function show() {
@@ -84,6 +99,7 @@ export function createInventory(actions: Actions) {
     description.replaceChildren(
       ...(item && selected !== null ? [createDescription(selected, item)] : []),
     );
+    showCooldown();
   }
 
   return {
@@ -94,7 +110,16 @@ export function createInventory(actions: Actions) {
     /** Runs `send` unless the server still works on the previous request. */
     request,
     receive(message: WorldMessage) {
-      if (message.t === 'entered') classId = message.class;
+      if (message.t === 'entered') {
+        classId = message.class;
+        ends = ready = 0;
+      }
+      if (message.t === 'status') {
+        ends = performance.now() + (message.active / TICKS_PER_SECOND) * 1000;
+        ready = ends + (message.cooldown / TICKS_PER_SECOND) * 1000;
+      }
+      // Snapshots come 20 times per second, so they also serve as a clock.
+      showCooldown();
       if (message.t !== 'inventory') return;
       waiting = false;
       const before = items;

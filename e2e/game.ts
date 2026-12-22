@@ -3,6 +3,7 @@ import {
   decodeClientMessage,
   decodeServerMessage,
   Kind,
+  type EffectState,
   type EntityState,
 } from '../packages/shared/src/protocol.js';
 
@@ -21,6 +22,10 @@ export function watch(page: Page) {
     /** Projectiles of monsters. */
     threats: 0,
     xp: 0,
+    /** Class items at work nearby right now. */
+    effects: [] as EffectState[],
+    /** Ticks until the class item works again, when it was last used. */
+    cooldown: 0,
   };
   page.on('websocket', (ws) => {
     ws.on('framesent', ({ payload }) => {
@@ -33,6 +38,9 @@ export function watch(page: Page) {
         seen.location = message.location;
       }
       if (message.t === 'fired' && message.shot.hostile) seen.threats++;
+      if (message.t === 'effects') seen.effects = message.effects;
+      if (message.t === 'status' && message.active > 0)
+        seen.cooldown = message.active + message.cooldown;
       if (message.t !== 'snapshot') return;
       seen.xp = message.xp;
       seen.players = message.entities.filter(({ kind }) => kind === Kind.player);

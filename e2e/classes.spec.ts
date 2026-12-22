@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { CLASSES } from '../packages/shared/src/character.js';
+import { CLASS_ITEMS, toTicks } from '../packages/shared/src/classItem.js';
 import type { EntityState } from '../packages/shared/src/protocol.js';
 import { statsOf } from '../packages/shared/src/stats.js';
 import { WEAPONS } from '../packages/shared/src/weapon.js';
@@ -10,7 +11,10 @@ import { enter, PLAYER, watch } from './game.js';
 test.use({ baseURL: 'http://localhost:3102' });
 
 for (const { id: classId, name } of CLASSES)
-  test(`a new ${name} fights a monster and gets experience`, async ({ page, context }, info) => {
+  test(`a new ${name} fights a monster with the class item and gets experience`, async ({
+    page,
+    context,
+  }, info) => {
     const seen = watch(page);
     await signIn(context);
     await page.goto('/');
@@ -35,6 +39,19 @@ for (const { id: classId, name } of CLASSES)
     await page.keyboard.up('KeyS');
     await expect.poll(() => seen.threats).toBeGreaterThan(0);
 
+    // Aimed at the monster, for the items that work on a spot.
+    const aimAt = async ({ x, y }: EntityState) =>
+      // At this size of the window a tile is 48 pixels.
+      page.mouse.move(PLAYER.x + (x - me().x) * 48, PLAYER.y + (y - me().y) * 48 - 24);
+    await aimAt(nearest() as EntityState);
+    await page.keyboard.press('Space', { delay: 100 });
+    await expect.poll(() => seen.effects, { intervals: [20] }).toMatchObject([{ class: classId }]);
+    const { name: item, duration, cooldown } = CLASS_ITEMS[classId];
+    expect(seen.cooldown).toBe(toTicks(duration + cooldown));
+    await expect(page.getByRole('button', { name: item })).toBeVisible();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: info.outputPath(`${classId}-item.png`) });
+
     const id = nearest()?.id;
     const target = () => seen.monsters.find((monster) => monster.id === id);
     /** Presses or releases a key. */
@@ -50,8 +67,7 @@ for (const { id: classId, name } of CLASSES)
           if (!monster) return true;
           const x = monster.x - me().x;
           const y = monster.y - me().y;
-          // At this size of the window a tile is 48 pixels.
-          await page.mouse.move(PLAYER.x + x * 48, PLAYER.y + y * 48 - 24);
+          await aimAt(monster);
           const far = distance(monster) > WEAPONS[classId].range - 0.5;
           await walk('KeyD', far && x > 0.5);
           await walk('KeyA', far && x < -0.5);

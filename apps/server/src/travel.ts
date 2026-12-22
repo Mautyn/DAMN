@@ -1,5 +1,6 @@
 import { Location, portalAt, TELEPORT_TICKS, walk } from '@damn/shared';
-import { playerStats } from './combat.js';
+import { speedOf } from './combat.js';
+import { endEffects } from './effects.js';
 import type { Instance, Player } from './world.js';
 
 /**
@@ -7,7 +8,7 @@ import type { Instance, Player } from './world.js';
  * so far lead, because that is where the player sees the character.
  */
 export function portalNear({ map, location }: Instance, player: Player): Location | null {
-  const { speed } = playerStats(player);
+  const speed = speedOf(player);
   const position = player.queue.reduce((from, step) => walk(map, from, step, speed), {
     x: player.x,
     y: player.y,
@@ -25,10 +26,11 @@ export function chargeTeleport(player: Player) {
   if (player.teleport) player.teleport--;
 }
 
-/** Forgets what was meant for the place the player has just left. */
+/** Ends what was meant for the place the player has just left. */
 export function clearActions(player: Player) {
   player.steps += player.queue.length;
   player.queue = [];
   player.shots = [];
   player.teleport = null;
+  endEffects(player);
 }

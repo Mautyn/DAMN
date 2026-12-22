@@ -10,6 +10,7 @@ import {
   Look,
   middleOf,
   portalAt,
+  TICKS_PER_SECOND,
   TileMap,
   volley,
   weaponOf,
@@ -26,6 +27,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
 import { createDrops } from './drops.js';
+import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
 import type { Aim } from './mouse.js';
 import { createPrediction } from './prediction.js';
@@ -42,6 +44,10 @@ const PANEL_WIDTH = 88;
 const PROJECTILE_HEIGHT = 0.3;
 /** How long the attack animation lasts. */
 const ATTACK_SECONDS = 0.3;
+/** Seconds between two requests to use the class item while its key is held. */
+const ITEM_INTERVAL = 0.25;
+/** How visible a player hidden from monsters is. */
+const CLOAKED_ALPHA = 0.35;
 /** Pixels. The colours are the outline and red of the palette. */
 const HEALTH_BAR = { width: 14, height: 3, border: '#08070c', fill: '#881f2a' };
 
@@ -74,11 +80,14 @@ interface Actor {
 export interface Input {
   direction: Vector;
   aim: Aim;
+  /** Whether the key of the class item is held. */
+  item: boolean;
 }
 /** Tells the server what the player does. */
 interface Actions {
   step: (direction: Vector) => void;
   shoot: (angle: number) => void;
+  useItem: (target: Vector) => void;
 }
 
 /** The map with everyone on it. The camera follows the player's own character. */
@@ -91,6 +100,8 @@ export function createWorldScene(
   root.visible = false;
   const camera = root.addChild(new Container());
   const ground = camera.addChild(new Container());
+  /** Class items at work. On the ground, so that they never cover anyone or any projectile. */
+  const marks = camera.addChild(new Container());
   /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
   const standing = camera.addChild(new Container({ sortableChildren: true }));
   /** Above everything else, so that a threat never hides behind a tree. */
@@ -117,6 +128,12 @@ export function createWorldScene(
   };
   const stats = () => equippedStats(hero.class, hero.level, hero.equipment);
   const drops = createDrops(frames, standing);
+  /** What class items change in them. */
+  const noBoost = { speed: 1, fireRate: 1 };
+  let boost = noBoost;
+  /** When the class item works again, and when the server was last asked to use it. */
+  let itemReady = 0;
+  let itemAsked = -Infinity;
   let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
@@ -138,6 +155,9 @@ export function createWorldScene(
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
     prediction = null;
+    effects.receive([], self);
+    boost = noBoost;
+    itemReady = 0;
     root.visible = true;
   }
 
@@ -145,7 +165,7 @@ export function createWorldScene(
     hero.level = snapshot.level;
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
-    else prediction = createPrediction(map, snapshot, () => stats().speed);
+    else prediction = createPrediction(map, snapshot, () => stats().speed * boost.speed);
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
@@ -156,6 +176,7 @@ export function createWorldScene(
 
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
   const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
+  const effects = createEffects(frames, marks, snap);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -217,6 +238,7 @@ export function createWorldScene(
       kind === Kind.player
         ? animatePlayer(actor, classId, dx, dy, time)
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
+    actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     if (actor.health) {
       actor.health.bar.visible = health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
@@ -262,14 +284,33 @@ export function createWorldScene(
     return Math.atan2(aim.y - from.y, aim.x - from.x);
   }
 
+  /** The point on the ground under a character whose middle, as drawn, is under the mouse. */
+  function spotAt(aim: Aim): Vector {
+    const { x, y } = camera.toLocal(aim);
+    const feet = { x: x / TILE, y: y / TILE + PROJECTILE_HEIGHT };
+    return { x: feet.x, y: 2 * feet.y - middleOf(feet).y };
+  }
+
   return {
     root,
     receive(message: WorldMessage) {
-      if (message.t === 'entered') enter(message);
-      else if (message.t === 'snapshot') receive(message);
-      else if (message.t === 'inventory') equip(message);
-      else if (message.t === 'drops') drops.receive(message.drops);
-      else fire(message);
+      switch (message.t) {
+        case 'entered':
+          return enter(message);
+        case 'snapshot':
+          return receive(message);
+        case 'fired':
+          return fire(message);
+        case 'inventory':
+          return equip(message);
+        case 'drops':
+          return drops.receive(message.drops);
+        case 'effects':
+          return effects.receive(message.effects, self);
+        case 'status':
+          boost = { speed: message.speed, fireRate: message.fireRate };
+          itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;
+      }
     },
     /** Where the well next to the player leads, or null without one. */
     portal: () => prediction && portalAt(map, location, prediction.position()),
@@ -283,8 +324,8 @@ export function createWorldScene(
     },
     /** The item on the ground that the player can pick up now. */
     reachableDrop: () => prediction && drops.nearest(prediction.position()),
-    /** Time in seconds. Calls `actions` for each step and shot of the player. */
-    update(time: number, { direction, aim }: Input, actions: Actions) {
+    /** Time in seconds. Calls `actions` for whatever the player does. */
+    update(time: number, { direction, aim, item }: Input, actions: Actions) {
       const seconds = time - lastTime;
       lastTime = time;
       if (!prediction) return;
@@ -300,13 +341,18 @@ export function createWorldScene(
         }
 
       const weapon = weaponOf(hero.class, hero.equipment);
-      const rate = fireRate(weapon.rate, stats().dexterity);
+      const rate = fireRate(weapon.rate, stats().dexterity) * boost.fireRate;
       if (trigger(seconds, aim.held && !isSafe(location), rate)) {
         const angle = angleTo(aim, position);
         const actor = actors.get(self);
         if (actor) actor.attack = { time, angle };
         actions.shoot(angle);
         for (const shot of volley(weapon, prediction.position(), angle)) projectiles.add(shot);
+      }
+
+      if (item && !isSafe(location) && time >= itemReady && time - itemAsked >= ITEM_INTERVAL) {
+        itemAsked = time;
+        actions.useItem(spotAt(aim));
       }
 
       const me: EntityState = {
@@ -318,6 +364,8 @@ export function createWorldScene(
       };
       draw(me, direction.x, direction.y, time);
       for (const other of others) draw(other, other.dx, other.dy, time);
+      const drawn = new Map([me, ...others].map((entity) => [entity.id, entity]));
+      effects.update(seconds, (player) => drawn.get(player));
       const flying = projectiles.update(seconds, [me, ...others], (target) => {
         if (target.id === self) hitTime = time;
       });

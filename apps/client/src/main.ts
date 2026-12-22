@@ -6,7 +6,7 @@ import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { createInventory } from './inventory.js';
-import { listenToAction, listenToMovement } from './keyboard.js';
+import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
 import { createSettings } from './settings.js';
@@ -34,10 +34,13 @@ try {
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
   const vitals = createVitals();
-  const inventory = createInventory({
-    move: (from, to) => connection.moveItem(from, to),
-    drop: (position) => connection.dropItem(position),
-  });
+  const inventory = createInventory(
+    {
+      move: (from, to) => connection.moveItem(from, to),
+      drop: (position) => connection.dropItem(position),
+    },
+    () => nameOf(settings.get().keys.item),
+  );
   // Only what exists so far. The full HUD fills the rest.
   const panel = el('aside', 'side-panel', vitals.root, inventory.root);
   panel.hidden = true;
@@ -56,6 +59,7 @@ try {
     return drop ? { label: 'Your backpack is full', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
+  const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
@@ -67,8 +71,8 @@ try {
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
     const input = settingsWindow.isOpen()
-      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
-      : { direction: direction(), aim: aim() };
+      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
+      : { direction: direction(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
     const now = interaction();
     const key = nameOf(settings.get().keys.interact);
@@ -120,6 +124,7 @@ try {
   });
   const actions = {
     step: connection.step,
+    useItem: connection.useItem,
     shoot(angle: number) {
       connection.shoot(angle);
       sounds.shoot();

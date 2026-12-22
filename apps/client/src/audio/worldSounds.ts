@@ -1,4 +1,4 @@
-import { Kind, Location, type EntityState, type Vector } from '@damn/shared';
+import { Kind, Location, type EffectState, type EntityState, type Vector } from '@damn/shared';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
@@ -19,6 +19,7 @@ const MUSIC: Record<Location, TrackName> = {
 export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
+  let effects = new Set<number>();
   let location: Location | null = null;
   /** Unknown until the first snapshot. */
   let level = Infinity;
@@ -36,6 +37,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
       switch (message.t) {
         case 'entered':
           known = new Map();
+          effects = new Set();
           level = Infinity;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
@@ -47,6 +49,14 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;
+        case 'effects': {
+          const isNew = ({ id }: EffectState) => !effects.has(id);
+          for (const effect of message.effects.filter(isNew))
+            if (distanceTo(effect) < HEARING)
+              audio.play(effect.class === 'mage' ? 'explosion' : 'item', placementOf(effect));
+          effects = new Set(message.effects.map(({ id }) => id));
+          return;
+        }
         case 'snapshot': {
           if (message.level > level) audio.play('levelUp');
           level = message.level;

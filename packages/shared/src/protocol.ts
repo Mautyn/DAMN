@@ -11,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -33,6 +33,9 @@ const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 34;
 const FIRED_BYTES = 20;
 const DROP_BYTES = 8;
+const EFFECT_BYTES = 13;
+const STATUS_BYTES = 20;
+const MAX_POSITION = 0xffff / POSITION_STEPS;
 
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
@@ -46,6 +49,8 @@ export type ClientMessage =
   | { t: 'move'; x: number; y: number }
   /** Shoot in this direction, in radians, from where the `move` messages so far lead. */
   | { t: 'shoot'; angle: number }
+  /** Use the class item, aimed at this spot. Not all items need one. */
+  | { t: 'useItem'; x: number; y: number }
   /** Whether to send this player the projectiles of other players. Off until asked for. */
   | { t: 'showProjectiles'; show: boolean }
   /**
@@ -112,6 +117,18 @@ export interface DropState extends Vector {
   item: string;
 }
 
+/** A class item at work. */
+export interface EffectState {
+  id: number;
+  /** Whose item it is, which says what it looks like. */
+  class: ClassId;
+  /** The player it surrounds, or who used it when it stays on a spot. */
+  player: number;
+  /** Where it began. */
+  x: number;
+  y: number;
+}
+
 /** The state after one server tick. */
 export interface Snapshot {
   t: 'snapshot';
@@ -158,6 +175,19 @@ export type ServerMessage =
   | { t: 'inventory'; items: { position: number; item: string }[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
+  /** All effects near the player. Sent only when an effect appears or ends. */
+  | { t: 'effects'; effects: EffectState[] }
+  /** What class items do to the player. Sent only when that changes. */
+  | {
+      t: 'status';
+      /** Ticks until the effect of the player's own item ends. */
+      active: number;
+      /** Ticks from then until the item can be used again. */
+      cooldown: number;
+      /** Multipliers of the player's stats, exact because the client predicts with them. */
+      speed: number;
+      fireRate: number;
+    }
   | Snapshot;
 
 const CLIENT = {
@@ -169,9 +199,10 @@ const CLIENT = {
   arrived: 6,
   interact: 7,
   teleport: 8,
-  pickUp: 9,
-  moveItem: 10,
-  dropItem: 11,
+  useItem: 9,
+  pickUp: 10,
+  moveItem: 11,
+  dropItem: 12,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -182,6 +213,7 @@ const CLIENT_PAYLOAD = {
   arrived: 0,
   interact: 0,
   teleport: 0,
+  useItem: 4,
   pickUp: 4,
   moveItem: 2,
   dropItem: 1,
@@ -192,8 +224,10 @@ const SERVER = {
   entered: 3,
   snapshot: 4,
   fired: 5,
-  inventory: 6,
-  drops: 7,
+  effects: 6,
+  status: 7,
+  inventory: 8,
+  drops: 9,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -205,6 +239,10 @@ function frame(type: number, payloadBytes = 0) {
 /** Any angle to a whole number of steps within one turn. */
 const packAngle = (angle: number) => Math.round((angle / (2 * Math.PI)) * ANGLE_STEPS) & 0xffff;
 const unpackAngle = (steps: number) => (steps / ANGLE_STEPS) * 2 * Math.PI;
+
+/** The mouse can point outside the map, where there are no positions. */
+const packPosition = (tiles: number) =>
+  Math.round(Math.min(MAX_POSITION, Math.max(0, tiles)) * POSITION_STEPS);
 
 const packClass = (classId: ClassId) => CLASSES.findIndex(({ id }) => id === classId);
 const unpackClass = (index: number) => (CLASSES[index] ?? CLASSES[0]).id;
@@ -275,6 +313,10 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   }
   if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
   if (message.t === 'showProjectiles') view.setUint8(1, Number(message.show));
+  if (message.t === 'useItem') {
+    view.setUint16(1, packPosition(message.x));
+    view.setUint16(3, packPosition(message.y));
+  }
   if (message.t === 'pickUp') view.setUint32(1, message.drop);
   if (message.t === 'moveItem') {
     view.setUint8(1, message.from);
@@ -303,6 +345,12 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.arrived && data.length === 1) return { t: 'arrived' };
   if (type === CLIENT.interact && data.length === 1) return { t: 'interact' };
   if (type === CLIENT.teleport && data.length === 1) return { t: 'teleport' };
+  if (type === CLIENT.useItem && data.length === 5)
+    return {
+      t: 'useItem',
+      x: view.getUint16(1) / POSITION_STEPS,
+      y: view.getUint16(3) / POSITION_STEPS,
+    };
   if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
   if (type === CLIENT.moveItem && data.length === 3) {
     const from = view.getUint8(1);
@@ -350,14 +398,32 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(17, message.shooter);
       break;
     }
+    case 'effects':
+      view = frame(type, message.effects.length * EFFECT_BYTES);
+      message.effects.forEach(({ id, class: classId, player, x, y }, i) => {
+        const at = 1 + i * EFFECT_BYTES;
+        view.setUint32(at, id);
+        view.setUint32(at + 4, player);
+        view.setUint8(at + 8, packClass(classId));
+        view.setUint16(at + 9, packPosition(x));
+        view.setUint16(at + 11, packPosition(y));
+      });
+      break;
+    case 'status':
+      view = frame(type, STATUS_BYTES);
+      view.setUint16(1, message.active);
+      view.setUint16(3, message.cooldown);
+      view.setFloat64(5, message.speed);
+      view.setFloat64(13, message.fireRate);
+      break;
     case 'inventory':
       view = packItems(type, message.items, 1, (to, at, { position }) => to.setUint8(at, position));
       break;
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
-        to.setUint16(at + 4, Math.round(x * POSITION_STEPS));
-        to.setUint16(at + 6, Math.round(y * POSITION_STEPS));
+        to.setUint16(at + 4, packPosition(x));
+        to.setUint16(at + 6, packPosition(y));
       });
       break;
     case 'snapshot':
@@ -419,6 +485,26 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           speed: view.getUint16(13) / POSITION_STEPS,
           range: view.getUint16(15) / POSITION_STEPS,
         },
+      };
+    case SERVER.effects: {
+      const effects: EffectState[] = [];
+      for (let at = 1; at < data.length; at += EFFECT_BYTES)
+        effects.push({
+          id: view.getUint32(at),
+          player: view.getUint32(at + 4),
+          class: unpackClass(view.getUint8(at + 8)),
+          x: view.getUint16(at + 9) / POSITION_STEPS,
+          y: view.getUint16(at + 11) / POSITION_STEPS,
+        });
+      return { t: 'effects', effects };
+    }
+    case SERVER.status:
+      return {
+        t: 'status',
+        active: view.getUint16(1),
+        cooldown: view.getUint16(3),
+        speed: view.getFloat64(5),
+        fireRate: view.getFloat64(13),
       };
     case SERVER.inventory:
       return {

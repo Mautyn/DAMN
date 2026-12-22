@@ -5,6 +5,7 @@ import {
   ITEM_KINDS,
   ITEMS,
   POSITIONS,
+  powerOf,
   weaponOf,
   type ClassId,
   type Item,
@@ -139,6 +140,7 @@ export function carry(player: Player, items: Carried) {
   player.items = items;
   player.equipment = equipmentOf(items.map((carried) => carried?.item));
   player.weapon = weaponOf(player.class, player.equipment);
+  player.item.tier = powerOf(player.equipment.classItem);
 }
 
 /** A character in the game, whose items change one request at a time. */

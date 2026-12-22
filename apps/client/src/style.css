@@ -60,6 +60,11 @@ body:has(> .side-panel:not([hidden])) > #status {
   gap: calc(2 * var(--px));
 }
 
+/* The class item at work. */
+.inventory .slot.active {
+  outline: var(--px) solid var(--text-title);
+}
+
 /* What the chosen item does, next to the panel. */
 .description {
   position: fixed;
@@ -130,7 +135,7 @@ body:has(> .side-panel:not([hidden])) > #status {
   min-width: calc(44 * var(--px));
 }
 
-.settings .keys {
+.settings .pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(3 * var(--px)) calc(8 * var(--px));
