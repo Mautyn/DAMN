@@ -111,7 +111,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 The maximum level is 20 ⚑. After that, progress comes from equipment and ranking.
 
 - XP to the next level: `110 × L^1.6 + 110 × L`
-- XP from a regular monster: `10 + 5 × level`. Leaders of groups give more and their minions less, see section 6
+- XP from a regular monster: `10 + 5 × level`. Elites and leaders of groups give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
@@ -167,7 +167,7 @@ The give-up range is larger than the detection range so that a monster does not 
 | Mora | pairs of very fast projectiles from afar |
 | Likho | dense fans that leave little room |
 
-**Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their HP on level 1 divided by 70 ⚑), see one tile farther and mix fans with rings.
 
 ### Groups
 

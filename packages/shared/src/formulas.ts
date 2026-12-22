@@ -1,5 +1,5 @@
 import type { Progress } from './character.js';
-import type { MonsterRank } from './monster.js';
+import type { Species } from './monster.js';
 import { MAX_LEVEL } from './stats.js';
 
 /** The formulas of combat and levelling, see docs/GDD.md. */
@@ -29,18 +29,25 @@ export const monsterDamage = (baseDamage: number, level: number) =>
 
 export const monsterDefence = (level: number) => 0.8 * level;
 
-/** How many times the XP of a regular monster each rank gives. */
-const XP_OF_RANK: Record<MonsterRank, number> = {
-  regular: 1,
-  elite: 1,
-  boss: 1,
-  leader: 3,
-  minion: 0.4,
-};
+/** What a regular monster is worth to a character of a similar level. */
+export const monsterXp = (level: number) => 10 + 5 * level;
 
-/** What a monster is worth to a character of a similar level. */
-export const monsterXp = (level: number, rank: MonsterRank = 'regular') =>
-  (10 + 5 * level) * XP_OF_RANK[rank];
+/** The HP a typical regular monster has on level 1. */
+const REGULAR_HP = 70;
+
+/** How many times the XP of a regular monster this one gives. Elites are worth their HP. */
+export function xpShare({ rank, hp }: Pick<Species, 'rank' | 'hp'>) {
+  switch (rank) {
+    case 'elite':
+      return hp / REGULAR_HP;
+    case 'leader':
+      return 3;
+    case 'minion':
+      return 0.4;
+    default:
+      return 1;
+  }
+}
 
 /** How many levels below the player a monster can be and still give the full reward. */
 const FULL_REWARD_LEVELS = 5;

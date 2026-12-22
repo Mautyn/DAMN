@@ -194,17 +194,17 @@ test('a monster forgets who hurt it once it has healed at home', () => {
   expect([first, second].map(({ progress }) => progress.xp)).toEqual([0, 15]);
 });
 
-test('a leader gives more XP than a regular monster and a minion less', () => {
-  const earned = (['regular', 'leader', 'minion'] as const).map((rank) => {
+test('elites and leaders give more XP than a regular monster, and minions less', () => {
+  const earned = (['regular', 'leader', 'minion', 'elite'] as const).map((rank) => {
     const { instance, monster, addPlayer, run } = arena(1);
     const player = addPlayer();
-    monster.species = { ...monster.species, rank };
+    monster.species = { ...monster.species, rank, hp: 280 };
     monster.hp = 1;
     instance.queueShot(player, 0);
     run(TICKS_PER_SECOND);
     return player.progress.xp;
   });
-  expect(earned).toEqual([15, 45, 6]);
+  expect(earned).toEqual([15, 45, 6, 60]);
 });
 
 test('a far too weak monster gives little XP', () => {
