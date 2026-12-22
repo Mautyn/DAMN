@@ -47,6 +47,19 @@ export interface Character {
   points: number;
 }
 
+/** What a character has achieved. The server keeps it in memory during play and saves it. */
+export interface Progress {
+  level: number;
+  /** Towards the next level. */
+  xp: number;
+  points: number;
+  /** The multiplier on drop chances, in whole percent: 50 to 100. */
+  luck: number;
+}
+
+/** What a new character starts with, the same as the defaults in the database. */
+export const newProgress = (): Progress => ({ level: 1, xp: 0, points: 0, luck: 100 });
+
 export const isClassId = (value: unknown): value is ClassId =>
   CLASSES.some(({ id }) => id === value);
 

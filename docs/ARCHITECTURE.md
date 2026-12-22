@@ -85,7 +85,18 @@ Production uses PostgreSQL. Without a configured database the server falls back 
 
 The server applies pending migrations (`apps/server/src/db/migrations.ts`) in one transaction before it starts listening, so a failed one stops the deployment. A rollback restores the previous image but not the previous schema: each migration must leave the database usable by the version before it.
 
-A character is saved every 30 s and on changing location, death, gaining an item and leaving. An account can have one active game session.
+### Saving progress
+
+- The level, XP, points and luck of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
+- Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
+- Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.
+
+### One game per account
+
+- An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it.
+- When a connection breaks without a goodbye, the character stays in the world for 30 s, where monsters can still attack it. A player who comes back in that time continues from the same place. Closing or refreshing the page takes the character out at once.
+- In the game the client hears from the server 20 times per second, so after 5 s of silence it opens a new connection instead of waiting for the browser to notice. It enters the game again by itself, also after a restart of the server, but then at the starting point.
 
 ## Security and personal data
 
@@ -107,7 +118,7 @@ A character is saved every 30 s and on changing location, death, gaining an item
 1. A PR runs lint, types, tests, the build and a full trial deployment on Docker.
 2. A merge to `main` builds a Docker image and publishes it to GHCR.
 3. GitHub Actions deploys the image to the VPS over SSH and checks `/health`. If the new version does not start, the previous one is restored.
-4. Before a restart the server saves characters and warns players (from M2).
+4. Before stopping, the server saves characters and closes the connections with code 1012, so players see that it is restarting and return by themselves.
 5. A daily database backup leaves the VPS. Restoring it is tested before launch.
 
 The one-time setup is described in [DEPLOY.md](DEPLOY.md).

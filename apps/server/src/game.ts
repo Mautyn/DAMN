@@ -2,6 +2,8 @@ import type { IncomingMessage, Server } from 'node:http';
 import {
   CLOSE_LOGGED_OUT,
   CLOSE_NO_CHARACTER,
+  CLOSE_RECONNECTING,
+  CLOSE_REPLACED,
   decodeClientMessage,
   encodeServerMessage,
   PROTOCOL_VERSION,
@@ -10,11 +12,24 @@ import {
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
 import { startLoop } from './loop.js';
+import type { ProgressStore } from './progress.js';
 import { World } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
+/** How long a character waits in the world for a player whose connection broke. */
+const LINGER_MS = 30_000;
+/** What the server sees when a connection breaks without a goodbye. */
+const CLOSE_BROKEN = 1006;
 /** A client this far behind skips snapshots instead of filling the server's memory. */
 const MAX_BUFFERED_BYTES = 64 * 1024;
+
+/** A character in the world. An account has at most one. */
+interface Playing extends ReturnType<World['join']> {
+  accountId: number;
+  character: number;
+  /** Takes it out of the world. Runs only while its player is disconnected. */
+  leaving?: NodeJS.Timeout;
+}
 
 interface Connection {
   /** The login session it was opened with. Without one it cannot enter the game. */
@@ -25,18 +40,21 @@ interface Connection {
   greeted: boolean;
   /** Whether it answered the last ping. */
   alive: boolean;
-  /** Where the player is, once in the game. */
-  place: ReturnType<World['join']> | null;
+  /** Set once in the game. */
+  playing: Playing | null;
 }
 
 /** Runs the world and connects it to the WebSockets of logged-in players. */
 export function createGame(
   server: Server,
   authenticate: (req: IncomingMessage) => Promise<Session | null>,
-  ownsCharacter: (accountId: number, character: number) => Promise<boolean>,
+  store: ProgressStore,
+  saveIntervalMs: number,
 ) {
   const world = new World();
   const connections = new Map<WebSocket, Connection>();
+  /** By account. */
+  const games = new Map<number, Playing>();
   const sessions = new WeakMap<IncomingMessage, Session | null>();
   const wss = new WebSocketServer({
     server,
@@ -64,27 +82,85 @@ export function createGame(
     for (const [ws, { greeted }] of connections) if (greeted) send(ws, { t: 'online', count });
   };
 
+  const save = ({ character, player }: Playing) => store.save(character, player.progress);
+
+  /** Takes a character out of the world and saves it. */
+  function leave(playing: Playing) {
+    // It may have left already, for example because the character was deleted.
+    if (games.get(playing.accountId) !== playing) return;
+    games.delete(playing.accountId);
+    clearTimeout(playing.leaving);
+    world.leave(playing.instance, playing.player);
+    void save(playing);
+  }
+
+  /** Keeps a character in the world for a while, so that its player can come back to it. */
+  function linger(playing: Playing) {
+    if (games.get(playing.accountId) !== playing) return;
+    void save(playing);
+    playing.leaving = setTimeout(() => leave(playing), LINGER_MS);
+  }
+
+  /** Ends the game of a connection at once, even if its client never answers. */
+  function expel(ws: WebSocket, connection: Connection, code: number) {
+    if (connection.playing) leave(connection.playing);
+    connection.playing = null;
+    ws.close(code);
+  }
+
+  /** The newest window of an account wins, so that nobody waits for a broken connection to end. */
+  function replaceOthers(ws: WebSocket, accountId: number) {
+    for (const [other, connection] of connections) {
+      if (other === ws || connection.character === null) continue;
+      if (connection.session?.accountId !== accountId) continue;
+      connection.playing = null;
+      other.close(CLOSE_REPLACED);
+    }
+  }
+
+  /** Continues the game that is still running, or loads the character. Null if there is none. */
+  async function resumeOrLoad(ws: WebSocket, accountId: number, character: number) {
+    const running = games.get(accountId);
+    if (running?.character === character) {
+      clearTimeout(running.leaving);
+      const { player } = running;
+      // Sent by the previous connection. The new one counts its steps from here.
+      player.queue = [];
+      player.shots = [];
+      player.showsProjectiles = false;
+      return running;
+    }
+    if (running) leave(running);
+    const progress = await store.load(accountId, character);
+    // Closed while waiting, for example by logging out or by a newer window.
+    if (!progress || ws.readyState !== ws.OPEN) return null;
+    const playing: Playing = { accountId, character, ...world.join(progress) };
+    games.set(accountId, playing);
+    return playing;
+  }
+
   async function enter(ws: WebSocket, connection: Connection, character: number) {
     const { session } = connection;
     if (!session) return;
     // Set before the database answers, so that a second join is refused and a deletion finds it.
     connection.character = character;
+    replaceOthers(ws, session.accountId);
     try {
-      if (!(await ownsCharacter(session.accountId, character))) return ws.close(CLOSE_NO_CHARACTER);
+      connection.playing = await resumeOrLoad(ws, session.accountId, character);
     } catch (error) {
-      console.error('Cannot check a character', error);
+      console.error('Cannot load a character', error);
       return ws.close(1011);
     }
-    // Closed while waiting, for example by logging out or deleting the character.
-    if (ws.readyState !== ws.OPEN) return;
-    connection.place = world.join();
-    const { instance, player } = connection.place;
+    // Does nothing if the connection is already closed.
+    if (!connection.playing) return ws.close(CLOSE_NO_CHARACTER);
+    const { instance, player } = connection.playing;
     const { width, height, tiles } = instance.map;
     send(ws, { t: 'entered', self: player.id, width, height, tiles });
   }
 
   /** Returns false when the message makes no sense, which only a broken client sends. */
   function handle(ws: WebSocket, connection: Connection, data: Uint8Array) {
+    const { playing } = connection;
     const message = decodeClientMessage(data);
     if (message?.t === 'hello' && !connection.greeted) {
       if (message.version !== PROTOCOL_VERSION) {
@@ -104,16 +180,16 @@ export function createGame(
       void enter(ws, connection, message.character);
       return true;
     }
-    if (message?.t === 'move' && connection.place) {
-      connection.place.instance.queueStep(connection.place.player, message);
+    if (message?.t === 'move' && playing) {
+      playing.instance.queueStep(playing.player, message);
       return true;
     }
-    if (message?.t === 'shoot' && connection.place) {
-      connection.place.instance.queueShot(connection.place.player, message.angle);
+    if (message?.t === 'shoot' && playing) {
+      playing.instance.queueShot(playing.player, message.angle);
       return true;
     }
-    if (message?.t === 'showProjectiles' && connection.place) {
-      connection.place.player.showsProjectiles = message.show;
+    if (message?.t === 'showProjectiles' && playing) {
+      playing.player.showsProjectiles = message.show;
       return true;
     }
     return false;
@@ -126,7 +202,7 @@ export function createGame(
       character: null,
       greeted: false,
       alive: true,
-      place: null,
+      playing: null,
     };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
@@ -137,21 +213,35 @@ export function createGame(
       // With the default binaryType every message is a single Buffer.
       if (!isBinary || !handle(ws, connection, data as Buffer)) ws.close(1008, 'Invalid message');
     });
-    ws.on('close', () => {
+    ws.on('close', (code) => {
       connections.delete(ws);
-      if (connection.place) world.leave(connection.place.instance, connection.place.player);
+      const { playing } = connection;
+      if (playing && (code === CLOSE_BROKEN || code === CLOSE_RECONNECTING)) {
+        linger(playing);
+      } else if (playing) leave(playing);
       if (connection.greeted) broadcastOnline();
     });
   });
 
   const stopLoop = startLoop(() => {
     world.tick();
-    for (const [ws, { place }] of connections) {
-      if (!place || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
-      send(ws, place.instance.snapshot(place.player));
-      for (const fired of place.instance.firedNear(place.player)) send(ws, fired);
+    for (const playing of games.values()) {
+      if (!playing.player.mustSave) continue;
+      playing.player.mustSave = false;
+      void save(playing);
+    }
+    for (const [ws, { playing }] of connections) {
+      if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
+      send(ws, playing.instance.snapshot(playing.player));
+      for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
     }
   });
+
+  const autosave = setInterval(() => {
+    for (const playing of games.values()) void save(playing);
+    // Those who left while the database was not answering.
+    void store.retry();
+  }, saveIntervalMs);
 
   const heartbeat = setInterval(() => {
     for (const [ws, connection] of connections) {
@@ -166,24 +256,30 @@ export function createGame(
 
   /** Disconnects everyone who uses a login session that has just ended. */
   const kick = (ended: string) => {
-    for (const [ws, { session }] of connections)
-      if (session?.id === ended) ws.close(CLOSE_LOGGED_OUT);
+    for (const [ws, connection] of connections)
+      if (connection.session?.id === ended) expel(ws, connection, CLOSE_LOGGED_OUT);
   };
 
   /** Takes a deleted character out of the game. */
   const drop = (deleted: number) => {
-    for (const [ws, { character }] of connections)
-      if (character === deleted) ws.close(CLOSE_NO_CHARACTER);
+    for (const [ws, connection] of connections)
+      if (connection.character === deleted) expel(ws, connection, CLOSE_NO_CHARACTER);
+    // Its player may be disconnected at the moment.
+    for (const playing of games.values()) if (playing.character === deleted) leave(playing);
   };
 
-  const close = () => {
+  /** Resolves once everyone is saved. */
+  const close = async () => {
     stopLoop();
+    clearInterval(autosave);
     clearInterval(heartbeat);
+    for (const playing of games.values()) leave(playing);
     for (const ws of wss.clients) ws.close(1012, 'Server restarting');
     // A client that never finishes closing must not block a deployment.
     setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 2000).unref();
     wss.close();
+    await store.retry();
   };
 
-  return { online, kick, drop, close };
+  return { world, online, kick, drop, close };
 }

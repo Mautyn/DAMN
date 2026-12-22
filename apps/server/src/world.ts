@@ -8,6 +8,7 @@ import {
   volley,
   walk,
   type EntityState,
+  type Progress,
   type ServerMessage,
   type Snapshot,
   type TileMap,
@@ -47,6 +48,10 @@ export interface Player extends EntityState {
   charge: number;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
+  /** Changed here during play. The game saves it every 30 s and when the player leaves. */
+  progress: Progress;
+  /** Set after an event too important to wait, such as a new level. Saves after this tick. */
+  mustSave: boolean;
 }
 
 interface Projectile {
@@ -216,7 +221,7 @@ export class World {
   private readonly nextId = () => ++this.lastId;
 
   /** Puts a new player in the first instance with a free place, or in a new one. */
-  join() {
+  join(progress: Progress) {
     let instance = [...this.instances].find(({ players }) => players.size < INSTANCE_CAPACITY);
     if (!instance) this.instances.add((instance = new Instance(this.nextId)));
     const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
@@ -233,6 +238,8 @@ export class World {
       shots: [],
       charge: 1,
       showsProjectiles: false,
+      progress,
+      mustSave: false,
     };
     instance.players.add(player);
     return { instance, player };

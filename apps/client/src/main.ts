@@ -66,7 +66,11 @@ try {
           ? `Work in progress. Online: ${state.count}`
           : state.kind === 'outdated'
             ? 'A new version is available. Refresh the page.'
-            : 'Connecting to the server…';
+            : state.kind === 'replaced'
+              ? 'You are playing in another window. Refresh the page to play here.'
+              : state.kind === 'connecting' && state.restarting
+                ? 'The server is restarting. You will be back in a moment.'
+                : 'Connecting to the server…';
     },
     onWorld(message) {
       world.receive(message);

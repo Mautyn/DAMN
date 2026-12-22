@@ -237,6 +237,8 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 ## 11. Multiplayer
 
 - Players see each other in town, in the Outlands and in dungeons.
+- One account plays one character at a time. Starting in another window moves the game there ⚑.
+- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑.
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.

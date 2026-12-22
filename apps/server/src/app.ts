@@ -6,6 +6,7 @@ import { createAccounts } from './accounts.js';
 import { createCharacters } from './characters.js';
 import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
+import { createProgressStore } from './progress.js';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -21,9 +22,11 @@ export interface AppOptions {
   db: Db;
   staticDir: string;
   version: string;
+  /** How often everyone in the game is saved. */
+  saveIntervalMs?: number;
 }
 
-export function createApp({ db, staticDir, version }: AppOptions) {
+export function createApp({ db, staticDir, version, saveIntervalMs = 30_000 }: AppOptions) {
   const root = resolve(staticDir);
   const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0] ?? '/';
@@ -41,16 +44,19 @@ export function createApp({ db, staticDir, version }: AppOptions) {
 
   const accounts = createAccounts(db, (session) => game.kick(session));
   const characters = createCharacters(db, accounts.authenticate, (id) => game.drop(id));
-  const game = createGame(server, accounts.authenticate, characters.owns);
+  const game = createGame(server, accounts.authenticate, createProgressStore(db), saveIntervalMs);
 
-  const close = () =>
-    new Promise<void>((done) => {
-      game.close();
+  /** Saves everyone and disconnects them. The database must stay open until it is done. */
+  const close = async () => {
+    const saved = game.close();
+    await new Promise<void>((done) => {
       server.close(() => done());
       server.closeIdleConnections();
     });
+    await saved;
+  };
 
-  return { server, close };
+  return { server, world: game.world, close };
 }
 
 async function serveFile(root: string, urlPath: string, headOnly: boolean, res: ServerResponse) {

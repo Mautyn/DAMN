@@ -1,0 +1,88 @@
+import { expect, test, type Page } from '@playwright/test';
+import { decodeServerMessage } from '../packages/shared/src/protocol.js';
+import { signInToPlay } from './account.js';
+
+/** Clicks Play and tracks what the server tells this page. */
+async function play(page: Page) {
+  const seen = { entered: [] as number[], x: NaN };
+  page.on('websocket', (ws) =>
+    ws.on('framereceived', ({ payload }) => {
+      const message = decodeServerMessage(payload as Buffer);
+      if (message.t === 'entered') seen.entered.push(message.self);
+      if (message.t === 'snapshot') seen.x = message.x;
+    }),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Play Hero' }).click();
+  await expect.poll(() => seen.x).toBeGreaterThan(0);
+  return seen;
+}
+
+test('a silent connection is replaced and the game continues in the same place', async ({
+  page,
+}) => {
+  /** Whether the network swallows everything, without closing the connection. */
+  let silent = false;
+  let connections = 0;
+  let entered = 0;
+  let x = NaN;
+  await page.routeWebSocket('**/ws', (ws) => {
+    const mine = ++connections;
+    const broken = () => silent && mine === 1;
+    const server = ws.connectToServer();
+    ws.onMessage((message) => {
+      if (!broken()) server.send(message);
+    });
+    server.onMessage((payload) => {
+      if (broken()) return;
+      const message = decodeServerMessage(payload as Buffer);
+      if (message.t === 'entered') entered = message.self;
+      if (message.t === 'snapshot') x = message.x;
+      ws.send(payload);
+    });
+    // The server never learns that the first connection is gone.
+    ws.onClose((code, reason) => {
+      if (!broken()) void server.close({ code, reason });
+    });
+  });
+  await signInToPlay(page.context());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Play Hero' }).click();
+  await expect.poll(() => x).toBeGreaterThan(0);
+  const start = x;
+  const self = entered;
+  await page.keyboard.down('KeyD');
+  await expect.poll(() => x).toBeGreaterThan(start + 3);
+  await page.keyboard.up('KeyD');
+
+  silent = true;
+  entered = 0;
+  await expect(page.getByRole('status')).toHaveText('Connecting to the server…', {
+    timeout: 10_000,
+  });
+  await expect.poll(() => entered).toBe(self);
+  await expect.poll(() => x).toBeGreaterThan(start + 3);
+  await expect(page.getByRole('status')).toContainText('Online');
+
+  // And the character still obeys.
+  const reached = x;
+  await page.keyboard.down('KeyA');
+  await expect.poll(() => x).toBeLessThan(reached - 1);
+  await page.keyboard.up('KeyA');
+});
+
+test('playing in a second window ends the game in the first', async ({ page, context }) => {
+  await signInToPlay(context);
+  const first = await play(page);
+  const other = await context.newPage();
+  const second = await play(other);
+  await expect(page.getByRole('status')).toHaveText(
+    'You are playing in another window. Refresh the page to play here.',
+  );
+  expect(second.entered).toEqual(first.entered);
+
+  // The first window does not fight back.
+  await page.waitForTimeout(2000);
+  expect(first.entered).toHaveLength(1);
+  await expect(other.getByRole('status')).toContainText('Online');
+});

@@ -80,15 +80,6 @@ export function createCharacters(
       'POST /api/characters': create,
       'POST /api/characters/delete': remove,
     }),
-
-    async owns(accountId: number, character: number) {
-      if (!isId(character)) return false;
-      const { rows } = await db.query(
-        'SELECT 1 FROM characters WHERE id = $1 AND account_id = $2',
-        [character, accountId],
-      );
-      return rows.length > 0;
-    },
   };
 }
 

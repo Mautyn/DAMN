@@ -1,6 +1,8 @@
 import {
   CLOSE_LOGGED_OUT,
   CLOSE_NO_CHARACTER,
+  CLOSE_RECONNECTING,
+  CLOSE_REPLACED,
   decodeServerMessage,
   encodeClientMessage,
   PROTOCOL_VERSION,
@@ -10,11 +12,14 @@ import {
 } from '@damn/shared';
 
 export type ConnectionState =
-  | { kind: 'connecting' }
+  /** `restarting` when the server said it will be back in a moment. */
+  | { kind: 'connecting'; restarting: boolean }
   | { kind: 'online'; count: number }
   | { kind: 'loggedOut' }
   /** The character to play has been deleted. */
   | { kind: 'noCharacter' }
+  /** The account plays in another window now. */
+  | { kind: 'replaced' }
   | { kind: 'outdated' };
 export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' | 'fired' }>;
 
@@ -24,6 +29,14 @@ interface Handlers {
 }
 
 const MAX_RETRY_MS = 15_000;
+/**
+ * In the game the server sends something 20 times per second. After this long without anything the
+ * connection is broken, which the browser itself may notice only minutes later.
+ */
+const MAX_SILENCE_MS = 5000;
+const MAX_CONNECTING_MS = 10_000;
+/** The close code of a server that is shutting down. */
+const CLOSE_RESTARTING = 1012;
 
 /** Keeps a connection to the server and reopens it when it drops. */
 export function connect({ onState, onWorld }: Handlers) {
@@ -35,6 +48,9 @@ export function connect({ onState, onWorld }: Handlers) {
   let entered = false;
   /** Whether to be told about the projectiles of other players. The server starts with no. */
   let projectiles = false;
+  /** When the server last sent something, or when the connection started opening. */
+  let heard = 0;
+  let restarting = false;
 
   const send = (message: ClientMessage) => {
     if (ws.readyState === WebSocket.OPEN) ws.send(encodeClientMessage(message));
@@ -42,6 +58,7 @@ export function connect({ onState, onWorld }: Handlers) {
 
   const open = () => {
     let outdated = false;
+    heard = performance.now();
     ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/ws`);
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => {
@@ -49,10 +66,12 @@ export function connect({ onState, onWorld }: Handlers) {
       if (playing !== null) send({ t: 'join', character: playing });
     };
     ws.onmessage = (event: MessageEvent<ArrayBuffer>) => {
+      heard = performance.now();
       const message = decodeServerMessage(new Uint8Array(event.data));
       switch (message.t) {
         case 'online':
           attempt = 0;
+          restarting = false;
           return onState({ kind: 'online', count: message.count });
         case 'outdated':
           outdated = true;
@@ -67,19 +86,37 @@ export function connect({ onState, onWorld }: Handlers) {
       }
     };
     ws.onclose = ({ code }) => {
-      entered = false;
-      if (outdated) return;
-      if (code === CLOSE_LOGGED_OUT) {
-        playing = null;
-        return onState({ kind: 'loggedOut' });
-      }
-      if (code === CLOSE_NO_CHARACTER) return onState({ kind: 'noCharacter' });
-      onState({ kind: 'connecting' });
-      // Jitter spreads out all players reconnecting after a server restart.
-      const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** attempt++) * (0.5 + Math.random() / 2);
-      setTimeout(open, delay);
+      if (!outdated) closed(code);
     };
   };
+
+  const closed = (code: number) => {
+    entered = false;
+    if (code === CLOSE_LOGGED_OUT) {
+      playing = null;
+      return onState({ kind: 'loggedOut' });
+    }
+    if (code === CLOSE_NO_CHARACTER) return onState({ kind: 'noCharacter' });
+    // Reconnecting would throw the other window out, which would then do the same.
+    if (code === CLOSE_REPLACED) return onState({ kind: 'replaced' });
+    if (code === CLOSE_RESTARTING) restarting = true;
+    onState({ kind: 'connecting', restarting });
+    // Jitter spreads out all players reconnecting after a server restart.
+    const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** attempt++) * (0.5 + Math.random() / 2);
+    setTimeout(open, delay);
+  };
+
+  setInterval(() => {
+    const silence = performance.now() - heard;
+    const broken =
+      (ws.readyState === WebSocket.OPEN && entered && silence > MAX_SILENCE_MS) ||
+      (ws.readyState === WebSocket.CONNECTING && silence > MAX_CONNECTING_MS);
+    if (!broken) return;
+    // Closing a broken connection takes long too, so nobody waits for it.
+    ws.onopen = ws.onmessage = ws.onclose = null;
+    ws.close(CLOSE_RECONNECTING);
+    closed(CLOSE_RECONNECTING);
+  }, 1000);
   open();
 
   return {

@@ -2,6 +2,7 @@ import {
   isInSight,
   Kind,
   MONSTERS,
+  newProgress,
   PLAYER_SPEED,
   TICKS_PER_SECOND,
   Tile,
@@ -25,7 +26,7 @@ function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
   if (!monster) throw new Error('No monster');
   monster.species = { ...DROWNER, ...changes };
   const addPlayer = (dx: number, dy = 0) => {
-    const { player } = new World().join();
+    const { player } = new World().join(newProgress());
     Object.assign(player, { id: ++id, x: HOME.x + dx, y: HOME.y + dy });
     instance.players.add(player);
     return player;
@@ -264,7 +265,7 @@ test('a straight way must fit the whole body', () => {
 
 test('monsters leave alone a player who has just joined', () => {
   const world = new World();
-  const { instance, player }: { instance: Instance; player: Player } = world.join();
+  const { instance, player }: { instance: Instance; player: Player } = world.join(newProgress());
   for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) world.tick();
   expect(instance.firedNear(player)).toEqual([]);
   for (const { state } of instance.monsters) expect(state).toBe('idle');
