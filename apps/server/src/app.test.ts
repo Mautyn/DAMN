@@ -552,3 +552,33 @@ test('a teleport finishes while its player is disconnected', async () => {
   player.ws.send(right);
   await expect.poll(() => player.last('snapshot')?.steps).toBe(1);
 });
+
+test('a party gathers in town, meets in the Outlands and learns when it is over', async () => {
+  await app.close();
+  await start(undefined, Location.town);
+  const [a, b] = [await connect(hello, joinAs), await connect(hello, joinAs)];
+  const id = (player: typeof a) => player.last('entered')?.self ?? 0;
+  await expect.poll(() => a.last('players')?.players).toHaveLength(2);
+  expect(a.last('players')?.players).toContainEqual({ id: id(b), name: 'Oleg' });
+
+  a.ws.send(encodeClientMessage({ t: 'invite', player: id(b) }));
+  await expect.poll(() => b.last('party')?.invitations).toEqual([{ id: id(a), name: 'Oleg' }]);
+  expect(a.last('party')?.invited).toEqual([id(b)]);
+  b.ws.send(encodeClientMessage({ t: 'acceptInvitation', player: id(a) }));
+  await expect.poll(() => a.last('party')?.members).toMatchObject([{ id: id(b), isHere: true }]);
+
+  const [town] = app.world.instances;
+  for (const player of town?.players ?? []) Object.assign(player, WELL);
+  a.ws.send(interact);
+  await expect
+    .poll(() => b.last('party')?.members)
+    .toMatchObject([{ id: id(a), location: Location.outlands, isHere: false }]);
+  b.ws.send(interact);
+  await expect
+    .poll(() => b.last('party')?.members)
+    .toMatchObject([{ id: id(a), location: Location.outlands, isHere: true }]);
+
+  a.ws.close();
+  await expect.poll(() => b.last('party')?.members).toEqual([]);
+  expect(b.last('players')?.players).toEqual([{ id: id(b), name: 'Oleg' }]);
+});
