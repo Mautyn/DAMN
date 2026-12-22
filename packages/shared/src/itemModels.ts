@@ -114,13 +114,13 @@ const models = (
 export const MODELS: Model[] = [
   ...models('warrior', 'weapon', {
     basic: [
-      ['sword', 'Sword', [0, 6]],
+      ['sword', 'Sword', [0, 15]],
       ['axe', 'Battle Axe', [1, 8], { trait: shoots('Slow but heavy', { damage: 45, rate: 1.1 }) }],
       [
         'spear',
         'Boar Spear',
         [4, 11],
-        { trait: shoots('Reaches far', { damage: 29, rate: 1.5, range: 5.5, speed: 16 }) },
+        { trait: shoots('Reaches far', { damage: 32, rate: 1.5, range: 5.5, speed: 16 }) },
       ],
       [
         'maul',
@@ -140,11 +140,11 @@ export const MODELS: Model[] = [
         'Greatsword',
         [10, 15],
         {
-          trait: shoots('Cuts three times in a wide arc', {
-            damage: 19,
+          trait: shoots('Cuts three times at once', {
+            damage: 21,
             rate: 1.1,
             projectiles: 3,
-            spread: 0.3,
+            spread: 0.2,
           }),
         },
       ],
@@ -198,7 +198,7 @@ export const MODELS: Model[] = [
   }),
   ...models('warrior', 'classItem', {
     basic: [
-      ['horn', 'War Horn', [0, 6]],
+      ['horn', 'War Horn', [0, 15]],
       ['drum', 'War Drum', [2, 15], { trait: bonus({ dexterity: 5, defence: -2 }) }],
       ['banner', 'War Banner', [7, 15], { trait: bonus({ defence: 7, dexterity: -4 }) }],
     ],
@@ -215,7 +215,7 @@ export const MODELS: Model[] = [
   }),
   ...models('welldigger', 'weapon', {
     basic: [
-      ['pickaxe', 'Pickaxe', [0, 6]],
+      ['pickaxe', 'Pickaxe', [0, 15]],
       [
         'shovel',
         'Shovel',
@@ -263,7 +263,7 @@ export const MODELS: Model[] = [
             damage: 22,
             rate: 0.9,
             projectiles: 3,
-            spread: 0.3,
+            spread: 0.12,
             range: 5,
           }),
         },
@@ -284,7 +284,7 @@ export const MODELS: Model[] = [
   }),
   ...models('welldigger', 'classItem', {
     basic: [
-      ['lantern', 'Lantern', [0, 6]],
+      ['lantern', 'Lantern', [0, 15]],
       ['candle', 'Miner’s Candle', [2, 15], { trait: bonus({ attack: 3, defence: -2 }) }],
       ['brazier', 'Brazier', [7, 15], { trait: bonus({ hp: 80, speed: -0.1 }) }],
     ],
@@ -301,7 +301,7 @@ export const MODELS: Model[] = [
   }),
   ...models('archer', 'weapon', {
     basic: [
-      ['bow', 'Bow', [0, 6]],
+      ['bow', 'Bow', [0, 15]],
       [
         'shortbow',
         'Short Bow',
@@ -381,7 +381,7 @@ export const MODELS: Model[] = [
   }),
   ...models('archer', 'classItem', {
     basic: [
-      ['quiver', 'Quiver', [0, 6]],
+      ['quiver', 'Quiver', [0, 15]],
       ['bolt-case', 'Bolt Case', [2, 15], { trait: bonus({ attack: 3, speed: -0.1 }) }],
       ['feather-quiver', 'Feathered Quiver', [7, 15], { trait: bonus({ speed: 0.3, hp: -20 }) }],
     ],
@@ -398,7 +398,7 @@ export const MODELS: Model[] = [
   }),
   ...models('shade', 'weapon', {
     basic: [
-      ['daggers', 'Daggers', [0, 6]],
+      ['daggers', 'Daggers', [0, 15]],
       [
         'sickle',
         'Sickle',
@@ -415,7 +415,7 @@ export const MODELS: Model[] = [
         'claws',
         'Iron Claws',
         [7, 15],
-        { trait: shoots('Extremely fast, but short', { damage: 17, rate: 3.2, range: 4 }) },
+        { trait: shoots('Extremely fast', { damage: 17, rate: 3.2, range: 5 }) },
       ],
       [
         'throwing-stars',
@@ -423,10 +423,10 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots('Three at a time', {
-            damage: 12,
+            damage: 13,
             rate: 1.8,
             projectiles: 3,
-            spread: 0.18,
+            spread: 0.12,
             range: 6,
           }),
         },
@@ -482,7 +482,7 @@ export const MODELS: Model[] = [
   }),
   ...models('shade', 'classItem', {
     basic: [
-      ['cloak', 'Cloak', [0, 6]],
+      ['cloak', 'Cloak', [0, 15]],
       ['mask', 'Mask', [2, 15], { trait: bonus({ dexterity: 6, hp: -10 }) }],
       ['smoke-vial', 'Smoke Vial', [7, 15], { trait: bonus({ attack: 6, defence: -3 }) }],
     ],
@@ -499,7 +499,7 @@ export const MODELS: Model[] = [
   }),
   ...models('mage', 'weapon', {
     basic: [
-      ['staff', 'Staff', [0, 6]],
+      ['staff', 'Staff', [0, 15]],
       [
         'rod',
         'Rod',
@@ -518,7 +518,7 @@ export const MODELS: Model[] = [
         [4, 11],
         {
           trait: shoots('A slow bolt pierces all targets', {
-            damage: 33,
+            damage: 41,
             rate: 0.9,
             projectiles: 1,
             speed: 9,
@@ -531,11 +531,11 @@ export const MODELS: Model[] = [
         'Frost Staff',
         [7, 15],
         {
-          trait: shoots('A wide fan of five shards', {
-            damage: 11,
-            rate: 1.2,
+          trait: shoots('A fan of five shards', {
+            damage: 12,
+            rate: 1.1,
             projectiles: 5,
-            spread: 0.15,
+            spread: 0.09,
             range: 6,
           }),
         },
@@ -599,7 +599,7 @@ export const MODELS: Model[] = [
   }),
   ...models('mage', 'classItem', {
     basic: [
-      ['tome', 'Tome', [0, 6]],
+      ['tome', 'Tome', [0, 15]],
       ['scroll', 'Scroll', [2, 15], { trait: bonus({ dexterity: 6, defence: -1 }) }],
       ['rune-stone', 'Rune Stone', [7, 15], { trait: bonus({ defence: 6, speed: -0.1 }) }],
     ],
@@ -621,7 +621,7 @@ export const MODELS: Model[] = [
   }),
   ...models('herbalist', 'weapon', {
     basic: [
-      ['wand', 'Wand', [0, 6]],
+      ['wand', 'Wand', [0, 15]],
       [
         'birch-branch',
         'Birch Branch',
@@ -634,10 +634,10 @@ export const MODELS: Model[] = [
         [4, 11],
         {
           trait: shoots('Fires three thorns', {
-            damage: 16,
+            damage: 17,
             rate: 1.3,
             projectiles: 3,
-            spread: 0.15,
+            spread: 0.08,
           }),
         },
       ],
@@ -655,7 +655,7 @@ export const MODELS: Model[] = [
           trait: shoots('Slow spores go through all targets', {
             damage: 41,
             rate: 0.9,
-            speed: 9,
+            speed: 12,
             piercing: true,
           }),
         },
@@ -711,7 +711,7 @@ export const MODELS: Model[] = [
   }),
   ...models('herbalist', 'classItem', {
     basic: [
-      ['censer', 'Censer', [0, 6]],
+      ['censer', 'Censer', [0, 15]],
       ['herb-pouch', 'Herb Pouch', [2, 15], { trait: bonus({ attack: 3, hp: -10 }) }],
       ['healing-bell', 'Healing Bell', [7, 15], { trait: bonus({ defence: 6, dexterity: -4 }) }],
     ],
@@ -733,7 +733,7 @@ export const MODELS: Model[] = [
   }),
   ...models(null, 'armour', {
     basic: [
-      ['armour', 'Armour', [0, 6]],
+      ['armour', 'Armour', [0, 15]],
       ['jerkin', 'Leather Jerkin', [1, 7], { share: 0.7, trait: bonus({ speed: 0.2 }) }],
       ['robe', 'Robe', [1, 9], { share: 0.6, trait: bonus({ attack: 4 }) }],
       ['chainmail', 'Chainmail', [3, 10], { share: 0.9, trait: bonus({ hp: 25 }) }],
@@ -778,7 +778,7 @@ export const MODELS: Model[] = [
   }),
   ...models(null, 'ring', {
     basic: [
-      ['ring', 'Ring', [0, 6]],
+      ['ring', 'Ring', [0, 15]],
       ['iron-band', 'Iron Band', [1, 7], { share: 0.5, trait: bonus({ defence: 3 }) }],
       ['garnet-ring', 'Garnet Ring', [1, 8], { share: 0.4, trait: bonus({ attack: 4 }) }],
       ['emerald-ring', 'Emerald Ring', [3, 10], { share: 0.4, trait: bonus({ dexterity: 7 }) }],

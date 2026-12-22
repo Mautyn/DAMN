@@ -269,22 +269,22 @@ Chances apply to each player separately.
 
 ### Models ⚑
 
-There are 119 models. Each has its own tiers, so new ones keep appearing all the way to level 50, and every tier offers a choice. Basic models trade one thing for another. Rare ones, in bold, are simply better. The numbers behind the descriptions of weapons are in `packages/shared/src/itemModels.ts`. Against one target every weapon deals between 75% and 140% of the damage of the plainest one of its class and tier, and a test guards that.
+There are 119 models. Each has its own tiers, so new ones keep appearing all the way to level 50, and every tier offers a choice. Basic models trade one thing for another. Rare ones, in bold, are simply better. The numbers behind the descriptions of weapons are in `packages/shared/src/itemModels.ts`. Against one target every weapon deals between 75% and 150% of the damage of the plainest one of its class and tier, and a test guards that.
 
 #### Weapons
 
 | Class | Model | Tiers | What sets it apart |
 |---|---|---|---|
-| Warrior | Sword | 0–6 | – |
+| Warrior | Sword | 0–15 | – |
 | Warrior | Battle Axe | 1–8 | Slow but heavy |
 | Warrior | Boar Spear | 4–11 | Reaches far |
 | Warrior | Maul | 7–15 | Slow, crushes all targets |
-| Warrior | Greatsword | 10–15 | Cuts three times in a wide arc |
+| Warrior | Greatsword | 10–15 | Cuts three times at once |
 | Warrior | **Headsman’s Sword** | 0–6 | +1 range |
 | Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets |
 | Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
 | Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
-| Welldigger | Pickaxe | 0–6 | – |
+| Welldigger | Pickaxe | 0–15 | – |
 | Welldigger | Shovel | 1–8 | Light and fast |
 | Welldigger | Sledgehammer | 4–11 | Very slow, very heavy |
 | Welldigger | Anchor | 7–15 | Short but crushing |
@@ -293,7 +293,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Welldigger | **Skarbnik’s Pick** | 3–9 | +5 defence |
 | Welldigger | **Bell Hammer** | 6–15 | Sends out three waves |
 | Welldigger | **Heart of the Mountain** | 10–15 | A kill restores 3% health |
-| Archer | Bow | 0–6 | – |
+| Archer | Bow | 0–15 | – |
 | Archer | Short Bow | 1–8 | Fast, but does not reach far |
 | Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
 | Archer | Longbow | 7–15 | Reaches very far |
@@ -302,25 +302,25 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Archer | **Firebird Bow** | 3–9 | Fires a fan of three arrows |
 | Archer | **Basilisk Crossbow** | 6–15 | Heavy bolts pierce all targets |
 | Archer | **Moonstring** | 10–15 | Very fast |
-| Shade | Daggers | 0–6 | – |
+| Shade | Daggers | 0–15 | – |
 | Shade | Sickle | 1–8 | Slower, with deeper cuts |
 | Shade | Throwing Knives | 4–11 | Reach far |
-| Shade | Iron Claws | 7–15 | Extremely fast, but short |
+| Shade | Iron Claws | 7–15 | Extremely fast |
 | Shade | Throwing Stars | 10–15 | Three at a time |
 | Shade | **Mora’s Claws** | 0–6 | +10 dexterity |
 | Shade | **Viper Fangs** | 3–9 | Always strike in pairs |
 | Shade | **Death’s Sickle** | 6–15 | Reaps all targets, a kill restores 3% health |
 | Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
-| Mage | Staff | 0–6 | – |
+| Mage | Staff | 0–15 | – |
 | Mage | Rod | 1–8 | One strong bolt that reaches far |
 | Mage | Skull Staff | 4–11 | A slow bolt pierces all targets |
-| Mage | Frost Staff | 7–15 | A wide fan of five shards |
+| Mage | Frost Staff | 7–15 | A fan of five shards |
 | Mage | Orb | 10–15 | A fast stream of bolts |
 | Mage | **Three-Eyed Staff** | 0–6 | Fires a third bolt |
 | Mage | **Ember Staff** | 3–9 | Two heavy fireballs |
 | Mage | **Koshchei’s Needle** | 6–15 | Flies very far through all targets |
 | Mage | **Eye of the Storm** | 10–15 | Fires four bolts |
-| Herbalist | Wand | 0–6 | – |
+| Herbalist | Wand | 0–15 | – |
 | Herbalist | Birch Branch | 1–8 | Fast, but does not reach far |
 | Herbalist | Thorn Rod | 4–11 | Fires three thorns |
 | Herbalist | Antler Wand | 7–15 | Reaches far |
@@ -334,37 +334,37 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 | Class | Model | Tiers | What sets it apart |
 |---|---|---|---|
-| Warrior | War Horn | 0–6 | – |
+| Warrior | War Horn | 0–15 | – |
 | Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
 | Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
 | Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
 | Warrior | **Aurochs Horn** | 4–11 | +60 health |
 | Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
-| Welldigger | Lantern | 0–6 | – |
+| Welldigger | Lantern | 0–15 | – |
 | Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
 | Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
 | Welldigger | **Corpse Light** | 0–6 | +4 defence |
 | Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
 | Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
-| Archer | Quiver | 0–6 | – |
+| Archer | Quiver | 0–15 | – |
 | Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
 | Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
 | Archer | **Raven Quiver** | 0–6 | +8 dexterity |
 | Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
 | Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
-| Shade | Cloak | 0–6 | – |
+| Shade | Cloak | 0–15 | – |
 | Shade | Mask | 2–15 | +6 dexterity, -10 health |
 | Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
 | Shade | **Mist Cloak** | 0–6 | +0.3 speed |
 | Shade | **Likho’s Mask** | 4–11 | +6 attack |
 | Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
-| Mage | Tome | 0–6 | – |
+| Mage | Tome | 0–15 | – |
 | Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
 | Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
 | Mage | **Black Tome** | 0–6 | +5 attack |
 | Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
 | Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
-| Herbalist | Censer | 0–6 | – |
+| Herbalist | Censer | 0–15 | – |
 | Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
 | Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
 | Herbalist | **Widow’s Censer** | 0–6 | +30 health |
@@ -375,7 +375,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 | Model | Tiers | DEF | What sets it apart |
 |---|---|---|---|
-| Armour | 0–6 | 100% | – |
+| Armour | 0–15 | 100% | – |
 | Leather Jerkin | 1–7 | 70% | +0.2 speed |
 | Robe | 1–9 | 60% | +4 attack |
 | Chainmail | 3–10 | 90% | +25 health |
@@ -394,7 +394,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 | Model | Tiers | HP | What sets it apart |
 |---|---|---|---|
-| Ring | 0–6 | 100% | – |
+| Ring | 0–15 | 100% | – |
 | Iron Band | 1–7 | 50% | +3 defence |
 | Garnet Ring | 1–8 | 40% | +4 attack |
 | Emerald Ring | 3–10 | 40% | +7 dexterity |
