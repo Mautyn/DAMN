@@ -110,10 +110,14 @@ export interface SlotContent {
 export function createSlot(emptyLabel: string, onClick?: () => void) {
   const cooldown = el('span', 'cooldown');
   const root = createButton('', () => onClick?.());
-  const set = (item: SlotContent | null) => {
+  /** `shape` is a picture of what belongs here. An empty slot shows its silhouette. */
+  const set = (item: SlotContent | null, shape?: AnimationName) => {
     root.className = `slot ${item?.rarity ?? 'basic'}`;
     root.ariaLabel = item?.name ?? emptyLabel;
-    root.replaceChildren(...(item ? [createIcon(item.icon)] : []), cooldown);
+    const picture = item?.icon ?? shape;
+    const icon = picture && createIcon(picture);
+    if (!item) icon?.classList.add('silhouette');
+    root.replaceChildren(...(icon ? [icon] : []), cooldown);
   };
   const setCooldown = (seconds: number) => {
     cooldown.hidden = seconds <= 0;
