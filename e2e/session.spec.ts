@@ -58,9 +58,12 @@ test('a silent connection is replaced and the game continues in the same place',
 
   silent = true;
   entered = 0;
-  await expect(page.getByRole('status')).toHaveText('Connecting to the server…', {
-    timeout: 10_000,
-  });
+  // Checked on every frame, because `expect` looks once per second and the text may be gone by then.
+  await page.waitForFunction(
+    () => document.querySelector('#status')?.textContent === 'Connecting to the server…',
+    undefined,
+    { timeout: 10_000 },
+  );
   await expect.poll(() => entered).toBe(self);
   await expect.poll(() => y).toBeGreaterThan(start + 3);
   await expect(page.getByRole('status')).toContainText('Online');

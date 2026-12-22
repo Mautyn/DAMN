@@ -29,6 +29,8 @@ export interface AppOptions {
   saveIntervalMs?: number;
   /** Where players enter the world. */
   start?: Location;
+  /** Told after every tick of the game how many milliseconds it took. */
+  onTick?: (ms: number) => void;
 }
 
 export function createApp({
@@ -37,6 +39,7 @@ export function createApp({
   version,
   saveIntervalMs = 30_000,
   start = Location.town,
+  onTick,
 }: AppOptions) {
   const root = resolve(staticDir);
   const server = createServer((req, res) => {
@@ -64,6 +67,7 @@ export function createApp({
     createItemStore(db),
     saveIntervalMs,
     start,
+    onTick,
   );
 
   /** Saves everyone and disconnects them. The database must stay open until it is done. */

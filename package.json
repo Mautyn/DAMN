@@ -12,6 +12,7 @@
     "build": "pnpm art && pnpm --filter @damn/client build && pnpm --filter @damn/server build && pnpm --filter @damn/demo build",
     "start": "node apps/server/dist/index.js",
     "sim": "pnpm --filter @damn/sim start",
+    "load": "pnpm --filter @damn/load start",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",

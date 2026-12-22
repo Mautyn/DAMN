@@ -183,7 +183,7 @@ export class Instance {
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
-  /** The monsters by place, until they move. */
+  /** The monsters by place, until they move or a new one appears. */
   private monsterGrid: Grid<Monster> | null = null;
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
@@ -249,16 +249,15 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
-    this.monsterGrid = null;
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
       const { home, group } = monster;
       // Nobody joins a fight of its group, or a weak player could never win it.
       if ([...group].some(({ state }) => state !== 'idle')) this.awaitRespawn(monster);
-      else this.monsters.add(createMonster(this.nextId(), home, group));
+      else this.appear(createMonster(this.nextId(), home, group));
     }
     for (const home of this.lairs.returning(this.ticks, this.players))
-      this.monsters.add(createMonster(this.nextId(), home));
+      this.appear(createMonster(this.nextId(), home));
     for (const portal of this.portals) if (portal.closes <= this.ticks) this.portals.delete(portal);
     this.moveProjectiles();
     for (const player of this.players) {
@@ -304,6 +303,11 @@ export class Instance {
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
     this.fight?.tick();
+    this.monsterGrid = null;
+  }
+
+  private appear(monster: Monster) {
+    this.monsters.add(monster);
     this.monsterGrid = null;
   }
 
