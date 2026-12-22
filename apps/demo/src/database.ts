@@ -1,38 +1,75 @@
-import { IdbFs, PGlite } from '@electric-sql/pglite';
-import type { Db } from '../../server/src/db/migrate.js';
+import { PGlite } from '@electric-sql/pglite';
+import { migrate, type Db } from '../../server/src/db/migrate.js';
+import { migrations } from '../../server/src/db/migrations.js';
 
-const STORE_INTERVAL_MS = 2000;
+/** The contents of a database, without its schema. */
+export interface Save {
+  /** The names of the migrations that make the schema these rows fit. */
+  migrations: string[];
+  /** The rows of each table as a JSON array. */
+  tables: { name: string; rows: string }[];
+}
 
-/** The database of the demo. It runs in memory and is copied to IndexedDB. */
-export async function openDatabase() {
-  const fs = new IdbFs('damn');
-  const write = fs.syncToFs.bind(fs);
-  /** Whether a query has run since the last copy. */
-  let dirty = false;
-  // PGlite calls this after every query. A copy can take seconds, so it is made less often.
-  fs.syncToFs = async () => void (dirty = true);
-  const pglite = await PGlite.create({ fs });
+/**
+ * The database of the demo. It lives in memory. Only its rows are saved, because the files of
+ * PostgreSQL take 40 MB and every change rewrites 16 MB of them.
+ */
+export async function openDatabase(save?: Save) {
+  const pglite = await PGlite.create('memory://');
   const db: Db = {
     query: async (sql, params) =>
       params ? pglite.query(sql, params) : ((await pglite.exec(sql)).at(-1) ?? { rows: [] }),
   };
+  if (save) await restore(db, save);
+  await migrate(db);
 
-  let last = Promise.resolve();
-  let waiting = 0;
-  /** Resolves once everything so far would survive closing the page. */
-  const store = () => {
-    // One at a time, and no query may change the files in the middle.
-    waiting++;
-    const next = last.then(() => {
-      dirty = false;
-      return pglite.runExclusive(() => write());
-    });
-    last = next.catch(() => void (dirty = true)).finally(() => waiting--);
-    return next;
+  const tables = await tableNames(db);
+  const rowsOf = tables.map(
+    (name) => `SELECT '${name}' AS name, coalesce(json_agg(t), '[]')::text AS rows FROM ${name} t`,
+  );
+  return {
+    db,
+    /** Everything in the database, or null in the middle of a transaction. */
+    async dump(): Promise<Save | null> {
+      if (pglite.isInTransaction()) return null;
+      const { rows } = await db.query(rowsOf.join(' UNION ALL '));
+      return { migrations: migrations.map(({ name }) => name), tables: rows as Save['tables'] };
+    },
   };
-  setInterval(() => {
-    if (dirty && waiting === 0)
-      store().catch((error: unknown) => console.error('Cannot store the game', error));
-  }, STORE_INTERVAL_MS);
-  return { db, store };
+}
+
+async function tableNames(db: Db) {
+  const { rows } = await db.query(
+    `SELECT quote_ident(tablename) AS name FROM pg_tables
+     WHERE schemaname = 'public' AND tablename <> 'schema_migrations'`,
+  );
+  return (rows as { name: string }[]).map(({ name }) => name);
+}
+
+/** Fills an empty database. Later migrations then change the rows like those of a real server. */
+async function restore(db: Db, save: Save) {
+  await migrate(
+    db,
+    migrations.filter(({ name }) => save.migrations.includes(name)),
+  );
+  // Without the checks of foreign keys, so the order of the tables does not matter.
+  await db.query('SET session_replication_role = replica');
+  for (const { name, rows } of save.tables)
+    await db.query(
+      `INSERT INTO ${name} OVERRIDING SYSTEM VALUE
+       SELECT * FROM json_populate_recordset(NULL::${name}, $1)`,
+      [rows],
+    );
+  await db.query('SET session_replication_role = DEFAULT');
+
+  const { rows } = await db.query(
+    `SELECT quote_ident(table_name) AS table, quote_ident(column_name) AS column
+     FROM information_schema.columns WHERE table_schema = 'public' AND is_identity = 'YES'`,
+  );
+  // New rows must not get the IDs of the restored ones.
+  for (const { table, column } of rows as { table: string; column: string }[])
+    await db.query(
+      `SELECT setval(pg_get_serial_sequence('${table}', '${column}'), max(${column}))
+       FROM ${table}`,
+    );
 }

@@ -140,12 +140,13 @@ The one-time setup is described in [DEPLOY.md](DEPLOY.md).
 
 ### Demo on GitHub Pages
 
-GitHub Pages serves only files, so `apps/demo` runs the server code in the player's browser: the same world, character API and migrations, with PGlite stored in IndexedDB instead of PostgreSQL. A local stand-in replaces the WebSocket and `fetch('/api/…')`, so the client does not know the difference, and game changes reach the demo by themselves.
+GitHub Pages serves only files, so `apps/demo` runs the server code in the player's browser: the same world, character API and migrations, with PGlite in memory instead of PostgreSQL. A local stand-in replaces the WebSocket and `fetch('/api/…')`, so the client does not know the difference, and game changes reach the demo by themselves.
 
 - There is one player and no login. Characters stay in that browser and never move to the real game.
 - Server code that the demo uses must not need Node.js at run time. The build or `e2e/demo.spec.ts` fails if it does.
+- The rows of all tables are saved as JSON in IndexedDB every 2 s. The next visit applies the migrations they were saved with, inserts them and then applies the newer migrations.
 - The first visit downloads about 10 MB, mostly PGlite.
-- Only one tab can be open, because PGlite does not share its files.
+- Only one tab can be open, because two would overwrite each other's saves.
 
 ### State of the domain (2026-12-22)
 
