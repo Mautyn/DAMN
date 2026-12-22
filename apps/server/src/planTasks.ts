@@ -45,34 +45,16 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
-    id: 'monster-return',
-    status: 'started',
-    title: 'Slower return of monsters',
-    text: 'Killed monsters stay away for longer, there are fewer lairs, and a cleared one stays empty.',
-  },
-  {
     id: 'easier-start',
     status: 'started',
     title: 'A gentler way into the Outlands',
     text: 'Monsters near the start have less health, and they get harder more slowly farther away.',
   },
   {
-    id: 'item-shadows',
-    status: 'started',
-    title: 'Silhouettes of missing items',
-    text: 'Empty equipment slots show what belongs in them.',
-  },
-  {
     id: 'shared-loot',
     status: 'started',
     title: 'Loot for other classes',
     text: 'Monsters also drop items that other classes can use, to keep for another character.',
-  },
-  {
-    id: 'balance-test',
-    status: 'started',
-    title: 'Full balance test',
-    text: 'Groups, lairs, bosses and all six classes measured from level 1 to 50.',
   },
   {
     id: 'load-tests',
@@ -98,6 +80,24 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: 'This board',
     text: 'What is done and what comes next, with suggestions and reactions of players.',
+  },
+  {
+    id: 'monster-return',
+    status: 'done',
+    title: 'Slower return of monsters',
+    text: 'Killed monsters stay away for longer, there are fewer lairs, and a cleared one stays empty.',
+  },
+  {
+    id: 'balance-test',
+    status: 'done',
+    title: 'Full balance test',
+    text: 'Groups, lairs, bosses and all six classes measured from level 1 to 50.',
+  },
+  {
+    id: 'item-shadows',
+    status: 'done',
+    title: 'Silhouettes of missing items',
+    text: 'Empty equipment slots show what belongs in them.',
   },
   {
     id: 'screens',
