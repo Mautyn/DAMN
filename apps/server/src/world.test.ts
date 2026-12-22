@@ -136,8 +136,8 @@ function shootingRange(...distances: number[]) {
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();
   monsters.forEach((monster, i) => {
-    const home = { x: 10 + (distances[i] ?? 0), y: 10, level: 1 };
-    Object.assign(monster, createMonster(monster.id, Kind.drowner, DUMMY, home));
+    const home = { x: 10 + (distances[i] ?? 0), y: 10, level: 1, kind: Kind.drowner };
+    Object.assign(monster, createMonster(monster.id, home), { species: DUMMY });
     instance.monsters.add(monster);
   });
   const run = (ticks: number) => {
@@ -221,7 +221,7 @@ test('a killed monster disappears and comes back at full health', () => {
   }
   expect(instance.near(player)).toEqual([player]);
   run(RESPAWN_TICKS);
-  expect([...instance.monsters]).toMatchObject([{ x: 12, y: 10, health: 1 }]);
+  expect([...instance.monsters]).toMatchObject([{ home: { x: 12, y: 10 }, health: 1 }]);
 });
 
 test('other players’ projectiles are not sent until the player asks for them', () => {

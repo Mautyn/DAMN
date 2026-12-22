@@ -39,6 +39,7 @@ const DEFAULTS = {
   giveUp: 14,
   leash: 20,
 } as const;
+const ELITE = { ...DEFAULTS, rank: 'elite', detection: 9 } as const;
 
 const DROPLET: Attack = {
   look: Look.droplet,
@@ -52,14 +53,208 @@ const DROPLET: Attack = {
   pause: 0.9,
 };
 
+/** A fan of projectiles with this angle between neighbours. */
+const fan = (projectiles: number, spread: number, changes: Partial<Attack> = {}): Attack => ({
+  ...DROPLET,
+  projectiles,
+  spread,
+  ...changes,
+});
+/** Projectiles in all directions. */
+const ring = (projectiles: number, changes: Partial<Attack> = {}) =>
+  fan(projectiles, (2 * Math.PI) / projectiles, { speed: 5, pause: 2, ...changes });
+
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
 
 export const MONSTERS: Record<MonsterKind, Species> = {
+  // Meadows
   [Kind.drowner]: {
     ...DEFAULTS,
     hp: 70,
     speed: 4.5,
     distance: 4,
-    pattern: [DROPLET, DROPLET, { ...DROPLET, projectiles: 3, spread: 0.35, pause: 1.6 }],
+    pattern: [DROPLET, DROPLET, fan(3, 0.35, { pause: 1.6 })],
+  },
+  /** Slow and strong, has to come close. */
+  [Kind.ghoul]: {
+    ...DEFAULTS,
+    hp: 90,
+    speed: 4,
+    distance: 2,
+    pattern: [{ ...DROPLET, speed: 8, range: 4, damage: 15, pause: 1.3 }],
+  },
+  /** Weak, but fast and from afar. */
+  [Kind.raven]: {
+    ...DEFAULTS,
+    hp: 45,
+    distance: 5,
+    pattern: [
+      { ...DROPLET, speed: 8, damage: 9, pause: 0.4 },
+      { ...DROPLET, speed: 8, damage: 9, pause: 1.8 },
+    ],
+  },
+  /** Swings its scythe in wide arcs. */
+  [Kind.scarecrow]: {
+    ...ELITE,
+    hp: 280,
+    speed: 4.4,
+    distance: 3,
+    pattern: [fan(5, 0.3, { pause: 1.2 }), fan(5, 0.3, { pause: 1.2 }), ring(10)],
+  },
+
+  // Deepwood
+  /** Runs up and bites quickly. */
+  [Kind.wolf]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, speed: 9, range: 3.5, pause: 0.8 }],
+  },
+  /** Hardly moves and scatters spores. */
+  [Kind.toadstool]: {
+    ...DEFAULTS,
+    hp: 85,
+    speed: 2.5,
+    distance: 4,
+    pattern: [ring(6, { speed: 4 })],
+  },
+  /** Throws branches in wide fans. */
+  [Kind.leshy]: {
+    ...DEFAULTS,
+    hp: 110,
+    speed: 3.8,
+    distance: 5,
+    pattern: [fan(5, 0.3, { pause: 1.8 }), DROPLET],
+  },
+  /** A wall of projectiles with gaps, then a ring. */
+  [Kind.borovoy]: {
+    ...ELITE,
+    hp: 320,
+    speed: 4,
+    distance: 4,
+    pattern: [
+      fan(7, 0.35, { range: 8, pause: 1.3 }),
+      fan(6, 0.35, { range: 8, pause: 1.3 }),
+      ring(12),
+    ],
+  },
+
+  // Mire
+  /** Pecks in tight groups of three. */
+  [Kind.kikimora]: {
+    ...DEFAULTS,
+    hp: 65,
+    speed: 4.8,
+    distance: 5,
+    pattern: [fan(3, 0.15, { pause: 1.4 })],
+  },
+  /** Keeps away and shoots slow projectiles all the time. */
+  [Kind.wisp]: {
+    ...DEFAULTS,
+    hp: 45,
+    distance: 6,
+    pattern: [{ ...DROPLET, speed: 5, range: 8, damage: 10, pause: 0.8 }],
+  },
+  /** Tough, slow and spits widely. */
+  [Kind.toad]: {
+    ...DEFAULTS,
+    hp: 120,
+    speed: 3,
+    distance: 3,
+    pattern: [fan(4, 0.4, { range: 6, pause: 1.7 })],
+  },
+  /** Thrusts its trident three times and then makes a wave. */
+  [Kind.vodyanoy]: {
+    ...ELITE,
+    hp: 380,
+    speed: 3.6,
+    distance: 4,
+    pattern: [
+      fan(3, 0.12, { speed: 9, pause: 0.6 }),
+      fan(3, 0.12, { speed: 9, pause: 0.6 }),
+      fan(3, 0.12, { speed: 9, pause: 1.2 }),
+      ring(14, { speed: 4 }),
+    ],
+  },
+
+  // Cinderlands
+  /** Fast claws, always two. */
+  [Kind.striga]: {
+    ...DEFAULTS,
+    hp: 75,
+    distance: 2,
+    pattern: [fan(2, 0.25, { speed: 8, range: 4, damage: 11, pause: 0.9 })],
+  },
+  /** Throws sickles to both sides and then straight ahead. */
+  [Kind['noon-witch']]: {
+    ...DEFAULTS,
+    hp: 65,
+    speed: 4.6,
+    distance: 6,
+    pattern: [
+      fan(4, 0.4, { speed: 6, range: 8, pause: 1.1 }),
+      { ...DROPLET, speed: 10, range: 8, pause: 1.1 },
+    ],
+  },
+  /** Bursts with sparks in all directions. */
+  [Kind['ember-skull']]: {
+    ...DEFAULTS,
+    hp: 50,
+    speed: 5,
+    distance: 3,
+    pattern: [ring(8, { damage: 11, pause: 1.8 })],
+  },
+  /** Three breaths of fire, each wider than the last. */
+  [Kind.zmey]: {
+    ...ELITE,
+    hp: 400,
+    speed: 4.8,
+    distance: 5,
+    pattern: [
+      fan(3, 0.15, { speed: 8, range: 8, pause: 0.5 }),
+      fan(5, 0.18, { speed: 8, range: 8, pause: 0.5 }),
+      fan(7, 0.2, { speed: 8, range: 8, pause: 1.8 }),
+    ],
+  },
+
+  // Blacklands
+  /** Charges at the player and stamps its hooves. */
+  [Kind.bies]: {
+    ...DEFAULTS,
+    hp: 100,
+    speed: 5,
+    distance: 3,
+    pattern: [fan(3, 0.25, { pause: 1 }), fan(3, 0.25, { pause: 1 }), ring(8)],
+  },
+  /** Quick pairs of fast projectiles. */
+  [Kind.mora]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 6,
+    pattern: [
+      { ...DROPLET, speed: 10, range: 8, pause: 0.4 },
+      { ...DROPLET, speed: 10, range: 8, pause: 1.5 },
+    ],
+  },
+  /** Its fans leave little room to dodge. */
+  [Kind.likho]: {
+    ...DEFAULTS,
+    hp: 80,
+    speed: 4.4,
+    distance: 5,
+    pattern: [fan(5, 0.22, { pause: 1.5 }), fan(4, 0.22, { pause: 1.5 })],
+  },
+  /** Everything at once: aimed volleys between two rings. */
+  [Kind.koshchei]: {
+    ...ELITE,
+    hp: 450,
+    speed: 4.6,
+    distance: 5,
+    pattern: [
+      ring(12, { range: 8, pause: 0.8 }),
+      fan(3, 0.15, { speed: 9, range: 8, pause: 0.6 }),
+      fan(3, 0.15, { speed: 9, range: 8, pause: 0.8 }),
+      ring(16, { speed: 4, range: 8, pause: 1.8 }),
+    ],
   },
 };

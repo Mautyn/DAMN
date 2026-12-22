@@ -134,6 +134,27 @@ The give-up range is larger than the detection range so that a monster does not 
 
 **Drowner:** slow (4.5 tiles/s), fights from 4 tiles away. Its pattern is two single droplets and then a fan of three ⚑.
 
+**The others** ⚑ differ in speed, distance and pattern:
+
+| Monster | Way of fighting |
+|---|---|
+| Ghoul | slow, strong single hits from up close |
+| Raven | fast and weak, pairs of shots from afar |
+| Wolf | runs up and bites quickly |
+| Toadstool | hardly moves, rings of slow spores |
+| Leshy | tough, wide fans of five |
+| Kikimora | tight groups of three |
+| Wisp | keeps away, slow projectiles all the time |
+| Toad | very tough and slow, fans of four |
+| Striga | fast, double claws from up close |
+| Noon witch | sickles to the sides, then one straight ahead |
+| Ember skull | rings of sparks |
+| Bies | comes close, two fans and a ring |
+| Mora | pairs of very fast projectiles from afar |
+| Likho | dense fans that leave little room |
+
+**Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
 ## 7. World
@@ -182,7 +203,7 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-There are no monsters within 8 tiles of the starting point. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 20 at 240 tiles. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Dungeons
 

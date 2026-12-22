@@ -1,6 +1,7 @@
 import {
   isInSight,
   monsterHp,
+  MONSTERS,
   TICKS_PER_SECOND,
   walk,
   type Attack,
@@ -31,6 +32,7 @@ const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** A place where a monster appears. */
 export interface Spawn extends Vector {
+  kind: MonsterKind;
   level: number;
 }
 
@@ -61,12 +63,9 @@ export interface Monster extends EntityState {
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
 
-export function createMonster(
-  id: number,
-  kind: MonsterKind,
-  species: Species,
-  home: Spawn,
-): Monster {
+export function createMonster(id: number, home: Spawn): Monster {
+  const { kind } = home;
+  const species = MONSTERS[kind];
   const hp = monsterHp(species.hp, home.level);
   return {
     id,
