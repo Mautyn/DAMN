@@ -1,6 +1,8 @@
 import { CLASSES, type ClassId } from './character.js';
+import type { Losses } from './death.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
+import type { MonsterKind } from './monster.js';
 import type { Vector } from './movement.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
@@ -14,7 +16,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 27;
+export const PROTOCOL_VERSION = 28;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -33,7 +35,7 @@ const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
-const SNAPSHOT_BYTES = 40;
+const SNAPSHOT_BYTES = 41;
 const FIRED_BYTES = 21;
 const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
@@ -41,6 +43,9 @@ const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
 const WAVE_BYTES = 4;
+const DIED_BYTES = 20;
+/** In place of the kind of a monster when none is to blame. */
+const NO_KILLER = 255;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
 /** What the player wants to do. The server decides what happens. */
@@ -181,6 +186,15 @@ export interface PartyMember extends NamedPlayer {
   y: number;
 }
 
+/** How the player died and what it cost. */
+export interface Death {
+  /** Null when it was not a monster but deep water. */
+  killer: { kind: MonsterKind; level: number } | null;
+  lost: Losses;
+  /** What is left. */
+  left: Losses;
+}
+
 /** The state after one server tick. */
 export interface Snapshot {
   t: 'snapshot';
@@ -201,6 +215,8 @@ export interface Snapshot {
   /** How many the player carries. */
   healthPotions: number;
   manaPotions: number;
+  /** The multiplier on the chances of rare items, in whole percent. */
+  luck: number;
   /** Ticks until the teleport to town, or 0 when it is not charging. */
   teleport: number;
   /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
@@ -223,6 +239,11 @@ export type ServerMessage =
       height: number;
       tiles: Uint8Array;
     }
+  /**
+   * The player has died. Sent before `entered` of the place where the dead go, and again after a
+   * reconnection until the client has answered that with `arrived`.
+   */
+  | ({ t: 'died' } & Death)
   /**
    * A projectile of a monster or another player started flying at this tick. The client replays
    * the flight and only the server knows what it hits. The player's own are never sent.
@@ -322,6 +343,7 @@ const SERVER = {
   chests: 13,
   tiles: 14,
   wave: 15,
+  died: 16,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -604,6 +626,17 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(1, packPosition(message.x));
       view.setUint16(3, packPosition(message.y));
       break;
+    case 'died': {
+      const { killer, lost, left } = message;
+      view = frame(type, DIED_BYTES);
+      view.setUint8(1, killer?.kind ?? NO_KILLER);
+      view.setUint8(2, killer?.level ?? 0);
+      view.setFloat64(3, lost.points);
+      view.setFloat64(11, left.points);
+      view.setUint8(19, lost.luck);
+      view.setUint8(20, left.luck);
+      break;
+    }
     case 'status':
       view = frame(type, STATUS_BYTES);
       view.setUint16(1, message.active);
@@ -656,6 +689,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(37, message.maxMana);
       view.setUint8(39, message.healthPotions);
       view.setUint8(40, message.manaPotions);
+      view.setUint8(41, message.luck);
       message.entities.forEach(({ id, kind, x, y, health, class: classId }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
@@ -751,6 +785,15 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         x: view.getUint16(1) / POSITION_STEPS,
         y: view.getUint16(3) / POSITION_STEPS,
       };
+    case SERVER.died: {
+      const kind = view.getUint8(1);
+      return {
+        t: 'died',
+        killer: kind === NO_KILLER ? null : { kind: kind as MonsterKind, level: view.getUint8(2) },
+        lost: { points: view.getFloat64(3), luck: view.getUint8(19) },
+        left: { points: view.getFloat64(11), luck: view.getUint8(20) },
+      };
+    }
     case SERVER.status:
       return {
         t: 'status',
@@ -822,6 +865,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         maxMana: view.getUint16(37),
         healthPotions: view.getUint8(39),
         manaPotions: view.getUint8(40),
+        luck: view.getUint8(41),
         entities,
       };
     }

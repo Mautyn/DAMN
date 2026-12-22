@@ -573,6 +573,10 @@ Death does not delete the character, its level or its items. The character retur
 
 Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5% at worst. Defeating a boss restores 0.05, up to 1.0 ⚑. Without recovery, a few early deaths would punish the character forever.
 
+- Everyone who fought the boss gets the luck back, before its loot is rolled ⚑. Minibosses and elites do not restore it.
+- **Death screen:** opens in town and shows who killed the character, what it lost and what is left. The character is already safe, so it can stay open. A key held at the moment of death does not close it.
+- **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
+
 ## 10. Ranking
 
 Points belong to a character. The board is shared by everyone and shows nickname, class, level and points.
@@ -592,13 +596,13 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 - Players see each other in town, in the Outlands and in dungeons.
 - One account plays one character at a time. Starting in another window moves the game there ⚑.
-- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑.
+- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑. Whoever leaves on purpose disappears at once, but not in a fight, see chapter 9.
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
 - Parties of up to 8: gold nicknames above their heads and gold markers on the minimap, without HP ⚑. A marker of someone far away stays on the edge of the minimap, in their direction.
 - Invitations are sent in town, in the party window (P), to players in the same copy of it. A party has no leader: anyone in it can invite, and nobody can be thrown out ⚑. Joining another party leaves the present one.
-- A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back.
+- A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back, and so does someone who left in a fight.
 - Chat is outside the first release because it needs moderation ⚑.
 
 ## 12. Screens and UI

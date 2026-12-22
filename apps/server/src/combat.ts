@@ -18,6 +18,7 @@ import {
   powerOf,
   reduceDamage,
   REGENERATION,
+  regainLuck,
   regenerationOf,
   rewardShare,
   TICKS_PER_SECOND,
@@ -53,6 +54,9 @@ export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
     ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
     : monsterDamage(damage, shooter.level);
 
+/** How long a player counts as fighting after the last hit on either side. */
+export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
+
 /** Takes HP away. Returns whether the target has none left. */
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
@@ -81,6 +85,7 @@ export function regenerate(player: Player) {
 
 /** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
 export function drown(player: Player) {
+  player.combat = COMBAT_TICKS;
   const damage = (playerStats(player).hp * FLOOD_DAMAGE) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;
@@ -104,10 +109,14 @@ function restore(player: Player, health: number, power = 0) {
   player.mana = Math.min(mana, player.mana + mana * power);
 }
 
-/** Gives a player the full, unshared XP for a monster. A new level also heals. */
+/** Gives a player the full, unshared XP for a monster, and luck for a boss. A new level heals. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress, equipment } = player;
   restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
+  if (monster.species.rank === 'boss') {
+    regainLuck(progress);
+    player.mustSave = true;
+  }
   const xp =
     monsterXp(monster.level) *
     xpShare(monster.species) *

@@ -7,3 +7,6 @@ export function formatChange(value: number, equipped: number) {
     kind: change > 0 ? 'better' : change < 0 ? 'worse' : 'same',
   } as const;
 }
+
+/** Luck comes in whole percent and is shown as a multiplier, such as 1.0 or 0.95. */
+export const formatLuck = (percent: number) => (percent / 100).toFixed(percent % 10 === 0 ? 1 : 2);

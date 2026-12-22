@@ -27,6 +27,7 @@ export type WorldMessage = Extract<
   {
     t:
       | 'entered'
+      | 'died'
       | 'snapshot'
       | 'fired'
       | 'effects'
@@ -100,6 +101,7 @@ export function connect({ onState, onWorld }: Handlers) {
           send({ t: 'arrived' });
           if (projectiles) send({ t: 'showProjectiles', show: true });
           return onWorld(message);
+        case 'died':
         case 'snapshot':
         case 'fired':
         case 'inventory':

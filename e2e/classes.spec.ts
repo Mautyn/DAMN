@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { CLASSES } from '../packages/shared/src/character.js';
+import { CLASSES, type Character } from '../packages/shared/src/character.js';
 import { CLASS_ITEMS, toTicks } from '../packages/shared/src/classItem.js';
 import type { EntityState } from '../packages/shared/src/protocol.js';
 import { statsOf } from '../packages/shared/src/stats.js';
@@ -9,6 +9,15 @@ import { enter, PLAYER, watch } from './game.js';
 
 /** The server whose players enter the Outlands. */
 test.use({ baseURL: 'http://localhost:3102' });
+
+// A character left in a fight stays in the world for a while, and the next test would find the
+// place without the monsters that were killed there. A deleted one is gone at once.
+test.afterEach(async ({ page }) => {
+  const response = await page.request.get('/api/characters');
+  const { characters } = (await response.json()) as { characters: Character[] };
+  for (const { id, name } of characters)
+    await page.request.post('/api/characters/delete', { data: { id, name } });
+});
 
 for (const { id: classId, name } of CLASSES)
   test(`a new ${name} fights a monster with the class item and gets experience`, async ({

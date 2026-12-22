@@ -21,6 +21,7 @@ const OWN = {
   maxMana: 0,
   healthPotions: 0,
   manaPotions: 0,
+  luck: 95,
 };
 
 test.each<ClientMessage>([
@@ -53,6 +54,13 @@ test.each<ServerMessage>([
   { t: 'outdated' },
   { t: 'online', count: 300 },
   {
+    t: 'died',
+    killer: { kind: 36, level: 15 },
+    lost: { points: 12.34, luck: 10 },
+    left: { points: 111.06, luck: 90 },
+  },
+  { t: 'died', killer: null, lost: { points: 0, luck: 0 }, left: { points: 0, luck: 50 } },
+  {
     t: 'entered',
     self: 70_000,
     class: 'herbalist',
@@ -76,6 +84,7 @@ test.each<ServerMessage>([
     maxMana: 300,
     healthPotions: 6,
     manaPotions: 0,
+    luck: 50,
     teleport: 30,
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },

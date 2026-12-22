@@ -51,7 +51,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - The motions are data too: `COURSES` in the same file describes each with a change of speed, a swing, a bend and a return, which can be combined. A new one is one more entry there and in `Motion`, and a weapon or an attack uses it in its `motion` field. A curve is flown as a chain of short straight lines, so walls and hits are exact on it. What a projectile looks like is `apps/client/src/looks.ts`.
 - The client takes a monster that is gone from the snapshot, but was near enough to be seen, for dead. From this come both the sound and the blocks it breaks into.
 - The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
-- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP is marked as dead, does nothing more, and is moved to town after that tick, the same way as by the teleport. Death costs nothing else until it gets its rules (issue #30).
+- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP is marked as dead, does nothing more, and is moved to town after that tick, the same way as by the teleport.
 - The formulas of combat and levelling are pure functions in `packages/shared/src/formulas.ts`, the stats of each class are a table in `stats.ts` and its weapon is one in `weapon.ts`. `apps/server/src/combat.ts` applies them to the world. Stats are never stored: both sides compute them from the class, the level and the equipment, and the client needs them to predict its own walking and fire rate.
 - Class items are data in `packages/shared/src/classItem.ts` and work in `apps/server/src/effects.ts`. The client only asks to use one at a spot. Using one takes mana from the player, and the cooldown is too short to be worth remembering for characters that left.
 - Potions are data in `packages/shared/src/potion.ts` and work in `apps/server/src/potions.ts`. They are not items: `player.progress` has two numbers, saved with the rest of the progress. On the ground a potion is a drop like an item, but the server picks it up by itself when the player walks over it. The client asks to drink one with `drink`.
@@ -63,7 +63,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - An idle monster with no player within 26 tiles stands still and only heals, if it is hurt. With 3200 monsters and 60 players spread over the Outlands, all walking and shooting, a tick takes 5 to 6 ms on average and 11 ms at the 99th percentile, of the 50 ms there are, also when every monster is hurt and healing (measured on 2026-12-22 on a development machine, with the encoding of messages but without the network).
 - Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`, which the client sends again on every entry when the setting is on.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
-- Every tick each player gets a full snapshot: 40 bytes about the player (position, level, XP, HP, mana, potions and the teleport) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
+- Every tick each player gets a full snapshot: 41 bytes about the player (position, level, XP, HP, mana, potions, luck and the teleport) and 10 bytes per nearby object. The HP of other players is never sent, and the byte it would take says their class. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## The balance simulator
@@ -83,7 +83,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
 - `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
-- The effect for the player's death waits for the task that adds it, which calls `play`. `setVolume` follows the settings.
+- `setVolume` follows the settings.
 
 ## Instances
 
@@ -107,6 +107,12 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - The fight with a boss is `BossFight` in `apps/server/src/arena.ts`, for every dungeon alike: the gate, the HP for a party, the water and the helpers. Its room is `arena` in the table of `dungeon.ts`. Which phases, water and helpers a boss has is data in `packages/shared/src/monster.ts`, so another boss needs only a `Species` and a sprite.
 - The map of an instance can change during play. `Changes` remembers which tiles did, and the client gets them in `tiles`: only the new ones, or the whole map again after a reconnection. The music of a boss plays for as long as there is a gate on the map.
 - `apps/server/src/arena.test.ts` plays whole fights with a player who dodges, one for every class and one for a party. A change of balance that makes the boss impossible fails there.
+
+### Death
+
+- The price of death and the way luck comes back are in `packages/shared/src/death.ts`. `Instance` takes the price at the moment of death, and `rewardKill` gives luck back for every monster of the rank `boss`, so a new boss needs nothing more.
+- `player.death` holds what the death screen shows. The message `died` is sent right before `entered` and repeated after a reconnection, until the client answers with `arrived`.
+- `player.combat` counts down the ticks for which a player still counts as fighting. The game looks at it when a player leaves, whatever the reason, because a modified client can close the connection with any code.
 
 ### Parties
 
@@ -160,8 +166,9 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ### One game per account
 
-- An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it.
-- When a connection breaks without a goodbye, the character stays in the world for 30 s, where monsters can still attack it. A player who comes back in that time continues from the same place. Closing or refreshing the page takes the character out at once.
+- An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it, unless the first one is fighting.
+- When a connection breaks without a goodbye, the character stays in the world for 30 s, where monsters can still attack it. A player who comes back in that time continues from the same place. Closing or refreshing the page and logging out take the character out at once, but in a fight it stays for the same 30 s.
+- So several characters of an account can be in the world for a moment, but only one is played. The others cannot touch their items, and read the shared chest again when their player comes back to them.
 - In the game the client hears from the server 20 times per second, so after 5 s of silence it opens a new connection instead of waiting for the browser to notice. It enters the game again by itself, also after a restart of the server, but then at the starting point.
 
 ## Security and personal data

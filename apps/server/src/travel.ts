@@ -43,5 +43,6 @@ export function clearActions(player: Player) {
   player.queue = [];
   player.shots = [];
   player.teleport = null;
+  player.combat = 0;
   endEffects(player);
 }

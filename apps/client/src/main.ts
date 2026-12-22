@@ -6,6 +6,7 @@ import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
+import { createDeathScreen } from './deathScreen.js';
 import { createInventory } from './inventory.js';
 import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
@@ -61,7 +62,8 @@ try {
     leave: () => connection.leaveParty(),
   });
   document.body.append(panel, inventory.chest, inventory.description, travel.root);
-  document.body.append(party.opener, party.invitations, party.dialog);
+  const death = createDeathScreen();
+  document.body.append(party.opener, party.invitations, party.dialog, death.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
     const drop = world.reachableDrop();
@@ -108,7 +110,7 @@ try {
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
-  const isWindowOpen = () => settingsWindow.isOpen() || party.isOpen();
+  const isWindowOpen = () => settingsWindow.isOpen() || party.isOpen() || death.isOpen();
   const characters = createCharacterSelect((character) => connection.join(character));
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
@@ -145,6 +147,7 @@ try {
       travel.receive(message);
       minimap.receive(message);
       party.receive(message);
+      death.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
@@ -174,7 +177,7 @@ try {
     if (!isWindowOpen()) connection.teleport();
   });
   listenToAction('party', keys, () => {
-    if (!settingsWindow.isOpen()) party.toggle();
+    if (!settingsWindow.isOpen() && !death.isOpen()) party.toggle();
   });
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));

@@ -213,6 +213,23 @@ dialog.window .option {
   overflow: auto;
 }
 
+/* What was lost: the name, what is left and the change. */
+.death.window[open] {
+  justify-items: center;
+  text-align: center;
+  outline: none;
+}
+
+.death dl {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: calc(2 * var(--px)) calc(8 * var(--px));
+}
+
+.death .worse {
+  color: var(--text-worse);
+}
+
 .settings .option > button {
   min-width: calc(44 * var(--px));
 }
