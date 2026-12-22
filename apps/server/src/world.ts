@@ -223,6 +223,7 @@ export class Instance {
         monsters: this.monsters,
         nextId,
         kill: (player, killer) => this.die(player, killer),
+        erupt: (at, attack) => this.fire(boss, attack, attack.turn ?? 0, 1, at),
       });
   }
 
@@ -321,9 +322,16 @@ export class Instance {
     }
   }
 
-  private fire(shooter: Player | Monster, fired: Volley, angle: number, multiplier = 1) {
+  /** Fires from where the shooter stands, unless told otherwise. */
+  private fire(
+    shooter: Player | Monster,
+    fired: Volley,
+    angle: number,
+    multiplier = 1,
+    from: Vector = shooter,
+  ) {
     const damage = damageOf(shooter, fired) * multiplier;
-    for (const shot of volley(fired, shooter, angle)) {
+    for (const shot of volley(fired, from, angle)) {
       const flight = new Flight(this.map, shot);
       this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set() });
       const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };

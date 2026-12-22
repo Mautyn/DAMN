@@ -104,9 +104,10 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 4 × 4 grid of cells, a room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
 - The rooms are drawn with letters in `apps/server/src/rooms.ts`. The ground and the scenery that fill them are a table in `dungeon.ts`.
 - A spawn with `isBoss` opens the way out where it dies. Those it summons do not have it.
-- The fight with a boss is `BossFight` in `apps/server/src/arena.ts`, for every dungeon alike: the gate, the HP for a party, the water and the helpers. Its room is `arena` in the table of `dungeon.ts`. Which phases, water and helpers a boss has is data in `packages/shared/src/monster.ts`, so another boss needs only a `Species` and a sprite. An attack with `charge` makes the boss run first: `monsters.ts` moves it, and `BossFight` draws the lane on the floor and hits whoever is on it.
+- The fight with a boss is `BossFight` in `apps/server/src/arena.ts`, for every dungeon alike: the gate, the HP for a party, the water, the wells and the helpers. Its room is `arena` in the table of `dungeon.ts`. Which phases, water, wells and helpers a boss has is data in `packages/shared/src/monster.ts`, so another boss needs only a `Species` and a sprite. An attack with `charge` makes the boss run first: `monsters.ts` moves it, and `BossFight` draws the lane on the floor and hits whoever is on it.
 - The map of an instance can change during play. `Changes` remembers which tiles did, and the client gets them in `tiles`: only the new ones, or the whole map again after a reconnection. The music of a boss plays for as long as there is a gate on the map.
-- `apps/server/src/arena.test.ts` and `nest.test.ts` play whole fights with a player who dodges (`arenaBot.ts`), one for every class and one for a party. A change of balance that makes the boss impossible fails there.
+- Wells are tiles of the arena, `w` in its drawing. What bursts out of them belongs to the boss, wherever it stands. A phase has either water, wells or charges, because all of them change the same floor.
+- `apps/server/src/arena.test.ts`, `nest.test.ts` and `well.test.ts` play whole fights with a player who dodges (`arenaBot.ts`), one for every class and one for a party. A change of balance that makes the boss impossible fails there.
 
 ### Death
 

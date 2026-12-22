@@ -65,7 +65,7 @@ const LOOKAHEAD = 14;
 const NEAR = 9;
 
 /** Tiles that hurt, or soon will. */
-const DANGER = new Set<Tile>([Tile.flood, Tile.rising, Tile.lane]);
+const DANGER = new Set<Tile>([Tile.flood, Tile.rising, Tile.lane, Tile.waking]);
 /** How far a player has to walk to a safe tile, in tiles, or 0 on one. */
 function tilesToSafety(map: TileMap, { x, y }: Vector) {
   const column = Math.floor(x);

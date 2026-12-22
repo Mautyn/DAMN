@@ -1,0 +1,56 @@
+# The ground around a well that something is about to burst out of. Blocky curse light.
+size 16 16
+
+frame base-0
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrsssssrrrrrrrrr
+rrsssssrrrrrrrrr
+rrsssssrrrrrrrrr
+rrsssssrrrrrrrrr
+rrsssssrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrssssrr
+rrrrrrrrrrssssrr
+rrrrrrrrrrssssrr
+rrrrrrrrrrssssrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+
+frame base-1
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrssssssrr
+rrrrrrrrssssssrr
+rrrrrrrrssssssrr
+rrrrrrrrssssssrr
+rrrrrrrrssssssrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrssssrrrrrrrrrr
+rrssssrrrrrrrrrr
+rrssssrrrrrrrrrr
+rrssssrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+
+frame base-2
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrssssr
+rrrrrrrrrrrssssr
+rrrrrrrrrrrssssr
+rrrrrrrrrrrssssr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrssssssrrrrrrr
+rrrssssssrrrrrrr
+rrrssssssrrrrrrr
+rrrssssssrrrrrrr
+rrrssssssrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr

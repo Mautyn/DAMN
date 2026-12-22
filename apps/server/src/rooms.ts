@@ -5,6 +5,7 @@
  * - `.` floor
  * - `o` something that stands in the way, by the look of the dungeon
  * - `n` a nest
+ * - `w` the mouth of a well, which can be walked over
  * - `m` a place for a monster
  * - `S` where players enter, with floor all around
  * - `B` the home of the boss, whose room is an arena with one door that can be shut
@@ -29,24 +30,6 @@ export const ENTRANCE = parse(`
 ##...........##
 ###.........###
 ###############
-`);
-
-export const BOSS_ROOM = parse(`
-#####################
-###...............###
-##.................##
-#...................#
-#....o.........o....#
-#...................#
-#...................#
-#.........B.........#
-#...................#
-#...................#
-#....o.........o....#
-#...................#
-##.................##
-###...............###
-#####################
 `);
 
 /** The arena of the Drowner King. Its columns are narrow, so no place behind them is safe for long. */
@@ -84,6 +67,25 @@ export const NEST_ARENA = parse(`
 #...................#
 #n.................n#
 ##n...............n##
+#####################
+`);
+
+/** The arena of the Bies of the Well. There is nothing to hide behind. */
+export const WELL_ARENA = parse(`
+#####################
+##.................##
+#...................#
+#...................#
+#...w...........w...#
+#...................#
+#...................#
+#.........B.........#
+#...................#
+#...................#
+#...w...........w...#
+#...................#
+#...................#
+##.................##
 #####################
 `);
 
