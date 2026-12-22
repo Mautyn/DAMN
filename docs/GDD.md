@@ -6,7 +6,7 @@ The ⚑ mark means a decision that was not in the requirements and can be change
 
 ## 1. Theme ⚑
 
-Slavic dark fantasy with a sense of humour, built on the domain name: a *well* is also a hole in the ground.
+Grim Slavic dark fantasy with dry humour, built on the domain name: a *well* is also a hole in the ground.
 
 The town of **Wellrim** stands around the Great Well. Someone cursed it, and now monsters from folk tales climb out of every well in the land. Wells are the portals of this world, so every passage between locations looks like one. A player who dies is "fished out" in town.
 
@@ -131,7 +131,7 @@ A 512 × 512 tile map with the starting point in the centre. Monster level depen
 
 | Zone | Distance | Monster level | Mood |
 |---|---|---|---|
-| Meadows | 0–40 | 1–4 | grass, fences, the first drowners |
+| Meadows | 0–40 | 1–4 | withered grass, dead trees, graves, the first drowners |
 | Deepwood | 40–90 | 5–8 | forest, wolves, leshies |
 | Mire | 90–150 | 9–13 | swamps, kikimoras, will-o'-the-wisps |
 | Cinderlands | 150–210 | 14–17 | burnt villages, strigas, noon witches |
@@ -226,7 +226,11 @@ Deleting a character requires typing its name. The interface is in English.
 
 ## 13. Art style and sound
 
-- One 32-colour palette for the whole game and UI.
+- One dark, muted 32-colour palette for the whole game and UI.
+- It is always night. The ground is dark, flat and low in contrast; characters and monsters are clearly brighter than it, and monster projectiles are the brightest thing on screen. This follows the readability of Realm of the Mad God.
+- Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
+- Characters and monsters have a half-transparent shadow under their feet.
+- The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
 - Tiles and characters 16 × 16, elites 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them.

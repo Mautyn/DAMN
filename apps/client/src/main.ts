@@ -8,7 +8,7 @@ if (!status) throw new Error('Missing #status element');
 
 try {
   const app = new Application();
-  await app.init({ background: '#120e1a', resizeTo: window, antialias: false, roundPixels: true });
+  await app.init({ background: '#08070c', resizeTo: window, antialias: false, roundPixels: true });
   document.body.prepend(app.canvas);
 
   const scene = createStartScene(await loadAtlas());

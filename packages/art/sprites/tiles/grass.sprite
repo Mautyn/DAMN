@@ -1,4 +1,4 @@
-# Meadow grass: four variants mixed at random so repetition is not visible.
+# Withered Meadows grass: three plain variants and a rare one with bones.
 size 16 16
 
 frame base-0
@@ -12,7 +12,7 @@ ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
-ffffeeeeffffffff
+ffffeeffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
@@ -24,10 +24,10 @@ ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
-fffgfgffffffffff
-fffegeffffffffff
-ffffefffffffffff
 ffffffffffffffff
+ffffgeffffffffff
+ffffeegfffffffff
+fffffeefffffffff
 fffffffeefffffff
 ffffffffffffffff
 ffffffffffffffff
@@ -47,28 +47,28 @@ ffffffffffeeffff
 ffffffffffffeeff
 ffffffffffffffff
 ffffffffffffffff
-ffffffffffgfgfff
-ffffffffffegefff
-ffgfgffffffeffff
-ffegefffffffffff
-fffeffffffffffff
-ffffffffffffeeff
+ffffffffffgfffff
+ffffffffffeegfff
+fffffffffffeefff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
 ffffffffffffffff
 
 frame base-3
 ffffffffffffffff
 fffffeefffffffff
 ffffffffffffffff
-ffffffffff6fffff
-fffffffff6q6ffff
-ffffffffff6fffff
-ffffffffffefffff
 ffffffffffffffff
-ffeeffffffffffff
 ffffffffffffffff
-fffffgfgffffffff
-fffffegeffffffff
-ffffffefffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffff5fff5fffffff
+ffeef555ffffffff
+ffff4eee4fffffff
+ffffffffffffffff
+fffffffffff44fff
+ffffffffffffefff
 ffffffffffffffff
 ffffffffffeeffff
 ffffffffffffffff
