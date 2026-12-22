@@ -150,6 +150,20 @@ A 512 × 512 tile map with the starting point in the centre. Monster level depen
 | Cinderlands | 150–210 | 14–17 | burnt villages, strigas, noon witches |
 | Blacklands | above 210 | 18–20 | dead ground, bieses; difficulty stops rising here |
 
+Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
+
+| Zone | Ground | Scenery | Monsters | Elite |
+|---|---|---|---|---|
+| Meadows | grass | dead tree, grave, fence | drowner, ghoul, raven | scarecrow |
+| Deepwood | deepwood | spruce, stump, mushrooms | wolf, toadstool, leshy | borovoy, the forest keeper |
+| Mire | mire, bog (water) | willow, reeds, sunken skull | kikimora, wisp, toad | vodyanoy, the lord of the swamp |
+| Cinderlands | cinderlands | burnt tree, chimney, cinders | striga, noon witch, ember skull | zmey, a dragon |
+| Blacklands | blacklands | obelisk, ribs, thorns | bies, mora, likho | Koshchei the Deathless |
+
+Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
+
+![Zones with their monsters](images/zones.png)
+
 There are no monsters within 8 tiles of the starting point. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Dungeons
@@ -263,8 +277,8 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - Tiles and characters 16 × 16, elites 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
-- **Readability:** monster projectiles have a bright core and colours reserved only for them.
-- Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored).
+- **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
+- Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font. It covers Polish letters so that nicknames display correctly ⚑.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.

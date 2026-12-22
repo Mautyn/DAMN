@@ -1,0 +1,35 @@
+# Mire mud: a plain tile, two with moss and a rare one with a bone.
+size 16 16
+
+frame base-0
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+dddddddddddddddd
+
+frame base-1 from base-0
+5: ddddeeeddddddddd
+6: dddeeeeeeddddddd
+7: dddddeeddddddddd
+
+frame base-2 from base-0
+10: ddddddddddeeeddd
+11: ddddddddeeeeeddd
+12: dddddddddeeddddd
+
+frame base-3 from base-0
+7: dddd3ddd3ddddddd
+8: ddddd333dddddddd
+9: dddd3ddd3ddddddd
