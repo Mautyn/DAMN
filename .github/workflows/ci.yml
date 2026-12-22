@@ -31,8 +31,6 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      # Only warns, see docs/GDD.md, section 6.
-      - run: pnpm sim
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
       - name: Keep the pictures of failed tests
@@ -53,6 +51,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         if: steps.pages.outputs.enabled == 'true'
         with: { path: apps/demo/dist }
+
+  # Only warns, see docs/GDD.md, section 6. A job of its own, so that it takes no time from the tests.
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install -g pnpm@10.28.0
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm sim
 
   image:
     runs-on: ubuntu-latest
