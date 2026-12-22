@@ -40,7 +40,7 @@ interface Connection {
   character: number | null;
   /** Whether it is logged in and said hello with a matching version. */
   greeted: boolean;
-  /** Whether it answered the last ping. */
+  /** Whether it answered the last ping or said hello since. */
   alive: boolean;
   /** Set once in the game. */
   playing: Playing | null;
@@ -200,6 +200,7 @@ export function createGame(
         return true;
       }
       connection.greeted = true;
+      connection.alive = true;
       broadcastOnline();
       return true;
     }
@@ -290,12 +291,14 @@ export function createGame(
 
   const heartbeat = setInterval(() => {
     for (const [ws, connection] of connections) {
-      if (!connection.alive || !connection.greeted) {
+      if (!connection.alive) {
         ws.terminate();
         continue;
       }
       connection.alive = false;
-      ws.ping();
+      // Whoever does not say hello before the next heartbeat is disconnected. Not before this one,
+      // because the connection may have been opened a moment ago.
+      if (connection.greeted) ws.ping();
     }
   }, HEARTBEAT_MS);
 
