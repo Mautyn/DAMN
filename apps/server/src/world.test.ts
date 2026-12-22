@@ -1,9 +1,11 @@
-import { PLAYER_SPEED, TICKS_PER_SECOND } from '@damn/shared';
+import { Kind, PICKAXE, PLAYER_SPEED, TICKS_PER_SECOND, Tile } from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   INSTANCE_CAPACITY,
   MAX_QUEUED_STEPS,
   MAX_SAVED_STEPS,
+  MONSTER_HP,
+  RESPAWN_TICKS,
   VIEW,
   World,
   type Player,
@@ -32,14 +34,15 @@ test('a player sees only what is near', () => {
   const world = new World();
   const { instance, player } = world.join();
   const { player: other } = world.join();
+  const playersNear = (of: Player) => instance.near(of).filter(({ kind }) => kind === Kind.player);
   Object.assign(player, { x: 32, y: 32 });
 
   Object.assign(other, { x: 32 + VIEW.x, y: 32 - VIEW.y });
-  expect(instance.near(player)).toEqual([player, other]);
+  expect(playersNear(player)).toEqual([player, other]);
   other.x += 0.1;
-  expect(instance.near(player)).toEqual([player]);
+  expect(playersNear(player)).toEqual([player]);
   Object.assign(other, { x: 32, y: 32 + VIEW.y + 0.1 });
-  expect(instance.near(player)).toEqual([player]);
+  expect(playersNear(player)).toEqual([player]);
 });
 
 const right = { x: 1, y: 0 };
@@ -104,4 +107,144 @@ test('the well stops a player, however many steps are sent', () => {
     world.tick();
   }
   expect(player.y).toBeCloseTo(37);
+});
+
+/** A shooter facing a row of monsters to the right, at these distances. */
+function shootingRange(...distances: number[]) {
+  const world = new World();
+  const { instance, player } = world.join();
+  Object.assign(player, { x: 10, y: 10 });
+  const monsters = [...instance.monsters].slice(0, distances.length);
+  instance.monsters.clear();
+  monsters.forEach((monster, i) => {
+    Object.assign(monster, { x: 10 + (distances[i] ?? 0), y: 10 });
+    instance.monsters.add(monster);
+  });
+  const run = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) world.tick();
+  };
+  return { world, instance, player, monsters, run, hp: () => monsters.map(({ hp }) => hp) };
+}
+const HIT = MONSTER_HP - PICKAXE.damage;
+
+test('a piercing projectile hits everything in its range once', () => {
+  const { instance, player, run, hp } = shootingRange(2, 4, 6);
+  instance.queueShot(player, 0);
+  run(20);
+  expect(hp()).toEqual([HIT, HIT, MONSTER_HP]);
+  expect(instance.projectiles.size).toBe(0);
+});
+
+test('a projectile that does not pierce stops at the nearest target', () => {
+  // So close together that it reaches both in the same tick.
+  const { instance, player, run, hp } = shootingRange(2.2, 2);
+  player.weapon = { ...PICKAXE, piercing: false };
+  instance.queueShot(player, 0);
+  run(20);
+  expect(hp()).toEqual([MONSTER_HP, HIT]);
+});
+
+test('every projectile of a shot can hit', () => {
+  const { instance, player, run, hp } = shootingRange(1, 4);
+  player.weapon = { ...PICKAXE, projectiles: 2, spread: 0.1, piercing: false };
+  instance.queueShot(player, 0);
+  run(20);
+  expect(hp()).toEqual([MONSTER_HP - 2 * PICKAXE.damage, MONSTER_HP]);
+});
+
+test('a faster projectile arrives sooner', () => {
+  const ticksToHit = (speed: number) => {
+    const { instance, player, run, hp } = shootingRange(4);
+    player.weapon = { ...PICKAXE, speed };
+    instance.queueShot(player, 0);
+    let ticks = 0;
+    for (; hp()[0] === MONSTER_HP && ticks < 100; ticks++) run(1);
+    return ticks;
+  };
+  expect(ticksToHit(10)).toBeLessThan(ticksToHit(5));
+});
+
+test('a projectile does not fly through a wall', () => {
+  const { instance, player, run, hp } = shootingRange(3);
+  instance.map.fill(Tile.tree, 11, 9);
+  instance.queueShot(player, 0);
+  run(20);
+  expect(hp()).toEqual([MONSTER_HP]);
+});
+
+test('players cannot damage each other, and their bodies do not stop projectiles', () => {
+  const { world, instance, player, run, hp } = shootingRange(3);
+  const { player: other } = world.join();
+  Object.assign(other, { x: 11.5, y: 10 });
+  const before = structuredClone(other);
+  player.weapon = { ...PICKAXE, piercing: false };
+  instance.queueShot(player, 0);
+  run(20);
+  // The shot went right through the other player.
+  expect(hp()).toEqual([HIT]);
+  expect({ ...other, allowance: 0, charge: 0 }).toEqual({ ...before, allowance: 0, charge: 0 });
+  const seen = instance.snapshot(other).entities.find(({ id }) => id === other.id);
+  expect(seen?.health).toBe(1);
+});
+
+test('a killed monster disappears and comes back at full health', () => {
+  const { instance, player, monsters, run } = shootingRange(2);
+  for (let shots = 0; shots < Math.ceil(MONSTER_HP / PICKAXE.damage); shots++) {
+    expect(instance.near(player)).toContain(monsters[0]);
+    instance.queueShot(player, 0);
+    run(TICKS_PER_SECOND);
+  }
+  expect(instance.near(player)).toEqual([player]);
+  run(RESPAWN_TICKS);
+  expect([...instance.monsters]).toMatchObject([{ x: 12, y: 10, health: 1 }]);
+});
+
+test('other players’ projectiles are not sent until the player asks for them', () => {
+  const { world, instance, player, run } = shootingRange();
+  const { player: other } = world.join();
+  Object.assign(other, { x: 12, y: 10 });
+  instance.queueShot(player, 0);
+  run(1);
+  expect(instance.projectiles.size).toBe(1);
+  expect(instance.firedNear(other)).toEqual([]);
+
+  player.showsProjectiles = true;
+  other.showsProjectiles = true;
+  expect(instance.firedNear(other)).toMatchObject([{ t: 'fired', shot: { x: 10, angle: 0 } }]);
+  // The client already draws its own.
+  expect(instance.firedNear(player)).toEqual([]);
+  Object.assign(other, { x: 50, y: 50 });
+  expect(instance.firedNear(other)).toEqual([]);
+
+  Object.assign(other, { x: 12, y: 10 });
+  run(1);
+  expect(instance.firedNear(other)).toEqual([]);
+});
+
+test('a client that sends more shots than time allows does not shoot faster', () => {
+  const { instance, player, run } = shootingRange();
+  player.showsProjectiles = true;
+  const watcher = { ...player };
+  let fired = 0;
+  const seconds = 20;
+  for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
+    for (let j = 0; j < 10; j++) instance.queueShot(player, 0);
+    run(1);
+    fired += instance.firedNear(watcher).length;
+  }
+  expect(fired).toBeGreaterThanOrEqual(Math.floor(seconds * PICKAXE.rate));
+  expect(fired).toBeLessThanOrEqual(Math.ceil(seconds * PICKAXE.rate) + 1);
+});
+
+test('a shot starts where the steps sent before it lead', () => {
+  const { instance, player, run } = shootingRange();
+  const watcher = { ...player, showsProjectiles: true };
+  for (let i = 0; i < 2; i++) instance.queueStep(player, right);
+  instance.queueShot(player, 0);
+  instance.queueStep(player, right);
+  run(1);
+  expect(instance.firedNear(watcher)).toEqual([]);
+  run(1);
+  const [fired] = instance.firedNear(watcher);
+  expect(fired?.shot.x).toBeCloseTo(10 + 2 * STEP);
 });

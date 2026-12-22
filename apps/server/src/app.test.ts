@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   decodeServerMessage,
   encodeClientMessage,
+  Kind,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -47,10 +48,12 @@ const connect = async (...first: (Uint8Array | string)[]) => {
   for (const message of first) ws.send(message);
   const last = <T extends ServerMessage['t']>(t: T) =>
     inbox.findLast((m): m is Extract<ServerMessage, { t: T }> => m.t === t);
-  return { ws, inbox, closed, last };
+  const players = () => last('snapshot')?.entities.filter(({ kind }) => kind === Kind.player);
+  return { ws, inbox, closed, last, players };
 };
 const hello = encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION });
 const joinGame = encodeClientMessage({ t: 'join' });
+const shoot = encodeClientMessage({ t: 'shoot', angle: 0 });
 const right = encodeClientMessage({ t: 'move', x: 1, y: 0 });
 
 test('/health returns the version', async () => {
@@ -83,7 +86,7 @@ test('an old client is told to refresh', async () => {
 test('players in the same place see each other joinGame, move and leave', async () => {
   const a = await connect(hello, joinGame);
   const b = await connect(hello, joinGame);
-  await expect.poll(() => a.last('snapshot')?.entities.length).toBe(2);
+  await expect.poll(() => a.players()?.length).toBe(2);
   const id = b.last('entered')?.self;
   const seenByA = () => a.last('snapshot')?.entities.find((e) => e.id === id);
   const startX = seenByA()?.x ?? NaN;
@@ -92,7 +95,26 @@ test('players in the same place see each other joinGame, move and leave', async 
   await expect.poll(() => seenByA()?.x).toBeGreaterThan(startX + 1);
 
   b.ws.close();
-  await expect.poll(() => a.last('snapshot')?.entities.length).toBe(1);
+  await expect.poll(() => a.players()?.length).toBe(1);
+});
+
+test('other players’ projectiles are sent only to those who turned them on', async () => {
+  const byDefault = await connect(hello, joinGame);
+  const curious = await connect(
+    hello,
+    joinGame,
+    encodeClientMessage({ t: 'showProjectiles', show: true }),
+  );
+  const shooter = await connect(hello, joinGame);
+  await expect.poll(() => curious.players()?.length).toBe(3);
+  shooter.ws.send(shoot);
+  await expect.poll(() => curious.last('fired')).toMatchObject({ shot: { angle: 0 } });
+
+  const { tick = 0 } = curious.last('fired') ?? {};
+  for (const player of [byDefault, shooter]) {
+    await expect.poll(() => player.last('snapshot')?.tick).toBeGreaterThan(tick + 2);
+    expect(player.last('fired')).toBeUndefined();
+  }
 });
 
 test('a modified client flooding the server with steps gets no farther than the well', async () => {
@@ -124,6 +146,7 @@ test.each<[string, (Uint8Array | string)[]]>([
   ['garbage after hello', [hello, new Uint8Array([3])]],
   ['join before hello', [joinGame]],
   ['move before join', [hello, right]],
+  ['shot before join', [hello, shoot]],
   ['second hello', [hello, hello]],
   ['second join', [hello, joinGame, joinGame]],
 ])('an invalid message closes only that connection: %s', async (_name, messages) => {
@@ -132,7 +155,7 @@ test.each<[string, (Uint8Array | string)[]]>([
 
   const received = good.inbox.length;
   await expect.poll(() => good.inbox.length).toBeGreaterThan(received + 2);
-  expect(good.last('snapshot')?.entities).toHaveLength(1);
+  expect(good.players()).toHaveLength(1);
 });
 
 test('an oversized message closes only that connection', async () => {
