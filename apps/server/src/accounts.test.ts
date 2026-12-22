@@ -108,12 +108,13 @@ test('refuses requests that our client never sends', async () => {
 });
 
 test('limits attempts per address', async () => {
-  const from = (ip: string) => post('login', 'null', { ...json, 'x-forwarded-for': ip });
-  for (let i = 0; i < 30; i++) expect((await from('1.1.1.1')).status).toBe(401);
+  // Refused only after being counted, and without hashing a password, which is slow.
+  const from = (ip: string) => post('login', '', { 'x-forwarded-for': ip });
+  for (let i = 0; i < 30; i++) expect((await from('1.1.1.1')).status).toBe(415);
   expect((await from('1.1.1.1')).status).toBe(429);
   // The first address is whatever the client claims.
   expect((await from('2.2.2.2, 1.1.1.1')).status).toBe(429);
-  expect((await from('2.2.2.2')).status).toBe(401);
+  expect((await from('2.2.2.2')).status).toBe(415);
 });
 
 test('a limiter starts over after its window', () => {
