@@ -421,7 +421,8 @@ Chances apply to each player separately.
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
-- **Kind:** each of the four slots is equally likely. A weapon or a class item always suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
+- **Kind:** each of the four slots is equally likely. A weapon or a class item suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
+- **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The label of an item on the ground names its class if it is not the player’s own.
 - **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.

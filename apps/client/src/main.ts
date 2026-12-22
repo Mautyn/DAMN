@@ -105,7 +105,7 @@ try {
     const drop = world.reachableDrop();
     if (drop && !inventory.isFull())
       return {
-        label: drop.item.name,
+        label: inventory.nameOnGround(drop.item),
         run: () => inventory.request(() => connection.pickUp(drop.id)),
       };
     const passage = world.passage();

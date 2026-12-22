@@ -438,14 +438,19 @@ export class Instance {
       if (chest) {
         // The loot of a miniboss lies side by side in front of its chest.
         const loot = potion ? [...items, potion] : items;
+        // Closer together when there is a lot, so that all of it can be reached.
+        const gap = Math.min(1, 4 / (loot.length - 1));
         loot.forEach((thing, i) => {
-          const x = chest.x + 0.5 + i - (loot.length - 1) / 2;
+          const x = chest.x + 0.5 + gap * (i - (loot.length - 1) / 2);
           this.drop(player, { x, y: chest.y + 1.9 }, thing);
         });
         continue;
       }
-      for (const item of items) this.drop(player, monster, item);
-      // To the side, so that it does not hide an item.
+      // Side by side, because only the nearest one can be picked up. The potion is on the other side.
+      const gap = Math.min(0.6, 1.5 / (items.length - 1));
+      items.forEach((item, i) => {
+        this.drop(player, { x: monster.x + gap * i, y: monster.y }, item);
+      });
       if (potion) this.drop(player, { x: monster.x - 0.6, y: monster.y }, potion);
     }
     this.fight?.end(monster);

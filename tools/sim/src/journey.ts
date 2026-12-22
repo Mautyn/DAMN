@@ -1,4 +1,5 @@
 import {
+  fits,
   ITEM_KINDS,
   MAX_LEVEL,
   powerOf,
@@ -97,7 +98,7 @@ export function travel(classId: ClassId, seed: number): Milestone[] {
         for (const { item } of player.drops)
           items = items.map((worn, i) =>
             item.kind !== 'potion' &&
-            ITEM_KINDS[i] === item.kind &&
+            fits(item, i, classId) &&
             (!worn || powerOf(item) > powerOf(worn))
               ? item
               : worn,
