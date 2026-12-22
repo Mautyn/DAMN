@@ -1,10 +1,9 @@
-import { Location } from '@damn/shared';
 import { startServer } from './server.js';
 import { LocalWebSocket } from './ws.js';
 
 const LOCK_TIMEOUT_MS = 3000;
 
-/** Resolves to false when another tab has the demo open. Two of them would break the database. */
+/** Resolves to false when another tab has the demo open. Two of them would overwrite each other's saves. */
 function lockDatabase(): Promise<boolean> {
   return new Promise((resolve) => {
     // A page that has just been refreshed may still hold the lock for a moment.
@@ -25,9 +24,7 @@ if (!status) throw new Error('Missing #status element');
 try {
   status.textContent = 'Loading the demo…';
   if (await lockDatabase()) {
-    // Lets the e2e test start next to the monsters.
-    const outlands = new URLSearchParams(location.search).get('start') === 'outlands';
-    const { server, fetch } = await startServer(outlands ? Location.outlands : Location.town);
+    const { server, fetch } = await startServer();
 
     LocalWebSocket.server = server;
     const realFetch = window.fetch.bind(window);
