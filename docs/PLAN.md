@@ -1,5 +1,7 @@
 # Work plan
 
+The board at `/plan` shows this to players in short, see [ARCHITECTURE.md](ARCHITECTURE.md#the-plan).
+
 Each task is a separate issue with a scope and completion criteria. Milestones are ordered so that something can be run and checked after each one. Balance is measured from M3 on, not just before launch.
 
 ## M0 Foundations

@@ -1,4 +1,3 @@
-const DATABASE = 'damn-demo';
 const STORE = 'saves';
 
 const done = <T>(request: IDBRequest<T>) =>
@@ -8,8 +7,8 @@ const done = <T>(request: IDBRequest<T>) =>
   });
 
 /** A single value in IndexedDB. */
-export async function openStorage<T>() {
-  const request = indexedDB.open(DATABASE, 1);
+export async function openStorage<T>(name: string) {
+  const request = indexedDB.open(name, 1);
   request.onupgradeneeded = () => request.result.createObjectStore(STORE);
   const database = await done(request);
   const store = (mode: IDBTransactionMode) => database.transaction(STORE, mode).objectStore(STORE);

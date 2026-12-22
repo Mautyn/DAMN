@@ -101,7 +101,8 @@ dd {
 /* Buttons and fields */
 
 button,
-input {
+input,
+textarea {
   box-sizing: border-box;
   min-width: 0;
   height: calc(17 * var(--px));
@@ -153,7 +154,7 @@ input:disabled {
 }
 
 button:focus-visible,
-input:focus {
+:is(input, textarea):focus {
   outline-width: var(--px);
 }
 
@@ -168,10 +169,17 @@ input:focus {
   text-transform: uppercase;
 }
 
-input {
+input,
+textarea {
   width: 100%;
   border-image: var(--art-window) 5 fill / calc(5 * var(--px)) stretch;
   caret-color: var(--color-q);
+}
+
+textarea {
+  display: block;
+  height: auto;
+  resize: none;
 }
 
 input::placeholder {

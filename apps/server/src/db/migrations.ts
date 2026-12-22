@@ -153,4 +153,27 @@ export const migrations: readonly Migration[] = [
       CREATE INDEX account_tokens_account_id_idx ON account_tokens (account_id);
     `,
   },
+  {
+    name: '006-plan',
+    sql: `
+      CREATE TABLE proposals (
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        status text NOT NULL DEFAULT 'proposed'
+          CHECK (status IN ('proposed', 'queued', 'started', 'done')),
+        title text NOT NULL,
+        description text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX proposals_account_id_idx ON proposals (account_id);
+
+      CREATE TABLE plan_reactions (
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        -- A task of planTasks.ts, or "p" and the number of a proposal. So not a foreign key.
+        card text NOT NULL,
+        reaction text NOT NULL CHECK (reaction IN ('like', 'dislike', 'love')),
+        PRIMARY KEY (account_id, card)
+      );
+    `,
+  },
 ];

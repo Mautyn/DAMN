@@ -1,0 +1,35 @@
+# What players think of a card on the board at /plan.
+size 9 9
+
+frame like-0
+....00...
+...0q0...
+...0q0...
+.000q000.
+0n0qqqqp0
+0n0qqqqp0
+0n0qqqqp0
+0n0qqqp0.
+.0000000.
+
+frame dislike-0
+.0000000.
+0j0444430
+0j0444430
+0j0444430
+0j0444430
+.00040000
+...040...
+...040...
+....00...
+
+frame love-0
+.........
+.00...00.
+0oo0.0nn0
+0onn0nnn0
+0nnnnnnn0
+.0nnnnm0.
+..0nnm0..
+...0m0...
+....0....

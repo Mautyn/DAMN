@@ -9,6 +9,7 @@ import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
 import { createItemStore } from './items.js';
 import type { Mailer } from './mailer.js';
+import { createPlan } from './plan.js';
 import { createProgressStore } from './progress.js';
 import { createRanking } from './ranking.js';
 
@@ -75,6 +76,8 @@ export function createApp({
     if (path === '/api/characters' || path.startsWith('/api/characters/'))
       return void characters.handle(path, req, res);
     if (path === '/api/ranking') return void ranking.handle(path, req, res);
+    if (path === '/api/plan' || path.startsWith('/api/plan/'))
+      return void plan.handle(path, req, res);
     if (path.startsWith('/api/')) return void accounts.handle(path, req, res);
     if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
     void serveFile(root, path, req.method === 'HEAD', res);
@@ -86,6 +89,7 @@ export function createApp({
   });
   const characters = createCharacters(db, accounts.authenticate, (id) => game.drop(id));
   const ranking = createRanking(db, accounts.authenticate);
+  const plan = createPlan(db, accounts.authenticate);
   const game = createGame(
     server,
     accounts.authenticate,
@@ -109,10 +113,13 @@ export function createApp({
   return { server, world: game.world, close };
 }
 
+/** Pages with an address of their own. */
+const PAGES: Record<string, string> = { '/': '/index.html', '/plan': '/plan.html' };
+
 async function serveFile(root: string, urlPath: string, headOnly: boolean, res: ServerResponse) {
   let file: string;
   try {
-    file = resolve(join(root, decodeURIComponent(urlPath === '/' ? '/index.html' : urlPath)));
+    file = resolve(join(root, decodeURIComponent(PAGES[urlPath] ?? urlPath)));
     if (!file.startsWith(root + sep)) throw new Error('Path outside the directory');
     if (!(await stat(file)).isFile()) throw new Error('Not a file');
   } catch {

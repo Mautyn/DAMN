@@ -26,11 +26,12 @@ body:has(> #menu:not([hidden]) :is(form, #demo-note)) > #status {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: calc(4 * var(--px)) calc(6 * var(--px));
+  gap: calc(4 * var(--px));
 }
 
+/* All five fit in one row of the smallest screen. */
 #menu > footer > button {
-  width: calc(72 * var(--px));
+  width: calc(60 * var(--px));
 }
 
 /* Below the buttons. */

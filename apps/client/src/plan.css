@@ -1,0 +1,152 @@
+@import './ui/ui.css';
+
+/* There is much more to read here than in the game, so the pixels are smaller. */
+:root {
+  --px: 2px;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--color-0);
+}
+
+body > header,
+#status,
+#board {
+  box-sizing: border-box;
+  max-width: calc(860 * var(--px));
+  margin: 0 auto;
+  padding: 0 calc(6 * var(--px));
+}
+
+body > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(4 * var(--px)) calc(10 * var(--px));
+  padding-block: calc(8 * var(--px));
+}
+
+#actions {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--px));
+}
+
+a {
+  color: var(--text-title);
+}
+
+a:focus-visible {
+  outline: var(--px) solid var(--color-q);
+}
+
+#note {
+  flex-basis: 100%;
+}
+
+#note:empty,
+#status:empty {
+  display: none;
+}
+
+#status {
+  padding-bottom: calc(6 * var(--px));
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: calc(6 * var(--px));
+  padding-bottom: calc(12 * var(--px));
+}
+
+#board > section {
+  display: grid;
+  gap: calc(3 * var(--px));
+}
+
+#board h2 {
+  padding-bottom: calc(2 * var(--px));
+  border-bottom: var(--px) solid var(--color-3);
+  color: var(--text-title);
+}
+
+.card {
+  display: grid;
+  gap: calc(3 * var(--px));
+  overflow-wrap: anywhere;
+}
+
+.card > .text {
+  white-space: pre-line;
+}
+
+.reactions,
+.card > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(2 * var(--px));
+}
+
+.reaction {
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+
+/* Without a login the numbers still have to be readable. */
+.reaction:disabled {
+  filter: none;
+  border-image-source: none;
+}
+
+.reaction[aria-pressed='true'] {
+  border-image-source: var(--art-button-primary);
+}
+
+dialog {
+  width: min(calc(240 * var(--px)), 100vw);
+  max-width: none;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgb(from var(--color-0) r g b / 70%);
+}
+
+dialog > form {
+  display: grid;
+  gap: calc(4 * var(--px));
+}
+
+dialog .field {
+  align-items: start;
+}
+
+dialog .field > span {
+  padding-top: calc(3 * var(--px));
+}
+
+dialog footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(4 * var(--px));
+}
+
+@media (width < 960px) {
+  #board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width < 600px) {
+  #board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

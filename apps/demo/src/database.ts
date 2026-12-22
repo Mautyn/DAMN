@@ -1,4 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
+import type { Session } from '../../server/src/accounts.js';
 import { migrate, type Db } from '../../server/src/db/migrate.js';
 import { migrations } from '../../server/src/db/migrations.js';
 
@@ -42,6 +43,16 @@ export async function openDatabase(save?: Save) {
       return { migrations: migrations.map(({ name }) => name), tables: rows as Save['tables'] };
     },
   };
+}
+
+/** The only account of a demo, created on the first visit, and the session of whoever plays. */
+export async function openDemoAccount(db: Db): Promise<Session> {
+  await db.query(
+    `INSERT INTO accounts (email, nickname, password_hash)
+     SELECT 'demo@example.com', 'Demo', '' WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
+  );
+  const { rows } = await db.query('SELECT id FROM accounts');
+  return { id: 'demo', accountId: (rows as [{ id: number }])[0].id, role: 'player' };
 }
 
 async function tableNames(db: Db) {

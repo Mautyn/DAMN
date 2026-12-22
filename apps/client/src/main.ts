@@ -248,6 +248,8 @@ try {
       ranking.toggle();
   });
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
+  // Beside the game, which would otherwise have to load again.
+  menu.querySelector('#menu-plan')?.addEventListener('click', () => window.open('plan', '_blank'));
   menu.querySelector('#menu-settings')?.addEventListener('click', settingsWindow.open);
   menu.querySelector('#menu-account')?.addEventListener('click', account.open);
   // The server then closes the connection, which brings the login form back.
