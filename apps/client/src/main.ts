@@ -1,4 +1,4 @@
-import { LOCATION_NAMES } from '@damn/shared';
+import { LOCATION_NAMES, POTION_KINDS } from '@damn/shared';
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { createCharacterSelect } from './characters.js';
@@ -37,7 +37,10 @@ try {
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
-  const vitals = createVitals();
+  const vitals = createVitals(
+    (potion) => connection.drink(potion),
+    (potion) => nameOf(settings.get().keys[`${potion}Potion`]),
+  );
   const inventory = createInventory(
     {
       move: (from, to) => connection.moveItem(from, to),
@@ -160,6 +163,10 @@ try {
   listenToAction('interact', keys, () => {
     if (!isWindowOpen()) interaction()?.run?.();
   });
+  for (const potion of POTION_KINDS)
+    listenToAction(`${potion}Potion`, keys, () => {
+      if (!isWindowOpen()) connection.drink(potion);
+    });
   listenToAction('teleport', keys, () => {
     if (!isWindowOpen()) connection.teleport();
   });

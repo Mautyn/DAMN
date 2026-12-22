@@ -1,22 +1,35 @@
-import { ITEMS, type DropState, type Item, type Vector } from '@damn/shared';
+import { ITEMS, potionOf, type DropState, type Item, type Potion, type Vector } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 
 /** How close an item has to be to pick it up, in tiles. */
 const REACH = 1.5;
 
-/** The items on the ground that belong to the player. */
+interface Drop {
+  id: number;
+  item: Item | Potion;
+  at: Vector;
+  sprite: Sprite;
+}
+/** Potions are picked up by walking over them, so only items wait for a key. */
+const isItem = (drop: Drop): drop is Drop & { item: Item } => drop.item.kind !== 'potion';
+
+const pictureOf = (item: Item | Potion): AnimationName => {
+  if (item.kind === 'potion') return `objects/potions/${item.restores}`;
+  return item.rarity === 'basic' ? 'objects/loot/basic' : 'objects/loot/rare';
+};
+
+/** The items and potions on the ground that belong to the player. */
 export function createDrops(frames: (name: AnimationName) => Texture[], standing: Container) {
-  let drops: { id: number; item: Item; at: Vector; sprite: Sprite }[] = [];
+  let drops: Drop[] = [];
 
   return {
     receive(list: DropState[]) {
       for (const { sprite } of drops) sprite.destroy();
       drops = list.flatMap(({ id, x, y, item: itemId }) => {
-        const item = ITEMS.get(itemId);
+        const item = ITEMS.get(itemId) ?? potionOf(itemId);
         if (!item) return [];
-        const name = item.rarity === 'basic' ? 'objects/loot/basic' : 'objects/loot/rare';
-        const sprite = standing.addChild(new Sprite(frames(name)[0]));
+        const sprite = standing.addChild(new Sprite(frames(pictureOf(item))[0]));
         sprite.anchor.set(0.5, 1);
         // Characters on the same spot stand in front of it.
         sprite.zIndex = y - 0.01;
@@ -29,10 +42,11 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
     },
     /** The nearest item that can be picked up from here. */
     nearest({ x, y }: Vector) {
-      const distance = ({ at }: (typeof drops)[0]) => Math.hypot(at.x - x, at.y - y);
+      const distance = ({ at }: Drop) => Math.hypot(at.x - x, at.y - y);
       return drops
+        .filter(isItem)
         .filter((drop) => distance(drop) <= REACH)
-        .reduce<(typeof drops)[0] | null>(
+        .reduce<(Drop & { item: Item }) | null>(
           (best, drop) => (best && distance(best) <= distance(drop) ? best : drop),
           null,
         );

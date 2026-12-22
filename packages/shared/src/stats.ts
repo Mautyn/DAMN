@@ -7,6 +7,8 @@ export const MAX_LEVEL = 50;
 export interface Stats {
   /** Full health. */
   hp: number;
+  /** Full mana, which class items use up. */
+  mana: number;
   /** Raises the damage dealt. */
   attack: number;
   /** Taken off the damage of every hit received. */
@@ -21,6 +23,7 @@ export interface Stats {
 export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, number]>> = {
   warrior: {
     hp: [150, 1228],
+    mana: [100, 160],
     attack: [12, 84],
     defence: [6, 50],
     speed: [6, 6.4],
@@ -28,6 +31,7 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
   },
   welldigger: {
     hp: [170, 1395],
+    mana: [100, 160],
     attack: [10, 69],
     defence: [8, 62],
     speed: [5.8, 6.2],
@@ -35,6 +39,7 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
   },
   archer: {
     hp: [110, 796],
+    mana: [100, 180],
     attack: [12, 84],
     defence: [2, 25],
     speed: [6.4, 7],
@@ -42,6 +47,7 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
   },
   shade: {
     hp: [115, 850],
+    mana: [100, 180],
     attack: [11, 81],
     defence: [3, 26],
     speed: [6.8, 7.4],
@@ -49,6 +55,7 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
   },
   mage: {
     hp: [90, 629],
+    mana: [120, 240],
     attack: [15, 104],
     defence: [1, 17],
     speed: [6.1, 6.5],
@@ -56,6 +63,7 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
   },
   herbalist: {
     hp: [105, 791],
+    mana: [120, 240],
     attack: [10, 69],
     defence: [2, 25],
     speed: [6.2, 6.6],
@@ -73,6 +81,7 @@ export function statsOf(classId: ClassId, level: number): Stats {
     first + ((last - first) * (level - 1)) / (MAX_LEVEL - 1);
   return {
     hp: Math.round(at(table.hp)),
+    mana: Math.round(at(table.mana)),
     attack: at(table.attack),
     defence: at(table.defence),
     speed: at(table.speed),

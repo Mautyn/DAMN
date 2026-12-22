@@ -55,10 +55,20 @@ export interface Progress {
   points: number;
   /** The multiplier on drop chances, in whole percent: 50 to 100. */
   luck: number;
+  /** How many it carries, up to `MAX_POTIONS`. */
+  healthPotions: number;
+  manaPotions: number;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
-export const newProgress = (): Progress => ({ level: 1, xp: 0, points: 0, luck: 100 });
+export const newProgress = (): Progress => ({
+  level: 1,
+  xp: 0,
+  points: 0,
+  luck: 100,
+  healthPotions: 2,
+  manaPotions: 2,
+});
 
 export const isClassId = (value: unknown): value is ClassId =>
   CLASSES.some(({ id }) => id === value);

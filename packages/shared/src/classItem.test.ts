@@ -1,12 +1,17 @@
 import { expect, test } from 'vitest';
 import { CLASSES } from './character.js';
 import { CLASS_ITEMS, strengthen, toTicks } from './classItem.js';
+import { MANA_REGENERATION } from './formulas.js';
 import { MAX_TIER } from './itemModels.js';
+import { MAX_LEVEL, statsOf } from './stats.js';
 
-test('no class item can work all the time', () => {
+test('mana limits class items: a few uses in a row, and then no more than half of the time', () => {
   for (const { id } of CLASSES) {
-    const { duration, cooldown } = CLASS_ITEMS[id];
-    expect(cooldown).toBeGreaterThan(2 * duration);
+    const { duration, cooldown, mana } = CLASS_ITEMS[id];
+    expect(cooldown).toBeLessThanOrEqual(1);
+    expect(statsOf(id, 1).mana / mana).toBeGreaterThanOrEqual(3);
+    const secondsPerUse = mana / (statsOf(id, MAX_LEVEL).mana * MANA_REGENERATION);
+    expect(duration / secondsPerUse).toBeLessThan(0.55);
     // Whole ticks, or the client and the server would count differently.
     expect(toTicks(duration) / toTicks(1)).toBe(duration);
     expect(toTicks(cooldown) / toTicks(1)).toBe(cooldown);

@@ -65,6 +65,7 @@ type Row = [type: string, name: string, tiers: readonly [number, number], design
 
 const LABELS: Record<keyof Stats, string> = {
   hp: 'health',
+  mana: 'mana',
   attack: 'attack',
   defence: 'defence',
   speed: 'speed',

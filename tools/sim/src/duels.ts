@@ -56,7 +56,8 @@ export function duel(
     let seconds = 0;
     let lost = 0;
     for (let i = 0; i < fights; i++) {
-      player.progress = { ...player.progress, level, xp: 0 };
+      // Without potions, which only delay the end.
+      player.progress = { ...player.progress, level, xp: 0, healthPotions: 0, manaPotions: 0 };
       const { hp } = playerStats(player);
       player.hp = hp;
       const result = fight(player, kind, level);

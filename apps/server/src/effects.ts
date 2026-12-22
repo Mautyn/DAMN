@@ -129,7 +129,9 @@ export class Effects {
     item.wanted = null;
     // Asking too early changes nothing, so a modified client cannot skip the cooldown.
     if (!wanted || item.active > 0 || item.cooldown > 0) return;
-    const { duration, cooldown } = CLASS_ITEMS[player.class];
+    const { duration, cooldown, mana } = CLASS_ITEMS[player.class];
+    if (player.mana < mana) return;
+    player.mana -= mana;
     item.active = toTicks(duration);
     item.cooldown = toTicks(cooldown);
     this.use(player, wanted);
@@ -299,21 +301,4 @@ export class Effects {
       y: player.y + (wanted.y - player.y) * part,
     };
   }
-}
-
-/** Remembers the cooldowns of characters that left, so that coming back does not skip them. */
-export function createCooldowns(now: () => number = Date.now) {
-  /** When the item of each character works again, in milliseconds. */
-  const ready = new Map<number, number>();
-  return {
-    keep(character: number, { active, cooldown }: ItemState) {
-      const time = now();
-      for (const [other, end] of ready) if (end <= time) ready.delete(other);
-      if (active + cooldown > 0)
-        ready.set(character, time + ((active + cooldown) / TICKS_PER_SECOND) * 1000);
-    },
-    restore(character: number, item: ItemState) {
-      item.cooldown = Math.max(0, toTicks(((ready.get(character) ?? 0) - now()) / 1000));
-    },
-  };
 }

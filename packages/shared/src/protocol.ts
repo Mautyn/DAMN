@@ -2,6 +2,7 @@ import { CLASSES, type ClassId } from './character.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
+import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import type { PortalState } from './travel.js';
 
@@ -12,7 +13,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 24;
+export const PROTOCOL_VERSION = 25;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -31,7 +32,7 @@ const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
-const SNAPSHOT_BYTES = 34;
+const SNAPSHOT_BYTES = 40;
 const FIRED_BYTES = 21;
 const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
@@ -53,6 +54,8 @@ export type ClientMessage =
   | { t: 'shoot'; angle: number }
   /** Use the class item, aimed at this spot. Not all items need one. */
   | { t: 'useItem'; x: number; y: number }
+  /** Drink a potion. */
+  | { t: 'drink'; potion: PotionKind }
   /** Whether to send this player the projectiles of other players. Off until asked for. */
   | { t: 'showProjectiles'; show: boolean }
   /**
@@ -139,7 +142,7 @@ export interface EntityState {
 /** An item on the ground that only this player sees. */
 export interface DropState extends Vector {
   id: number;
-  /** The ID in `ITEMS`. */
+  /** The ID in `ITEMS`, or that of a potion. */
   item: string;
 }
 
@@ -184,6 +187,11 @@ export interface Snapshot {
   /** Whole numbers. Only the dead have 0. */
   hp: number;
   maxHp: number;
+  mana: number;
+  maxMana: number;
+  /** How many the player carries. */
+  healthPotions: number;
+  manaPotions: number;
   /** Ticks until the teleport to town, or 0 when it is not charging. */
   teleport: number;
   /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
@@ -264,6 +272,7 @@ const CLIENT = {
   acceptInvitation: 14,
   declineInvitation: 15,
   leaveParty: 16,
+  drink: 17,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -282,6 +291,7 @@ const CLIENT_PAYLOAD = {
   acceptInvitation: 4,
   declineInvitation: 4,
   leaveParty: 0,
+  drink: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -440,6 +450,7 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setUint16(1, packPosition(message.x));
     view.setUint16(3, packPosition(message.y));
   }
+  if (message.t === 'drink') view.setUint8(1, POTION_KINDS.indexOf(message.potion));
   if (message.t === 'pickUp') view.setUint32(1, message.drop);
   if (message.t === 'moveItem') {
     view.setUint8(1, message.from);
@@ -474,6 +485,10 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
       x: view.getUint16(1) / POSITION_STEPS,
       y: view.getUint16(3) / POSITION_STEPS,
     };
+  if (type === CLIENT.drink && data.length === 2) {
+    const potion = POTION_KINDS[view.getUint8(1)];
+    return potion ? { t: 'drink', potion } : null;
+  }
   if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
   if (type === CLIENT.moveItem && data.length === 3) {
     const from = view.getUint8(1);
@@ -608,6 +623,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(30, message.hp);
       view.setUint16(32, message.maxHp);
       view.setUint8(34, message.teleport);
+      view.setUint16(35, message.mana);
+      view.setUint16(37, message.maxMana);
+      view.setUint8(39, message.healthPotions);
+      view.setUint8(40, message.manaPotions);
       message.entities.forEach(({ id, kind, x, y, health, class: classId }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
@@ -754,6 +773,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         hp: view.getUint16(30),
         maxHp: view.getUint16(32),
         teleport: view.getUint8(34),
+        mana: view.getUint16(35),
+        maxMana: view.getUint16(37),
+        healthPotions: view.getUint8(39),
+        manaPotions: view.getUint8(40),
         entities,
       };
     }

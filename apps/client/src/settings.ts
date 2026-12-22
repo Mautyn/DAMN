@@ -7,6 +7,8 @@ export const DEFAULT_KEYS = {
   down: 'KeyS',
   right: 'KeyD',
   item: 'Space',
+  healthPotion: 'KeyF',
+  manaPotion: 'KeyV',
   interact: 'KeyE',
   teleport: 'KeyR',
   party: 'KeyP',
