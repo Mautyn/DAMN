@@ -2,7 +2,7 @@
 
 A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Status:** milestone M1 in progress. Players can join a shared test meadow, walk with WASD and see each other. There is no combat yet.
+**Status:** milestone M1 in progress. Players can register, log in, join a shared test meadow, walk with WASD and see each other. There is no combat yet.
 
 ![Start page](docs/images/start.png)
 
@@ -15,7 +15,7 @@ A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of th
 
 ## Running locally
 
-You need Node.js 22.13 or newer and pnpm 10.
+You need Node.js 22.18 or newer and pnpm 10.
 
 ```bash
 pnpm install
@@ -27,7 +27,7 @@ pnpm dev
 
 The game then runs at http://localhost:5173.
 
-It does not need a database yet. To apply the migrations to a local PostgreSQL 15 or newer, set `DATABASE_URL` before starting the server. The tests use PGlite and need no database.
+No database has to be installed: the server uses PGlite and keeps the accounts in `apps/server/.pglite`. Delete that directory to start over. To use PostgreSQL 15 or newer instead, set `DATABASE_URL` before starting the server. Safari does not accept the login cookie over plain HTTP, so use another browser locally.
 
 | Command | What it does |
 |---|---|

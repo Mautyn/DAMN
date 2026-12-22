@@ -25,22 +25,74 @@ canvas {
   text-align: center;
 }
 
-/* Placeholder, replaced by login and character select in M2. */
-#play {
+/* Placeholders, replaced by pixel art screens in M7. */
+#menu,
+#login {
   position: fixed;
-  inset: auto 0 150px;
+  inset: 0;
   margin: auto;
   width: max-content;
-  padding: 8px 16px;
-  border: 2px solid currentColor;
-  background: inherit;
+  height: max-content;
   color: #f7f3e3;
-  font: bold 16px/1.4 monospace;
+  font: 16px/1.4 monospace;
+}
+
+#menu {
+  inset: auto 0 150px;
+}
+
+#login {
+  box-sizing: border-box;
+  display: grid;
+  gap: 12px;
+  width: min(320px, 100vw - 32px);
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  overflow: auto;
+  border: 2px solid currentColor;
+  background: #120e1a;
+}
+
+#login h2,
+#login p {
+  margin: 0;
+  font-size: inherit;
+}
+
+#login p {
+  color: #ff9d8a;
+}
+
+#login label {
+  display: grid;
+  gap: 4px;
+}
+
+#login input,
+#login button,
+#menu button {
+  padding: 8px 12px;
+  border: 2px solid currentColor;
+  background: #120e1a;
+  color: inherit;
+  font: inherit;
+}
+
+#login button,
+#menu button {
+  font-weight: bold;
   cursor: pointer;
 }
 
-#play[hidden] {
-  display: none;
+#login #switch {
+  border-color: transparent;
+  font-weight: normal;
+  text-decoration: underline;
+}
+
+[hidden],
+#login p:empty {
+  display: none !important;
 }
 
 .sr-only {

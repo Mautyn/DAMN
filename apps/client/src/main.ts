@@ -2,12 +2,13 @@ import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { connect } from './connection.js';
 import { listenToMovement } from './keyboard.js';
+import { createLogin, request } from './login.js';
 import { createStartScene } from './startScene.js';
 import { createWorldScene } from './worldScene.js';
 
 const status = document.querySelector<HTMLElement>('#status');
-const play = document.querySelector<HTMLButtonElement>('#play');
-if (!status || !play) throw new Error('Missing #status or #play element');
+const menu = document.querySelector<HTMLElement>('#menu');
+if (!status || !menu) throw new Error('Missing #status or #menu element');
 
 try {
   const app = new Application();
@@ -29,10 +30,15 @@ try {
     world.update(lastTime / 1000);
   });
 
+  const login = createLogin(() => connection.reconnect());
   const connection = connect({
     onState(state) {
-      start.setOnline(state.kind === 'online');
-      play.hidden = state.kind !== 'online' || world.root.visible;
+      // Nothing in the world is ours any more, so start over at the login form.
+      if (state.kind === 'loggedOut' && world.root.visible) return location.reload();
+      start.setOnline(state.kind === 'online' || state.kind === 'loggedOut');
+      login.toggle(state.kind === 'loggedOut');
+      status.hidden = state.kind === 'loggedOut';
+      menu.hidden = state.kind !== 'online' || world.root.visible;
       status.textContent =
         state.kind === 'online'
           ? `Work in progress. Online: ${state.count}`
@@ -43,10 +49,12 @@ try {
     onWorld(message) {
       world.receive(message);
       start.root.visible = false;
-      play.hidden = true;
+      menu.hidden = true;
     },
   });
-  play.addEventListener('click', () => connection.join());
+  menu.querySelector('#play')?.addEventListener('click', () => connection.join());
+  // The server then closes the connection, which brings the login form back.
+  menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
   listenToMovement(connection.move);
 } catch (error) {
   console.error(error);

@@ -1,5 +1,6 @@
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import {
+  CLOSE_LOGGED_OUT,
   decodeClientMessage,
   encodeServerMessage,
   PROTOCOL_VERSION,
@@ -14,7 +15,9 @@ const HEARTBEAT_MS = 30_000;
 const MAX_BUFFERED_BYTES = 64 * 1024;
 
 interface Connection {
-  /** Whether it said hello with a matching version. */
+  /** The login session it was opened with. Without one it cannot enter the game. */
+  session: string | null;
+  /** Whether it is logged in and said hello with a matching version. */
   greeted: boolean;
   /** Whether it answered the last ping. */
   alive: boolean;
@@ -22,11 +25,32 @@ interface Connection {
   place: ReturnType<World['join']> | null;
 }
 
-/** Runs the world and connects it to the players' WebSockets. */
-export function createGame(server: Server) {
+/** Runs the world and connects it to the WebSockets of logged-in players. */
+export function createGame(
+  server: Server,
+  authenticate: (req: IncomingMessage) => Promise<string | null>,
+) {
   const world = new World();
   const connections = new Map<WebSocket, Connection>();
-  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
+  const sessions = new WeakMap<IncomingMessage, string | null>();
+  const wss = new WebSocketServer({
+    server,
+    path: '/ws',
+    maxPayload: 1024,
+    // Runs before the handshake finishes, so no message can arrive before the session is known.
+    // A logged-out browser is let in, because it cannot read the reason of a refused handshake.
+    verifyClient: ({ req }, accept) =>
+      void authenticate(req).then(
+        (session) => {
+          sessions.set(req, session);
+          accept(true);
+        },
+        (error: unknown) => {
+          console.error('Cannot check a session', error);
+          accept(false, 503);
+        },
+      ),
+  });
 
   const send = (ws: WebSocket, message: ServerMessage) => ws.send(encodeServerMessage(message));
   const online = () => [...connections.values()].filter(({ greeted }) => greeted).length;
@@ -42,6 +66,10 @@ export function createGame(server: Server) {
       if (message.version !== PROTOCOL_VERSION) {
         send(ws, { t: 'outdated' });
         ws.close(1000);
+        return true;
+      }
+      if (!connection.session) {
+        ws.close(CLOSE_LOGGED_OUT);
         return true;
       }
       connection.greeted = true;
@@ -62,8 +90,9 @@ export function createGame(server: Server) {
     return false;
   }
 
-  wss.on('connection', (ws) => {
-    const connection: Connection = { greeted: false, alive: true, place: null };
+  wss.on('connection', (ws, req) => {
+    const session = sessions.get(req) ?? null;
+    const connection: Connection = { session, greeted: false, alive: true, place: null };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
     ws.on('pong', () => (connection.alive = true));
@@ -98,6 +127,11 @@ export function createGame(server: Server) {
     }
   }, HEARTBEAT_MS);
 
+  /** Disconnects everyone who uses a login session that has just ended. */
+  const kick = (ended: string) => {
+    for (const [ws, { session }] of connections) if (session === ended) ws.close(CLOSE_LOGGED_OUT);
+  };
+
   const close = () => {
     stopLoop();
     clearInterval(heartbeat);
@@ -107,5 +141,5 @@ export function createGame(server: Server) {
     wss.close();
   };
 
-  return { online, close };
+  return { online, kick, close };
 }
