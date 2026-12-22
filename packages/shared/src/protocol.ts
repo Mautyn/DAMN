@@ -1,4 +1,5 @@
 import { CLASSES, type ClassId } from './character.js';
+import type { Location } from './location.js';
 import type { Look, Shot } from './projectile.js';
 
 /**
@@ -8,7 +9,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -26,7 +27,7 @@ const DIRECTION_STEPS = 127;
 const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
-const ENTERED_BYTES = 9;
+const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 33;
 const FIRED_BYTES = 20;
 
@@ -85,6 +86,7 @@ export type ServerMessage =
       t: 'entered';
       self: number;
       class: ClassId;
+      location: Location;
       width: number;
       height: number;
       tiles: Uint8Array;
@@ -164,6 +166,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         9,
         CLASSES.findIndex(({ id }) => id === message.class),
       );
+      view.setUint8(10, message.location);
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
     case 'fired': {
@@ -219,6 +222,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         class: (CLASSES[view.getUint8(9)] ?? CLASSES[0]).id,
         width: view.getUint16(5),
         height: view.getUint16(7),
+        location: view.getUint8(10) as Location,
         tiles: data.slice(1 + ENTERED_BYTES),
       };
     case SERVER.fired:

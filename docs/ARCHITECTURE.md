@@ -70,7 +70,11 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Until the town exists, everyone who joins lands on a 64 × 64 test meadow with a few drowners in its corners, and a full copy (60 players) opens another one. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and a full copy (60 players) opens another one. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+
+The well in town does not work until [#20](https://github.com/Mautyn/DAMN/issues/20). Until then `START_LOCATION=outlands` starts a server whose players land on a 64 × 64 test meadow with a few drowners, which is how the end-to-end tests of combat run.
+
+A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. Its darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, windows and wells.
 
 ## Data
 

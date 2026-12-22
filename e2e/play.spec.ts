@@ -1,6 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { decodeServerMessage, Kind, type EntityState } from '../packages/shared/src/protocol.js';
+import { Location } from '../packages/shared/src/location.js';
+import {
+  decodeClientMessage,
+  decodeServerMessage,
+  Kind,
+  type EntityState,
+} from '../packages/shared/src/protocol.js';
 import { signInToPlay } from './account.js';
+
+/** The server whose players enter the Outlands. */
+test.use({ baseURL: 'http://localhost:3102' });
 
 /** Logs in with a new account, clicks Play and tracks what the server tells this browser. */
 async function play(page: Page) {
@@ -8,21 +17,30 @@ async function play(page: Page) {
     self: 0,
     players: [] as EntityState[],
     monsters: [] as EntityState[],
+    location: NaN,
+    /** Shots this browser asked for. */
+    shots: 0,
     /** Projectiles of monsters. */
     threats: 0,
     xp: 0,
   };
-  page.on('websocket', (ws) =>
+  page.on('websocket', (ws) => {
+    ws.on('framesent', ({ payload }) => {
+      if (decodeClientMessage(payload as Buffer)?.t === 'shoot') seen.shots++;
+    });
     ws.on('framereceived', ({ payload }) => {
       const message = decodeServerMessage(payload as Buffer);
-      if (message.t === 'entered') seen.self = message.self;
+      if (message.t === 'entered') {
+        seen.self = message.self;
+        seen.location = message.location;
+      }
       if (message.t === 'fired' && message.shot.hostile) seen.threats++;
       if (message.t !== 'snapshot') return;
       seen.xp = message.xp;
       seen.players = message.entities.filter(({ kind }) => kind === Kind.player);
       seen.monsters = message.entities.filter(({ kind }) => kind !== Kind.player);
-    }),
-  );
+    });
+  });
   await signInToPlay(page.context());
   await page.goto('/');
   await page.getByRole('button', { name: 'Play Hero' }).click();
@@ -102,9 +120,37 @@ test('a monster chases the player, attacks and gives experience when killed', as
     )
     .toBe(true);
   await page.mouse.up();
+  expect(seen.shots).toBeGreaterThan(0);
   await expect.poll(() => seen.xp).toBeGreaterThan(0);
   await expect(page.getByText('Lv 1', { exact: true })).toBeVisible();
   const experience = page.getByRole('progressbar', { name: 'Experience' });
   await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));
   await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText(/^\d+\/170$/);
+});
+
+test.describe('in town', () => {
+  test.use({ baseURL: 'http://localhost:3100' });
+
+  test('players see each other and cannot shoot', async ({ page: a, browser }, info) => {
+    const seenByA = await play(a);
+    const second = await browser.newContext();
+    const b = await second.newPage();
+    const seenByB = await play(b);
+    for (const { location } of [seenByA, seenByB]) expect(location).toBe(Location.town);
+    await expect.poll(() => seenByA.players.length).toBe(2);
+    await expect.poll(() => seenByB.players.length).toBe(2);
+    expect(seenByA.monsters).toEqual([]);
+
+    await b.mouse.move(640, 600);
+    await b.mouse.down();
+    await b.keyboard.down('KeyS');
+    const height = () => seenByA.players.find(({ id }) => id === seenByB.self)?.y;
+    const start = height() ?? NaN;
+    await expect.poll(height).toBeGreaterThan(start + 2);
+    await b.keyboard.up('KeyS');
+    await b.mouse.up();
+    expect(seenByB.shots).toBe(0);
+    await a.screenshot({ path: info.outputPath('town.png') });
+    await second.close();
+  });
 });

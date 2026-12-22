@@ -1,7 +1,8 @@
-import { Kind, type EntityState, type Vector } from '@damn/shared';
+import { Kind, Location, type EntityState, type Vector } from '@damn/shared';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
+import type { TrackName } from './music.js';
 
 /**
  * In tiles. Must stay below the distance at which the server stops sending objects, because an
@@ -9,6 +10,10 @@ import type { EffectName } from './effects.js';
  */
 export const HEARING = 13;
 const MAX_PAN = 0.7;
+const MUSIC: Record<Location, TrackName> = {
+  [Location.town]: 'town',
+  [Location.outlands]: 'outlands',
+};
 
 /** Finds out from the server's messages what there is to hear. */
 export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
@@ -29,8 +34,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
         case 'entered':
           known = new Map();
           level = Infinity;
-          // The only location so far. The town, dungeons and bosses have their music ready.
-          return audio.setMusic('outlands');
+          return audio.setMusic(MUSIC[message.location]);
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;

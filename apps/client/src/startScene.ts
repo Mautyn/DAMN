@@ -1,5 +1,6 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
+import { createNight } from './night.js';
 
 const TILE = 16;
 const MIN_WIDTH = 320;
@@ -20,8 +21,9 @@ const GRAVES = [
   [-128, 58],
   [96, 60],
 ] as const;
-/** Darkness around the lit plaza, in steps, so it stays pixel art. */
-const NIGHT = { color: [8, 7, 12], max: 0.72, steps: 6, lightRadius: 60, fade: 150 } as const;
+/** The light of the plaza, from the centre of the screen. */
+const LIGHT = { y: 20, radius: 60, fade: 150 };
+const DARKNESS = 0.72;
 
 type Frames = (name: AnimationName) => Texture[];
 
@@ -33,7 +35,7 @@ export function createStartScene(frames: Frames) {
   const actors = root.addChild(new Container());
   const night = root.addChild(new Sprite());
   night.anchor.set(0.5);
-  night.texture = createNight(1, 1);
+  night.texture = createNight(1, 1, DARKNESS, []);
   const overlay = root.addChild(new Container());
 
   const add = (parent: Container, name: AnimationName, anchorY = 1) => {
@@ -108,7 +110,9 @@ export function createStartScene(frames: Frames) {
       lamp.position.set(0, Math.floor(height / 2) - Math.ceil(64 / scale));
       layGround(width, height);
       night.texture.destroy(true);
-      night.texture = createNight(width, height);
+      night.texture = createNight(width, height, DARKNESS, [
+        { ...LIGHT, x: width / 2, y: height / 2 + LIGHT.y },
+      ]);
     },
     /** A looping 4 s skirmish, time in seconds. */
     update(time: number) {
@@ -144,29 +148,4 @@ export function hash(x: number, y: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return (h ^ (h >>> 16)) >>> 0;
-}
-
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-
-/** One texture pixel per art pixel: transparent near the well, dithered steps of dark outside. */
-function createNight(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas 2D is not available');
-  const image = context.createImageData(width, height);
-  const { color, max, steps, lightRadius, fade } = NIGHT;
-  for (let y = 0; y < height; y++)
-    for (let x = 0; x < width; x++) {
-      const distance = Math.hypot(x - width / 2, (y - height / 2 - 20) * 1.3);
-      const depth = Math.min(1, Math.max(0, (distance - lightRadius) / fade));
-      const threshold = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
-      const step = Math.min(steps, Math.floor(depth * steps + threshold)) / steps;
-      image.data.set([...color, step * max * 255], (y * width + x) * 4);
-    }
-  context.putImageData(image, 0, 0);
-  const texture = Texture.from(canvas, true);
-  texture.source.scaleMode = 'nearest';
-  return texture;
 }
