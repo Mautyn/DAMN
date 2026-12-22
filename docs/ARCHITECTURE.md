@@ -45,16 +45,18 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - The server allows one step per tick on average. After a network hiccup a player can catch up on at most 5 steps, so a modified client cannot walk faster or through walls.
 - Other players are interpolated and drawn 2 ticks (100 ms) in the past.
 - The server sends the tile map (one byte per tile) when a player enters an instance. The client draws only the part on the screen.
-- Projectiles: the server sends a single "fired" event with the trajectory parameters. The client replays the flight, and the server alone decides hits.
-- The client receives only objects near its screen (22 × 15 tiles in each direction from the player), and the server looks for collisions in a spatial grid (from M1 combat).
-- Other players' projectiles are left out unless the player enabled them in the settings.
+- Projectiles: a shot is a trajectory (start, angle, speed, range) that ends at the first wall, computed by the same code on both sides (`packages/shared/src/projectile.ts`). The server sends it once, as a "fired" event. The client replays the flight, and the server alone decides hits.
+- The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
+- Only monsters are checked for hits, so players cannot hurt each other.
+- The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for the monsters a projectile can hit in a spatial grid.
+- Other players' projectiles are left out unless the client asks for them with `showProjectiles`. The setting itself arrives in M7.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
-- Every tick each player gets a full snapshot: 24 bytes about the player's own position and 8 bytes per nearby object. A client that cannot keep up skips snapshots and loses nothing, because the next one is complete.
+- Every tick each player gets a full snapshot: 24 bytes about the player's own position and 10 bytes per nearby object. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Until the town exists, everyone who joins lands on a 64 × 64 test meadow, and a full copy (60 players) opens another one. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Until the town exists, everyone who joins lands on a 64 × 64 test meadow with a few motionless drowners to shoot at, and a full copy (60 players) opens another one. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
 ## Data
 
