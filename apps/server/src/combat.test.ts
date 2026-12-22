@@ -23,9 +23,9 @@ import {
 import { afterEach, expect, test, vi } from 'vitest';
 import { COMBAT_TICKS, heal, playerStats, shotsPerTick } from './combat.js';
 import { carry } from './items.js';
-import type { Monster } from './monsters.js';
+import { RESPAWN_TICKS, type Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
-import { Instance, RESPAWN_TICKS, World } from './world.js';
+import { Instance, World } from './world.js';
 
 afterEach(() => vi.restoreAllMocks());
 
