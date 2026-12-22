@@ -1,0 +1,58 @@
+import { Kind, type EntityState, type Vector } from '@damn/shared';
+import type { WorldMessage } from '../connection.js';
+import type { Audio, Placement } from './audio.js';
+import type { EffectName } from './effects.js';
+
+/**
+ * In tiles. Must stay below the distance at which the server stops sending objects, because an
+ * object that is gone from within this distance is taken for dead.
+ */
+export const HEARING = 13;
+const MAX_PAN = 0.7;
+
+/** Finds out from the server's messages what there is to hear. */
+export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
+  let listener: Vector = { x: 0, y: 0 };
+  let known = new Map<number, EntityState>();
+
+  const distanceTo = ({ x, y }: Vector) => Math.hypot(x - listener.x, y - listener.y);
+  const placementOf = (at: Vector): Placement => ({
+    volume: 1 - distanceTo(at) / HEARING,
+    pan: Math.max(-1, Math.min(1, (at.x - listener.x) / HEARING)) * MAX_PAN,
+  });
+
+  return {
+    receive(message: WorldMessage) {
+      switch (message.t) {
+        case 'entered':
+          known = new Map();
+          // The only location so far. The town, dungeons and bosses have their music ready.
+          return audio.setMusic('outlands');
+        case 'fired':
+          if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
+          return;
+        case 'snapshot': {
+          listener = { x: message.x, y: message.y };
+          const now = new Map(message.entities.map((entity) => [entity.id, entity]));
+          const heard: { name: EffectName; at: Vector }[] = [];
+          for (const [id, before] of known) {
+            const after = now.get(id);
+            if (after && after.health < before.health) heard.push({ name: 'hit', at: after });
+            // Players who are gone have only left.
+            if (!after && before.kind !== Kind.player) heard.push({ name: 'kill', at: before });
+          }
+          known = now;
+          // Nearest first, because not all of them may fit.
+          heard
+            .filter(({ at }) => distanceTo(at) < HEARING)
+            .sort((a, b) => distanceTo(a.at) - distanceTo(b.at))
+            .forEach(({ name, at }) => audio.play(name, placementOf(at)));
+        }
+      }
+    },
+    /** The player's own shot, which the server does not announce. */
+    shoot() {
+      audio.play('shoot');
+    },
+  };
+}
