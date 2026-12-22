@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { migrate } from './migrate.js';
 import { migrations } from './migrations.js';
-import { openPglite } from './open.js';
+import { openPglite } from './pglite.js';
 
 const db = await openPglite('memory://');
 const rows = async (sql: string, params?: unknown[]) => (await db.query(sql, params)).rows;

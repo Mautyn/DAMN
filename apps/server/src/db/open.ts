@@ -1,23 +1,6 @@
 import pg from 'pg';
-import { migrate, type Db } from './migrate.js';
-
-export interface Database extends Db {
-  close(): Promise<void>;
-}
-
-/**
- * PostgreSQL compiled to WebAssembly, for development and tests. It is not part of the production
- * image, so a production server without a configured database does not start.
- */
-export async function openPglite(dir: string): Promise<Database> {
-  const { PGlite } = await import('@electric-sql/pglite');
-  const pglite = await PGlite.create(dir);
-  return {
-    query: async (sql, params) =>
-      params ? pglite.query(sql, params) : ((await pglite.exec(sql)).at(-1) ?? { rows: [] }),
-    close: () => pglite.close(),
-  };
-}
+import { migrate } from './migrate.js';
+import { openPglite, type Database } from './pglite.js';
 
 /**
  * Opens the database named by DATABASE_URL or the standard PG* variables, or else a local one in

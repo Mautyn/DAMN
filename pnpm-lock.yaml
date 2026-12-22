@@ -54,6 +54,12 @@ importers:
         specifier: ^8.24.0
         version: 8.24.0
 
+  apps/demo:
+    dependencies:
+      '@damn/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+
   apps/server:
     dependencies:
       '@damn/shared':

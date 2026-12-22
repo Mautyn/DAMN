@@ -4,6 +4,8 @@ A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of th
 
 **Status:** milestones M3 and M4 in progress. Players can register, log in, create up to three characters and meet in the town of Wellrim. Its well does not lead anywhere yet: to fight the first monsters locally, start the server with `START_LOCATION=outlands`.
 
+**Single-player demo:** https://mautyn.github.io/DAMN/ runs entirely in the browser and keeps the characters there. To fight monsters, add `?start=outlands`.
+
 ![Start page](docs/images/start.png)
 
 | Document | Contents |

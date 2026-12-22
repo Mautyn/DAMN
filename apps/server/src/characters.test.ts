@@ -4,7 +4,7 @@ import type { Character } from '@damn/shared';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { createCharacters } from './characters.js';
 import { migrate } from './db/migrate.js';
-import { openPglite } from './db/open.js';
+import { openPglite } from './db/pglite.js';
 
 const db = await openPglite('memory://');
 let characters: ReturnType<typeof createCharacters>;

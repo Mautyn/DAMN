@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { clientAddress, createAccounts } from './accounts.js';
 import { migrate } from './db/migrate.js';
-import { openPglite } from './db/open.js';
+import { openPglite } from './db/pglite.js';
 import { Limiter } from './limiter.js';
 
 const db = await openPglite('memory://');

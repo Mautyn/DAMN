@@ -1,0 +1,12 @@
+{
+  "name": "@damn/demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "preview": "vite preview --base /DAMN/"
+  },
+  "dependencies": {
+    "@damn/shared": "workspace:*"
+  }
+}
