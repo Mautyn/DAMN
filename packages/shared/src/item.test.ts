@@ -9,7 +9,7 @@ import {
   itemFor,
   ITEMS,
   MAX_TIER,
-  POSITIONS,
+  ALL_POSITIONS,
   powerOf,
   regenerationOf,
   startingItems,
@@ -37,9 +37,11 @@ test('every class has basic and rare items of each kind and tier', () => {
 test('an item can be equipped only in its own slot and by its own class', () => {
   const bow = itemFor('archer', 'weapon', 1, 'basic');
   const positions = (classId: 'archer' | 'mage') =>
-    Array.from({ length: POSITIONS + 2 }, (_, i) => i - 1).filter((i) => fits(bow, i, classId));
-  expect(positions('archer')).toEqual([0, 4, 5, 6, 7, 8, 9, 10, 11]);
-  expect(positions('mage')).toEqual([4, 5, 6, 7, 8, 9, 10, 11]);
+    Array.from({ length: ALL_POSITIONS + 2 }, (_, i) => i - 1).filter((i) => fits(bow, i, classId));
+  // The backpack and the chest take anything.
+  const anywhere = Array.from({ length: ALL_POSITIONS - ITEM_KINDS.length }, (_, i) => i + 4);
+  expect(positions('archer')).toEqual([0, ...anywhere]);
+  expect(positions('mage')).toEqual(anywhere);
   expect(fits(itemFor('archer', 'ring', 1, 'basic'), 3, 'mage')).toBe(true);
 });
 

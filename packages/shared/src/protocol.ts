@@ -1,5 +1,5 @@
 import { CLASSES, type ClassId } from './character.js';
-import { POSITIONS } from './item.js';
+import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
 import type { Look, Shot } from './projectile.js';
@@ -11,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -67,7 +67,10 @@ export type ClientMessage =
    * `inventory`, and until then ignores any other of them.
    */
   | { t: 'pickUp'; drop: number }
-  /** Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. */
+  /**
+   * Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. The
+   * positions of the chest, from `POSITIONS` on, only work in the vault.
+   */
   | { t: 'moveItem'; from: number; to: number }
   /** Put the item from this position on the ground. */
   | { t: 'dropItem'; position: number };
@@ -171,7 +174,10 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
-  /** Everything the player carries, as IDs in `ITEMS`. Sent on entering and after every change. */
+  /**
+   * Everything the player carries and everything in the chest of its account, as IDs in `ITEMS`.
+   * Sent on entering and after every change.
+   */
   | { t: 'inventory'; items: { position: number; item: string }[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
@@ -355,7 +361,7 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.moveItem && data.length === 3) {
     const from = view.getUint8(1);
     const to = view.getUint8(2);
-    return from < POSITIONS && to < POSITIONS ? { t: 'moveItem', from, to } : null;
+    return from < ALL_POSITIONS && to < ALL_POSITIONS ? { t: 'moveItem', from, to } : null;
   }
   if (type === CLIENT.dropItem && data.length === 2 && view.getUint8(1) < POSITIONS)
     return { t: 'dropItem', position: view.getUint8(1) };

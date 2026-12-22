@@ -3,6 +3,7 @@ import {
   equipmentOf,
   equippedStats,
   fireRate,
+  isByChest,
   isSafe,
   ITEMS,
   Kind,
@@ -150,7 +151,8 @@ export function createWorldScene(
     tiles = createTileLayer(frames, map, ground, standing);
     night?.destroy({ texture: true, textureSource: true });
     night = null;
-    if (location === Location.town)
+    // Home and the vault are dark places with lights.
+    if (isSafe(location))
       night = camera.addChildAt(createTownNight(map), camera.getChildIndex(threats));
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
@@ -322,6 +324,8 @@ export function createWorldScene(
       // The player stands in the middle of what the panel leaves free.
       root.position.set(Math.floor((width - PANEL_WIDTH * scale) / 2), Math.floor(height / 2));
     },
+    /** Whether the player stands by the chest of the vault. */
+    atChest: () => !!prediction && isByChest(map, prediction.position()),
     /** The item on the ground that the player can pick up now. */
     reachableDrop: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */

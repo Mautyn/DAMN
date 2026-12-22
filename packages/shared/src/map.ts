@@ -37,6 +37,10 @@ export const Tile = {
   obelisk: 27,
   ribs: 28,
   thorns: 29,
+
+  // The inside of the vault.
+  chest: 30,
+  vaultWall: 31,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
