@@ -3,38 +3,38 @@
  * 0–9, a–v, and a dot means transparent.
  */
 export const PALETTE = {
-  '0': '#120e1a', // outline
-  '1': '#2a2438', // shadow
-  '2': '#453f5c', // dark stone
-  '3': '#6b6a86', // stone
-  '4': '#9a9db3', // light stone, steel
-  '5': '#cfd3de', // steel shine
-  '6': '#f7f3e3', // white
-  '7': '#3b1f24', // dark brown
-  '8': '#6b3a2e', // brown
-  '9': '#9c5f3c', // wood
-  a: '#cf9457', // light wood
-  b: '#f0c98d', // skin
-  c: '#d79a6b', // shaded skin
-  d: '#1f3a2e', // dark green
-  e: '#2f5f3a', // green
-  f: '#4f8a42', // grass
-  g: '#86b84e', // light grass
-  h: '#c9d86a', // yellow green
-  i: '#1c2f52', // navy
-  j: '#2b5a8c', // blue
-  k: '#3f93c4', // light blue
-  l: '#86d3e0', // water, magic
-  m: '#5a1f2e', // dark red
-  n: '#a32e38', // red
-  o: '#d9573c', // brick
-  p: '#e98c3a', // orange
-  q: '#f4c64a', // gold
-  r: '#4b2a63', // dark purple
-  s: '#7e479a', // purple
-  t: '#b97fc9', // lilac
-  u: '#ff2e7e', // RESERVED: monster projectile
-  v: '#ffe6f2', // RESERVED: monster projectile core
+  '0': '#08070c', // outline
+  '1': '#191621', // shadow
+  '2': '#2f2b3a', // dark stone
+  '3': '#4b4859', // stone
+  '4': '#77758a', // light stone, steel
+  '5': '#adaebb', // steel shine
+  '6': '#e0dac8', // white
+  '7': '#25161a', // dark brown
+  '8': '#4a2b26', // brown
+  '9': '#714a34', // wood
+  a: '#9c6e44', // light wood
+  b: '#cfa071', // skin
+  c: '#a27050', // shaded skin
+  d: '#13201d', // dark green
+  e: '#20342a', // green
+  f: '#324a35', // grass
+  g: '#526a3c', // light grass
+  h: '#8f9c4c', // yellow green
+  i: '#15203a', // navy
+  j: '#264763', // blue
+  k: '#40748c', // light blue
+  l: '#78b6ba', // water, magic
+  m: '#420f1a', // dark red
+  n: '#881f2a', // red
+  o: '#b8452e', // brick
+  p: '#d0772b', // orange
+  q: '#e0ae3e', // gold
+  r: '#311b48', // dark purple
+  s: '#5b3479', // purple
+  t: '#9863b3', // lilac
+  u: '#ff2e6e', // RESERVED: monster projectile
+  v: '#ffe6ee', // RESERVED: monster projectile core
 } as const;
 
 /** Only monster projectiles may use these, so threats are always visible. */

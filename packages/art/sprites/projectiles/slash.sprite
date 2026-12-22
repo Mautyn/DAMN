@@ -1,0 +1,12 @@
+# Warrior projectile, drawn facing right.
+size 8 8
+
+frame fly-0
+..00....
+.05500..
+..00550.
+....050.
+....050.
+..00550.
+.05500..
+..00....
