@@ -25,7 +25,7 @@ const bow: ItemDescription = {
     { label: 'Range', value: 9, equipped: 9 },
     { label: 'Shots/s', value: 1.5, equipped: 1.6 },
   ],
-  effect: 'Every 5th arrow pierces all targets',
+  effects: ['Arrows pierce all targets'],
 };
 const armour: SlotContent = { name: 'Armour', icon: 'ui/gear/armour', rarity: 'basic' };
 const ring: SlotContent = { name: 'Ring', icon: 'ui/gear/ring', rarity: 'collector' };

@@ -1,8 +1,7 @@
+import type { Rarity } from '@damn/shared';
 import type { AnimationName } from '../atlas.js';
 import atlas from '../generated/atlas.json';
 import { formatChange } from './format.js';
-
-export type Rarity = 'basic' | 'rare' | 'collector';
 
 type Child = Node | string;
 
@@ -99,7 +98,8 @@ export interface ItemDescription extends SlotContent {
   tier: number;
   /** `equipped` is the value of the item worn now. Without it nothing is compared. */
   stats: { label: string; value: number; equipped?: number }[];
-  effect?: string;
+  /** Sentences on what it does. */
+  effects?: string[];
 }
 
 /** A window that describes an item and compares it with the equipped one. */
@@ -128,7 +128,7 @@ export function createItemWindow(item: ItemDescription, actions: HTMLButtonEleme
       ),
     ),
     el('dl', '', ...rows),
-    ...(item.effect ? [el('p', '', item.effect)] : []),
+    ...(item.effects ?? []).map((effect) => el('p', '', effect)),
     ...(actions.length ? [el('footer', '', ...actions)] : []),
   );
 }

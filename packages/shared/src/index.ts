@@ -2,6 +2,7 @@ export * from './account.js';
 export * from './character.js';
 export * from './classItem.js';
 export * from './formulas.js';
+export * from './item.js';
 export * from './location.js';
 export * from './map.js';
 export * from './monster.js';

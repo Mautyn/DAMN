@@ -11,6 +11,7 @@ import {
   CLOSE_REPLACED,
   decodeServerMessage,
   encodeClientMessage,
+  itemFor,
   Kind,
   Location,
   Look,
@@ -290,6 +291,7 @@ test.each<[string, (Uint8Array | string | typeof joinAs)[]]>([
   ['join before hello', [joinAs]],
   ['move before join', [hello, right]],
   ['shot before join', [hello, shoot]],
+  ['moving an item before join', [hello, encodeClientMessage({ t: 'moveItem', from: 4, to: 0 })]],
   ['second hello', [hello, hello]],
   ['second join', [hello, joinAs, joinAs]],
 ])('an invalid message closes only that connection: %s', async (_name, messages) => {
@@ -323,7 +325,7 @@ test('after a server restart a character returns with its level, items and point
   const me = await addPlayer();
   await db.query(
     `INSERT INTO items (definition, account_id, character_id, place, slot)
-     VALUES ('sword', $1, $2, 'equipped', 0)`,
+     VALUES ('staff-2', $1, $2, 'equipped', 0)`,
     [me.account, me.character],
   );
   const before = await play(me);
@@ -341,8 +343,11 @@ test('after a server restart a character returns with its level, items and point
   expect(onlyPlayer().progress).toEqual(ADVANCED);
   const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
   expect((await db.query(items, [me.character])).rows).toEqual([
-    { definition: 'sword', place: 'equipped', slot: 0 },
+    { definition: 'staff-2', place: 'equipped', slot: 0 },
   ]);
+  for (const player of [before, after])
+    expect(player.last('inventory')?.items).toEqual([{ position: 0, item: 'staff-2' }]);
+  expect(onlyPlayer().equipment.weapon?.id).toBe('staff-2');
 });
 
 test('progress is saved at intervals, after important events and on leaving', async () => {
@@ -433,6 +438,48 @@ test('deleting a character whose player is disconnected removes it from the worl
     body: JSON.stringify({ id: me.character, name: 'Oleg' }),
   });
   expect(app.world.instances.size).toBe(0);
+});
+
+test('a flood of requests neither duplicates an item nor loses it', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('drops')).toEqual({ t: 'drops', drops: [] });
+  const [instance] = app.world.instances;
+  const owner = onlyPlayer();
+  instance?.drop(owner, owner, itemFor('mage', 'ring', 3, 'rare'));
+  await expect.poll(() => player.last('drops')?.drops).toHaveLength(1);
+
+  const { id = 0 } = player.last('drops')?.drops[0] ?? {};
+  for (let i = 0; i < 200; i++) {
+    player.ws.send(encodeClientMessage({ t: 'pickUp', drop: id }));
+    player.ws.send(encodeClientMessage({ t: 'moveItem', from: 4, to: 3 }));
+    player.ws.send(encodeClientMessage({ t: 'dropItem', position: 3 }));
+    // Whatever lies there has a new number after each drop.
+    const next = owner.drops[0]?.id;
+    if (next) player.ws.send(encodeClientMessage({ t: 'pickUp', drop: next }));
+    if (i % 20 === 0) await new Promise((r) => setTimeout(r, 10));
+  }
+  const stored = async () =>
+    (await db.query('SELECT id FROM items WHERE character_id = $1', [me.character])).rows.length;
+  await expect.poll(async () => (await stored()) + owner.drops.length).toBe(1);
+  expect(player.ws.readyState).toBe(WebSocket.OPEN);
+});
+
+test('leaving right after picking up an item keeps it', async () => {
+  const me = await addPlayer();
+  let player = await play(me);
+  await expect.poll(() => player.last('drops')).toBeDefined();
+  const [instance] = app.world.instances;
+  instance?.drop(onlyPlayer(), onlyPlayer(), itemFor('mage', 'ring', 0, 'basic'));
+  const [drop] = onlyPlayer().drops;
+  player.ws.send(encodeClientMessage({ t: 'pickUp', drop: drop?.id ?? 0 }));
+  player.ws.close();
+  await player.closed;
+  player = await play(me);
+  await expect
+    .poll(() => player.last('inventory')?.items)
+    .toEqual([{ position: 4, item: 'ring-0' }]);
+  expect(player.last('drops')?.drops).toEqual([]);
 });
 
 const interact = encodeClientMessage({ t: 'interact' });

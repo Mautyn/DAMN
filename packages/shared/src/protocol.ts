@@ -1,5 +1,7 @@
 import { CLASSES, type ClassId } from './character.js';
+import { POSITIONS } from './item.js';
 import type { Location } from './location.js';
+import type { Vector } from './movement.js';
 import type { Look, Shot } from './projectile.js';
 
 /**
@@ -9,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -30,6 +32,7 @@ const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 34;
 const FIRED_BYTES = 20;
+const DROP_BYTES = 8;
 const EFFECT_BYTES = 13;
 const STATUS_BYTES = 20;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
@@ -58,7 +61,16 @@ export type ClientMessage =
   /** Go through the well next to the player. */
   | { t: 'interact' }
   /** Start charging the teleport to town. */
-  | { t: 'teleport' };
+  | { t: 'teleport' }
+  /**
+   * Put an item from the ground in the backpack. The server answers this and the next two with
+   * `inventory`, and until then ignores any other of them.
+   */
+  | { t: 'pickUp'; drop: number }
+  /** Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. */
+  | { t: 'moveItem'; from: number; to: number }
+  /** Put the item from this position on the ground. */
+  | { t: 'dropItem'; position: number };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -96,6 +108,13 @@ export interface EntityState {
   health: number;
   /** Only players have one. */
   class?: ClassId;
+}
+
+/** An item on the ground that only this player sees. */
+export interface DropState extends Vector {
+  id: number;
+  /** The ID in `ITEMS`. */
+  item: string;
 }
 
 /** A class item at work. */
@@ -152,6 +171,10 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
+  /** Everything the player carries, as IDs in `ITEMS`. Sent on entering and after every change. */
+  | { t: 'inventory'; items: { position: number; item: string }[] }
+  /** Everything that lies on the ground for this player. Sent like `inventory`. */
+  | { t: 'drops'; drops: DropState[] }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** What class items do to the player. Sent only when that changes. */
@@ -177,6 +200,9 @@ const CLIENT = {
   interact: 7,
   teleport: 8,
   useItem: 9,
+  pickUp: 10,
+  moveItem: 11,
+  dropItem: 12,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -188,6 +214,9 @@ const CLIENT_PAYLOAD = {
   interact: 0,
   teleport: 0,
   useItem: 4,
+  pickUp: 4,
+  moveItem: 2,
+  dropItem: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -197,6 +226,8 @@ const SERVER = {
   fired: 5,
   effects: 6,
   status: 7,
+  inventory: 8,
+  drops: 9,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -215,6 +246,38 @@ const packPosition = (tiles: number) =>
 
 const packClass = (classId: ClassId) => CLASSES.findIndex(({ id }) => id === classId);
 const unpackClass = (index: number) => (CLASSES[index] ?? CLASSES[0]).id;
+
+/** A list of records with a fixed part and the ID of an item, which has one byte per character. */
+function packItems<T extends { item: string }>(
+  type: number,
+  records: T[],
+  fixedBytes: number,
+  write: (view: DataView, at: number, record: T) => void,
+) {
+  const size = records.reduce((sum, { item }) => sum + fixedBytes + 1 + item.length, 0);
+  const view = frame(type, size);
+  let at = 1;
+  for (const record of records) {
+    write(view, at, record);
+    at += fixedBytes;
+    view.setUint8(at++, record.item.length);
+    for (const character of record.item) view.setUint8(at++, character.charCodeAt(0));
+  }
+  return view;
+}
+
+function unpackItems<T>(view: DataView, fixedBytes: number, read: (at: number) => T) {
+  const records: (T & { item: string })[] = [];
+  for (let at = 1; at < view.byteLength;) {
+    const fixed = read(at);
+    at += fixedBytes;
+    const end = at + 1 + view.getUint8(at);
+    let item = '';
+    while (++at < end) item += String.fromCharCode(view.getUint8(at));
+    records.push({ ...fixed, item });
+  }
+  return records;
+}
 
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
@@ -254,6 +317,12 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setUint16(1, packPosition(message.x));
     view.setUint16(3, packPosition(message.y));
   }
+  if (message.t === 'pickUp') view.setUint32(1, message.drop);
+  if (message.t === 'moveItem') {
+    view.setUint8(1, message.from);
+    view.setUint8(2, message.to);
+  }
+  if (message.t === 'dropItem') view.setUint8(1, message.position);
   return new Uint8Array(view.buffer);
 }
 
@@ -282,6 +351,14 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
       x: view.getUint16(1) / POSITION_STEPS,
       y: view.getUint16(3) / POSITION_STEPS,
     };
+  if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
+  if (type === CLIENT.moveItem && data.length === 3) {
+    const from = view.getUint8(1);
+    const to = view.getUint8(2);
+    return from < POSITIONS && to < POSITIONS ? { t: 'moveItem', from, to } : null;
+  }
+  if (type === CLIENT.dropItem && data.length === 2 && view.getUint8(1) < POSITIONS)
+    return { t: 'dropItem', position: view.getUint8(1) };
   return null;
 }
 
@@ -338,6 +415,16 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(3, message.cooldown);
       view.setFloat64(5, message.speed);
       view.setFloat64(13, message.fireRate);
+      break;
+    case 'inventory':
+      view = packItems(type, message.items, 1, (to, at, { position }) => to.setUint8(at, position));
+      break;
+    case 'drops':
+      view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
+        to.setUint32(at, id);
+        to.setUint16(at + 4, packPosition(x));
+        to.setUint16(at + 6, packPosition(y));
+      });
       break;
     case 'snapshot':
       view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
@@ -418,6 +505,20 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         cooldown: view.getUint16(3),
         speed: view.getFloat64(5),
         fireRate: view.getFloat64(13),
+      };
+    case SERVER.inventory:
+      return {
+        t: 'inventory',
+        items: unpackItems(view, 1, (at) => ({ position: view.getUint8(at) })),
+      };
+    case SERVER.drops:
+      return {
+        t: 'drops',
+        drops: unpackItems(view, DROP_BYTES, (at) => ({
+          id: view.getUint32(at),
+          x: view.getUint16(at + 4) / POSITION_STEPS,
+          y: view.getUint16(at + 6) / POSITION_STEPS,
+        })),
       };
     case SERVER.snapshot: {
       const entities: EntityState[] = [];

@@ -3,6 +3,7 @@ import { Location } from '@damn/shared';
 import type { Session } from '../../server/src/accounts.js';
 import { createCharacters } from '../../server/src/characters.js';
 import { createGame } from '../../server/src/game.js';
+import { createItemStore } from '../../server/src/items.js';
 import { createProgressStore } from '../../server/src/progress.js';
 import { callApi } from './api.js';
 import { openDatabase, type Save } from './database.js';
@@ -34,6 +35,7 @@ export async function startServer() {
     server as unknown as Server,
     authenticate,
     createProgressStore(db),
+    createItemStore(db),
     SAVE_INTERVAL_MS,
     Location.town,
   );

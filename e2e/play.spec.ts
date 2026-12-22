@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 import { Location } from '../packages/shared/src/location.js';
 import { signInToPlay } from './account.js';
 import { enter, watch } from './game.js';
@@ -30,8 +31,11 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
     return me && other ? me.y - other.y : NaN;
   };
   // Players start within 2 tiles of each other, so the top of the screen shows only grass.
-  const topOfScreen = (page: Page) =>
-    page.screenshot({ clip: { x: 0, y: 0, width: 1280, height: 190 } });
+  // Cut out here, because with `clip` the browser in CI leaves the canvas out of the picture.
+  const topOfScreen = async (page: Page) => {
+    const { data, width } = PNG.sync.read(await page.screenshot());
+    return data.subarray(0, width * 190 * 4);
+  };
 
   for (const [walker, watcher, seen] of [
     [a, b, seenByB],
@@ -42,7 +46,7 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
     await walker.keyboard.down('KeyW');
     await expect.poll(() => height(seen), { intervals: [20] }).toBeGreaterThan(4.5);
     await walker.keyboard.up('KeyW');
-    expect((await topOfScreen(watcher)).equals(before)).toBe(false);
+    await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(false);
 
     // Level again, so the other player can take a turn.
     await walker.keyboard.down('KeyS');

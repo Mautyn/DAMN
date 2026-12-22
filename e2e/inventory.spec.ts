@@ -1,0 +1,60 @@
+import { expect, test } from '@playwright/test';
+import { signInToPlay } from './account.js';
+import { enter, watch } from './game.js';
+
+for (const [width, height] of [
+  [1280, 720],
+  [640, 400],
+] as const)
+  test(`items can be taken off, dropped, picked up and put on in ${width} × ${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    const seen = watch(page);
+    await signInToPlay(page.context());
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+
+    const equipment = page.getByRole('group', { name: 'Equipment' });
+    const backpack = page.getByRole('group', { name: 'Backpack' });
+    const item = page.getByRole('article');
+    const pickaxe = { name: 'Worn Pickaxe' };
+    await expect(equipment.getByRole('button', { name: 'Worn Lantern' })).toBeVisible();
+
+    await equipment.getByRole('button', pickaxe).click();
+    await expect(item.getByRole('heading', pickaxe)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('item.png') });
+    // The description fits on the screen.
+    const box = await item.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height);
+    await item.getByRole('button', { name: 'Unequip' }).click();
+    await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
+    await expect(equipment.getByRole('button', { name: 'No weapon' })).toBeVisible();
+    await expect(item).toBeHidden();
+
+    await backpack.getByRole('button', pickaxe).click();
+    await item.getByRole('button', { name: 'Drop' }).click();
+    await expect(backpack.getByRole('button', pickaxe)).toHaveCount(0);
+    const prompt = page.getByText('E: Worn Pickaxe');
+    await expect(prompt).toBeVisible();
+    await page.screenshot({ path: info.outputPath('drop.png') });
+
+    // Too far to reach it, and back. Down, because a lamp may stand in the way on the sides.
+    await page.keyboard.down('KeyS');
+    await expect(prompt).toBeHidden();
+    await page.keyboard.up('KeyS');
+    await page.keyboard.down('KeyW');
+    await expect(prompt).toBeVisible();
+    await page.keyboard.up('KeyW');
+    await page.keyboard.press('KeyE');
+    await backpack.getByRole('button', pickaxe).click();
+    await item.getByRole('button', { name: 'Equip' }).click();
+    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+
+    // Everything is in the database.
+    await page.reload();
+    await enter(page, seen, 'Hero');
+    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+    await expect(backpack.getByRole('button', { name: 'Empty backpack slot' })).toHaveCount(8);
+  });

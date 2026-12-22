@@ -24,6 +24,9 @@ test.each<ClientMessage>([
   { t: 'arrived' },
   { t: 'interact' },
   { t: 'teleport' },
+  { t: 'pickUp', drop: 70_000 },
+  { t: 'moveItem', from: 11, to: 0 },
+  { t: 'dropItem', position: 11 },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -55,6 +58,22 @@ test.each<ServerMessage>([
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
+    ],
+  },
+  { t: 'inventory', items: [] },
+  {
+    t: 'inventory',
+    items: [
+      { position: 0, item: 'bow-0' },
+      { position: 11, item: 'rare-ring-6' },
+    ],
+  },
+  { t: 'drops', drops: [] },
+  {
+    t: 'drops',
+    drops: [
+      { id: 70_000, x: 1.5, y: 512, item: 'rare-ring-6' },
+      { id: 2, x: 0, y: 0, item: 'bow-0' },
     ],
   },
   {
@@ -140,6 +159,9 @@ test.each([
   ['setting out of range', [5, 2]],
   ['teleport with extra bytes', [8, 0]],
   ['truncated item use', [9, 0, 0, 0]],
+  ['truncated pick-up', [10, 1]],
+  ['position out of range', [11, 0, 12]],
+  ['dropping from out of range', [12, 12]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

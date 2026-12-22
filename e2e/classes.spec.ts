@@ -5,7 +5,7 @@ import type { EntityState } from '../packages/shared/src/protocol.js';
 import { statsOf } from '../packages/shared/src/stats.js';
 import { WEAPONS } from '../packages/shared/src/weapon.js';
 import { signIn } from './account.js';
-import { enter, watch } from './game.js';
+import { enter, PLAYER, watch } from './game.js';
 
 /** The server whose players enter the Outlands. */
 test.use({ baseURL: 'http://localhost:3102' });
@@ -41,8 +41,8 @@ for (const { id: classId, name } of CLASSES)
 
     // Aimed at the monster, for the items that work on a spot.
     const aimAt = async ({ x, y }: EntityState) =>
-      // The player stands in the middle of the screen, where a tile is 48 pixels.
-      page.mouse.move(640 + (x - me().x) * 48, 360 + (y - me().y) * 48 - 24);
+      // At this size of the window a tile is 48 pixels.
+      page.mouse.move(PLAYER.x + (x - me().x) * 48, PLAYER.y + (y - me().y) * 48 - 24);
     await aimAt(nearest() as EntityState);
     await page.keyboard.press('Space', { delay: 100 });
     await expect.poll(() => seen.effects, { intervals: [20] }).toMatchObject([{ class: classId }]);

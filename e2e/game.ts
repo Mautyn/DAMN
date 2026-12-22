@@ -7,6 +7,9 @@ import {
   type EntityState,
 } from '../packages/shared/src/protocol.js';
 
+/** Where the player stands on a 1280 × 720 page: in the middle of what the panel leaves free. */
+export const PLAYER = { x: 508, y: 360 };
+
 /** Follows what the server tells this browser. Call it before opening the page. */
 export function watch(page: Page) {
   const seen = {

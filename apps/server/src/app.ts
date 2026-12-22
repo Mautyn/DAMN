@@ -7,6 +7,7 @@ import { createAccounts } from './accounts.js';
 import { createCharacters } from './characters.js';
 import type { Db } from './db/migrate.js';
 import { createGame } from './game.js';
+import { createItemStore } from './items.js';
 import { createProgressStore } from './progress.js';
 
 const MIME: Record<string, string> = {
@@ -57,6 +58,7 @@ export function createApp({
     server,
     accounts.authenticate,
     createProgressStore(db),
+    createItemStore(db),
     saveIntervalMs,
     start,
   );
