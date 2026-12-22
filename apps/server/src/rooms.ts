@@ -4,6 +4,7 @@
  * - `#` wall
  * - `.` floor
  * - `o` something that stands in the way, by the look of the dungeon
+ * - `n` a nest
  * - `m` a place for a monster
  * - `S` where players enter, with floor all around
  * - `B` the home of the boss, whose room is an arena with one door that can be shut
@@ -64,6 +65,25 @@ export const CRYPT_ARENA = parse(`
 #...................#
 #...................#
 #...................#
+#####################
+`);
+
+/** The arena of the Striga Mother. The nests stand by the walls, out of the way of her charges. */
+export const NEST_ARENA = parse(`
+#####################
+##n...............n##
+#n.................n#
+#...................#
+#...................#
+#...................#
+#...................#
+#.........B.........#
+#...................#
+#...................#
+#...................#
+#...................#
+#n.................n#
+##n...............n##
 #####################
 `);
 

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { MONSTERS } from './monster.js';
+import { Kind } from './protocol.js';
 import { MAX_LEVEL } from './stats.js';
 import { MONSTER_FREE, monsterLevelAt, ZONES } from './zone.js';
 
@@ -30,9 +31,10 @@ test('every monster lives in exactly one zone', () => {
     group.leader,
     group.minion,
   ]);
-  // Minibosses live only in lairs and bosses in dungeons.
+  // Minibosses live only in lairs and bosses in dungeons, some with helpers of their own.
   const others = Object.entries(MONSTERS).filter(
-    ([, { rank }]) => rank !== 'miniboss' && rank !== 'boss',
+    ([kind, { rank }]) =>
+      rank !== 'miniboss' && rank !== 'boss' && Number(kind) !== Kind['lesser-striga'],
   );
   expect(kinds.toSorted((a, b) => a - b)).toEqual(others.map(([kind]) => Number(kind)));
 });

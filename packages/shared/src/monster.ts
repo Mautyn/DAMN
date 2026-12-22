@@ -10,7 +10,19 @@ export interface Attack extends Volley {
   turn?: number;
   /** Flies in the same direction wherever the target is. Together with `turn` it makes spirals. */
   fixed?: boolean;
+  /**
+   * Only for bosses: runs through the target to the end of the arena first, and makes the volley
+   * where it stops. This is the damage to whoever is in the way.
+   */
+  charge?: number;
 }
+
+/** Seconds for which the lane of a charge can be seen before it, enough to walk out of it. */
+export const CHARGE_WARNING = 0.9;
+/** Tiles per second. */
+export const CHARGE_SPEED = 18;
+/** From the middle of the lane to its edge, in tiles. */
+export const CHARGE_WIDTH = 1.4;
 
 /**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
@@ -200,6 +212,21 @@ const deluge = (hole: number, pause = 0.9) =>
     pause,
     turn: degrees(180 + hole),
   });
+
+/** The two weapons of the Striga Mother: claws that close and feathers. */
+const TALON = {
+  look: Look.claw,
+  motion: Motion.cross,
+  speed: 5,
+  range: 12,
+  damage: 7,
+} as const;
+const PLUME = { look: Look.feather, speed: 4.5, range: 12, damage: 7 } as const;
+/** A charge that ends with a volley. */
+const charge = (volley: Attack): Attack => ({ ...volley, charge: 18 });
+/** Feathers from the wings of the Striga Mother, in arms that turn. */
+const plumage = (arms: number, steps: number, step: number, changes: Partial<Attack> = {}) =>
+  spiral(arms, steps, step, { ...PLUME, pause: 0.3, ...changes });
 
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
 
@@ -746,6 +773,65 @@ export const MONSTERS: Record<MonsterKind, Species> = {
           deluge(0, 1.4),
         ],
       },
+    ],
+  },
+  /** Runs across the arena and leaves feathers and claws wherever she stops. */
+  [Kind['striga-mother']]: {
+    ...BOSS,
+    name: 'Striga Mother',
+    set: 'talons',
+    radius: 1.3,
+    hp: 1300,
+    speed: 3.4,
+    distance: 5,
+    // Claws that close from both sides, and then a charge that ends with a wheel of feathers.
+    pattern: [
+      fan(10, degrees(14), { ...TALON, pause: 0.9 }),
+      fan(10, degrees(14), { ...TALON, pause: 0.9 }),
+      fan(10, degrees(14), { ...TALON, pause: 1.1 }),
+      charge(ring(16, { ...PLUME, motion: Motion.swirl, pause: 1 })),
+      ring(20, { ...PLUME, motion: Motion.swirl, pause: 1.4 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        summons: { kind: Kind['lesser-striga'], count: 2 },
+        pattern: [
+          ...plumage(5, 12, 13),
+          charge(ring(18, { ...PLUME, pause: 2 })),
+          ...plumage(5, 12, -13),
+          charge(ring(18, { ...PLUME, pause: 2 })),
+        ],
+      },
+      {
+        below: 0.33,
+        summons: { kind: Kind['lesser-striga'], count: 2 },
+        // Three charges in a row, and a lattice while she catches her breath.
+        pattern: [
+          charge(ring(14, { ...PLUME, pause: 0.4 })),
+          charge(ring(14, { ...PLUME, pause: 0.4 })),
+          charge(ring(18, { ...PLUME, pause: 1.2 })),
+          ring(20, { ...TALON, pause: 1.2 }),
+          ...plumage(6, 10, 8, { motion: Motion.swirl }),
+        ],
+      },
+    ],
+  },
+  [Kind['lesser-striga']]: {
+    ...MINION,
+    hp: 30,
+    distance: 2,
+    pattern: [
+      fan(2, 0.5, {
+        look: Look.claw,
+        motion: Motion.cross,
+        speed: 8,
+        range: 4,
+        damage: 6,
+        pause: 1.5,
+      }),
     ],
   },
 };

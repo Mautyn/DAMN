@@ -28,6 +28,7 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.crypt]: '#264763',
   [Tile.rising]: '#264763',
   [Tile.flood]: '#40748c',
+  [Tile.lane]: '#420f1a',
   [Tile.well]: COLOURS.well,
   [Tile.planks]: '#4a2b26',
   [Tile.logWall]: COLOURS.wall,

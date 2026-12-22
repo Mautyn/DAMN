@@ -42,7 +42,7 @@ export interface Trait {
 }
 
 /** The sets of collector items, each from one boss. */
-export const SET_NAMES = { crown: 'Drowned Crown' } as const;
+export const SET_NAMES = { crown: 'Drowned Crown', talons: 'Mother’s Talons' } as const;
 export type SetId = keyof typeof SET_NAMES;
 
 /** One design of an item, which exists in a range of tiers. */
@@ -131,6 +131,27 @@ const crown = (classId: ClassId | null, kind: ItemKind, type: string, name: stri
     tiers: [5, 5],
     set: 'crown',
     trait: { text: `${text}. Part of the ${SET_NAMES.crown}`, ...trait },
+  } satisfies Model;
+};
+
+/** A part of the Mother’s Talons, of the best tier that the Striga Mother drops. */
+const talon = (
+  classId: ClassId | null,
+  kind: ItemKind,
+  type: string,
+  name: string,
+  dexterity = 6,
+) => {
+  const { text, ...trait } = bonus({ dexterity });
+  return {
+    type: `striga-${type}`,
+    name: `Striga’s ${name}`,
+    kind,
+    class: classId,
+    rarity: 'collector',
+    tiers: [12, 12],
+    set: 'talons',
+    trait: { text: `${text}. Part of the ${SET_NAMES.talons}`, ...trait },
   } satisfies Model;
 };
 
@@ -994,4 +1015,18 @@ export const MODELS: Model[] = [
   crown('herbalist', 'classItem', 'censer', 'Censer'),
   crown(null, 'armour', 'armour', 'Mail', 60),
   crown(null, 'ring', 'ring', 'Signet', 40),
+  talon('warrior', 'weapon', 'sword', 'Sword'),
+  talon('warrior', 'classItem', 'horn', 'Horn'),
+  talon('welldigger', 'weapon', 'pickaxe', 'Pickaxe'),
+  talon('welldigger', 'classItem', 'lantern', 'Lantern'),
+  talon('archer', 'weapon', 'bow', 'Bow'),
+  talon('archer', 'classItem', 'quiver', 'Quiver'),
+  talon('shade', 'weapon', 'daggers', 'Daggers'),
+  talon('shade', 'classItem', 'cloak', 'Cloak'),
+  talon('mage', 'weapon', 'staff', 'Staff'),
+  talon('mage', 'classItem', 'tome', 'Tome'),
+  talon('herbalist', 'weapon', 'wand', 'Wand'),
+  talon('herbalist', 'classItem', 'censer', 'Censer'),
+  talon(null, 'armour', 'armour', 'Hide', 12),
+  talon(null, 'ring', 'ring', 'Claw Ring', 8),
 ];

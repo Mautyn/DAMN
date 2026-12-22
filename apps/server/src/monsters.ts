@@ -1,4 +1,7 @@
 import {
+  CHARGE_SPEED,
+  CHARGE_WARNING,
+  isBlocked,
   isInSight,
   monsterHp,
   MONSTERS,
@@ -60,6 +63,15 @@ export interface Spawn extends Vector {
   isBoss?: boolean;
 }
 
+export interface Charge {
+  from: Vector;
+  to: Vector;
+  /** Ticks until it starts to run. */
+  warning: number;
+  /** What it does where it stops. */
+  attack: Attack;
+}
+
 export interface Monster extends EntityState {
   kind: MonsterKind;
   species: Species;
@@ -89,6 +101,8 @@ export interface Monster extends EntityState {
   wait: number;
   /** Ticks until its wounds start to heal. */
   sore: number;
+  /** Where it is about to run or runs, until it gets there. */
+  charge: Charge | null;
   /** The multiplier of its speed, below 1 when something slows it. */
   pace: number;
 }
@@ -122,6 +136,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     attack: 0,
     wait: 0,
     sore: 0,
+    charge: null,
     pace: 1,
   };
   group.add(monster);
@@ -192,6 +207,7 @@ export function act(
   const { species, home } = monster;
   const { pattern, stands, central } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
+  if (monster.charge) return runCharge(monster, monster.charge, map);
 
   if (monster.state === 'return') {
     goHome(monster, map);
@@ -247,8 +263,41 @@ export function act(
   if (monster.state !== 'fight' || monster.wait > 0 || !volley) return null;
   monster.wait = ticks(volley.pause);
   monster.attack = (monster.attack + 1) % pattern.length;
-  const aim = volley.fixed ? 0 : Math.atan2(target.y - monster.y, target.x - monster.x);
-  return { volley, angle: aim + (volley.turn ?? 0) };
+  const aim = Math.atan2(target.y - monster.y, target.x - monster.x);
+  if (volley.charge) {
+    const { x, y } = monster;
+    const warning = ticks(CHARGE_WARNING);
+    monster.charge = { from: { x, y }, to: endOfRun(map, monster, aim), warning, attack: volley };
+    return null;
+  }
+  return { volley, angle: (volley.fixed ? 0 : aim) + (volley.turn ?? 0) };
+}
+
+/** The last point before something stands in the way. */
+function endOfRun(map: TileMap, { x, y }: Vector, angle: number): Vector {
+  const step = 0.1;
+  const at = (i: number) => ({
+    x: x + Math.cos(angle) * step * i,
+    y: y + Math.sin(angle) * step * i,
+  });
+  let i = 0;
+  for (let next = at(1); !isBlocked(map, next.x, next.y); next = at(i + 1)) i++;
+  return at(i);
+}
+
+/** Runs one tick of a charge. At its end comes the volley, in the direction of the run. */
+function runCharge(monster: Monster, charge: Charge, map: TileMap) {
+  if (charge.warning > 0) {
+    charge.warning--;
+    return null;
+  }
+  const { from, to, attack } = charge;
+  step(monster, map, to, CHARGE_SPEED);
+  if (distance(monster, to) > 0.01) return null;
+  monster.charge = null;
+  monster.wait = ticks(attack.pause);
+  const angle = attack.fixed ? 0 : Math.atan2(to.y - from.y, to.x - from.x);
+  return { volley: attack, angle: angle + (attack.turn ?? 0) };
 }
 
 /** Puts a monster back at home as if nobody had ever fought it. */
@@ -263,6 +312,7 @@ function changePhase(monster: Monster): Omit<Phase, 'below'> {
   if (phase !== monster.phase) {
     monster.phase = phase;
     monster.attack = 0;
+    monster.charge = null;
     monster.wait = ticks(CHANGE);
   }
   return phases[phase] ?? { pattern };

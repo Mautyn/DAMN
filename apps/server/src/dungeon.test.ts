@@ -9,7 +9,7 @@ import {
 import { expect, test } from 'vitest';
 import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
-import { BOSS_ROOM, CRYPT_ARENA, ENTRANCE, MAX_ROOM, ROOMS } from './rooms.js';
+import { BOSS_ROOM, CRYPT_ARENA, ENTRANCE, MAX_ROOM, NEST_ARENA, ROOMS } from './rooms.js';
 
 const LAYOUTS = 1000;
 const LOCATIONS: DungeonLocation[] = [Location.crypt, Location.nest, Location.bottom];
@@ -72,7 +72,7 @@ test('the same seed gives the same dungeon and another seed another one', () => 
 });
 
 test('every prepared room is a rectangle with odd sides that fits in its cell', () => {
-  for (const drawing of [ENTRANCE, BOSS_ROOM, CRYPT_ARENA, ...ROOMS]) {
+  for (const drawing of [ENTRANCE, BOSS_ROOM, CRYPT_ARENA, NEST_ARENA, ...ROOMS]) {
     const width = drawing[0]?.length ?? 0;
     expect(drawing.every((row) => row.length === width)).toBe(true);
     expect([width % 2, drawing.length % 2]).toEqual([1, 1]);
