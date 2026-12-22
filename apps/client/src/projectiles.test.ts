@@ -104,7 +104,7 @@ test('the shot of another player starts at the character, which is drawn in the 
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
   const { player: watcher } = world.join(newProgress(), 'warrior');
-  Object.assign(player, { x: 25, y: 30 });
+  Object.assign(player, { x: watcher.x - 7, y: watcher.y });
   watcher.showsProjectiles = true;
   const interpolation = createInterpolation();
   const projectiles = createProjectiles(instance.map);

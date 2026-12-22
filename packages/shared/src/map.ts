@@ -15,11 +15,41 @@ export const Tile = {
   fence: 11,
   /** Like `footprint`, but with grass around the object instead of cobble. */
   grassFootprint: 12,
+
+  // The ground of the farther zones of the Outlands. The Meadows are grass.
+  deepwood: 13,
+  mire: 14,
+  /** Shallow water of the Mire, which can be walked through. */
+  bog: 15,
+  cinderlands: 16,
+  blacklands: 17,
+
+  // Scenery, each on the ground of its own zone.
+  spruce: 18,
+  stump: 19,
+  mushrooms: 20,
+  willow: 21,
+  reeds: 22,
+  sunkenSkull: 23,
+  burntTree: 24,
+  chimney: 25,
+  cinders: 26,
+  obelisk: 27,
+  ribs: 28,
+  thorns: 29,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
 /** Everything else is an object that stands in the way, given by its bottom middle tile. */
-const WALKABLE = new Set<Tile>([Tile.grass, Tile.cobble]);
+const WALKABLE = new Set<Tile>([
+  Tile.grass,
+  Tile.cobble,
+  Tile.deepwood,
+  Tile.mire,
+  Tile.bog,
+  Tile.cinderlands,
+  Tile.blacklands,
+]);
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */
 export class TileMap {
@@ -30,10 +60,17 @@ export class TileMap {
     readonly tiles: Uint8Array = new Uint8Array(width * height),
   ) {}
 
-  /** Everything outside the map is forest, so nobody can walk or look out of the world. */
+  /**
+   * Nobody can walk or look out of the world. Outside the map whatever fences its edge goes on
+   * forever, and where nothing does, there is forest.
+   */
   at(x: number, y: number): Tile {
-    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return Tile.tree;
-    return this.tiles[y * this.width + x] as Tile;
+    if (x >= 0 && y >= 0 && x < this.width && y < this.height)
+      return this.tiles[y * this.width + x] as Tile;
+    const edgeX = Math.max(0, Math.min(this.width - 1, x));
+    const edgeY = Math.max(0, Math.min(this.height - 1, y));
+    const edge = this.tiles[edgeY * this.width + edgeX] as Tile | undefined;
+    return edge === undefined || WALKABLE.has(edge) ? Tile.tree : edge;
   }
 
   isSolid(x: number, y: number) {

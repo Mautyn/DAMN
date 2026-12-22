@@ -11,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -220,6 +220,28 @@ function unpackItems<T>(view: DataView, fixedBytes: number, read: (at: number) =
 
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
+/**
+ * Shortens a map by writing each run of equal tiles as its length and the tile. The Outlands are
+ * mostly bare ground, so this makes them several times smaller.
+ */
+function packTiles(tiles: Uint8Array) {
+  const packed: number[] = [];
+  for (let from = 0, to = 0; from < tiles.length; from = to) {
+    while (to < tiles.length && to - from < 255 && tiles[to] === tiles[from]) to++;
+    packed.push(to - from, tiles[from] ?? 0);
+  }
+  return packed;
+}
+
+function unpackTiles(packed: Uint8Array, size: number) {
+  const tiles = new Uint8Array(size);
+  for (let i = 0, at = 0; i < packed.length; i += 2) {
+    const length = packed[i] ?? 0;
+    tiles.fill(packed[i + 1] ?? 0, at, (at += length));
+  }
+  return tiles;
+}
+
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
   const view = frame(CLIENT[message.t], CLIENT_PAYLOAD[message.t]);
   if (message.t === 'join') view.setUint32(1, message.character);
@@ -280,15 +302,17 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 2);
       view.setUint16(1, message.count);
       break;
-    case 'entered':
-      view = frame(type, ENTERED_BYTES + message.tiles.length);
+    case 'entered': {
+      const tiles = packTiles(message.tiles);
+      view = frame(type, ENTERED_BYTES + tiles.length);
       view.setUint32(1, message.self);
       view.setUint16(5, message.width);
       view.setUint16(7, message.height);
       view.setUint8(9, packClass(message.class));
       view.setUint8(10, message.location);
-      new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
+      new Uint8Array(view.buffer).set(tiles, 1 + ENTERED_BYTES);
       break;
+    }
     case 'fired': {
       const { look, piercing, hostile, x, y, angle, speed, range } = message.shot;
       view = frame(type, FIRED_BYTES);
@@ -355,7 +379,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         width: view.getUint16(5),
         height: view.getUint16(7),
         location: view.getUint8(10) as Location,
-        tiles: data.slice(1 + ENTERED_BYTES),
+        tiles: unpackTiles(data.subarray(1 + ENTERED_BYTES), view.getUint16(5) * view.getUint16(7)),
       };
     case SERVER.fired:
       return {
