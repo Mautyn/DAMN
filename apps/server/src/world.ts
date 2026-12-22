@@ -31,6 +31,7 @@ import {
 import { Grid } from './grid.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
+import { Parties } from './parties.js';
 import { Surroundings } from './surroundings.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions } from './travel.js';
@@ -307,17 +308,23 @@ function createInstance(location: Location, nextId: () => number) {
 /** All instances in the process. */
 export class World {
   readonly instances = new Set<Instance>();
+  readonly parties = new Parties();
   private lastId = 0;
   private readonly nextId = () => ++this.lastId;
 
   /** New players land in `start`. */
   constructor(private readonly start: Location = Location.outlands) {}
 
-  /** The first copy of a location with a free place, or a new one. */
-  private copyOf(wanted: Location) {
-    let instance = [...this.instances].find(
-      ({ location, players }) => location === wanted && players.size < INSTANCE_CAPACITY,
-    );
+  /**
+   * The copy of a location where the traveller's party is, even if it is full. Otherwise the first
+   * one with a free place, or a new one.
+   */
+  private copyOf(wanted: Location, traveller?: Player) {
+    const party = traveller ? [...this.parties.membersOf(traveller)] : [];
+    const copies = [...this.instances].filter(({ location }) => location === wanted);
+    let instance =
+      copies.find(({ players }) => party.some((member) => players.has(member))) ??
+      copies.find(({ players }) => players.size < INSTANCE_CAPACITY);
     if (!instance) this.instances.add((instance = createInstance(wanted, this.nextId)));
     return instance;
   }
@@ -352,7 +359,7 @@ export class World {
   travel(from: Instance, player: Player, to: Location) {
     this.leave(from, player);
     clearActions(player);
-    const instance = this.copyOf(to);
+    const instance = this.copyOf(to, player);
     instance.enter(player);
     player.mustSave = true;
     return instance;

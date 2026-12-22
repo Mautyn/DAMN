@@ -9,7 +9,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 14;
+export const PROTOCOL_VERSION = 15;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -53,7 +53,13 @@ export type ClientMessage =
   /** Go through the well next to the player. */
   | { t: 'interact' }
   /** Start charging the teleport to town. */
-  | { t: 'teleport' };
+  | { t: 'teleport' }
+  /** Invite this player to the party. Works only in town. */
+  | { t: 'invite'; player: number }
+  /** Join the party of the player who sent an invitation, or turn it down. */
+  | { t: 'acceptInvitation'; player: number }
+  | { t: 'declineInvitation'; player: number }
+  | { t: 'leaveParty' };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -91,6 +97,20 @@ export interface EntityState {
   health: number;
   /** Only players have one. */
   class?: ClassId;
+}
+
+export interface NamedPlayer {
+  id: number;
+  name: string;
+}
+
+/** Another player in the party. Their HP is secret here too. */
+export interface PartyMember extends NamedPlayer {
+  location: Location;
+  /** Whether they are in the same copy of the location. Only then the position means anything. */
+  isHere: boolean;
+  x: number;
+  y: number;
 }
 
 /** The state after one server tick. */
@@ -135,6 +155,13 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
+  /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
+  | { t: 'players'; players: NamedPlayer[] }
+  /**
+   * The rest of the player's party, who invites the player, and the IDs of those the player has
+   * invited. Sent a few times per second while there is any of that, and once when it is over.
+   */
+  | { t: 'party'; members: PartyMember[]; invitations: NamedPlayer[]; invited: number[] }
   | Snapshot;
 
 const CLIENT = {
@@ -146,6 +173,10 @@ const CLIENT = {
   arrived: 6,
   interact: 7,
   teleport: 8,
+  invite: 9,
+  acceptInvitation: 10,
+  declineInvitation: 11,
+  leaveParty: 12,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -156,8 +187,20 @@ const CLIENT_PAYLOAD = {
   arrived: 0,
   interact: 0,
   teleport: 0,
+  invite: 4,
+  acceptInvitation: 4,
+  declineInvitation: 4,
+  leaveParty: 0,
 } as const;
-const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4, fired: 5 } as const;
+const SERVER = {
+  outdated: 1,
+  online: 2,
+  entered: 3,
+  snapshot: 4,
+  fired: 5,
+  players: 6,
+  party: 7,
+} as const;
 
 function frame(type: number, payloadBytes = 0) {
   const view = new DataView(new ArrayBuffer(1 + payloadBytes));
@@ -171,6 +214,54 @@ const unpackAngle = (steps: number) => (steps / ANGLE_STEPS) * 2 * Math.PI;
 
 const packClass = (classId: ClassId) => CLASSES.findIndex(({ id }) => id === classId);
 const unpackClass = (index: number) => (CLASSES[index] ?? CLASSES[0]).id;
+
+/** Collects the bytes of a message whose length is not known in advance. */
+class Writer {
+  private readonly bytes: number[] = [];
+
+  u8(value: number) {
+    this.bytes.push(value & 0xff);
+  }
+  u16(value: number) {
+    this.u8(value >> 8);
+    this.u8(value);
+  }
+  u32(value: number) {
+    this.u16(value >>> 16);
+    this.u16(value);
+  }
+  /** Names of characters have only ASCII characters, see `checkCharacterName`. */
+  player({ id, name }: NamedPlayer) {
+    this.u32(id);
+    this.u8(name.length);
+    for (let i = 0; i < name.length; i++) this.u8(name.charCodeAt(i));
+  }
+  list<T>(items: T[], write: (item: T) => void) {
+    this.u8(items.length);
+    items.forEach(write);
+  }
+  frame(type: number) {
+    const view = frame(type, this.bytes.length);
+    new Uint8Array(view.buffer).set(this.bytes, 1);
+    return view;
+  }
+}
+
+/** Reads what `Writer` wrote. */
+class Reader {
+  private at = 1;
+  constructor(private readonly view: DataView) {}
+
+  u8 = () => this.view.getUint8(this.at++);
+  u16 = () => this.view.getUint16((this.at += 2) - 2);
+  u32 = () => this.view.getUint32((this.at += 4) - 4);
+  player = (): NamedPlayer => {
+    const id = this.u32();
+    const name = String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
+    return { id, name };
+  };
+  list = <T>(read: () => T): T[] => Array.from({ length: this.u8() }, read);
+}
 
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
@@ -205,6 +296,12 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setInt8(2, Math.round(message.y * DIRECTION_STEPS));
   }
   if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
+  if (
+    message.t === 'invite' ||
+    message.t === 'acceptInvitation' ||
+    message.t === 'declineInvitation'
+  )
+    view.setUint32(1, message.player);
   if (message.t === 'showProjectiles') view.setUint8(1, Number(message.show));
   return new Uint8Array(view.buffer);
 }
@@ -228,6 +325,13 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.arrived && data.length === 1) return { t: 'arrived' };
   if (type === CLIENT.interact && data.length === 1) return { t: 'interact' };
   if (type === CLIENT.teleport && data.length === 1) return { t: 'teleport' };
+  if (type === CLIENT.invite && data.length === 5)
+    return { t: 'invite', player: view.getUint32(1) };
+  if (type === CLIENT.acceptInvitation && data.length === 5)
+    return { t: 'acceptInvitation', player: view.getUint32(1) };
+  if (type === CLIENT.declineInvitation && data.length === 5)
+    return { t: 'declineInvitation', player: view.getUint32(1) };
+  if (type === CLIENT.leaveParty && data.length === 1) return { t: 'leaveParty' };
   return null;
 }
 
@@ -265,6 +369,26 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(13, Math.round(speed * POSITION_STEPS));
       view.setUint16(15, Math.round(range * POSITION_STEPS));
       view.setUint32(17, message.shooter);
+      break;
+    }
+    case 'players': {
+      const to = new Writer();
+      to.list(message.players, (player) => to.player(player));
+      view = to.frame(type);
+      break;
+    }
+    case 'party': {
+      const to = new Writer();
+      to.list(message.members, (member) => {
+        to.player(member);
+        to.u8(member.location);
+        to.u8(Number(member.isHere));
+        to.u16(Math.round(member.x * POSITION_STEPS));
+        to.u16(Math.round(member.y * POSITION_STEPS));
+      });
+      to.list(message.invitations, (player) => to.player(player));
+      to.list(message.invited, (id) => to.u32(id));
+      view = to.frame(type);
       break;
     }
     case 'snapshot':
@@ -327,6 +451,25 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           range: view.getUint16(15) / POSITION_STEPS,
         },
       };
+    case SERVER.players: {
+      const from = new Reader(view);
+      return { t: 'players', players: from.list(from.player) };
+    }
+    case SERVER.party: {
+      const from = new Reader(view);
+      return {
+        t: 'party',
+        members: from.list(() => ({
+          ...from.player(),
+          location: from.u8() as Location,
+          isHere: from.u8() === 1,
+          x: from.u16() / POSITION_STEPS,
+          y: from.u16() / POSITION_STEPS,
+        })),
+        invitations: from.list(from.player),
+        invited: from.list(from.u32),
+      };
+    }
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
       for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES) {

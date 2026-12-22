@@ -23,6 +23,10 @@ test.each<ClientMessage>([
   { t: 'arrived' },
   { t: 'interact' },
   { t: 'teleport' },
+  { t: 'invite', player: 70_000 },
+  { t: 'acceptInvitation', player: 1 },
+  { t: 'declineInvitation', player: 4_000_000_000 },
+  { t: 'leaveParty' },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -71,6 +75,23 @@ test.each<ServerMessage>([
       range: 4.5,
     },
   },
+  {
+    t: 'players',
+    players: [
+      { id: 70_000, name: 'Oleg_the-3rd' },
+      { id: 4_000_000_000, name: '' },
+    ],
+  },
+  {
+    t: 'party',
+    members: [
+      { id: 70_000, name: 'Ann', location: 1, isHere: true, x: 511.5, y: 0.25 },
+      { id: 2, name: 'Bob', location: 0, isHere: false, x: 1, y: 2 },
+    ],
+    invitations: [{ id: 3, name: 'Cat' }],
+    invited: [4, 70_001],
+  },
+  { t: 'party', members: [], invitations: [], invited: [] },
   {
     t: 'fired',
     tick: 1,
@@ -124,6 +145,7 @@ test.each([
   ['truncated shot', [4, 1]],
   ['setting out of range', [5, 2]],
   ['teleport with extra bytes', [8, 0]],
+  ['truncated invitation', [9, 0, 0, 1]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

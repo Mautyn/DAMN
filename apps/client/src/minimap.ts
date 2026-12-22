@@ -1,0 +1,114 @@
+import { Tile, TileMap, type Vector } from '@damn/shared';
+import type { WorldMessage } from './connection.js';
+import { el } from './ui/components.js';
+
+/** In art pixels. One is one tile. */
+const SIZE = { width: 80, height: 47 };
+/** Half of a marker without its middle pixel and its outline. */
+const MARKER = 1;
+
+/** Everything from the palette. */
+const COLOURS = {
+  self: '#e0dac8',
+  party: '#e0ae3e',
+  outline: '#08070c',
+  obstacle: '#191621',
+  well: '#78b6ba',
+};
+const GROUND: Partial<Record<Tile, string>> = {
+  [Tile.grass]: '#324a35',
+  [Tile.cobble]: '#4b4859',
+  [Tile.deepwood]: '#20342a',
+  [Tile.mire]: '#4a2b26',
+  [Tile.bog]: '#264763',
+  [Tile.cinderlands]: '#714a34',
+  [Tile.blacklands]: '#2f2b3a',
+  [Tile.well]: COLOURS.well,
+};
+
+/**
+ * Where to draw a marker on the minimap, whose middle is at `centre`. Whoever is farther than it
+ * reaches is shown on its edge, which tells the way to them.
+ */
+export function markerAt(position: Vector, centre: Vector): Vector {
+  const along = (value: number, from: number, size: number) => {
+    const room = MARKER + 1;
+    const at = Math.floor(value) - Math.floor(from) + Math.floor(size / 2);
+    return Math.max(room, Math.min(size - 1 - room, at));
+  };
+  return {
+    x: along(position.x, centre.x, SIZE.width),
+    y: along(position.y, centre.y, SIZE.height),
+  };
+}
+
+function context(canvas: HTMLCanvasElement, width: number, height: number) {
+  canvas.width = width;
+  canvas.height = height;
+  const result = canvas.getContext('2d');
+  if (!result) throw new Error('Canvas 2D is not available');
+  return result;
+}
+
+/** One pixel for each tile. */
+function drawMap(map: TileMap) {
+  const canvas = document.createElement('canvas');
+  const target = context(canvas, map.width, map.height);
+  for (let y = 0; y < map.height; y++)
+    for (let x = 0; x < map.width; x++) {
+      target.fillStyle = GROUND[map.at(x, y)] ?? COLOURS.obstacle;
+      target.fillRect(x, y, 1, 1);
+    }
+  return canvas;
+}
+
+/** The map around the player, with markers for the party. */
+export function createMinimap() {
+  const canvas = el('canvas', 'minimap');
+  canvas.role = 'img';
+  canvas.ariaLabel = 'Minimap';
+  canvas.hidden = true;
+  const target = context(canvas, SIZE.width, SIZE.height);
+  let map: HTMLCanvasElement | null = null;
+  let party: Vector[] = [];
+  /** What is shown, because this is called on every frame. */
+  let shown = '';
+
+  function drawMarker({ x, y }: Vector, colour: string) {
+    const rectangle = (fill: string, half: number) => {
+      target.fillStyle = fill;
+      target.fillRect(x - half, y - half, 2 * half + 1, 2 * half + 1);
+    };
+    rectangle(COLOURS.outline, MARKER + 1);
+    rectangle(colour, MARKER);
+  }
+
+  return {
+    root: canvas,
+    receive(message: WorldMessage) {
+      if (message.t === 'entered') {
+        map = drawMap(new TileMap(message.width, message.height, message.tiles));
+        canvas.hidden = false;
+        party = [];
+        shown = '';
+      }
+      if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
+    },
+    /** `centre` is where the player is, or null before that is known. */
+    update(centre: Vector | null) {
+      if (!map || !centre) return;
+      const middle = markerAt(centre, centre);
+      const markers = party.map((member) => markerAt(member, centre));
+      const left = middle.x - Math.floor(centre.x);
+      const top = middle.y - Math.floor(centre.y);
+      const next = JSON.stringify([left, top, markers]);
+      if (next === shown) return;
+      shown = next;
+      target.fillStyle = COLOURS.obstacle;
+      target.fillRect(0, 0, SIZE.width, SIZE.height);
+      target.drawImage(map, left, top);
+      for (const marker of markers) drawMarker(marker, COLOURS.party);
+      drawMarker(middle, COLOURS.self);
+    },
+  };
+}

@@ -54,19 +54,19 @@ export function createProgressStore(db: Db) {
     async load(
       accountId: number,
       character: number,
-    ): Promise<{ class: ClassId; progress: Progress } | null> {
+    ): Promise<{ name: string; class: ClassId; progress: Progress } | null> {
       if (character < 1 || character > MAX_ID) return null;
       await flush(character);
       // Playing on from the older state in the database would lose the newer one.
       if (unsaved.has(character)) throw new Error('The last progress is not saved yet');
       const { rows } = await db.query(
-        'SELECT class, level, xp, points, luck FROM characters WHERE id = $1 AND account_id = $2',
+        'SELECT name, class, level, xp, points, luck FROM characters WHERE id = $1 AND account_id = $2',
         [character, accountId],
       );
-      const [row] = rows as ({ class: ClassId } & Progress)[];
+      const [row] = rows as ({ name: string; class: ClassId } & Progress)[];
       if (!row) return null;
-      const { class: classId, ...progress } = row;
-      return { class: classId, progress };
+      const { name, class: classId, ...progress } = row;
+      return { name, class: classId, progress };
     },
   };
 }
