@@ -1,0 +1,133 @@
+import { Kind, Look, type EntityState } from '@damn/shared';
+import { describe, expect, it } from 'vitest';
+import type { WorldMessage } from '../connection.js';
+import type { Placement } from './audio.js';
+import { createLimiter, EFFECTS, renderEffect, type EffectName } from './effects.js';
+import { barsOf, chordNote, renderTrack, TRACKS, type TrackName } from './music.js';
+import { frequencyOf, pitchOf, SAMPLE_RATE } from './synth.js';
+import { createWorldSounds, HEARING } from './worldSounds.js';
+
+const peakOf = (samples: Float32Array) =>
+  samples.reduce((max, sample) => Math.max(max, Math.abs(sample)), 0);
+const trackNames = Object.keys(TRACKS) as TrackName[];
+const effectNames = Object.keys(EFFECTS) as EffectName[];
+
+describe('synth', () => {
+  it('reads note names', () => {
+    expect(frequencyOf(pitchOf('A4'))).toBe(440);
+    expect(pitchOf('Bb4')).toBe(pitchOf('A#4'));
+    expect(() => pitchOf('H4')).toThrow('Unknown note');
+  });
+
+  it('builds chords', () => {
+    expect([0, 1, 2, 3].map((i) => chordNote('Dm', 4, i))).toEqual(
+      ['D4', 'F4', 'A4', 'D5'].map(pitchOf),
+    );
+    expect(chordNote('Eb', 4, 1)).toBe(pitchOf('G4'));
+  });
+});
+
+describe('music', () => {
+  it.each(trackNames)('%s loops without a gap or a click', (name) => {
+    const { step, bass } = TRACKS[name];
+    const samples = renderTrack(name);
+    const steps = barsOf(TRACKS[name]).length * bass.split(' ').length;
+    expect(samples.length).toBe(Math.round(steps * step * SAMPLE_RATE));
+    expect(samples.every(Number.isFinite)).toBe(true);
+    expect(peakOf(samples)).toBeLessThanOrEqual(0.5001);
+    // Every bar begins and ends with a fade, so the seam is only the echo flowing on.
+    expect(Math.abs((samples[0] ?? 1) - (samples.at(-1) ?? 1))).toBeLessThan(0.05);
+  });
+
+  it.each(trackNames)('the melody of %s starts most bars on a note of the chord', (name) => {
+    const bars = barsOf(TRACKS[name]).filter(({ melody }) => !melody.trim().startsWith('.'));
+    const fits = bars.filter(({ chord, melody }) => {
+      const pitch = pitchOf(melody.trim().split(' ')[0] as string) % 12;
+      return [0, 1, 2].some((i) => chordNote(chord, 4, i) % 12 === pitch);
+    });
+    expect(fits.length / bars.length).toBeGreaterThan(0.9);
+  });
+});
+
+describe('effects', () => {
+  it.each(effectNames)('%s starts and ends in silence', (name) => {
+    const samples = renderEffect(name);
+    expect(peakOf(samples)).toBeCloseTo(EFFECTS[name].peak);
+    expect(Math.abs(samples[0] ?? 1)).toBeLessThan(0.01);
+    expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.01);
+  });
+
+  it('leaves out effects that a large fight has too many of', () => {
+    const allows = createLimiter();
+    let started = 0;
+    // 200 hits spread over a tenth of a second.
+    for (let i = 0; i < 200; i++) if (allows('hit', i / 2000, 0.1)) started++;
+    expect(started).toBe(EFFECTS.hit.limit);
+    // Rare effects are not crowded out, and later there is room again.
+    expect(allows('levelUp', 0.1, 1)).toBe(true);
+    expect(allows('hit', 1, 0.1)).toBe(true);
+  });
+});
+
+describe('world sounds', () => {
+  const player: EntityState = { id: 1, kind: Kind.player, x: 0, y: 0, health: 1 };
+  const monster: EntityState = { id: 2, kind: Kind.drowner, x: 5, y: 0, health: 1 };
+
+  function start() {
+    const heard: { name: EffectName; placement?: Placement }[] = [];
+    const music: TrackName[] = [];
+    const sounds = createWorldSounds({
+      play: (name, placement) => heard.push({ name, placement }),
+      setMusic: (name) => music.push(name),
+    });
+    const receive = (message: WorldMessage) => {
+      heard.length = 0;
+      sounds.receive(message);
+      return heard.map(({ name }) => name);
+    };
+    const snapshot = (...entities: EntityState[]) =>
+      receive({ t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities });
+    const enter = () =>
+      receive({ t: 'entered', self: 1, width: 0, height: 0, tiles: new Uint8Array() });
+    enter();
+    return { heard, music, receive, snapshot, enter };
+  }
+
+  it('plays the music of the Outlands', () => {
+    expect(start().music).toEqual(['outlands']);
+  });
+
+  it('hears hits and deaths of monsters, but not players leaving', () => {
+    const { snapshot, heard } = start();
+    const other = { ...player, id: 3 };
+    expect(snapshot(player, other, monster)).toEqual([]);
+    expect(snapshot(player, other, monster)).toEqual([]);
+    expect(snapshot(player, other, { ...monster, health: 0.5 })).toEqual(['hit']);
+    expect(heard[0]?.placement?.volume).toBeCloseTo(1 - 5 / HEARING);
+    expect(heard[0]?.placement?.pan).toBeGreaterThan(0);
+    expect(snapshot(player, other)).toEqual(['kill']);
+    expect(snapshot(player)).toEqual([]);
+  });
+
+  it('hears the nearest first and nothing far away', () => {
+    const { snapshot } = start();
+    const far = { ...monster, id: 4, x: HEARING + 1 };
+    const near = { ...monster, id: 5, x: -1 };
+    snapshot(player, monster, far, near);
+    expect(snapshot(player, { ...monster, health: 0.5 })).toEqual(['kill', 'hit']);
+  });
+
+  it('does not take entering another location for a massacre', () => {
+    const { snapshot, enter } = start();
+    snapshot(player, monster);
+    enter();
+    expect(snapshot(player)).toEqual([]);
+  });
+
+  it('hears shots of others nearby', () => {
+    const { receive } = start();
+    const shot = { look: Look.pickaxe, piercing: true, x: 3, y: 0, angle: 0, speed: 1, range: 1 };
+    expect(receive({ t: 'fired', tick: 0, shot })).toEqual(['shoot']);
+    expect(receive({ t: 'fired', tick: 0, shot: { ...shot, x: 20 } })).toEqual([]);
+  });
+});

@@ -1,0 +1,95 @@
+import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
+
+export type EffectName = 'shoot' | 'hit' | 'kill' | 'loot' | 'levelUp' | 'death';
+
+interface Effect {
+  notes: Note[];
+  /** The loudest sample, 0 to 1. */
+  peak: number;
+  /** How many may sound at once. More would only add noise, so the rest are left out. */
+  limit: number;
+}
+
+/** Notes one after another. The last one rings. */
+const tune = (names: string, step: number, ring: number): Note[] =>
+  names.split(' ').map((name, i, all) => ({
+    wave: 'pulse',
+    frequency: frequencyOf(pitchOf(name)),
+    at: i * step,
+    seconds: i === all.length - 1 ? ring : step,
+    volume: 1,
+    decay: i === all.length - 1 ? ring / 3 : step * 2,
+  }));
+
+/** The effects heard all the time are short and quiet, the rare ones may stand out. */
+export const EFFECTS: Record<EffectName, Effect> = {
+  shoot: {
+    notes: [
+      { wave: 'noise', frequency: 3000, slideTo: 9000, at: 0, seconds: 0.12, volume: 0.6 },
+      { wave: 'triangle', frequency: 420, slideTo: 150, at: 0, seconds: 0.1, volume: 0.8 },
+    ],
+    peak: 0.22,
+    limit: 4,
+  },
+  hit: {
+    notes: [
+      { wave: 'square', frequency: 240, slideTo: 70, at: 0, seconds: 0.1, volume: 0.7 },
+      { wave: 'noise', frequency: 5000, at: 0, seconds: 0.06, volume: 0.8, decay: 0.02 },
+    ],
+    peak: 0.35,
+    limit: 4,
+  },
+  kill: {
+    notes: [
+      { wave: 'square', frequency: 330, slideTo: 40, at: 0, seconds: 0.35, volume: 0.6 },
+      {
+        wave: 'noise',
+        frequency: 4000,
+        slideTo: 600,
+        at: 0.04,
+        seconds: 0.4,
+        volume: 0.9,
+        decay: 0.15,
+      },
+    ],
+    peak: 0.4,
+    limit: 3,
+  },
+  loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.45, limit: 1 },
+  death: {
+    notes: [
+      ...tune('D5 C#5 C5 B4 Bb4 A4 D4', 0.16, 1.1),
+      { wave: 'triangle', frequency: 147, slideTo: 37, at: 0.96, seconds: 1.2, volume: 1.2 },
+    ],
+    peak: 0.5,
+    limit: 1,
+  },
+};
+
+export function renderEffect(name: EffectName): Float32Array<ArrayBuffer> {
+  const { notes, peak } = EFFECTS[name];
+  const seconds = Math.max(...notes.map((note) => note.at + note.seconds));
+  // One sample more, so that rounding never moves the end of the sound to its start.
+  const samples = new Float32Array(Math.ceil(seconds * SAMPLE_RATE) + 1);
+  for (const note of notes) addNote(samples, note);
+  normalise(samples, peak);
+  return samples;
+}
+
+/** The same effect started twice within this time only sounds louder, not like two. */
+const MIN_GAP = 0.03;
+
+/** Decides which effects to leave out, so that a large fight neither overloads nor deafens. */
+export function createLimiter() {
+  const playing = new Map<EffectName, { start: number; end: number }[]>();
+  /** Times in seconds. */
+  return (name: EffectName, now: number, seconds: number) => {
+    const active = (playing.get(name) ?? []).filter(({ end }) => end > now);
+    playing.set(name, active);
+    if (active.length >= EFFECTS[name].limit) return false;
+    if (active.some(({ start }) => now - start < MIN_GAP)) return false;
+    active.push({ start: now, end: now + seconds });
+    return true;
+  };
+}
