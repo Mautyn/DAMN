@@ -1,0 +1,12 @@
+# A thrown bone. Spins in flight.
+size 10 8
+
+frame fly-0
+.00....00.
+0uu0..0uu0
+0uvu00uvu0
+.0vvvvvv0.
+.0vvvvvv0.
+0uvu00uvu0
+0uu0..0uu0
+.00....00.

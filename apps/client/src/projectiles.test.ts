@@ -2,6 +2,7 @@ import {
   newProgress,
   Kind,
   TICKS_PER_SECOND,
+  Tile,
   TileMap,
   volley,
   WEAPONS,
@@ -11,11 +12,13 @@ import { expect, test } from 'vitest';
 import { shotsPerTick } from '../../server/src/combat.js';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
-import { createProjectiles, createTrigger } from './projectiles.js';
+import { createProjectiles, createTrigger, type Impact } from './projectiles.js';
 
 const FRAME = 1 / 60;
 const shot: Shot = {
   look: 0,
+  motion: 0,
+  mirrored: false,
   x: 5,
   y: 5,
   angle: 0,
@@ -136,11 +139,25 @@ test('the client and the server start a shot at the same point', () => {
   expect([...instance.projectiles][0]?.flight.shot).toEqual(predicted);
 });
 
+test('tells about the wall that ends a flight, but not about the end of its range', () => {
+  const map = new TileMap(20, 20);
+  map.fill(Tile.tree, 8, 5);
+  const projectiles = createProjectiles(map);
+  projectiles.add(shot);
+  projectiles.add({ ...shot, y: 10 });
+  const ends: Impact[] = [];
+  projectiles.update(1, [], (impact) => ends.push(impact));
+  expect(ends).toHaveLength(1);
+  expect(ends[0]).toMatchObject({ position: { x: 8, y: 5 }, heading: 0 });
+  expect(ends[0]?.target).toBeUndefined();
+});
+
 test('tells who stopped a projectile, once', () => {
   const projectiles = createProjectiles(new TileMap(20, 20));
   projectiles.add({ ...shot, hostile: true });
   const stopped: number[] = [];
   const player = { id: 7, kind: Kind.player, x: 7, y: 5, health: 1 };
-  for (let i = 0; i < 2; i++) projectiles.update(0.25, [player], ({ id }) => stopped.push(id));
+  for (let i = 0; i < 2; i++)
+    projectiles.update(0.25, [player], ({ target }) => stopped.push(target?.id ?? 0));
   expect(stopped).toEqual([7]);
 });

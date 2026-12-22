@@ -1,6 +1,6 @@
 # Game design: Well, Damn
 
-The numbers in this document are **starting values**. They come from a simple model (one player, one monster, constant accuracy), not from play. The simulator and the tests in M3 and M8 will verify them.
+The numbers in this document are **starting values**. They come from a simple model and are checked by the simulator (`pnpm sim`), in which a bot of average skill plays with the real rules. The tests in M8 will verify them in play.
 
 The ⚑ mark means a decision that was not in the requirements and can be changed.
 
@@ -43,7 +43,9 @@ Keys can be changed in the settings, and Escape opens them. A mobile version is 
 | **Mage** | area damage | staff | 14 | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
 | **Herbalist** | support | wand | 28 | 8 | 16 | 1.5 | heals allies, weaker attack |
 
-The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage fly apart by about 7°, just little enough for both to hit one target at the end of the range ⚑.
+The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage wind around each other, so both can hit one target at any distance ⚑.
+
+Each weapon also flies in its own way ⚑, see [Projectiles](#projectiles): the slash of the Warrior starts fast and slows down, the pickaxe returns to the Welldigger, the arrow flies straight, the dagger of the Shade speeds up, and the leaves of the Herbalist flutter. A returning pickaxe hits each target only once.
 
 ### Class looks ⚑
 
@@ -87,14 +89,14 @@ Details, all ⚑ until the balance tests:
 
 HP, ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire rate), VIT (regeneration).
 
-| Class | HP 1→20 | ATK 1→20 | DEF 1→20 | SPD 1→20 | DEX 1→20 |
+| Class | HP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|
-| Warrior | 150→568 | 12→40 | 6→23 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→645 | 10→33 | 8→29 | 5.8→6.2 | 8→23 |
-| Archer | 110→376 | 12→40 | 2→11 | 6.4→7.0 | 12→35 |
-| Shade | 115→400 | 11→38 | 3→12 | 6.8→7.4 | 14→41 |
-| Mage | 90→299 | 15→51 | 1→7 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→371 | 10→33 | 2→11 | 6.2→6.6 | 10→29 |
+| Warrior | 150→1228 | 12→84 | 6→50 | 6.0→6.4 | 10→29 |
+| Welldigger | 170→1395 | 10→69 | 8→62 | 5.8→6.2 | 8→23 |
+| Archer | 110→796 | 12→84 | 2→25 | 6.4→7.0 | 12→35 |
+| Shade | 115→850 | 11→81 | 3→26 | 6.8→7.4 | 14→41 |
+| Mage | 90→629 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
+| Herbalist | 105→791 | 10→69 | 2→25 | 6.2→6.6 | 10→29 |
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -104,40 +106,64 @@ Each level adds the same amount. DEF excludes armour, which gives about 2 DEF pe
 - Reduction: `max(15% of damage, damage − DEF)`, so no target is immune
 - Fire rate: `base × (1 + DEX / 75)`
 
-The weapon bases in section 4 follow from the times to kill in section 6 ⚑. From the quickest killer to the slowest: Warrior, Mage, Shade, Archer, Herbalist, Welldigger. The times assume that every projectile hits one target, so the pickaxe catches up when it pierces several.
+The weapon bases in section 4 follow from the times to kill in section 6 ⚑. From the quickest killer to the slowest: Warrior, Mage (level with the Warrior at the end), Shade, Archer, Herbalist, Welldigger. The times assume that every projectile hits one target, so the pickaxe catches up when it pierces several.
 
 ## 5. Levelling
 
-The maximum level is 20 ⚑. After that, progress comes from equipment and ranking.
+The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `110 × L^1.6 + 110 × L`
+- XP to the next level: `0.3 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 200 ⚑
 - XP from a regular monster: `10 + 5 × level`
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
 - A new level restores full HP ⚑
 
-| Level | 5 | 10 | 15 | 20 |
-|---|---|---|---|---|
-| Total combat time | about 14 min | about 55 min | about 2 h | about 3.5 h |
+| Level | 5 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Monsters killed | 23 | 95 | 426 | 1100 | 2238 | 3958 |
+| Total time | about 1.5 min | about 8 min | about 45 min | about 2.3 h | about 5 h | about 11 h |
 
-This is pure combat time against regular monsters of the player's own level. With travel, town visits and deaths the target is 5–7 hours.
+The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking and healing. They are the mean of the classes and assume that items of better tiers go on up to level 50. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 12 | 15 | 1.8–2.4 s | 8 (Mage) – 43 (Welldigger) |
-| 10 | 228 | 8 | 45 | 60 | 2.6–3.7 s | 5 – 19 |
-| 20 | 844 | 16 | 82 | 110 | 4.8–7.2 s | 5 – 16 |
+| 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
+| 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 26 |
+| 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 22 |
+| 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 19 |
 
-Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
+The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
+
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
+
+### Agreed ranges ⚑
+
+`pnpm sim` lets a bot of every class fight on every level with the code of the server and prints a report. CI runs it too, shows the report in the summary of the run and warns about anything outside these ranges. The ranges are in `tools/sim/src/ranges.ts`.
+
+| What | Range |
+|---|---|
+| Fights won against each regular monster of the own level | at least 90% |
+| Length of such a fight | 0.7–12 s |
+| HP it costs on average | at most half |
+| Hits of a regular monster that kill a player, on paper | 5–70 |
+| Everything up to level 50, the mean of the classes | 9–13 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2 × |
+| Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
+
+Known and left for the full balance test:
+
+- The monsters are tuned for items of tiers up to 15. Until those exist, fights above level 30 are too hard and the simulator warns about them.
+- From the Mire on, the melee classes cannot beat an elite alone, while the ranged ones can.
+- The Warrior fights the shortest but heals the longest, so its whole way takes about twice as long as that of the Archer.
 
 ### Behaviour
 
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
-3. **Fight:** the monster keeps the distance typical of its kind and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
+3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
 4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way, and regains HP.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑.
@@ -158,14 +184,33 @@ The give-up range is larger than the detection range so that a monster does not 
 | Kikimora | tight groups of three |
 | Wisp | keeps away, slow projectiles all the time |
 | Toad | very tough and slow, fans of four |
-| Striga | fast, double claws from up close |
-| Noon witch | sickles to the sides, then one straight ahead |
+| Striga | fast, two claws from up close that close like pincers |
+| Noon witch | sickles that come back, then a needle straight ahead |
 | Ember skull | rings of sparks |
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
-| Likho | dense fans that leave little room |
+| Likho | dense fans of weak projectiles that leave little room |
 
 **Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+
+### Projectiles ⚑
+
+A projectile has a look and a motion, and any weapon, monster or boss can combine them freely. Speeds are averages, so a motion never changes how long a flight takes.
+
+| Motion | How it flies | Who uses it |
+|---|---|---|
+| Straight | at an even speed | drowner, wolf, Archer |
+| Dart | speeds up to 1.5 times its speed | raven, mora, vodyanoy, Shade |
+| Heave | starts 1.5 times as fast and slows down | ghoul, zmey, bies, Warrior |
+| Settle | almost stops at the end and hangs in the air | toadstool, toad |
+| Weave | a narrow wave, two make a braid | leshy, kikimora, Mage, Herbalist |
+| Snake | a wide wave | wisp, likho |
+| Swirl | curves to one side, so a ring turns like a wheel | scarecrow, ember skull |
+| Cross | neighbours curve towards each other | striga, borovoy, Koshchei |
+| Boomerang | there and back along one line | Koshchei, Welldigger |
+| Loop | out on one side and back on the other | noon witch |
+
+Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -194,11 +239,11 @@ A 512 × 512 tile map with the starting point in the centre. Monster level depen
 
 | Zone | Distance | Monster level | Mood |
 |---|---|---|---|
-| Meadows | 0–40 | 1–4 | withered grass, dead trees, graves, the first drowners |
-| Deepwood | 40–90 | 5–8 | forest, wolves, leshies |
-| Mire | 90–150 | 9–13 | swamps, kikimoras, will-o'-the-wisps |
-| Cinderlands | 150–210 | 14–17 | burnt villages, strigas, noon witches |
-| Blacklands | above 210 | 18–20 | dead ground, bieses; difficulty stops rising here |
+| Meadows | 0–40 | 1–5 | withered grass, dead trees, graves, the first drowners |
+| Deepwood | 40–90 | 6–15 | forest, wolves, leshies |
+| Mire | 90–150 | 16–27 | swamps, kikimoras, will-o'-the-wisps |
+| Cinderlands | 150–210 | 28–39 | burnt villages, strigas, noon witches |
+| Blacklands | above 210 | 40–50 | dead ground, bieses; difficulty stops rising here |
 
 Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
 
@@ -218,21 +263,21 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 20 at 240 tiles. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Dungeons
 
 Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. A player who dies comes back at the entrance until death gets its rules, and the teleport to town works as everywhere.
+The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
-| Sunken Crypt | Deepwood | 8 | **Drowner King** | waves, flooding parts of the arena |
-| Striga's Nest | Cinderlands | 15 | **Striga Mother** | charges, summoning her young |
-| Bottom of the Well | Blacklands | 20 | **Bies of the Well** | three phases, dense projectile patterns |
+| Sunken Crypt | Deepwood | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
+| Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
 When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one. Until a dungeon has its own boss, the elite monster of its zone stands in for it.
 
@@ -281,7 +326,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Warrior | Maul | 7–15 | Slow, crushes all targets |
 | Warrior | Greatsword | 10–15 | Cuts three times at once |
 | Warrior | **Headsman’s Sword** | 0–6 | +1 range |
-| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets |
+| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets and returns |
 | Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
 | Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
 | Welldigger | Pickaxe | 0–15 | – |
@@ -297,13 +342,13 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Archer | Short Bow | 1–8 | Fast, but does not reach far |
 | Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
 | Archer | Longbow | 7–15 | Reaches very far |
-| Archer | Twin Bow | 10–15 | Fires two arrows side by side |
+| Archer | Twin Bow | 10–15 | Fires two arrows that wind around each other |
 | Archer | **Gallows Bow** | 0–6 | Arrows pierce all targets |
-| Archer | **Firebird Bow** | 3–9 | Fires a fan of three arrows |
+| Archer | **Firebird Bow** | 3–9 | Fires a fan of three flames |
 | Archer | **Basilisk Crossbow** | 6–15 | Heavy bolts pierce all targets |
 | Archer | **Moonstring** | 10–15 | Very fast |
 | Shade | Daggers | 0–15 | – |
-| Shade | Sickle | 1–8 | Slower, with deeper cuts |
+| Shade | Sickle | 1–8 | Slower, with deep cuts, and returns |
 | Shade | Throwing Knives | 4–11 | Reach far |
 | Shade | Iron Claws | 7–15 | Extremely fast |
 | Shade | Throwing Stars | 10–15 | Three at a time |
@@ -313,7 +358,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
 | Mage | Staff | 0–15 | – |
 | Mage | Rod | 1–8 | One strong bolt that reaches far |
-| Mage | Skull Staff | 4–11 | A slow bolt pierces all targets |
+| Mage | Skull Staff | 4–11 | A slow raven flies through all targets |
 | Mage | Frost Staff | 7–15 | A fan of five shards |
 | Mage | Orb | 10–15 | A fast stream of bolts |
 | Mage | **Three-Eyed Staff** | 0–6 | Fires a third bolt |
@@ -428,7 +473,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 
 ## 9. Death
 
-Death does not delete the character, its level or its items. The character returns to town and loses:
+Death does not delete the character, its level or its items. The character returns to town at once, with full HP ⚑, and loses:
 
 - **10% of its ranking points** ⚑,
 - **luck:** the multiplier on rare and collector item chances drops by 0.1.
@@ -508,6 +553,8 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
+  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are dark red, never the reserved colours, and leave no trail.
+  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.

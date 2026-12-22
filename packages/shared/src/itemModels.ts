@@ -1,5 +1,6 @@
 import type { ClassId } from './character.js';
 import type { ItemKind, Rarity } from './item.js';
+import { Look, Motion } from './projectile.js';
 import type { Stats } from './stats.js';
 import type { Weapon } from './weapon.js';
 
@@ -115,12 +116,33 @@ export const MODELS: Model[] = [
   ...models('warrior', 'weapon', {
     basic: [
       ['sword', 'Sword', [0, 15]],
-      ['axe', 'Battle Axe', [1, 8], { trait: shoots('Slow but heavy', { damage: 45, rate: 1.1 }) }],
+      [
+        'axe',
+        'Battle Axe',
+        [1, 8],
+        {
+          trait: shoots('Slow but heavy', {
+            look: Look.axe,
+            motion: Motion.heave,
+            damage: 45,
+            rate: 1.1,
+          }),
+        },
+      ],
       [
         'spear',
         'Boar Spear',
         [4, 11],
-        { trait: shoots('Reaches far', { damage: 32, rate: 1.5, range: 5.5, speed: 16 }) },
+        {
+          trait: shoots('Reaches far', {
+            look: Look.quarrel,
+            motion: Motion.dart,
+            damage: 32,
+            rate: 1.5,
+            range: 5.5,
+            speed: 16,
+          }),
+        },
       ],
       [
         'maul',
@@ -128,6 +150,7 @@ export const MODELS: Model[] = [
         [7, 15],
         {
           trait: shoots('Slow, crushes all targets', {
+            motion: Motion.settle,
             damage: 47,
             rate: 0.9,
             range: 3,
@@ -161,7 +184,9 @@ export const MODELS: Model[] = [
         'Perun’s Axe',
         [3, 9],
         {
-          trait: shoots('Lightning strikes all targets', {
+          trait: shoots('Lightning strikes all targets and returns', {
+            look: Look.axe,
+            motion: Motion.boomerang,
             damage: 37,
             rate: 1.3,
             range: 5,
@@ -189,7 +214,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'The blade flies far, +8 defence',
-            { damage: 34, range: 6, speed: 18 },
+            { motion: Motion.straight, damage: 34, range: 6, speed: 18 },
             { stats: { defence: 8 } },
           ),
         },
@@ -220,25 +245,49 @@ export const MODELS: Model[] = [
         'shovel',
         'Shovel',
         [1, 8],
-        { trait: shoots('Light and fast', { damage: 26, rate: 1.7, range: 4 }) },
+        {
+          trait: shoots('Light and fast', {
+            motion: Motion.straight,
+            damage: 26,
+            rate: 1.7,
+            range: 4,
+          }),
+        },
       ],
       [
         'sledgehammer',
         'Sledgehammer',
         [4, 11],
-        { trait: shoots('Very slow, very heavy', { damage: 54, rate: 0.75 }) },
+        {
+          trait: shoots('Very slow, very heavy', { motion: Motion.heave, damage: 54, rate: 0.75 }),
+        },
       ],
       [
         'anchor',
         'Anchor',
         [7, 15],
-        { trait: shoots('Short but crushing', { damage: 50, rate: 0.9, range: 3.5 }) },
+        {
+          trait: shoots('Short but crushing', {
+            motion: Motion.boomerang,
+            damage: 50,
+            rate: 0.9,
+            range: 3.5,
+          }),
+        },
       ],
       [
         'chain-hook',
         'Well Chain',
         [10, 15],
-        { trait: shoots('Reaches very far', { damage: 33, range: 7, speed: 15 }) },
+        {
+          trait: shoots('Reaches very far', {
+            look: Look.spike,
+            motion: Motion.boomerang,
+            damage: 33,
+            range: 7,
+            speed: 15,
+          }),
+        },
       ],
     ],
     rare: [
@@ -260,6 +309,8 @@ export const MODELS: Model[] = [
         [6, 15],
         {
           trait: shoots('Sends out three waves', {
+            look: Look.slash,
+            motion: Motion.heave,
             damage: 22,
             rate: 0.9,
             projectiles: 3,
@@ -275,7 +326,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'A kill restores 3% health',
-            { rate: 1.3, range: 5.5 },
+            { look: Look.icicle, motion: Motion.boomerang, rate: 1.3, range: 5.5 },
             { healOnKill: 0.03 },
           ),
         },
@@ -312,7 +363,15 @@ export const MODELS: Model[] = [
         'crossbow',
         'Crossbow',
         [4, 11],
-        { trait: shoots('Slow, with heavy and fast bolts', { damage: 42, rate: 0.9, speed: 24 }) },
+        {
+          trait: shoots('Slow, with heavy and fast bolts', {
+            look: Look.quarrel,
+            motion: Motion.dart,
+            damage: 42,
+            rate: 0.9,
+            speed: 24,
+          }),
+        },
       ],
       [
         'longbow',
@@ -325,11 +384,12 @@ export const MODELS: Model[] = [
         'Twin Bow',
         [10, 15],
         {
-          trait: shoots('Fires two arrows side by side', {
+          trait: shoots('Fires two arrows that wind around each other', {
+            motion: Motion.weave,
             damage: 16,
             rate: 1.5,
             projectiles: 2,
-            spread: 0.1,
+            spread: 0,
           }),
         },
       ],
@@ -349,7 +409,9 @@ export const MODELS: Model[] = [
         'Firebird Bow',
         [3, 9],
         {
-          trait: shoots('Fires a fan of three arrows', {
+          trait: shoots('Fires a fan of three flames', {
+            look: Look.fireball,
+            motion: Motion.straight,
             damage: 15,
             rate: 1.4,
             projectiles: 3,
@@ -363,6 +425,8 @@ export const MODELS: Model[] = [
         [6, 15],
         {
           trait: shoots('Heavy bolts pierce all targets', {
+            look: Look.quarrel,
+            motion: Motion.dart,
             damage: 39,
             rate: 1,
             speed: 24,
@@ -375,7 +439,15 @@ export const MODELS: Model[] = [
         'moon-bow',
         'Moonstring',
         [10, 15],
-        { trait: shoots('Very fast', { damage: 20, rate: 2.4, speed: 22 }) },
+        {
+          trait: shoots('Very fast', {
+            look: Look.star,
+            motion: Motion.dart,
+            damage: 20,
+            rate: 2.4,
+            speed: 22,
+          }),
+        },
       ],
     ],
   }),
@@ -403,19 +475,42 @@ export const MODELS: Model[] = [
         'sickle',
         'Sickle',
         [1, 8],
-        { trait: shoots('Slower, with deeper cuts', { damage: 27, rate: 1.7, range: 4.5 }) },
+        {
+          trait: shoots('Slower, with deep cuts, and returns', {
+            look: Look.slash,
+            motion: Motion.boomerang,
+            damage: 27,
+            rate: 1.7,
+            range: 4.5,
+          }),
+        },
       ],
       [
         'throwing-knives',
         'Throwing Knives',
         [4, 11],
-        { trait: shoots('Reach far', { damage: 19, range: 7.5, speed: 18 }) },
+        {
+          trait: shoots('Reach far', {
+            motion: Motion.straight,
+            damage: 19,
+            range: 7.5,
+            speed: 18,
+          }),
+        },
       ],
       [
         'claws',
         'Iron Claws',
         [7, 15],
-        { trait: shoots('Extremely fast', { damage: 17, rate: 3.2, range: 5 }) },
+        {
+          trait: shoots('Extremely fast', {
+            look: Look.spike,
+            motion: Motion.dart,
+            damage: 17,
+            rate: 3.2,
+            range: 5,
+          }),
+        },
       ],
       [
         'throwing-stars',
@@ -423,6 +518,8 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots('Three at a time', {
+            look: Look.star,
+            motion: Motion.heave,
             damage: 13,
             rate: 1.8,
             projectiles: 3,
@@ -445,10 +542,12 @@ export const MODELS: Model[] = [
         [3, 9],
         {
           trait: shoots('Always strike in pairs', {
+            look: Look.spike,
+            motion: Motion.weave,
             damage: 15,
             rate: 2,
             projectiles: 2,
-            spread: 0.12,
+            spread: 0,
           }),
         },
       ],
@@ -459,7 +558,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'Reaps all targets, a kill restores 3% health',
-            { damage: 25, rate: 1.7, piercing: true },
+            { look: Look.slash, motion: Motion.boomerang, damage: 25, rate: 1.7, piercing: true },
             { healOnKill: 0.03 },
           ),
         },
@@ -470,9 +569,10 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots('Two daggers that pierce all targets', {
+            motion: Motion.weave,
             damage: 13,
             projectiles: 2,
-            spread: 0.12,
+            spread: 0,
             range: 6.5,
             piercing: true,
           }),
@@ -506,6 +606,7 @@ export const MODELS: Model[] = [
         [1, 8],
         {
           trait: shoots('One strong bolt that reaches far', {
+            motion: Motion.straight,
             damage: 23,
             projectiles: 1,
             range: 9,
@@ -517,7 +618,9 @@ export const MODELS: Model[] = [
         'Skull Staff',
         [4, 11],
         {
-          trait: shoots('A slow bolt pierces all targets', {
+          trait: shoots('A slow raven flies through all targets', {
+            look: Look.raven,
+            motion: Motion.weave,
             damage: 41,
             rate: 0.9,
             projectiles: 1,
@@ -532,6 +635,8 @@ export const MODELS: Model[] = [
         [7, 15],
         {
           trait: shoots('A fan of five shards', {
+            look: Look.icicle,
+            motion: Motion.settle,
             damage: 12,
             rate: 1.1,
             projectiles: 5,
@@ -544,7 +649,14 @@ export const MODELS: Model[] = [
         'orb',
         'Orb',
         [10, 15],
-        { trait: shoots('A fast stream of bolts', { damage: 16, rate: 2.6, projectiles: 1 }) },
+        {
+          trait: shoots('A fast stream of bolts', {
+            motion: Motion.dart,
+            damage: 16,
+            rate: 2.6,
+            projectiles: 1,
+          }),
+        },
       ],
     ],
     rare: [
@@ -556,8 +668,8 @@ export const MODELS: Model[] = [
           id: 'rare-staff',
           trait: {
             text: 'Fires a third bolt',
-            // As wide as the two of a basic staff, so that all three can hit one target.
-            weapon: { projectiles: 3, spread: 0.06, damage: 11 },
+            // Just wide enough to tell them apart, so that all three can hit one target.
+            weapon: { projectiles: 3, spread: 0.025, damage: 11 },
           },
         },
       ],
@@ -565,7 +677,16 @@ export const MODELS: Model[] = [
         'ember-staff',
         'Ember Staff',
         [3, 9],
-        { trait: shoots('Two heavy fireballs', { damage: 22, rate: 1.2, speed: 12, spread: 0.1 }) },
+        {
+          trait: shoots('Two heavy fireballs', {
+            look: Look.fireball,
+            motion: Motion.heave,
+            damage: 22,
+            rate: 1.2,
+            speed: 12,
+            spread: 0.1,
+          }),
+        },
       ],
       [
         'needle',
@@ -573,6 +694,8 @@ export const MODELS: Model[] = [
         [6, 15],
         {
           trait: shoots('Flies very far through all targets', {
+            look: Look.spike,
+            motion: Motion.dart,
             damage: 24,
             rate: 1.5,
             projectiles: 1,
@@ -588,10 +711,11 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots('Fires four bolts', {
+            motion: Motion.weave,
             damage: 11,
             rate: 1.4,
             projectiles: 4,
-            spread: 0.08,
+            spread: 0.03,
           }),
         },
       ],
@@ -634,6 +758,8 @@ export const MODELS: Model[] = [
         [4, 11],
         {
           trait: shoots('Fires three thorns', {
+            look: Look.spike,
+            motion: Motion.straight,
             damage: 17,
             rate: 1.3,
             projectiles: 3,
@@ -645,7 +771,15 @@ export const MODELS: Model[] = [
         'antler-wand',
         'Antler Wand',
         [7, 15],
-        { trait: shoots('Reaches far', { damage: 30, rate: 1.3, range: 10, speed: 18 }) },
+        {
+          trait: shoots('Reaches far', {
+            motion: Motion.dart,
+            damage: 30,
+            rate: 1.3,
+            range: 10,
+            speed: 18,
+          }),
+        },
       ],
       [
         'mushroom-staff',
@@ -653,6 +787,8 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots('Slow spores go through all targets', {
+            look: Look.star,
+            motion: Motion.settle,
             damage: 41,
             rate: 0.9,
             speed: 12,
@@ -678,7 +814,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'Sends two bees, you heal 1.5 times as fast',
-            { damage: 19, projectiles: 2, spread: 0.1 },
+            { look: Look.star, motion: Motion.weave, damage: 19, projectiles: 2, spread: 0 },
             { regeneration: 1.5 },
           ),
         },
@@ -690,7 +826,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'A kill restores 3% health',
-            { damage: 28, rate: 1.7 },
+            { motion: Motion.boomerang, damage: 28, rate: 1.7 },
             { healOnKill: 0.03 },
           ),
         },
@@ -702,7 +838,7 @@ export const MODELS: Model[] = [
         {
           trait: shoots(
             'Three leaves, +60 health',
-            { damage: 16, rate: 1.3, projectiles: 3, spread: 0.1, range: 9 },
+            { motion: Motion.weave, damage: 16, rate: 1.3, projectiles: 3, spread: 0.05, range: 9 },
             { stats: { hp: 60 } },
           ),
         },

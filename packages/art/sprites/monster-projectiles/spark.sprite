@@ -1,0 +1,12 @@
+# A four-pointed spark. Spins in flight.
+size 8 8
+
+frame fly-0
+...00...
+..0uu0..
+.00vv00.
+0uvvvvu0
+0uvvvvu0
+.00vv00.
+..0uu0..
+...00...

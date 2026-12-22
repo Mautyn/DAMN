@@ -1,0 +1,14 @@
+# A blade without its handle. Spins in flight.
+size 10 10
+
+frame fly-0
+..00000...
+.0uuuuu0..
+0uuvvvuu0.
+0uv000vvu0
+0u0...0vu0
+.0....0vu0
+......0vu0
+.....0vu0.
+....0uu0..
+.....00...
