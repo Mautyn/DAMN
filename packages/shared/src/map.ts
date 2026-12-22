@@ -65,6 +65,12 @@ export const Tile = {
   rising: 43,
   /** Deep water, which hurts whoever stands in it. */
   flood: 44,
+  /** Where a boss is about to charge. Harmless until it runs past. */
+  lane: 45,
+
+  /** A nest of twigs and bones in Striga’s Nest. */
+  nest: 46,
+
   /** The mouth of a well in the floor of an arena. */
   shaft: 47,
   /** The ground around a mouth that something is about to burst out of. Harmless. */
@@ -85,6 +91,7 @@ const WALKABLE = new Set<Tile>([
   Tile.planks,
   Tile.rising,
   Tile.flood,
+  Tile.lane,
   Tile.shaft,
   Tile.waking,
 ]);

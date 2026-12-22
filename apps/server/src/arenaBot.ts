@@ -18,7 +18,7 @@ import type { Monster } from './monsters.js';
 import { createRandom } from './random.js';
 import { World, type Player } from './world.js';
 
-/** Plays fights with bosses in tests. */
+/** Only for tests: a player who fights the boss of a dungeon. */
 
 const DIRECTIONS: Vector[] = [
   { x: 0, y: 0 },
@@ -28,10 +28,13 @@ const DIRECTIONS: Vector[] = [
   })),
 ];
 
-/** The arena of a dungeon with these players next to the wall, and nobody else. */
+/**
+ * The arena of a dungeon with these players of its level next to the wall, and nobody else. Needs
+ * `Math.random` to be restored after the test.
+ */
 export function enterArena(location: DungeonLocation, classes: ClassId[], seed = 1) {
-  const { level } = DUNGEONS[location];
   vi.spyOn(Math, 'random').mockImplementation(createRandom(seed));
+  const { level } = DUNGEONS[location];
   const world = new World(location);
   const joined = classes.map((id) => world.join({ ...newProgress(), level }, id));
   const { instance } = joined[0] as (typeof joined)[number];
@@ -61,9 +64,10 @@ const LOOKAHEAD = 14;
 /** Farther than a player and a projectile can meet in that time, in tiles. */
 const NEAR = 9;
 
-const isWet = (tile: Tile) => tile === Tile.flood || tile === Tile.rising || tile === Tile.waking;
-/** How far a player has to walk to get out of the water or away from a glowing well, in tiles, or 0 outside of it. */
-function tilesToDryFloor(map: TileMap, { x, y }: Vector) {
+/** Tiles that hurt, or soon will. */
+const DANGER = new Set<Tile>([Tile.flood, Tile.rising, Tile.lane, Tile.waking]);
+/** How far a player has to walk to a safe tile, in tiles, or 0 on one. */
+function tilesToSafety(map: TileMap, { x, y }: Vector) {
   const column = Math.floor(x);
   const row = Math.floor(y - 0.2);
   for (let away = 0; away < 12; away++)
@@ -74,7 +78,7 @@ function tilesToDryFloor(map: TileMap, { x, y }: Vector) {
       [0, -away],
     ] as const) {
       const isFloor = !map.isSolid(column + dx, row + dy);
-      if (isFloor && !isWet(map.at(column + dx, row + dy))) return away;
+      if (isFloor && !DANGER.has(map.at(column + dx, row + dy))) return away;
     }
   return 12;
 }
@@ -84,6 +88,8 @@ export function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
   const { instance, boss } = fight;
   const speed = speedOf(player);
   const reach = player.weapon.range - 0.5;
+  /** Where the boss is, or will be after its charge. */
+  const spot = boss.charge?.to ?? boss;
   const threats = [...instance.projectiles].filter(({ flight }) => flight.shot.hostile);
   /** The parts of flights in each tick that are near enough to matter. */
   const parts = Array.from({ length: LOOKAHEAD }, (_, i) =>
@@ -105,8 +111,8 @@ export function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
         if (flight.hit(at, from, to, 0.6) !== null) cost += 20 - i;
       at = walk(instance.map, at, direction, speed);
     }
-    cost += 10 * tilesToDryFloor(instance.map, at);
-    const away = Math.hypot(at.x - boss.x, at.y - 1 - boss.y);
+    cost += 10 * tilesToSafety(instance.map, at);
+    const away = Math.hypot(at.x - spot.x, at.y - 1 - spot.y);
     // Next to the boss there is no time to dodge.
     cost += 2 * Math.max(0, away - reach) + 20 * Math.max(0, 2.5 - away);
     if (cost < best.cost) best = { cost, direction };

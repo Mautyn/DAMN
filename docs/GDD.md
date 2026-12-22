@@ -340,7 +340,7 @@ The elite monster of a zone with a dungeon opens a well to it for 60 s with a ch
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
-When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one. Until a dungeon has its own boss, the elite monster of its zone stands in for it.
+When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one.
 
 Boss HP grows with the number of players: `+70%` for each additional one ⚑.
 
@@ -366,6 +366,20 @@ A drowned king with a gold crown, a beard of weeds and an anchor, 48 × 48 pixel
 Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and takes 12% of full HP per second, whatever the defence.
 
 ![The fight with the Drowner King](images/drowner-king.png)
+
+#### Striga Mother ⚑
+
+A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Hunt | 100–67% | walks after the player: three fans of claws that close from both sides, a charge, and wheels of feathers |
+| Brood | 67–33% | stands in the middle and calls two of her young, the lesser strigas. Five arms of feathers turn, now one way and now the other, and after each turn she charges and walks back |
+| Frenzy | below 33% | calls two more, then three charges in a row, a lattice of claws and six curved arms of feathers |
+
+**A charge** goes from her straight through the player to the wall. The floor torn by claws shows its lane, almost 3 tiles wide, for 0.9 s before she runs at 18 tiles/s. Whoever she runs past on the lane gets hit once, about as hard as by two or three projectiles. She stops at the end and throws a ring of feathers, so it is best to be far from that place too. The arena is empty except for nests in its corners, so there is always room to step aside.
+
+![The fight with the Striga Mother](images/striga-mother.png)
 
 #### Bies of the Well ⚑
 
@@ -558,7 +572,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30. In the Curse of the Well it is twice as much ⚑. They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

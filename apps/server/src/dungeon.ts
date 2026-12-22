@@ -11,7 +11,7 @@ import {
 import type { Arena } from './arena.js';
 import type { Spawn } from './monsters.js';
 import { createRandom } from './random.js';
-import { BOSS_ROOM, CRYPT_ARENA, ENTRANCE, MAX_ROOM, ROOMS, WELL_ARENA } from './rooms.js';
+import { CRYPT_ARENA, ENTRANCE, MAX_ROOM, NEST_ARENA, ROOMS, WELL_ARENA } from './rooms.js';
 
 /** A dungeon is a grid of cells with at most one room in each. */
 const COLUMNS = 4;
@@ -42,9 +42,9 @@ const LOOKS: Record<DungeonLocation, Look> = {
     scenery: [Tile.pillar, Tile.pillar, Tile.tomb],
   },
   [Location.nest]: {
-    arena: BOSS_ROOM,
+    arena: NEST_ARENA,
     floor: Tile.cinderlands,
-    scenery: [Tile.cinders, Tile.cinders, Tile.burntTree],
+    scenery: [Tile.nest, Tile.nest, Tile.cinders, Tile.burntTree],
   },
   [Location.bottom]: {
     arena: WELL_ARENA,
@@ -158,8 +158,9 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
       [...row].forEach((letter, dx) => {
         const x = room.left + dx;
         const y = room.top + dy;
+        const drawn: Partial<Record<string, Tile>> = { n: Tile.nest, w: Tile.shaft };
         if (letter !== '#')
-          map.fill(letter === 'o' ? pick(scenery) : letter === 'w' ? Tile.shaft : floor, x, y);
+          map.fill(letter === 'o' ? pick(scenery) : (drawn[letter] ?? floor), x, y);
         // A body stands in the middle of the tile.
         const at = { x: x + 0.5, y: y + 0.7 };
         if (letter === 'S') start = at;

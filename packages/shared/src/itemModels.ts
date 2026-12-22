@@ -183,13 +183,31 @@ const crown = (
   trait: bonus({ hp }),
 });
 
+/** A part of the Mother’s Talons, of the best tier that the Striga Mother drops. */
+const talon = (
+  classId: ClassId | null,
+  kind: ItemKind,
+  type: string,
+  name: string,
+  dexterity = 6,
+): Model => ({
+  type: `striga-${type}`,
+  name: `Striga’s ${name}`,
+  kind,
+  class: classId,
+  rarity: 'collector',
+  tiers: [12, 12],
+  set: 'talons',
+  trait: bonus({ dexterity }),
+});
+
 /** A part of the Curse of the Well, of the best tier that the Bies of the Well drops. */
 const curse = (
   classId: ClassId | null,
   kind: ItemKind,
   type: string,
   name: string,
-  hp = 60,
+  attack = 4,
 ): Model => ({
   type: `well-${type}`,
   name: `Well-Cursed ${name}`,
@@ -198,7 +216,7 @@ const curse = (
   rarity: 'collector',
   tiers: [15, 15],
   set: 'curse',
-  trait: bonus({ hp }),
+  trait: bonus({ attack }),
 });
 
 export const MODELS: Model[] = [
@@ -1061,6 +1079,20 @@ export const MODELS: Model[] = [
   crown('herbalist', 'classItem', 'censer', 'Censer'),
   crown(null, 'armour', 'armour', 'Mail', 60),
   crown(null, 'ring', 'ring', 'Signet', 40),
+  talon('warrior', 'weapon', 'sword', 'Sword'),
+  talon('warrior', 'classItem', 'horn', 'Horn'),
+  talon('welldigger', 'weapon', 'pickaxe', 'Pickaxe'),
+  talon('welldigger', 'classItem', 'lantern', 'Lantern'),
+  talon('archer', 'weapon', 'bow', 'Bow'),
+  talon('archer', 'classItem', 'quiver', 'Quiver'),
+  talon('shade', 'weapon', 'daggers', 'Daggers'),
+  talon('shade', 'classItem', 'cloak', 'Cloak'),
+  talon('mage', 'weapon', 'staff', 'Staff'),
+  talon('mage', 'classItem', 'tome', 'Tome'),
+  talon('herbalist', 'weapon', 'wand', 'Wand'),
+  talon('herbalist', 'classItem', 'censer', 'Censer'),
+  talon(null, 'armour', 'armour', 'Hide', 12),
+  talon(null, 'ring', 'ring', 'Claw Ring', 8),
   curse('warrior', 'weapon', 'sword', 'Sword'),
   curse('warrior', 'classItem', 'horn', 'Horn'),
   curse('welldigger', 'weapon', 'pickaxe', 'Pickaxe'),
@@ -1073,6 +1105,6 @@ export const MODELS: Model[] = [
   curse('mage', 'classItem', 'tome', 'Tome'),
   curse('herbalist', 'weapon', 'wand', 'Wand'),
   curse('herbalist', 'classItem', 'censer', 'Censer'),
-  curse(null, 'armour', 'armour', 'Mail', 120),
-  curse(null, 'ring', 'ring', 'Signet', 80),
+  curse(null, 'armour', 'armour', 'Mail', 8),
+  curse(null, 'ring', 'ring', 'Signet', 6),
 ];

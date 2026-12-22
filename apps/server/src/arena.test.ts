@@ -21,12 +21,10 @@ import type { Player } from './world.js';
 afterEach(() => void vi.restoreAllMocks());
 
 const { level } = DUNGEONS[Location.crypt];
+const enterCrypt = (classes: ClassId[], seed?: number) => enterArena(Location.crypt, classes, seed);
+
 test('the gate shuts, the boss gets stronger with every player, and opens when it dies', () => {
-  const { instance, boss, players, run, tiles } = enterArena(Location.crypt, [
-    'mage',
-    'archer',
-    'warrior',
-  ]);
+  const { instance, boss, players, run, tiles } = enterCrypt(['mage', 'archer', 'warrior']);
   const { maxHp } = boss;
   run(GATE_TICKS - 5);
   expect(tiles(Tile.gate)).toBe(0);
@@ -51,7 +49,7 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
 });
 
 test('the fight starts again when nobody is left inside', () => {
-  const { instance, boss, players, run, tiles } = enterArena(Location.crypt, ['mage']);
+  const { instance, boss, players, run, tiles } = enterCrypt(['mage']);
   const [player] = players as [Player];
   const { maxHp } = boss;
   run(GATE_TICKS + 5);
@@ -66,7 +64,7 @@ test('the fight starts again when nobody is left inside', () => {
 });
 
 test('nobody hurts the boss from outside and it stays in its arena', () => {
-  const { instance, boss, players, run, tiles } = enterArena(Location.crypt, ['archer']);
+  const { instance, boss, players, run, tiles } = enterCrypt(['archer']);
   const [player] = players as [Player];
   Object.assign(player, { x: boss.x + 30, y: boss.y });
   instance.projectiles.add({
@@ -86,7 +84,7 @@ test('nobody hurts the boss from outside and it stays in its arena', () => {
 
 test('whoever stands in the door is pushed into the arena, also by someone else', () => {
   for (let seed = 0; seed < 20; seed++) {
-    const { instance, boss, players, run } = enterArena(Location.crypt, ['mage', 'archer'], seed);
+    const { instance, boss, players, run } = enterCrypt(['mage', 'archer'], seed);
     const [, late] = players as [Player, Player];
     run(5);
     // The door is wherever the floor goes on behind the walls of the arena.
@@ -104,7 +102,7 @@ test('whoever stands in the door is pushed into the arena, also by someone else'
 });
 
 test('deep water comes after a warning and hurts regardless of defence', () => {
-  const { instance, boss, players, run, tiles } = enterArena(Location.crypt, ['welldigger']);
+  const { instance, boss, players, run, tiles } = enterCrypt(['welldigger']);
   const [player] = players as [Player];
   run(GATE_TICKS + 5);
   boss.hp = boss.maxHp * 0.6;
