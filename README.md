@@ -2,7 +2,7 @@
 
 A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Status:** milestone M0. The start page works and connects to the server. There is no gameplay yet.
+**Status:** milestone M1 in progress. Players can join a shared test meadow, walk with WASD and see each other. There is no combat yet.
 
 ![Start page](docs/images/start.png)
 
@@ -26,6 +26,8 @@ pnpm dev
 ```
 
 The game then runs at http://localhost:5173.
+
+It does not need a database yet. To apply the migrations to a local PostgreSQL 15 or newer, set `DATABASE_URL` before starting the server. The tests use PGlite and need no database.
 
 | Command | What it does |
 |---|---|

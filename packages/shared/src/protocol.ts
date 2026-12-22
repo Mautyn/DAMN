@@ -1,19 +1,132 @@
+/**
+ * Binary protocol between the client and the server. Every WebSocket message is one frame:
+ * a type byte followed by big-endian fields. The layouts of `hello` and `outdated` must never
+ * change, because they are how incompatible versions recognise each other.
+ */
+
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
-/** Handshake messages. The binary gameplay protocol arrives in M1. */
-export type ClientMessage = { t: 'hello'; v: number };
-export type ServerMessage = { t: 'online'; count: number } | { t: 'outdated' };
+/** Positions travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
+const POSITION_STEPS = 64;
+const DIRECTION_STEPS = 127;
+const ENTITY_BYTES = 8;
 
-/** Returns null for anything that is not a valid message. */
-export function parseClientMessage(raw: string): ClientMessage | null {
-  try {
-    const m: unknown = JSON.parse(raw);
-    if (typeof m !== 'object' || m === null) return null;
-    if (!('t' in m) || m.t !== 'hello') return null;
-    if (!('v' in m) || typeof m.v !== 'number') return null;
-    return { t: 'hello', v: m.v };
-  } catch {
-    return null;
+/** What the player wants to do. The server decides what happens. */
+export type ClientMessage =
+  | { t: 'hello'; version: number }
+  /** Enter the game world. */
+  | { t: 'join' }
+  /** Movement direction, valid until the next one. Each axis is -1 to 1, y points down. */
+  | { t: 'move'; x: number; y: number };
+
+/** An object in an instance. The position is the point under its feet, in tiles. */
+export interface EntityState {
+  id: number;
+  x: number;
+  y: number;
+}
+
+export type ServerMessage =
+  | { t: 'outdated' }
+  | { t: 'online'; count: number }
+  /** The player is now in this instance and controls the entity `self`. Size in tiles. */
+  | { t: 'entered'; self: number; width: number; height: number }
+  /** Everything near the player. Whatever is missing is gone or out of sight. */
+  | { t: 'snapshot'; entities: EntityState[] };
+
+const CLIENT = { hello: 1, join: 2, move: 3 } as const;
+const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4 } as const;
+
+function frame(type: number, payloadBytes = 0) {
+  const view = new DataView(new ArrayBuffer(1 + payloadBytes));
+  view.setUint8(0, type);
+  return view;
+}
+
+const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
+
+export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
+  const view = frame(CLIENT[message.t], message.t === 'join' ? 0 : 2);
+  if (message.t === 'hello') view.setUint16(1, message.version);
+  if (message.t === 'move') {
+    view.setInt8(1, Math.round(message.x * DIRECTION_STEPS));
+    view.setInt8(2, Math.round(message.y * DIRECTION_STEPS));
+  }
+  return new Uint8Array(view.buffer);
+}
+
+/** Returns null for anything that is not a valid message. Never throws. */
+export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
+  const view = viewOf(data);
+  const type = data[0];
+  if (type === CLIENT.hello && data.length === 3) return { t: 'hello', version: view.getUint16(1) };
+  if (type === CLIENT.join && data.length === 1) return { t: 'join' };
+  if (type === CLIENT.move && data.length === 3) {
+    const x = view.getInt8(1) / DIRECTION_STEPS;
+    const y = view.getInt8(2) / DIRECTION_STEPS;
+    // An int8 reaches -128, which our encoder never produces.
+    return x < -1 || y < -1 ? null : { t: 'move', x, y };
+  }
+  return null;
+}
+
+export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuffer> {
+  const type = SERVER[message.t];
+  let view: DataView<ArrayBuffer>;
+  switch (message.t) {
+    case 'outdated':
+      view = frame(type);
+      break;
+    case 'online':
+      view = frame(type, 2);
+      view.setUint16(1, message.count);
+      break;
+    case 'entered':
+      view = frame(type, 8);
+      view.setUint32(1, message.self);
+      view.setUint16(5, message.width);
+      view.setUint16(7, message.height);
+      break;
+    case 'snapshot':
+      view = frame(type, message.entities.length * ENTITY_BYTES);
+      message.entities.forEach(({ id, x, y }, i) => {
+        const at = 1 + i * ENTITY_BYTES;
+        view.setUint32(at, id);
+        view.setUint16(at + 4, Math.round(x * POSITION_STEPS));
+        view.setUint16(at + 6, Math.round(y * POSITION_STEPS));
+      });
+  }
+  return new Uint8Array(view.buffer);
+}
+
+/** Throws on malformed data, which from our own server is a bug. */
+export function decodeServerMessage(data: Uint8Array): ServerMessage {
+  const view = viewOf(data);
+  const type = view.getUint8(0);
+  switch (type) {
+    case SERVER.outdated:
+      return { t: 'outdated' };
+    case SERVER.online:
+      return { t: 'online', count: view.getUint16(1) };
+    case SERVER.entered:
+      return {
+        t: 'entered',
+        self: view.getUint32(1),
+        width: view.getUint16(5),
+        height: view.getUint16(7),
+      };
+    case SERVER.snapshot: {
+      const entities: EntityState[] = [];
+      for (let at = 1; at < data.length; at += ENTITY_BYTES)
+        entities.push({
+          id: view.getUint32(at),
+          x: view.getUint16(at + 4) / POSITION_STEPS,
+          y: view.getUint16(at + 6) / POSITION_STEPS,
+        });
+      return { t: 'snapshot', entities };
+    }
+    default:
+      throw new Error(`Unknown server message type ${type}`);
   }
 }

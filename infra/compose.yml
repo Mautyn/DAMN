@@ -5,11 +5,19 @@ services:
     image: ${IMAGE:?set by deploy.sh}
     restart: unless-stopped
     stop_grace_period: 15s
+    # The server migrates this database before it starts listening.
+    environment:
+      PGHOST: db
+      PGDATABASE: damn
+      PGUSER: damn
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    depends_on:
+      db:
+        condition: service_healthy
     logging: &logging
       driver: json-file
       options: { max-size: 10m, max-file: '3' }
 
-  # The game starts using the database in M2.
   db:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -19,7 +27,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
     volumes: ['db:/var/lib/postgresql/data']
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U damn -d damn']
+      test:
+        # Over TCP, because the temporary server of the first initialisation listens on a socket only.
+        ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U damn -d damn']
       interval: 5s
       retries: 12
     logging: *logging
