@@ -1,0 +1,215 @@
+import {
+  isInSight,
+  TICKS_PER_SECOND,
+  walk,
+  type Attack,
+  type EntityState,
+  type MonsterKind,
+  type Species,
+  type TileMap,
+  type Vector,
+} from '@damn/shared';
+import { isClear, nextWaypoint } from './route.js';
+
+/** How far from its spawn point an idle monster wanders, in tiles. */
+export const WANDER_RADIUS = 3;
+const WANDER_SPEED = 0.5;
+/** Seconds between two walks of an idle monster. */
+const REST = { min: 1, max: 4 };
+/** Seconds between noticing that a player is in range and the first attack. */
+const REACTION = 0.4;
+/** The part of the full HP that comes back each second on the way home. */
+const HEALING = 0.2;
+/** Seconds between two searches for the way. */
+const ROUTE_INTERVAL = 0.25;
+/** How far from its favourite distance a monster fights without moving, in tiles. */
+const TOLERANCE = 1;
+
+const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
+const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+
+export interface Monster extends EntityState {
+  kind: MonsterKind;
+  species: Species;
+  hp: number;
+  maxHp: number;
+  /** Where it appeared and returns to. */
+  home: Vector;
+  state: 'idle' | 'chase' | 'fight' | 'return';
+  /** The player it chases or fights. */
+  target: EntityState | null;
+  /** Where an idle monster is walking to. */
+  stroll: Vector | null;
+  /** Ticks until the next stroll. */
+  rest: number;
+  /** Where it walks right now on its way around the walls, and for how many more ticks. */
+  route: { waypoint: Vector | null; ticks: number };
+  /** The index of the next attack in the pattern. */
+  attack: number;
+  /** Ticks until the next attack. */
+  wait: number;
+}
+
+const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
+
+export function createMonster(
+  id: number,
+  kind: MonsterKind,
+  species: Species,
+  home: Vector,
+): Monster {
+  return {
+    id,
+    kind,
+    species,
+    x: home.x,
+    y: home.y,
+    health: 1,
+    hp: species.hp,
+    maxHp: species.hp,
+    home,
+    state: 'idle',
+    target: null,
+    stroll: null,
+    rest: randomRest(),
+    route: { waypoint: null, ticks: 0 },
+    attack: 0,
+    wait: 0,
+  };
+}
+
+function enter(monster: Monster, state: Monster['state']) {
+  monster.state = state;
+  monster.stroll = null;
+  monster.route = { waypoint: null, ticks: 0 };
+}
+
+/** Makes a monster go after whoever hit it, also from beyond its detection range. */
+export function provoke(monster: Monster, attacker: EntityState) {
+  if (monster.state !== 'idle') return;
+  monster.target = attacker;
+  enter(monster, 'chase');
+}
+
+/** Runs one tick of a monster. Returns the attack it makes, if any. */
+export function act(
+  monster: Monster,
+  map: TileMap,
+  players: ReadonlySet<EntityState>,
+): { volley: Attack; angle: number } | null {
+  const { species, home } = monster;
+  if (monster.wait > 0) monster.wait--;
+
+  if (monster.state === 'return') {
+    goHome(monster, map);
+    return null;
+  }
+
+  if (monster.target && hasEscaped(monster, monster.target, players)) monster.target = null;
+  // Someone else may be close enough to go on with.
+  if (!monster.target) {
+    monster.target = nearest(monster, players);
+    if (monster.target) enter(monster, 'chase');
+  }
+  const { target } = monster;
+  if (!target) {
+    if (monster.state === 'idle') wander(monster, map);
+    else enter(monster, 'return');
+    return null;
+  }
+  if (distance(monster, home) > species.leash) {
+    monster.target = null;
+    enter(monster, 'return');
+    return null;
+  }
+
+  const away = distance(monster, target);
+  const reach = Math.min(...species.pattern.map(({ range }) => range));
+  const canAttack = isInSight(map, monster, target);
+  if (monster.state === 'chase' && canAttack && away <= species.distance) {
+    enter(monster, 'fight');
+    monster.wait = Math.max(monster.wait, ticks(REACTION));
+  } else if (monster.state === 'fight' && (!canAttack || away > reach)) {
+    enter(monster, 'chase');
+  }
+
+  if (monster.state === 'chase' || away > species.distance + TOLERANCE) {
+    follow(monster, map, target);
+  } else if (away < species.distance - TOLERANCE) {
+    // Straight away from the player, or to the right when they stand on the same spot.
+    const x = away > 0 ? monster.x - target.x : 1;
+    step(monster, map, { x: monster.x + x, y: monster.y + monster.y - target.y }, species.speed);
+  }
+
+  const volley = species.pattern[monster.attack];
+  if (monster.state !== 'fight' || monster.wait > 0 || !volley) return null;
+  monster.wait = ticks(volley.pause);
+  monster.attack = (monster.attack + 1) % species.pattern.length;
+  return { volley, angle: Math.atan2(target.y - monster.y, target.x - monster.x) };
+}
+
+const hasEscaped = (monster: Monster, target: EntityState, players: ReadonlySet<EntityState>) =>
+  !players.has(target) || distance(monster, target) > monster.species.giveUp;
+
+function nearest(monster: Monster, players: ReadonlySet<EntityState>) {
+  let found: EntityState | null = null;
+  let closest = monster.species.detection;
+  for (const player of players) {
+    const away = distance(monster, player);
+    if (away > closest) continue;
+    found = player;
+    closest = away;
+  }
+  return found;
+}
+
+/** Walks straight towards a point for one tick, but not past it. */
+function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
+  const length = speed / TICKS_PER_SECOND;
+  if (length === 0) return;
+  const direction = { x: (to.x - monster.x) / length, y: (to.y - monster.y) / length };
+  Object.assign(monster, walk(map, monster, direction, speed));
+}
+
+/** Walks towards a point around the walls. Returns false when there is no way. */
+function follow(monster: Monster, map: TileMap, to: Vector) {
+  const { route, species } = monster;
+  const arrived = route.waypoint && distance(monster, route.waypoint) < 0.01;
+  if (route.ticks <= 0 || arrived) {
+    // Copied, because a player moves on and this is where it was seen.
+    const waypoint = nextWaypoint(map, monster, { x: to.x, y: to.y });
+    monster.route = { waypoint, ticks: ticks(ROUTE_INTERVAL) };
+  }
+  monster.route.ticks--;
+  if (!monster.route.waypoint) return false;
+  step(monster, map, monster.route.waypoint, species.speed);
+  return true;
+}
+
+function goHome(monster: Monster, map: TileMap) {
+  const { home, maxHp } = monster;
+  // Without a way back it would be stuck for good, so then it simply appears at home.
+  if (!follow(monster, map, home)) Object.assign(monster, { x: home.x, y: home.y });
+  monster.hp = Math.min(maxHp, monster.hp + (maxHp * HEALING) / TICKS_PER_SECOND);
+  if (distance(monster, home) < 0.01) {
+    monster.hp = maxHp;
+    enter(monster, 'idle');
+  }
+  monster.health = monster.hp / maxHp;
+}
+
+function wander(monster: Monster, map: TileMap) {
+  if (monster.stroll) {
+    step(monster, map, monster.stroll, monster.species.speed * WANDER_SPEED);
+    if (distance(monster, monster.stroll) > 0.01) return;
+    monster.stroll = null;
+    monster.rest = randomRest();
+  }
+  if (--monster.rest > 0) return;
+  const angle = Math.random() * 2 * Math.PI;
+  const away = Math.random() * WANDER_RADIUS;
+  const { x, y } = monster.home;
+  const to = { x: x + Math.cos(angle) * away, y: y + Math.sin(angle) * away };
+  // With something in the way it tries another place in the next tick.
+  if (isClear(map, monster, to)) monster.stroll = to;
+}

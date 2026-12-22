@@ -7,6 +7,7 @@ import {
   volley,
   type EntityState,
   type Flight,
+  type MonsterKind,
   type Snapshot,
   type Vector,
 } from '@damn/shared';
@@ -30,6 +31,15 @@ const HEALTH_BAR = { width: 14, height: 3, border: '#08070c', fill: '#881f2a' };
 
 const PROJECTILES: Record<Look, AnimationName> = {
   [Look.pickaxe]: 'projectiles/pickaxe/fly',
+  [Look.droplet]: 'monster-projectiles/droplet/fly',
+};
+
+const MONSTERS: Record<MonsterKind, Record<'idle' | 'walk' | 'attack', AnimationName>> = {
+  [Kind.drowner]: {
+    idle: 'monsters/drowner/idle',
+    walk: 'monsters/drowner/walk',
+    attack: 'monsters/drowner/attack',
+  },
 };
 
 type Facing = 'up' | 'down' | 'side';
@@ -39,6 +49,8 @@ interface Actor {
   /** Only for monsters, because the HP of other players is never shown. */
   health: { bar: Container; fill: Sprite } | null;
   facing: Facing;
+  /** The last shot, for the attack animation. */
+  attack: { time: number; angle: number };
 }
 
 export interface Input {
@@ -59,6 +71,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const ground = camera.addChild(new Container());
   /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
   const standing = camera.addChild(new Container({ sortableChildren: true }));
+  /** Above everything else, so that a threat never hides behind a tree. */
+  const threats = camera.addChild(new Container());
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, Sprite>();
 
@@ -70,8 +84,6 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   let prediction: ReturnType<typeof createPrediction> | null = null;
   let projectiles = createProjectiles(map);
   const trigger = createTrigger(PICKAXE.rate);
-  /** The last shot of the player, for the attack animation. */
-  let attack = { time: -Infinity, angle: 0 };
   let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
@@ -100,7 +112,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     const root = standing.addChild(new Container());
     const sprite = root.addChild(new Sprite());
     sprite.anchor.set(0.5, 1);
-    if (kind === Kind.player) return { root, sprite, health: null, facing: 'down' };
+    const attack = { time: -Infinity, angle: 0 };
+    if (kind === Kind.player) return { root, sprite, health: null, facing: 'down', attack };
 
     const { width, height, border, fill: colour } = HEALTH_BAR;
     const bar = root.addChild(new Container());
@@ -113,13 +126,27 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       return part;
     };
     rectangle(border, 0);
-    return { root, sprite, health: { bar, fill: rectangle(colour, 1) }, facing: 'down' };
+    return { root, sprite, health: { bar, fill: rectangle(colour, 1) }, facing: 'down', attack };
+  }
+
+  /** The frame of the attack animation, or null when it is over. */
+  function attackFrame({ attack }: Actor, name: AnimationName, time: number) {
+    const list = frames(name);
+    return list[Math.floor(((time - attack.time) / ATTACK_SECONDS) * list.length)] ?? null;
+  }
+
+  function animateMonster(actor: Actor, kind: MonsterKind, walking: boolean, time: number) {
+    const { idle, walk, attack } = MONSTERS[kind];
+    const list = frames(walking ? walk : idle);
+    const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    return attackFrame(actor, attack, time) ?? frame;
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
-  function animatePlayer(actor: Actor, id: number, dx: number, dy: number, time: number) {
+  function animatePlayer(actor: Actor, dx: number, dy: number, time: number) {
     const walking = dx !== 0 || dy !== 0;
-    const attacking = id === self && time - attack.time < ATTACK_SECONDS;
+    const { attack } = actor;
+    const attacking = time - attack.time < ATTACK_SECONDS;
     const x = attacking ? Math.cos(attack.angle) : dx;
     const y = attacking ? Math.sin(attack.angle) : dy;
     // While walking diagonally the side view wins, and a shot turns to the nearest direction.
@@ -128,25 +155,19 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     // Only the side view is drawn facing one way.
     if (sideways) actor.sprite.scale.x = Math.sign(x);
 
-    if (attacking) {
-      const list = frames(`characters/welldigger/attack-${actor.facing}`);
-      const progress = (time - attack.time) / ATTACK_SECONDS;
-      return list[Math.floor(progress * list.length)] as Texture;
-    }
     const list = frames(`characters/welldigger/${walking ? 'walk' : 'idle'}-${actor.facing}`);
-    return list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    return attackFrame(actor, `characters/welldigger/attack-${actor.facing}`, time) ?? frame;
   }
 
   function draw(entity: EntityState, dx: number, dy: number, time: number) {
     const { id, kind, x, y, health } = entity;
     let actor = actors.get(id);
     if (!actor) actors.set(id, (actor = createActor(kind)));
-    if (kind === Kind.player) {
-      actor.sprite.texture = animatePlayer(actor, id, dx, dy, time);
-    } else {
-      const list = frames('monsters/drowner/idle');
-      actor.sprite.texture = list[Math.floor(time * 2) % list.length] as Texture;
-    }
+    actor.sprite.texture =
+      kind === Kind.player
+        ? animatePlayer(actor, dx, dy, time)
+        : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     if (actor.health) {
       actor.health.bar.visible = health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
@@ -155,17 +176,20 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     actor.root.zIndex = y;
   }
 
-  function drawProjectiles(visible: FlyingProjectile[]) {
+  function drawProjectiles(visible: FlyingProjectile[], time: number) {
     const gone = new Map(projectileSprites);
     for (const { flight, position } of visible) {
       gone.delete(flight);
+      const { look, hostile } = flight.shot;
       let sprite = projectileSprites.get(flight);
       if (!sprite) {
-        sprite = standing.addChild(new Sprite(frames(PROJECTILES[flight.shot.look])[0]));
+        sprite = (hostile ? threats : standing).addChild(new Sprite());
         sprite.anchor.set(0.5);
         sprite.rotation = flight.shot.angle;
         projectileSprites.set(flight, sprite);
       }
+      const list = frames(PROJECTILES[look]);
+      sprite.texture = list[Math.floor(time * 8) % list.length] as Texture;
       sprite.position.set(snap(position.x), snap(position.y - PROJECTILE_HEIGHT));
       sprite.zIndex = position.y;
     }
@@ -173,6 +197,13 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       sprite.destroy();
       projectileSprites.delete(flight);
     }
+  }
+
+  function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
+    const actor = actors.get(shooter);
+    if (actor) actor.attack = { time: lastTime, angle: shot.angle };
+    // The player dodges in the present, so threats are not drawn in the past like everyone else.
+    projectiles.add(shot, shot.hostile ? 0 : interpolation.secondsSince(tick));
   }
 
   /** The direction from the middle of the character to the mouse, both as drawn. */
@@ -187,7 +218,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     receive(message: WorldMessage) {
       if (message.t === 'entered') enter(message);
       else if (message.t === 'snapshot') receive(message);
-      else projectiles.add(message.shot, interpolation.secondsSince(message.tick));
+      else fire(message);
     },
     resize(width: number, height: number) {
       // Integer scaling only, otherwise pixels would differ in size.
@@ -213,16 +244,17 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
         }
 
       if (trigger(seconds, aim.held)) {
-        attack = { time, angle: angleTo(aim, position) };
-        actions.shoot(attack.angle);
-        for (const shot of volley(PICKAXE, prediction.position(), attack.angle))
-          projectiles.add(shot);
+        const angle = angleTo(aim, position);
+        const actor = actors.get(self);
+        if (actor) actor.attack = { time, angle };
+        actions.shoot(angle);
+        for (const shot of volley(PICKAXE, prediction.position(), angle)) projectiles.add(shot);
       }
 
-      draw({ id: self, kind: Kind.player, health: 1, ...position }, direction.x, direction.y, time);
+      const me: EntityState = { id: self, kind: Kind.player, health: 1, ...position };
+      draw(me, direction.x, direction.y, time);
       for (const other of others) draw(other, other.dx, other.dy, time);
-      const targets = others.filter(({ kind }) => kind !== Kind.player);
-      drawProjectiles(projectiles.update(seconds, targets));
+      drawProjectiles(projectiles.update(seconds, [me, ...others]), time);
 
       tiles.update(position, screen, time);
     },

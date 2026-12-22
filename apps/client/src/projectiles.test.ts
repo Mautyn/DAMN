@@ -1,11 +1,20 @@
-import { PICKAXE, TICKS_PER_SECOND, TileMap, volley, type Shot } from '@damn/shared';
+import { Kind, PICKAXE, TICKS_PER_SECOND, TileMap, volley, type Shot } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
 import { createProjectiles, createTrigger } from './projectiles.js';
 
 const FRAME = 1 / 60;
-const shot: Shot = { look: 0, x: 5, y: 5, angle: 0, speed: 12, range: 6, piercing: false };
+const shot: Shot = {
+  look: 0,
+  x: 5,
+  y: 5,
+  angle: 0,
+  speed: 12,
+  range: 6,
+  piercing: false,
+  hostile: false,
+};
 
 test('holding the button fires at the rate of the weapon, whatever the frame rate', () => {
   for (const frame of [1 / 30, 1 / 60, 1 / 144]) {
@@ -64,8 +73,21 @@ test('only a projectile that does not pierce stops at a target', () => {
   const projectiles = createProjectiles(new TileMap(20, 20));
   projectiles.add(shot);
   projectiles.add({ ...shot, piercing: true });
-  const visible = projectiles.update(0.25, [{ x: 7, y: 5 }]);
+  const visible = projectiles.update(0.25, [{ id: 1, kind: Kind.drowner, x: 7, y: 5, health: 1 }]);
   expect(visible.map(({ flight }) => flight.shot.piercing)).toEqual([true]);
+});
+
+test('projectiles of players stop at monsters and those of monsters at players', () => {
+  for (const [kind, hostile] of [
+    [Kind.player, false],
+    [Kind.drowner, true],
+  ] as const) {
+    const projectiles = createProjectiles(new TileMap(20, 20));
+    projectiles.add(shot);
+    projectiles.add({ ...shot, hostile: true });
+    const visible = projectiles.update(0.25, [{ id: 1, kind, x: 7, y: 5, health: 1 }]);
+    expect(visible.map(({ flight }) => flight.shot.hostile)).toEqual([hostile]);
+  }
 });
 
 test('the shot of another player starts at the character, which is drawn in the past', () => {

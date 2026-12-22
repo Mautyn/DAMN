@@ -2,7 +2,7 @@ import type { TileMap } from './map.js';
 import type { Vector } from './movement.js';
 
 /** What a projectile looks like. One byte on the wire. */
-export const Look = { pickaxe: 0 } as const;
+export const Look = { pickaxe: 0, droplet: 1 } as const;
 export type Look = (typeof Look)[keyof typeof Look];
 
 /** How a projectile flies, whoever fired it. */
@@ -14,6 +14,8 @@ export interface Ballistics {
   range: number;
   /** Whether it flies on through everything it hits. */
   piercing: boolean;
+  /** Whether a monster fired it. Then it hits players, and otherwise only monsters. */
+  hostile: boolean;
 }
 
 /** Everything needed to replay a whole flight, so it is sent only once. */
@@ -25,14 +27,18 @@ export interface Shot extends Ballistics {
   angle: number;
 }
 
-export interface Weapon extends Ballistics {
-  /** Before the formulas with attack and defence, which arrive in M3. */
+/** Projectiles fired at the same moment. */
+export interface Volley extends Ballistics {
+  /** Of each projectile, before the formulas with attack and defence, which arrive in M3. */
   damage: number;
+  projectiles: number;
+  /** The angle between neighbouring projectiles, in radians. */
+  spread: number;
+}
+
+export interface Weapon extends Volley {
   /** Shots per second. */
   rate: number;
-  projectiles: number;
-  /** The angle between neighbouring projectiles of one shot, in radians. */
-  spread: number;
 }
 
 /** The only weapon until the other classes arrive in M3. */
@@ -41,6 +47,7 @@ export const PICKAXE: Weapon = {
   speed: 12,
   range: 4.5,
   piercing: true,
+  hostile: false,
   damage: 25,
   rate: 1.1,
   projectiles: 1,
@@ -56,8 +63,8 @@ const MIDDLE = 0.2;
 export const middleOf = ({ x, y }: Vector): Vector => ({ x, y: y - MIDDLE });
 
 /** The projectiles of one shot, spread evenly around the angle. */
-export function volley(weapon: Weapon, shooter: Vector, angle: number): Shot[] {
-  const { look, speed, range, piercing, projectiles, spread } = weapon;
+export function volley(fired: Volley, shooter: Vector, angle: number): Shot[] {
+  const { look, speed, range, piercing, hostile, projectiles, spread } = fired;
   return Array.from({ length: projectiles }, (_, i) => ({
     ...middleOf(shooter),
     angle: angle + (i - (projectiles - 1) / 2) * spread,
@@ -65,6 +72,7 @@ export function volley(weapon: Weapon, shooter: Vector, angle: number): Shot[] {
     speed,
     range,
     piercing,
+    hostile,
   }));
 }
 
@@ -104,6 +112,17 @@ export class Flight {
     const touches = along - halfChord <= to && along + halfChord >= from;
     return touches ? Math.max(from, along - halfChord) : null;
   }
+}
+
+/** Whether a projectile can fly from one character to the other without meeting a wall. */
+export function isInSight(map: TileMap, a: Vector, b: Vector) {
+  const from = middleOf(a);
+  const x = b.x - a.x;
+  const y = b.y - a.y;
+  const distance = Math.hypot(x, y);
+  if (distance === 0) return true;
+  const direction = { x: x / distance, y: y / distance };
+  return distanceToWall(map, from, direction, distance) === distance;
 }
 
 /** Visits the tiles along a ray one by one until a solid one, but not farther than `range`. */
