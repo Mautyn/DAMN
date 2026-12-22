@@ -99,7 +99,7 @@ const MINIONS = { min: 3, max: 5 };
 /** How far from their leader the minions live, in tiles. */
 const GROUP_RADIUS = 2.2;
 /**
- * No group and no visitor lives closer to the starting point, so that new characters meet single
+ * No group, elite or visitor lives closer to the starting point, so that new characters meet single
  * and weak monsters first.
  */
 const NOVICE = 26;
@@ -225,18 +225,20 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const distance = distanceOf(x, y);
       const zone = zoneAt(distance);
       const { name, monsters, elite, group } = zone;
-      if (random() > TERRITORY ** 2 / LANDSCAPES[name].roominess) continue;
+      const neighbours = neighboursOf(zone);
+      const { min, max } = monsterLevelsAt(distance);
+      // All drawn before anything is skipped, so that a lair changes only the place it stands on.
+      const isEmpty = random() > TERRITORY ** 2 / LANDSCAPES[name].roominess;
+      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
+      const isElite = random() < ELITE_SHARE && distance >= NOVICE;
+      const isVisitor = randomKind() < VISITOR_SHARE && distance >= NOVICE;
+      const visitor = neighbours[Math.floor(randomKind() * neighbours.length)] ?? regular;
+      const level = min + Math.floor(randomKind() * (max - min + 1));
+      if (isEmpty) continue;
       if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
       // With room for the minions of a group.
       if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;
-      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
-      const isElite = random() < ELITE_SHARE;
-      const isVisitor = randomKind() < VISITOR_SHARE && distance >= NOVICE;
-      const neighbours = neighboursOf(zone);
-      const visitor = neighbours[Math.floor(randomKind() * neighbours.length)] ?? regular;
       const kind = isElite ? elite : isVisitor ? visitor : regular;
-      const { min, max } = monsterLevelsAt(distance);
-      const level = min + Math.floor(randomKind() * (max - min + 1));
       // Its body is in the middle of the tile.
       const home = { x: x + 0.5, y: y + 0.7, kind, level };
       if (!isElite && distance >= NOVICE && randomGroup() < group.share) {

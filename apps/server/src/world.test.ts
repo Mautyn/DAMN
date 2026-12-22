@@ -13,12 +13,11 @@ import {
   WEAPONS,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { createMonster } from './monsters.js';
+import { createMonster, RESPAWN_TICKS } from './monsters.js';
 import {
   INSTANCE_CAPACITY,
   MAX_QUEUED_STEPS,
   MAX_SAVED_STEPS,
-  RESPAWN_TICKS,
   VIEW,
   World,
   type Player,

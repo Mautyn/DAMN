@@ -11,9 +11,16 @@ import {
   type Vector,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { HEALING, HEALING_DELAY, provoke, WANDER_RADIUS, type Monster } from './monsters.js';
+import {
+  HEALING,
+  HEALING_DELAY,
+  provoke,
+  RESPAWN_TICKS,
+  WANDER_RADIUS,
+  type Monster,
+} from './monsters.js';
 import { isClear, nextWaypoint } from './route.js';
-import { Instance, RESPAWN_TICKS, VIEW, World, type Player } from './world.js';
+import { Instance, VIEW, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
 const DROWNER_HP = monsterHp(DROWNER.hp, 1);

@@ -1,18 +1,18 @@
-import { Location, MAX_LEVEL, monsterXp, newProgress, xpShare, type Vector } from '@damn/shared';
-import { expect, test } from 'vitest';
 import {
-  GUARD_TICKS,
-  isMiniboss,
-  LAIR_TICKS,
-  Lairs,
-  PATIENCE_TICKS,
-  planLairs,
-  type Lair,
-} from './lairs.js';
+  Location,
+  MAX_LEVEL,
+  monsterXp,
+  newProgress,
+  TICKS_PER_SECOND,
+  xpShare,
+  type Vector,
+} from '@damn/shared';
+import { expect, test } from 'vitest';
+import { isMiniboss, Lairs, PATIENCE_TICKS, planLairs, type Lair } from './lairs.js';
 import { CHEST_ROLLS } from './loot.js';
-import type { Monster, Spawn } from './monsters.js';
+import { RESPAWN_TICKS, type Monster, type Spawn } from './monsters.js';
 import { createOutlands } from './outlands.js';
-import { World, type Instance, type Player } from './world.js';
+import { MEMORY_TICKS, World, type Instance, type Player } from './world.js';
 
 const [lair] = createOutlands().lairs as [Lair];
 const boss = lair.spawns.find(isMiniboss) as Spawn;
@@ -66,57 +66,63 @@ test('the chest opens when the miniboss dies, for everyone who fought and for no
   expect(player.progress.xp - xp).toBeCloseTo(worth, -1);
 });
 
-test('a lair starts again 5 minutes after its miniboss died, all at once', () => {
+test('nobody returns to a lair whose miniboss died, and its chest stays open', () => {
   const lairs = new Lairs();
   const [first, second] = guards as [Spawn, Spawn];
   lairs.bury(first, 0);
   lairs.bury(boss, 100);
   lairs.bury(second, 200);
+  for (const hours of [1, 24])
+    expect(lairs.returning(hours * 3600 * TICKS_PER_SECOND, [outside])).toEqual([]);
   expect(lairs.openChests).toEqual([lair.chest]);
-  expect(lairs.returning(99 + LAIR_TICKS, [])).toEqual([]);
-  expect(lairs.returning(100 + LAIR_TICKS, [outside])).toEqual([first, boss, second]);
-  expect(lairs.openChests).toEqual([]);
-  expect(lairs.returning(101 + LAIR_TICKS, [])).toEqual([]);
 });
 
-test('guards come back sooner while the miniboss lives', () => {
+test('guards come back while the miniboss lives', () => {
   const lairs = new Lairs();
   const [first, second] = guards as [Spawn, Spawn];
   lairs.bury(first, 0);
   lairs.bury(second, 10);
-  expect(lairs.returning(GUARD_TICKS - 1, [])).toEqual([]);
-  expect(lairs.returning(GUARD_TICKS, [])).toEqual([first]);
-  expect(lairs.returning(GUARD_TICKS + 10, [])).toEqual([second]);
+  expect(lairs.returning(RESPAWN_TICKS - 1, [])).toEqual([]);
+  expect(lairs.returning(RESPAWN_TICKS, [])).toEqual([first]);
+  expect(lairs.returning(RESPAWN_TICKS + 10, [])).toEqual([second]);
+  expect(lairs.returning(RESPAWN_TICKS + 11, [])).toEqual([]);
 });
 
 test('nobody comes back on top of a player inside, unless the player never leaves', () => {
   const lairs = new Lairs();
-  lairs.bury(boss, 0);
-  expect(lairs.returning(LAIR_TICKS, [boss])).toEqual([]);
-  expect(lairs.returning(LAIR_TICKS + PATIENCE_TICKS - 1, [boss])).toEqual([]);
-  expect(lairs.returning(LAIR_TICKS + PATIENCE_TICKS, [boss])).toEqual([boss]);
+  const [guard] = guards as [Spawn];
+  lairs.bury(guard, 0);
+  expect(lairs.returning(RESPAWN_TICKS, [guard])).toEqual([]);
+  expect(lairs.returning(RESPAWN_TICKS + PATIENCE_TICKS - 1, [guard])).toEqual([]);
+  expect(lairs.returning(RESPAWN_TICKS + PATIENCE_TICKS, [guard])).toEqual([guard]);
 
-  lairs.bury(boss, 0);
-  expect(lairs.returning(LAIR_TICKS + 1, [boss])).toEqual([]);
-  expect(lairs.returning(LAIR_TICKS + 2, [outside])).toEqual([boss]);
+  lairs.bury(guard, 0);
+  expect(lairs.returning(RESPAWN_TICKS + 1, [guard])).toEqual([]);
+  expect(lairs.returning(RESPAWN_TICKS + 2, [outside])).toEqual([guard]);
 });
 
-test('leaving the Outlands does not fill the chests again', () => {
+test('a cleared lair stays cleared after a visit to town, until the world is forgotten', () => {
   const world = new World(Location.outlands);
   const { instance, player } = world.join(newProgress(), 'mage');
   kill(instance, player, livingIn(instance).find(({ home }) => isMiniboss(home)) as Monster);
-  world.leave(instance, player);
-  expect(world.instances.size).toBe(0);
 
-  const { instance: next, player: again } = world.join(newProgress(), 'mage');
-  expect(next).not.toBe(instance);
-  expect(next.openChests).toEqual([lair.chest]);
-  expect(livingIn(next)).toEqual([]);
-  // A second copy has nothing to do with the first one.
+  // The player is alone, so every trip closes the copy.
+  let outlands = instance;
+  for (let trip = 0; trip < 3; trip++) {
+    const town = world.travel(outlands, player, { to: Location.town });
+    expect([...world.instances]).toEqual([town]);
+    for (let i = 0; i < MEMORY_TICKS - 1; i++) world.tick();
+    const next = world.travel(town, player, { to: Location.outlands });
+    expect(next).not.toBe(outlands);
+    expect(next.openChests).toEqual([lair.chest]);
+    expect(livingIn(next)).toEqual([]);
+    outlands = next;
+  }
+  // Another world has nothing to do with this one.
   expect(new World(Location.outlands).join(newProgress(), 'mage').instance.openChests).toEqual([]);
-  world.leave(next, again);
-  // Time goes on while no copy is open.
-  for (let i = 0; i < LAIR_TICKS; i++) world.tick();
+
+  world.leave(outlands, player);
+  for (let i = 0; i < MEMORY_TICKS; i++) world.tick();
   const { instance: last } = world.join(newProgress(), 'mage');
   expect(last.openChests).toEqual([]);
   expect(livingIn(last)).toHaveLength(lair.spawns.length);
