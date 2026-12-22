@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Location } from './location.js';
 import { Tile, TileMap } from './map.js';
-import { isByChest, portalAt } from './travel.js';
+import { isByChest, portalAt, wellAt } from './travel.js';
 
 const map = new TileMap(20, 20);
 map.fill(Tile.footprint, 9, 8, 3, 3);
@@ -20,22 +20,30 @@ test.each([
   ['too far right', 13.1, 9, false],
   ['past the corner', 12.9, 11.9, false],
 ])('a well is within reach from each side: %s', (_name, x, y, expected) => {
-  expect(portalAt(map, Location.town, { x, y }) !== null).toBe(expected);
+  expect(wellAt(map, Location.town, { x, y }) !== null).toBe(expected);
 });
 
 test('the wells of the town and the Outlands lead to each other', () => {
   const beside = { x: 10.5, y: 11.5 };
-  expect(portalAt(map, Location.town, beside)).toBe(Location.outlands);
-  expect(portalAt(map, Location.outlands, beside)).toBe(Location.town);
+  expect(wellAt(map, Location.town, beside)).toBe(Location.outlands);
+  expect(wellAt(map, Location.outlands, beside)).toBe(Location.town);
+});
+
+test('the nearest open portal within reach is the one to enter', () => {
+  const portal = (id: number, x: number) => ({ id, x, y: 5, to: Location.crypt, isFull: false });
+  const portals = [portal(1, 5), portal(2, 7)];
+  expect(portalAt(portals, { x: 6.2, y: 5 })?.id).toBe(2);
+  expect(portalAt(portals, { x: 5, y: 6.5 })?.id).toBe(1);
+  expect(portalAt(portals, { x: 5, y: 6.6 })).toBeNull();
 });
 
 test('the door of the vault leads in from the town and its well leads out', () => {
   const town = new TileMap(20, 20);
   town.fill(Tile.footprint, 8, 7, 5, 4);
   town.fill(Tile.vault, 10, 10);
-  expect(portalAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
-  expect(portalAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
-  expect(portalAt(map, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
+  expect(wellAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
+  expect(wellAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
+  expect(wellAt(map, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
 });
 
 test('the chest is within reach from a tile away', () => {
@@ -44,5 +52,5 @@ test('the chest is within reach from a tile away', () => {
   vault.fill(Tile.chest, 10, 10);
   expect(isByChest(vault, { x: 10.5, y: 12 })).toBe(true);
   expect(isByChest(vault, { x: 10.5, y: 12.1 })).toBe(false);
-  expect(portalAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBeNull();
+  expect(wellAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBeNull();
 });

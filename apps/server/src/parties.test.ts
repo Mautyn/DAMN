@@ -44,8 +44,8 @@ test('players invite only in town, and going away drops the invitation', () => {
   parties.invite(a.instance, a.player, b.player.id);
   parties.dropInvitations(b.player);
   parties.accept(b.player, a.player.id);
-  const outlands = world.travel(a.instance, a.player, Location.outlands);
-  world.travel(b.instance, b.player, Location.outlands);
+  const outlands = world.travel(a.instance, a.player, { to: Location.outlands });
+  world.travel(b.instance, b.player, { to: Location.outlands });
   parties.invite(outlands, a.player, b.player.id);
   parties.accept(b.player, a.player.id);
   expect(parties.membersOf(b.player).size).toBe(0);
@@ -84,22 +84,22 @@ test('a party meets in the same copy, even when it is full or not the first one'
   gather(a.instance, a.player, b.player, c.player);
   const stranger = () => {
     const { instance, player } = join();
-    return { player, instance: world.travel(instance, player, Location.outlands) };
+    return { player, instance: world.travel(instance, player, { to: Location.outlands }) };
   };
   const first = Array.from({ length: INSTANCE_CAPACITY }, stranger);
-  const second = world.travel(a.instance, a.player, Location.outlands);
+  const second = world.travel(a.instance, a.player, { to: Location.outlands });
   expect(second).not.toBe(first[0]?.instance);
 
   // Now the first copy has a free place, but the party is in the second.
   world.leave(first[0]?.instance as Instance, first[0]?.player as Player);
-  expect(world.travel(b.instance, b.player, Location.outlands)).toBe(second);
+  expect(world.travel(b.instance, b.player, { to: Location.outlands })).toBe(second);
 
   stranger();
   while (second.players.size < INSTANCE_CAPACITY) expect(stranger().instance).toBe(second);
-  expect(world.travel(c.instance, c.player, Location.outlands)).toBe(second);
+  expect(world.travel(c.instance, c.player, { to: Location.outlands })).toBe(second);
 
   // Without the party they are strangers again.
-  world.travel(second, c.player, Location.town);
+  world.travel(second, c.player, { to: Location.town });
   parties.leave(c.player);
   expect(stranger().instance).not.toBe(first[1]?.instance);
 });
@@ -111,7 +111,7 @@ test('a player learns where the party is, but nothing about its HP', () => {
   parties.invite(a.instance, c.player, a.player.id);
   parties.invite(a.instance, a.player, c.player.id);
   b.player.hp = 1;
-  b.instance = world.travel(b.instance, b.player, Location.outlands);
+  b.instance = world.travel(b.instance, b.player, { to: Location.outlands });
   const { id, x, y } = b.player;
   const [first, ...rest] = everyone(a, b, c);
   if (!first) throw new Error('Nobody');

@@ -242,7 +242,11 @@ The first monsters live 18 tiles from the starting point, more than they can see
 
 ### Dungeons
 
-Layouts are randomised from prepared rooms. Elite monsters in the Outlands may open a well for 60 s when they die. Anyone nearby can enter, up to 8 people ⚑.
+Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
+
+The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. A player who dies comes back at the entrance until death gets its rules, and the teleport to town works as everywhere.
+
+![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
@@ -250,7 +254,7 @@ Layouts are randomised from prepared rooms. Elite monsters in the Outlands may o
 | Striga's Nest | Cinderlands | 15 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 20 | **Bies of the Well** | three phases, dense projectile patterns |
 
-When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists, the portal leads to the same spot in another one.
+When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one. Until a dungeon has its own boss, the elite monster of its zone stands in for it.
 
 Boss HP grows with the number of players: `+70%` for each additional one ⚑.
 

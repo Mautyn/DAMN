@@ -1,0 +1,74 @@
+# Floor of the Sunken Crypt: large wet slabs, the variants join different ones.
+size 16 16
+
+frame base-0
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+1111111111111111
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+1111111111111111
+
+frame base-1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+1111111111111111
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+1111111111111111
+
+frame base-2
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+iiiiiiiiiiiiiiii
+1111111111111111
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+1111111111111111
+
+frame base-3
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+iiiiiii1iiiiiiii
+1111111111111111
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+iiiiiiiiiiiiiii1
+1111111111111111

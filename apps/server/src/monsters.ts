@@ -39,6 +39,8 @@ const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 export interface Spawn extends Vector {
   kind: MonsterKind;
   level: number;
+  /** Whether its death opens the way out of a dungeon. */
+  isBoss?: boolean;
 }
 
 export interface Monster extends EntityState {

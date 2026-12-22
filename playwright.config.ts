@@ -28,6 +28,17 @@ export default defineConfig({
       url: 'http://localhost:3102/health',
     },
     {
+      // Here they enter a dungeon. See e2e/dungeon.spec.ts.
+      command: 'pnpm start',
+      env: {
+        PORT: '3104',
+        APP_VERSION: 'e2e',
+        PGLITE_DIR: 'memory://',
+        START_LOCATION: 'crypt',
+      },
+      url: 'http://localhost:3104/health',
+    },
+    {
       // The UI gallery is not part of the production build.
       command: 'pnpm --filter @damn/client dev --port 3101 --strictPort',
       url: 'http://localhost:3101/gallery.html',
