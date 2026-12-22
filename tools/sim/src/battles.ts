@@ -1,0 +1,131 @@
+import {
+  DUNGEONS,
+  MAX_POTIONS,
+  newProgress,
+  type ClassId,
+  type DungeonLocation,
+  type Zone,
+  type ZoneName,
+} from '@damn/shared';
+import { heal, playerStats } from '../../../apps/server/src/combat.js';
+import { isMiniboss, type Lair } from '../../../apps/server/src/lairs.js';
+import { createOutlands } from '../../../apps/server/src/outlands.js';
+import { nextWaypoint } from '../../../apps/server/src/route.js';
+import { Instance, World } from '../../../apps/server/src/world.js';
+import {
+  battle,
+  createPlayer,
+  enter,
+  equip,
+  fightGroup,
+  nextId,
+  usualItems,
+  withSeed,
+  type Fight,
+} from './fight.js';
+
+/** Fights with many monsters at once: groups, whole lairs and the bosses of the dungeons. */
+
+export interface Battle {
+  level: number;
+  /** The part of the fights won. */
+  won: number;
+  /** The mean length of the fights that were won, in seconds. */
+  seconds: number;
+  /** The mean HP lost, as a part of the full HP. Potions and healing can make it more than 1. */
+  lost: number;
+}
+
+const FIGHTS = 20;
+/** What someone who prepared for a hard fight carries of each kind of potion. */
+const POTIONS = MAX_POTIONS / 2;
+
+/** A character of this level with its usual items. */
+function prepare(classId: ClassId, level: number, potions = 0) {
+  const player = createPlayer(classId, level);
+  equip(player, usualItems(classId, level));
+  Object.assign(player.progress, { healthPotions: potions, manaPotions: potions });
+  heal(player);
+  return player;
+}
+
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+/** Sums up fights that were each started afresh. */
+function repeat(level: number, seed: number, fights: number, run: (i: number) => Fight): Battle {
+  const results = withSeed(seed, () => Array.from({ length: fights }, (_, i) => run(i)));
+  const won = results.filter(({ result }) => result === 'won');
+  return {
+    level,
+    won: won.length / fights,
+    seconds: mean(won.map(({ seconds }) => seconds)),
+    lost: mean(results.map(({ lost }) => lost)),
+  };
+}
+
+/** Alone against the group of this zone, without potions. */
+export const againstGroup = (
+  classId: ClassId,
+  { group }: Pick<Zone, 'group'>,
+  level: number,
+  fights = FIGHTS,
+) =>
+  repeat(level, 100 * level, fights, () => {
+    const player = prepare(classId, level);
+    const { hp } = playerStats(player);
+    const result = fightGroup(player, group, level);
+    return { ...result, lost: result.lost / hp };
+  });
+
+/** A place in the yard of a lair from which there is a way inside. */
+function beside({ left, top, width, height, chest }: Lair, map: Instance['map']) {
+  for (;;) {
+    const angle = Math.random() * 2 * Math.PI;
+    const at = {
+      x: Math.floor(left + width / 2 + Math.cos(angle) * (width / 2 + 3)) + 0.5,
+      y: Math.floor(top + height / 2 + Math.sin(angle) * (height / 2 + 3)) + 0.7,
+    };
+    const isFree = !map.isSolid(Math.floor(at.x), Math.floor(at.y));
+    if (isFree && nextWaypoint(map, at, { x: chest.x + 0.5, y: chest.y + 1.7 })) return at;
+  }
+}
+
+/** Alone against the miniboss of a zone and its guards, in each lair of the zone in turn. */
+export function againstLair(classId: ClassId, zone: ZoneName, fights = FIGHTS): Battle {
+  const { map, lairs } = createOutlands();
+  const own = lairs.filter((lair) => lair.zone === zone);
+  const levelOf = (lair: Lair) => lair.spawns.find(isMiniboss)?.level ?? 1;
+  return repeat(mean(own.map(levelOf)), 1000 + (own[0]?.left ?? 0), fights, (i) => {
+    const lair = own[i % own.length] as Lair;
+    const player = prepare(classId, levelOf(lair), POTIONS);
+    const { hp } = playerStats(player);
+    const instance = new Instance(nextId, map, lair.spawns);
+    enter(instance, player, beside(lair, map));
+    const isWon = () => ![...instance.monsters].some(({ home }) => isMiniboss(home));
+    const result = battle(instance, { timeout: 300, isWon });
+    return { ...result, lost: result.lost / hp };
+  });
+}
+
+/** Players against the boss of a dungeon, who meet it with full HP. */
+export function againstBoss(
+  classes: ClassId[],
+  location: DungeonLocation,
+  fights = FIGHTS,
+): Battle {
+  const { level } = DUNGEONS[location];
+  return repeat(level, 7 * location, fights, () => {
+    const { instance, player: guide } = new World(location).join(newProgress(), 'mage');
+    instance.players.delete(guide);
+    const boss = [...instance.monsters].find(({ home }) => home.isBoss);
+    if (!boss) throw new Error('No boss');
+    for (const monster of instance.monsters)
+      if (monster !== boss) instance.monsters.delete(monster);
+    const team = classes.map((id) => prepare(id, level, POTIONS));
+    const hp = mean(team.map((player) => playerStats(player).hp));
+    team.forEach((player, i) => enter(instance, player, { x: boss.x - 3 + 2 * i, y: boss.y + 5 }));
+    const isWon = () => !instance.monsters.has(boss);
+    const result = battle(instance, { timeout: 400, isWon });
+    return { ...result, lost: result.lost / hp };
+  });
+}

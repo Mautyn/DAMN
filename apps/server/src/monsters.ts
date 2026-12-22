@@ -19,6 +19,8 @@ import {
 import type { Lair } from './lairs.js';
 import { isClear, nextWaypoint } from './route.js';
 
+/** How long a killed monster is gone, unless it never comes back. */
+export const RESPAWN_TICKS = 3 * 60 * TICKS_PER_SECOND;
 /** How far from its spawn point an idle monster wanders, in tiles. */
 export const WANDER_RADIUS = 3;
 const WANDER_SPEED = 0.5;
