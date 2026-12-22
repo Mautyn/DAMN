@@ -1,9 +1,11 @@
 import {
   encodeServerMessage,
   isBlocked,
+  levelsIn,
   Location,
   MONSTER_FREE,
   MONSTERS,
+  neighboursOf,
   Tile,
   TileMap,
   zoneAt,
@@ -89,14 +91,16 @@ function groundIn(from: number, to: number) {
 test('the farther from the starting point, the stronger and the denser the monsters', () => {
   const distance = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
   expect(Math.min(...monsters.map(distance))).toBeGreaterThan(MONSTER_FREE - 1);
-  const densities = ZONES.map(({ from, levels, monsters: regular, elite }, i) => {
+  const densities = ZONES.map((zone, i) => {
+    const { from, monsters: regular, elite } = zone;
+    const levels = levelsIn(zone);
     // Up to the border of the map, the last zone is a whole ring.
     const to = ZONES[i + 1]?.from ?? CENTRE;
     const inZone = monsters.filter((m) => distance(m) >= from + 1 && distance(m) < to - 1);
     for (const { kind, level, group: number } of inZone) {
       // A minion can live just across the border, so groups have their own test.
       if (number !== undefined) continue;
-      expect([...regular, elite]).toContain(kind);
+      expect([...regular, ...neighboursOf(zone), elite]).toContain(kind);
       expect(level).toBeGreaterThanOrEqual(levels.min);
       expect(level).toBeLessThanOrEqual(levels.max);
     }
@@ -107,6 +111,27 @@ test('the farther from the starting point, the stronger and the denser the monst
   });
   expect(densities).toEqual(densities.toSorted((a, b) => a - b));
   expect(monsters.length).toBeGreaterThan(2000);
+});
+
+test('different monsters of different levels live side by side', () => {
+  const near = (x: number, y: number) =>
+    monsters.filter((m) => m.group === undefined && Math.hypot(m.x - x, m.y - y) < 30);
+  const around = [
+    near(CENTRE + 70, CENTRE),
+    near(CENTRE, CENTRE - 120),
+    near(CENTRE - 180, CENTRE),
+  ];
+  for (const some of around) {
+    const levels = some.map(({ level }) => level);
+    expect(Math.max(...levels) - Math.min(...levels)).toBeGreaterThanOrEqual(5);
+    expect(new Set(some.map(({ kind }) => kind)).size).toBeGreaterThanOrEqual(5);
+  }
+  // But nothing from another zone waits for new characters.
+  const first = monsters.filter(({ x, y }) => Math.hypot(x - CENTRE, y - CENTRE) < 25);
+  for (const { kind, level } of first) {
+    expect([...ZONES[0].monsters, ZONES[0].elite]).toContain(kind);
+    expect(level).toBeLessThanOrEqual(3);
+  }
 });
 
 test('groups of one leader and a few minions live close together in every zone', () => {
@@ -134,8 +159,10 @@ test('no monster lives inside a wall', () => {
 });
 
 test('every zone has its lairs, which do not touch and have only their own monsters', () => {
-  for (const { name, levels } of ZONES) {
-    const inZone = lairs.filter(({ zone }) => zone === name);
+  for (const zone of ZONES) {
+    const { name } = zone;
+    const levels = levelsIn(zone);
+    const inZone = lairs.filter((lair) => lair.zone === name);
     expect(inZone).toHaveLength(LAIRS[name].count);
     for (const { chest, spawns } of inZone) {
       expect(map.at(chest.x, chest.y)).toBe(Tile.lairChest);

@@ -2,11 +2,14 @@ import {
   fireRate,
   ITEM_KINDS,
   itemFor,
+  levelsIn,
   MAX_LEVEL,
   MAX_TIER,
+  typicalLevel,
   monsterDamage,
   monsterDefence,
   monsterHp,
+  neighboursOf,
   playerDamage,
   powerOf,
   reduceDamage,
@@ -27,8 +30,18 @@ const FIGHTS = 20;
 /** The way from one monster to the next, in seconds. */
 const PAUSE = 3;
 
+/** The zone where most monsters of this level live. */
 export const zoneOf = (level: number): Zone =>
-  ZONES.find(({ levels }) => level <= levels.max) ?? ZONES[0];
+  ZONES.findLast(({ levels }) => level >= typicalLevel(levels)) ?? ZONES[0];
+
+/** The regular monsters that a player can meet on this level, also those far from their zone. */
+export const regularsOn = (level: number): MonsterKind[] => [
+  ...new Set(
+    ZONES.filter((zone) => level >= levelsIn(zone).min && level <= levelsIn(zone).max).flatMap(
+      (zone) => [...zone.monsters, ...neighboursOf(zone)],
+    ),
+  ),
+];
 
 export interface Duel {
   kind: MonsterKind;
@@ -74,7 +87,7 @@ export function duel(
 /** What follows from the formulas alone, when nobody misses or dodges. */
 export interface OnPaper {
   level: number;
-  /** To kill a regular monster with the usual 70 HP on level 1. */
+  /** To kill a regular monster with the usual 70 designed HP. */
   secondsToKill: number;
   /** Of the usual monster, with 12 damage on level 1. */
   hitsToDie: number;

@@ -135,8 +135,8 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Fights won | 16 | 77 | 366 | 992 | 2047 | 3670 |
-| Total time | about 1 min | about 7 min | about 40 min | about 2 h | about 4 h | about 9 h |
+| Fights won | 20 | 80 | 356 | 976 | 2021 | 3730 |
+| Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | about 8 h |
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
@@ -144,14 +144,26 @@ The times come from the balance simulator, whose bot fights alone whatever it me
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 12 | 15 | 1.7–2.2 s | 9 (Mage) – 43 (Welldigger) |
-| 10 | 207 | 8 | 42 | 60 | 2.5–3.4 s | 8 – 30 |
-| 20 | 532 | 16 | 75 | 110 | 3.5–4.9 s | 7 – 26 |
+| 1 | 46 | 1 | 12 | 15 | 1.1–1.5 s | 9 (Mage) – 43 (Welldigger) |
+| 10 | 151 | 8 | 42 | 60 | 1.8–2.5 s | 8 – 30 |
+| 20 | 436 | 16 | 75 | 110 | 2.9–4.0 s | 7 – 26 |
 | 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 24 |
 
 The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
-Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. The 70 is the designed HP of a typical monster. A species with other values grows in the same proportion.
+
+**Softness** keeps the many monsters near the starting point from being a chore. It is 65% on level 1 and grows evenly to 100% on level 40, so really tough monsters live only far away ⚑:
+
+| Zone | Part of the designed HP |
+|---|---|
+| Meadows | 65–69% |
+| Deepwood | 66–78% |
+| Mire | 72–87% |
+| Cinderlands | 80–99% |
+| Blacklands | 88–100% |
+
+It covers everyone but the bosses of dungeons: regular monsters, elites, groups, guards and minibosses. XP does not change.
 
 ### Agreed ranges ⚑
 
@@ -160,7 +172,7 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3
 | What | Range |
 |---|---|
 | Fights won against each regular monster of the own level | at least 90% |
-| Length of such a fight | 0.7–12 s |
+| Length of such a fight | 0.3–12 s |
 | HP it costs on average | at most half |
 | Hits of a regular monster that kill a player, on paper | 5–75 |
 | Everything up to level 50, the mean of the classes | 8–13 h |
@@ -178,7 +190,7 @@ The beginner is the same bot with slower reactions, who overlooks more than half
 
 ### The full balance test ⚑
 
-The test added groups, lairs, bosses and a beginner to the simulator, which knew only single monsters on open ground before. The start was easy enough and stays as it was. These numbers changed:
+The test added groups, lairs, bosses and a beginner to the simulator, which knew only single monsters on open ground before. These numbers changed:
 
 | What | Before | After | Why |
 |---|---|---|---|
@@ -191,18 +203,21 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 | Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
 | Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
 
-The result, for the bot of average skill:
+After that a person played the game and found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so softness was added, see above, and the levels in the Outlands rise more slowly and mix more, see section 7.
+
+The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 37 min | 45 min | 33 min | 39 min | 34 min | 40 min |
-| Time to level 50 | 9.0 h | 10.7 h | 7.6 h | 8.4 h | 7.6 h | 9.0 h |
-| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 95% | 80% | 70% |
+| Time to level 20 | 29 min | 35 min | 27 min | 32 min | 26 min | 32 min |
+| Time to level 50 | 10.9 h | 9.9 h | 7.0 h | 7.5 h | 6.4 h | 8.8 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 100% | 90% | 80% |
 
-- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 19%.
-- A beginner reaches level 10 in 7 to 12 minutes without dying.
+- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 16%.
+- The Welldigger spends about twice as much time fighting as the Warrior up to level 50, which is right at the agreed limit. One journey can be above it, 2.2 × in the last report, but the mean of four was 1.98 ×. The Warrior heals longer, so everything together takes both about the same.
+- A beginner reaches level 10 in 5 to 7 minutes without dying.
 - Every class usually beats the Drowner King and the Striga Mother of its level alone. The Bies of the Well is different: alone, the Welldigger and the Herbalist win, the Shade wins half of the fights and the others hardly any. A more careful player can win with every class, and a party of four wins every time.
-- A party of four needs 32 to 65 s for a boss, in spite of the additional HP, and one player 52 to 186 s.
+- A party of four needs 31 to 65 s for a boss, in spite of the additional HP, and one player 51 to 186 s.
 - Not measured: whole dungeons on the way to the boss, rare and collector items on purpose, and parties outside the arenas.
 
 ### Behaviour
@@ -241,7 +256,7 @@ The give-up range is larger than the detection range so that a monster does not 
 
 **Minibosses** live only in lairs, see section 7.
 
-**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their HP on level 1 divided by 70 ⚑), see one tile farther and mix fans with rings.
+**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their designed HP divided by 70 ⚑), see one tile farther and mix fans with rings.
 
 ### Groups
 
@@ -308,15 +323,18 @@ A separate location reached from town through a round door that is a well set in
 
 ### Outlands (open world)
 
-A 512 × 512 tile map with the starting point in the centre. Monster level depends on the distance from the start:
+A 512 × 512 tile map with the starting point in the centre. The levels of the monsters depend on the distance from the start:
 
-| Zone | Distance | Monster level | Mood |
-|---|---|---|---|
-| Meadows | 0–40 | 1–5 | withered grass, dead trees, graves, the first drowners |
-| Deepwood | 40–90 | 6–15 | forest, wolves, leshies |
-| Mire | 90–150 | 16–27 | swamps, kikimoras, will-o'-the-wisps |
-| Cinderlands | 150–210 | 28–39 | burnt villages, strigas, noon witches |
-| Blacklands | above 210 | 40–50 | dead ground, bieses; difficulty stops rising here |
+| Zone | Distance | Levels at the inner border | Levels at the outer border | Mood |
+|---|---|---|---|---|
+| Meadows | 0–40 | 1 | 2–6 | withered grass, dead trees, graves, the first drowners |
+| Deepwood | 40–90 | 2–6 | 9–15 | forest, wolves, leshies |
+| Mire | 90–150 | 9–15 | 18–26 | swamps, kikimoras, will-o'-the-wisps |
+| Cinderlands | 150–210 | 18–26 | 27–39 | burnt villages, strigas, noon witches |
+| Blacklands | above 210 | 27–39 | 40–50, from 300 tiles on | dead ground, bieses; difficulty stops rising here |
+
+- **Levels** rise slowly and evenly. In every place monsters of several levels live side by side, all equally likely, and the range gets wider farther away. So weaker and stronger ones can be chosen anywhere, and neighbouring zones share levels ⚑. The panel shows the range of the place where the player stands.
+- **Visitors:** 30% of the regular monsters come from the zones next to theirs, so about five or six kinds live side by side. They have the levels of the place where they live. Within 26 tiles of the starting point there are none ⚑.
 
 Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
 
@@ -336,7 +354,7 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite, none closer than 26 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 300 tiles away, where the levels stop rising. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite, none closer than 26 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Lairs ⚑
 
@@ -350,9 +368,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 4 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 5 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
+- The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 25 to 100 s, and the Herbalist in up to 160 s.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 15 to 80 s, and the Herbalist in up to 110 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
@@ -384,7 +402,7 @@ Rules of every fight with a boss, all ⚑:
 - Nobody can hurt the boss from outside, and the boss does not leave.
 - When nobody is left inside, the boss is at full HP again, its helpers are gone and the door opens.
 - The panel shows its name and HP, with a notch where each phase begins.
-- A boss is worth 20 regular monsters of its level in XP, as many as it has times their HP.
+- A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
 
 #### Drowner King ⚑
 

@@ -5,6 +5,7 @@ import {
   powerOf,
   REGENERATION,
   regenerationOf,
+  ZONES,
   type ClassId,
   type Item,
   type MonsterKind,
@@ -14,7 +15,7 @@ import { createOutlands, OUTLANDS_SIZE } from '../../../apps/server/src/outlands
 import { collectPotions } from '../../../apps/server/src/potions.js';
 import type { Skill } from './bot.js';
 import { createPlayer, equip, fight, fightGroup, rest, withSeed } from './fight.js';
-import { LEVELS, zoneOf } from './duels.js';
+import { LEVELS } from './duels.js';
 
 /** The whole way of one character from level 1 to the highest, alone and with only what it finds. */
 
@@ -44,6 +45,13 @@ export interface Milestone {
 interface Encounter {
   kind: MonsterKind;
   isGroup: boolean;
+}
+
+/** The group that this leader belongs to. */
+function groupOf(leader: MonsterKind) {
+  const zone = ZONES.find(({ group }) => group.leader === leader);
+  if (!zone) throw new Error('Not a leader');
+  return zone.group;
 }
 
 /** Whom players of each level meet outside the lairs, and how far they walk, from the real map. */
@@ -122,7 +130,7 @@ export function travel(
       // Nobody starts a hard fight wounded.
       if (met.isGroup || MONSTERS[met.kind].rank === 'elite') recover(HEALED);
       const { result, seconds } = met.isGroup
-        ? fightGroup(player, zoneOf(level).group, level, { skill })
+        ? fightGroup(player, groupOf(met.kind), level, { skill })
         : fight(player, met.kind, level, { skill });
       now.combat += seconds;
       now.total += seconds;

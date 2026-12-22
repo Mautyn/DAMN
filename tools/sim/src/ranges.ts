@@ -17,9 +17,9 @@ interface Range {
 export const RANGES = {
   /** Seconds to kill a regular monster when nobody misses. */
   onPaper: [
-    { level: 1, seconds: { min: 1.6, max: 2.6 } },
-    { level: 10, seconds: { min: 2.3, max: 3.7 } },
-    { level: 20, seconds: { min: 3.3, max: 5.3 } },
+    { level: 1, seconds: { min: 1, max: 1.7 } },
+    { level: 10, seconds: { min: 1.7, max: 2.7 } },
+    { level: 20, seconds: { min: 2.7, max: 4.4 } },
     { level: 50, seconds: { min: 4.5, max: 7.4 } },
   ],
   /** Hits of a regular monster that kill a player, on every level. */
@@ -27,7 +27,7 @@ export const RANGES = {
   /** The part of the fights won against each regular monster of the own level. */
   won: { min: 0.9, max: 1 },
   /** Seconds that such a fight takes. */
-  fight: { min: 0.7, max: 12 },
+  fight: { min: 0.3, max: 12 },
   /** The part of the full HP that it costs. */
   lost: { min: 0, max: 0.5 },
   /** The part of the fights won alone against an elite or a group, without potions. */

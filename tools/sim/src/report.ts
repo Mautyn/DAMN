@@ -2,7 +2,9 @@ import {
   CLASSES,
   DUNGEONS,
   Kind,
+  levelsIn,
   MAX_LEVEL,
+  typicalLevel,
   ZONES,
   type ClassId,
   type DungeonLocation,
@@ -15,7 +17,7 @@ import {
   duel,
   LEVELS,
   onPaper,
-  zoneOf,
+  regularsOn,
   type Comparison,
   type Duel,
   type OnPaper,
@@ -53,8 +55,6 @@ export const FIRST = 10;
 const EARLY_SEEDS = [1, 2, 3, 4, 5];
 
 const SEED = 18;
-/** One in the middle of every zone. */
-const ELITE_LEVELS = ZONES.map(({ levels }) => Math.floor((levels.min + levels.max) / 2));
 /** The rows of the table of the journey. */
 const MILESTONES = [5, 10, 20, 30, 40, MAX_LEVEL];
 
@@ -80,11 +80,11 @@ export function reportOn(classId: ClassId): ClassReport {
     name: CLASSES.find(({ id }) => id === classId)?.name ?? classId,
     onPaper: LEVELS.map((level) => onPaper(classId, level)),
     duels: LEVELS.flatMap((level) =>
-      zoneOf(level).monsters.map((kind) => named(duel(classId, kind, level))),
+      regularsOn(level).map((kind) => named(duel(classId, kind, level))),
     ),
-    elites: ELITE_LEVELS.map((level) => named(duel(classId, zoneOf(level).elite, level))),
+    elites: ZONES.map((zone) => named(duel(classId, zone.elite, typicalLevel(levelsIn(zone))))),
     groups: ZONES.map((zone) => ({
-      ...againstGroup(classId, zone, zone.levels.max),
+      ...againstGroup(classId, zone, levelsIn(zone).max),
       monster: nameOf(zone.group.leader),
     })),
     lairs: ZONES.map(({ name }) => ({ ...againstLair(classId, name), monster: name })),
