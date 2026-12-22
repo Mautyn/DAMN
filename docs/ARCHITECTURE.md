@@ -90,6 +90,13 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 3200 monsters, some of them in groups, by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
+### Lairs
+
+- `apps/server/src/lairs.ts` has the drawing, the look, the number and the miniboss of the lairs of each zone, plans where they stand and builds them on the map of the Outlands. `outlands.ts` clears a way to those that a thicket closes off.
+- `Lairs` in the same file remembers for one copy of the Outlands who is dead in which lair and when they return. When a copy closes, `World` keeps the times of its empty lairs for the next copy it opens.
+- The chest is a tile of the map. The message `chests` lists the open ones and is sent only when that changes. The loot consists of ordinary drops.
+- `phases` of a species in `monster.ts` are its other patterns by the HP left. `turn` and `fixed` of an attack make spirals and crosses. Bosses can use the same.
+
 ### Dungeons
 
 - Which dungeons exist, their zones, levels and bosses is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.

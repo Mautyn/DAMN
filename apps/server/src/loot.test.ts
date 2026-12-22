@@ -50,6 +50,7 @@ function expectShare(count: number, chance: number, total = ROLLS) {
 test.each([
   ['regular', 0.1, 0],
   ['elite', 0.5, 0.03],
+  ['miniboss', 1, 0.05],
   ['boss', 1, 0.2],
   ['leader', 0.35, 0.015],
   ['minion', 0.04, 0],
@@ -64,7 +65,7 @@ test.each([
   for (const kind of ITEM_KINDS)
     expectShare(items.filter((item) => item.kind === kind).length, 0.25, items.length);
   const best = items.filter(({ tier }) => tier === bestTier(10)).length;
-  expectShare(best, rank === 'boss' ? 1 : BEST_TIER_CHANCE, items.length);
+  expectShare(best, LOOT[rank].best ? 1 : BEST_TIER_CHANCE, items.length);
   expect(items.every(({ class: classId }) => classId === null || classId === 'shade')).toBe(true);
 });
 
@@ -72,6 +73,7 @@ test.each([
   ['regular', 0.08],
   ['leader', 0.4],
   ['minion', 0.06],
+  ['miniboss', 1],
   ['elite', 0.6],
   ['boss', 1],
 ] as const)('100k rolls for a %s monster match the chance of a potion', (rank, chance) => {

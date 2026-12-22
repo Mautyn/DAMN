@@ -8,6 +8,7 @@ import {
   type Vector,
   type ZoneName,
 } from '@damn/shared';
+import { build, isIn, planLairs, type Lair } from './lairs.js';
 import type { Spawn } from './monsters.js';
 import { createNoise, createRandom } from './random.js';
 import { isClear } from './route.js';
@@ -103,7 +104,7 @@ const TERRITORY = 8;
 const distanceOf = (x: number, y: number) => Math.hypot(x + 0.5 - CENTRE, y + 0.5 - CENTRE);
 
 /** Generates the open world. From every walkable tile there is a way to all the others. */
-export function generateOutlands(seed: number) {
+export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
   const random = createRandom(seed);
   const pick = (tiles: Tile[]) => tiles[Math.floor(random() * tiles.length)] as Tile;
   const borders = createNoise(random, OUTLANDS_SIZE, 10);
@@ -135,6 +136,11 @@ export function generateOutlands(seed: number) {
   map.fill(Tile.footprint, CENTRE - 1, CENTRE + 5, 3, 3);
   map.fill(Tile.well, CENTRE, CENTRE + 7);
 
+  const groundAt = (x: number, y: number) => landscapeAt(x, y).ground;
+  for (const lair of lairs) build(map, lair, groundAt);
+  const open = reachable(map, { x: CENTRE, y: CENTRE });
+  for (const lair of lairs) clearWay(map, lair, open, groundAt);
+
   // Places nobody can get to become part of the thicket around them.
   const reached = reachable(map, { x: CENTRE, y: CENTRE });
   for (let y = 0; y < OUTLANDS_SIZE; y++)
@@ -142,6 +148,35 @@ export function generateOutlands(seed: number) {
       if (!map.isSolid(x, y) && !reached[y * OUTLANDS_SIZE + x])
         map.fill(pick(landscapeAt(x, y).thicket), x, y);
   return map;
+}
+
+/**
+ * Clears a way from the building towards the starting point, up to the first of the `open` tiles
+ * that can be reached from there. Otherwise a thicket could close the building off.
+ */
+function clearWay(
+  map: TileMap,
+  lair: Lair,
+  open: Uint8Array,
+  groundAt: (x: number, y: number) => Tile,
+) {
+  // The corners of the yard, of which the one nearest to the starting point leads there.
+  const corners = [lair.left - 1, lair.left + lair.width].flatMap((x) =>
+    [lair.top - 1, lair.top + lair.height].map((y) => ({ x, y })),
+  );
+  let at = corners.reduce((best, corner) =>
+    distanceOf(corner.x, corner.y) < distanceOf(best.x, best.y) ? corner : best,
+  );
+  while (!open[at.y * map.width + at.x]) {
+    map.fill(groundAt(at.x, at.y), at.x, at.y);
+    const dx = CENTRE - at.x;
+    const dy = CENTRE - at.y;
+    // One axis at a time, so that the tiles touch with their sides.
+    at =
+      Math.abs(dx) > Math.abs(dy)
+        ? { x: at.x + Math.sign(dx), y: at.y }
+        : { x: at.x, y: at.y + Math.sign(dy) };
+  }
 }
 
 /** Marks with 1 every tile a character can walk to from this point. */
@@ -169,11 +204,11 @@ export function reachable(map: TileMap, from: Vector) {
 }
 
 /** Where monsters live. The farther from the starting point, the stronger and the denser. */
-export function populate(map: TileMap, seed: number): Spawn[] {
+export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []): Spawn[] {
   const random = createRandom(seed);
   // Separate, so that groups do not change where the other monsters live.
   const randomGroup = createRandom(seed + 1);
-  const spawns: Spawn[] = [];
+  const spawns: Spawn[] = lairs.flatMap((lair) => lair.spawns);
   let groups = 0;
   for (let top = 0; top < OUTLANDS_SIZE; top += TERRITORY)
     for (let left = 0; left < OUTLANDS_SIZE; left += TERRITORY) {
@@ -183,6 +218,8 @@ export function populate(map: TileMap, seed: number): Spawn[] {
       const { name, monsters, elite, group } = zoneAt(distance);
       if (random() > TERRITORY ** 2 / LANDSCAPES[name].roominess) continue;
       if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
+      // With room for the minions of a group.
+      if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;
       const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
       const kind = random() < ELITE_SHARE ? elite : regular;
       // Its body is in the middle of the tile.
@@ -215,14 +252,15 @@ function minionsOf(leader: Spawn, kind: MonsterKind, map: TileMap, random: () =>
 }
 
 /** Generated for the first copy and then reused. */
-let generated: { map: TileMap; monsters: Spawn[] } | null = null;
+let generated: { map: TileMap; monsters: Spawn[]; lairs: Lair[] } | null = null;
 
 /** The map and the monsters for a new copy of the Outlands. */
 export function createOutlands() {
   if (!generated) {
-    const map = generateOutlands(SEED);
-    generated = { map, monsters: populate(map, SEED) };
+    const lairs = planLairs(CENTRE, SEED);
+    const map = generateOutlands(SEED, lairs);
+    generated = { map, monsters: populate(map, SEED, lairs), lairs };
   }
-  const { map, monsters } = generated;
-  return { map: new TileMap(map.width, map.height, map.tiles.slice()), monsters };
+  const { map, monsters, lairs } = generated;
+  return { map: new TileMap(map.width, map.height, map.tiles.slice()), monsters, lairs };
 }

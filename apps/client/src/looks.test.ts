@@ -5,8 +5,9 @@ import { LOOKS } from './looks.js';
 const isThreat = (look: Look) => LOOKS[look].name.startsWith('monster-projectiles/');
 
 test('only monsters shoot the projectiles that look like threats', () => {
-  for (const { pattern } of Object.values(MONSTERS))
-    for (const { look } of pattern) expect(isThreat(look), LOOKS[look].name).toBe(true);
+  for (const { pattern, phases = [] } of Object.values(MONSTERS))
+    for (const { look } of [pattern, ...phases.map((phase) => phase.pattern)].flat())
+      expect(isThreat(look), LOOKS[look].name).toBe(true);
   for (const { look } of Object.values(WEAPONS)) expect(isThreat(look)).toBe(false);
 });
 

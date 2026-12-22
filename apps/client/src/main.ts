@@ -78,7 +78,8 @@ try {
       return inventory.isChestOpen()
         ? { label: 'Close', run: inventory.closeChest }
         : { label: 'Open the chest', run: inventory.openChest };
-    return drop ? { label: 'Your backpack is full', run: null } : null;
+    if (drop) return { label: 'Your backpack is full', run: null };
+    return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
   const isItemHeld = listenToHeld('item', () => settings.get().keys);

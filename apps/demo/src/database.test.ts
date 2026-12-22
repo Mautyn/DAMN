@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { openDatabase } from './database.js';
+
+// Every test starts whole databases, which takes seconds when other tests run at the same time.
+vi.setConfig({ testTimeout: 30_000 });
 
 test('a database restored from a save has the same rows and gives out new IDs', async () => {
   const first = await openDatabase();

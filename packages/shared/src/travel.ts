@@ -51,8 +51,8 @@ export interface PortalState extends Vector {
 
 const outside = (value: number, min: number, max: number) => Math.max(min - value, value - max, 0);
 
-/** Whether a player standing on this point can use an object of this kind. */
-function isBy(map: TileMap, object: Tile, { x, y }: Vector) {
+/** The tile of an object of this kind that a player standing on this point can use, or null. */
+function objectAt(map: TileMap, object: Tile, { x, y }: Vector): Vector | null {
   const { left, right, above } = SIZES[object] ?? { left: 0, right: 0, above: 0 };
   // Every tile whose object could be that close.
   const fromX = Math.floor(x - REACH - right) - 1;
@@ -64,9 +64,9 @@ function isBy(map: TileMap, object: Tile, { x, y }: Vector) {
       if (map.at(tx, ty) !== object) continue;
       const dx = outside(x, tx - left, tx + 1 + right);
       const dy = outside(y, ty - above, ty + 1);
-      if (dx ** 2 + dy ** 2 <= REACH ** 2) return true;
+      if (dx ** 2 + dy ** 2 <= REACH ** 2) return { x: tx, y: ty };
     }
-  return false;
+  return null;
 }
 
 /** The nearest open portal within reach of a player standing on this point, or null. */
@@ -84,8 +84,13 @@ export function portalAt<T extends PortalState>(portals: Iterable<T>, { x, y }: 
 
 /** Where a player standing on this point can go, by the wells of the map, or null without one. */
 export function wellAt(map: TileMap, location: Location, position: Vector): Location | null {
-  return WELLS[location]?.find(([object]) => isBy(map, object, position))?.[1] ?? null;
+  return WELLS[location]?.find(([object]) => objectAt(map, object, position))?.[1] ?? null;
 }
 
+/** The tile of the chest of a lair next to a player standing on this point, or null. */
+export const lairChestAt = (map: TileMap, position: Vector) =>
+  objectAt(map, Tile.lairChest, position);
+
 /** Whether a player standing on this point can open the chest of the vault. */
-export const isByChest = (map: TileMap, position: Vector) => isBy(map, Tile.chest, position);
+export const isByChest = (map: TileMap, position: Vector) =>
+  objectAt(map, Tile.chest, position) !== null;

@@ -61,39 +61,44 @@ for (const { id: classId, name } of CLASSES)
     await page.waitForTimeout(150);
     await page.screenshot({ path: info.outputPath(`${classId}-item.png`) });
 
-    const id = nearest()?.id;
-    const target = () => seen.monsters.find((monster) => monster.id === id);
+    // A monster that loses a hidden player walks home, maybe out of sight. The player follows it to
+    // where it was last seen, or fights another one that is in sight.
+    let target = nearest() as EntityState;
     /** Presses or releases a key. */
     const walk = async (key: string, wanted: boolean) =>
       wanted ? page.keyboard.down(key) : page.keyboard.up(key);
     let photographed = false;
+    let hit = { health: target.health, at: Date.now() };
     await page.mouse.down();
-    // Dead monsters are gone.
     await expect
       .poll(
         async () => {
-          const monster = target();
-          if (!monster) return true;
-          const x = monster.x - me().x;
-          const y = monster.y - me().y;
-          await aimAt(monster);
-          const far = distance(monster) > WEAPONS[classId].range - 0.5;
-          await walk('KeyD', far && x > 0.5);
-          await walk('KeyA', far && x < -0.5);
-          await walk('KeyS', far && y > 0.5);
-          await walk('KeyW', far && y < -0.5);
-          if (monster.health < 1 && !photographed) {
+          target = seen.monsters.find(({ id }) => id === target.id) ?? nearest() ?? target;
+          const x = target.x - me().x;
+          const y = target.y - me().y;
+          await aimAt(target);
+          if (target.health !== hit.health) hit = { health: target.health, at: Date.now() };
+          // Something may stand in the way when nothing hits: every other second the player walks
+          // around the monster.
+          const aside = Math.floor((Date.now() - hit.at) / 1000) % 2 === 1;
+          const far = distance(target) > WEAPONS[classId].range - 0.5;
+          const [right, down] = aside ? [-y, x] : far ? [x, y] : [0, 0];
+          await walk('KeyD', right > 0.5);
+          await walk('KeyA', right < -0.5);
+          await walk('KeyS', down > 0.5);
+          await walk('KeyW', down < -0.5);
+          if (target.health < 1 && !photographed) {
             photographed = true;
             await page.screenshot({ path: info.outputPath(`${classId}.png`) });
           }
-          return false;
+          return seen.xp;
         },
         { intervals: [50], timeout: 15_000 },
       )
-      .toBe(true);
+      .toBeGreaterThan(0);
     await page.mouse.up();
+    for (const key of ['KeyD', 'KeyA', 'KeyS', 'KeyW']) await walk(key, false);
     expect(seen.shots).toBeGreaterThan(0);
-    await expect.poll(() => seen.xp).toBeGreaterThan(0);
     await expect(page.getByText('Lv 1', { exact: true })).toBeVisible();
     const experience = page.getByRole('progressbar', { name: 'Experience' });
     await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));

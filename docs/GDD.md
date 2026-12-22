@@ -95,7 +95,7 @@ Details, all ⚑ until the balance tests:
 - Full mana is enough for 3 to 4 uses in a row on level 1. Without potions an item can then be used every 12–17 s on level 1 and every 6–9 s on the highest level, so no effect lasts more than about half of the time.
 - **Potions** are red (health) and blue (mana). A character carries up to 6 of each, apart from the backpack, and starts with 2 of each. They stay with the character after leaving the game.
 - A health potion restores 40% of full HP at once and a mana potion 50% of full mana. Between two potions of any kind there is 1 s. A potion that would change nothing is not used up.
-- Monsters leave them behind for each participant separately: a regular one with a chance of 8%, an elite with 60%, the leader of a group with 40%, its small ones with 6% and a boss always. Both kinds are equally likely, and luck does not matter.
+- Monsters leave them behind for each participant separately: a regular one with a chance of 8%, an elite with 60%, the leader of a group with 40%, its small ones with 6%, a miniboss and a boss always. Both kinds are equally likely, and luck does not matter.
 - Walking over a potion picks it up. One that does not fit stays on the ground for 2 minutes, like items.
 
 ### Stats
@@ -135,9 +135,9 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
 | Monsters killed | 23 | 95 | 426 | 1100 | 2238 | 3958 |
-| Total time | about 1.5 min | about 8 min | about 45 min | about 2.3 h | about 5 h | about 11 h |
+| Total time | about 1 min | about 7 min | about 40 min | about 1.8 h | about 4 h | about 9 h |
 
-The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking and healing. They are the mean of the classes and assume that items of better tiers go on up to level 50. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
+The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking, healing and drinking the potions it finds. They are the mean of the classes and assume that items of better tiers go on up to level 50. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
@@ -162,7 +162,7 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3
 | Length of such a fight | 0.7–12 s |
 | HP it costs on average | at most half |
 | Hits of a regular monster that kill a player, on paper | 5–70 |
-| Everything up to level 50, the mean of the classes | 9–13 h |
+| Everything up to level 50, the mean of the classes | 8–13 h |
 | Fighting up to level 50, the slowest class against the fastest | at most 2 × |
 | Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
 
@@ -205,6 +205,8 @@ The give-up range is larger than the detection range so that a monster does not 
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
 | Likho | dense fans of weak projectiles that leave little room |
+
+**Minibosses** live only in lairs, see section 7.
 
 **Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their HP on level 1 divided by 70 ⚑), see one tile farther and mix fans with rings.
 
@@ -303,6 +305,27 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
+### Lairs ⚑
+
+Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. The first ones are about 37 tiles from the starting point, so that new players meet weak monsters before the guards ⚑. Closed chests are gold marks on the minimap.
+
+| Zone | Lair | Number | Miniboss | Its phases, by HP left |
+|---|---|---|---|---|
+| Meadows | chapel | 3 | **Upir**, a vampire | fans and rings; below 50% crosses that turn by half a step |
+| Deepwood | hunting lodge | 5 | **Werewolf** | quick claws; below 60% wider ones; below 25% it howls in rings that alternate |
+| Mire | round hut | 7 | **Bog Hag** | slow fans; below 65% a spiral of three arms; below 30% four arms, one way and then the other |
+| Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
+| Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
+
+- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 11 to 12 times the HP of a regular monster and gives as many times its XP.
+- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
+- In the simulator a ranged class of the miniboss's level wins alone in 25 to 80 s. The warrior and the shade, who have to come close, lose from the Mire on, as they do to elites of the farther zones, so there they need a party or a few more levels.
+- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
+- **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 30 s, also only when nobody is inside.
+- An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
+
+![Lairs](images/lairs.png)
+
 ### Dungeons
 
 Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
@@ -339,6 +362,7 @@ Chances apply to each player separately.
 |---|---|---|
 | Regular | 10% | – |
 | Elite | 50% | 3% |
+| Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
 | Leader of a group | 35% | 1.5% |
 | Minion | 4% | – |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
@@ -584,7 +608,7 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites and leaders of groups 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites and leaders of groups 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.

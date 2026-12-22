@@ -122,6 +122,14 @@ test.each<ServerMessage>([
       { id: 2, class: 'warrior', player: 3, x: 0, y: 0 },
     ],
   },
+  { t: 'chests', open: [] },
+  {
+    t: 'chests',
+    open: [
+      { x: 0, y: 511 },
+      { x: 300, y: 7 },
+    ],
+  },
   { t: 'portals', portals: [] },
   {
     t: 'portals',
