@@ -1,4 +1,4 @@
-import { Flight, type Shot, type TileMap, type Vector } from '@damn/shared';
+import { Flight, Kind, type EntityState, type Shot, type TileMap, type Vector } from '@damn/shared';
 
 /** A longer pause, such as a hidden tab, is not made up for with a burst of shots. */
 const MAX_LATE_SECONDS = 0.05;
@@ -37,19 +37,29 @@ export function createProjectiles(map: TileMap) {
 
     /**
      * Advances by a frame and returns what to draw. A projectile that does not pierce disappears
-     * at the first target it touches, because the server's answer would come too late.
+     * at the first one it can hit, because the server's answer would come too late, and `onStop`
+     * is told who that was.
      */
-    update(seconds: number, targets: Vector[]): FlyingProjectile[] {
+    update(
+      seconds: number,
+      targets: EntityState[],
+      onStop?: (target: EntityState, shot: Shot) => void,
+    ): FlyingProjectile[] {
       const visible: FlyingProjectile[] = [];
       for (const [flight, state] of flying) {
         const from = state.distance;
         state.seconds += seconds;
         if (state.seconds < 0) continue;
         state.distance = Math.min(flight.length, state.seconds * flight.shot.speed);
-        const stopped =
-          !flight.shot.piercing &&
-          targets.some((target) => flight.hit(target, from, state.distance) !== null);
-        if (stopped || state.distance >= flight.length) flying.delete(flight);
+        const stopper = flight.shot.piercing
+          ? undefined
+          : targets.find(
+              (target) =>
+                (target.kind === Kind.player) === flight.shot.hostile &&
+                flight.hit(target, from, state.distance) !== null,
+            );
+        if (stopper) onStop?.(stopper, flight.shot);
+        if (stopper || state.distance >= flight.length) flying.delete(flight);
         else visible.push({ flight, position: flight.at(state.distance) });
       }
       return visible;

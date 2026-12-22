@@ -7,7 +7,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -23,7 +23,7 @@ const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 8;
 const SNAPSHOT_BYTES = 24;
-const FIRED_BYTES = 16;
+const FIRED_BYTES = 20;
 
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
@@ -72,10 +72,10 @@ export type ServerMessage =
   /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
   | { t: 'entered'; self: number; width: number; height: number; tiles: Uint8Array }
   /**
-   * Someone else's projectile started flying at this tick. The client replays the flight and only
-   * the server knows what it hits. The player's own projectiles are never sent.
+   * A projectile of a monster or another player started flying at this tick. The client replays
+   * the flight and only the server knows what it hits. The player's own are never sent.
    */
-  | { t: 'fired'; tick: number; shot: Shot }
+  | { t: 'fired'; tick: number; shooter: number; shot: Shot }
   | Snapshot;
 
 const CLIENT = { hello: 1, join: 2, move: 3, shoot: 4, showProjectiles: 5 } as const;
@@ -145,16 +145,17 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
     case 'fired': {
-      const { look, piercing, x, y, angle, speed, range } = message.shot;
+      const { look, piercing, hostile, x, y, angle, speed, range } = message.shot;
       view = frame(type, FIRED_BYTES);
       view.setUint32(1, message.tick);
       view.setUint8(5, look);
-      view.setUint8(6, Number(piercing));
+      view.setUint8(6, Number(piercing) | (Number(hostile) << 1));
       view.setUint16(7, Math.round(x * POSITION_STEPS));
       view.setUint16(9, Math.round(y * POSITION_STEPS));
       view.setUint16(11, packAngle(angle));
       view.setUint16(13, Math.round(speed * POSITION_STEPS));
       view.setUint16(15, Math.round(range * POSITION_STEPS));
+      view.setUint32(17, message.shooter);
       break;
     }
     case 'snapshot':
@@ -197,9 +198,11 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       return {
         t: 'fired',
         tick: view.getUint32(1),
+        shooter: view.getUint32(17),
         shot: {
           look: view.getUint8(5) as Look,
-          piercing: view.getUint8(6) === 1,
+          piercing: (view.getUint8(6) & 1) !== 0,
+          hostile: (view.getUint8(6) & 2) !== 0,
           x: view.getUint16(7) / POSITION_STEPS,
           y: view.getUint16(9) / POSITION_STEPS,
           angle: unpackAngle(view.getUint16(11)),

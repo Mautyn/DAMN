@@ -1,0 +1,114 @@
+import { bind, RESERVED_KEYS, type Action, type SettingsStore } from './settings.js';
+import { createButton, el } from './ui/components.js';
+
+const ACTIONS: Record<Action, string> = { up: 'Up', left: 'Left', down: 'Down', right: 'Right' };
+
+/** "KeyW" reads as "W" and "ArrowLeft" as "Arrow left". */
+const nameOf = (code: string) =>
+  code.replace(/^(Key|Digit)/, '').replace(/(?<=[a-z])(?=[A-Z0-9])/g, ' ');
+
+/** A button that opens the settings, and the window itself. Escape does both too. */
+export function createSettingsWindow(settings: SettingsStore, onEffects: () => void) {
+  const slider = (label: string, channel: 'music' | 'effects') => {
+    const input = el('input');
+    input.type = 'range';
+    input.max = '100';
+    input.step = '5';
+    input.value = String(Math.round(settings.get()[channel] * 100));
+    input.addEventListener('input', () => settings.set({ [channel]: Number(input.value) / 100 }));
+    return { input, row: el('label', 'field', el('span', '', label), input) };
+  };
+  const music = slider('Music', 'music');
+  const effects = slider('Effects', 'effects');
+  // Lets the player hear how loud effects are now.
+  effects.input.addEventListener('change', onEffects);
+
+  const toggle = (label: string, name: 'projectiles' | 'shake') => {
+    const button = createButton('', () => settings.set({ [name]: !settings.get()[name] }));
+    button.role = 'switch';
+    button.ariaLabel = label;
+    settings.subscribe((current) => {
+      button.textContent = current[name] ? 'On' : 'Off';
+      button.ariaChecked = String(current[name]);
+    });
+    return el('div', 'option', el('span', 'caps muted', label), button);
+  };
+
+  /** The action waiting for its new key. */
+  let binding: Action | null = null;
+  const keys = (Object.keys(ACTIONS) as Action[]).map((action) => {
+    const button = createButton('', () => {
+      binding = action;
+      showKeys();
+    });
+    button.addEventListener('blur', () => {
+      if (binding !== action) return;
+      binding = null;
+      showKeys();
+    });
+    return { action, button };
+  });
+  function showKeys() {
+    for (const { action, button } of keys) {
+      button.textContent = binding === action ? 'Press…' : nameOf(settings.get().keys[action]);
+      button.ariaLabel = `${ACTIONS[action]}: ${button.textContent}`;
+    }
+  }
+  settings.subscribe(showKeys);
+
+  const close = createButton('Done', () => dialog.close(), 'primary');
+  const dialog = el(
+    'dialog',
+    'window settings',
+    el('h2', 'title caps', 'Settings'),
+    music.row,
+    effects.row,
+    el(
+      'div',
+      'keys',
+      ...keys.map(({ action, button }) =>
+        el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
+      ),
+    ),
+    toggle('Others’ projectiles', 'projectiles'),
+    toggle('Screen shake', 'shake'),
+    close,
+  );
+  dialog.ariaLabel = 'Settings';
+
+  dialog.addEventListener('keydown', (event) => {
+    if (!binding) return;
+    if (event.code === 'Tab') return;
+    // Neither closes the window nor presses the button again.
+    event.preventDefault();
+    if (!RESERVED_KEYS.includes(event.code) && event.code) {
+      settings.set({ keys: bind(settings.get().keys, binding, event.code) });
+    }
+    binding = null;
+    showKeys();
+  });
+  dialog.addEventListener('close', () => {
+    binding = null;
+    showKeys();
+    // Otherwise a game key such as space would press the button that opened the window.
+    (document.activeElement as HTMLElement | null)?.blur();
+  });
+
+  const open = () => {
+    if (!dialog.open) dialog.showModal();
+  };
+  const opener = createButton('Settings', open);
+  opener.id = 'settings';
+  window.addEventListener('keydown', (event) => {
+    if (event.code !== 'Escape' || dialog.open || event.defaultPrevented) return;
+    // Or the same key press would close the window again.
+    event.preventDefault();
+    open();
+  });
+  document.body.append(opener, dialog);
+
+  return {
+    /** While it is open the character neither walks nor shoots. */
+    isOpen: () => dialog.open,
+  };
+}

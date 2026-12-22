@@ -1,10 +1,14 @@
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
 import { createCharacterSelect } from './characters.js';
+import { createAudio } from './audio/audio.js';
+import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
+import { createSettings } from './settings.js';
+import { createSettingsWindow } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -19,8 +23,12 @@ try {
 
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
-  const world = createWorldScene(atlas);
-  const direction = listenToMovement();
+  const settings = createSettings(() => localStorage);
+  const world = createWorldScene(atlas, () => settings.get().shake);
+  const audio = createAudio();
+  audio.setMusic('town');
+  const sounds = createWorldSounds(audio);
+  const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
@@ -31,9 +39,13 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    world.update(lastTime / 1000, { direction: direction(), aim: aim() }, connection);
+    const input = settingsWindow.isOpen()
+      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
+      : { direction: direction(), aim: aim() };
+    world.update(lastTime / 1000, input, actions);
   });
 
+  const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const characters = createCharacterSelect((character) => connection.join(character));
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
@@ -58,10 +70,23 @@ try {
     },
     onWorld(message) {
       world.receive(message);
+      sounds.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },
   });
+  settings.subscribe(({ music, effects, projectiles }) => {
+    audio.setVolume('music', music);
+    audio.setVolume('effects', effects);
+    connection.showProjectiles(projectiles);
+  });
+  const actions = {
+    step: connection.step,
+    shoot(angle: number) {
+      connection.shoot(angle);
+      sounds.shoot();
+    },
+  };
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));
 } catch (error) {

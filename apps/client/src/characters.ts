@@ -78,7 +78,7 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
     show(
       slotsTitle(),
       el('ul', '', ...slots),
-      el('p', 'hint muted', 'Move with WASD, shoot with the mouse.'),
+      el('p', 'hint muted', 'Move with the keyboard, shoot with the mouse.'),
       error,
     );
   }

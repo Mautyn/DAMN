@@ -30,7 +30,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Interact (portal, storage, loot) | E |
 | Inventory | I |
 
-Keys can be changed in the settings. A mobile version is outside the first release ⚑.
+Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
 ## 4. Classes
 
@@ -119,10 +119,14 @@ Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`.
 
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
-3. **Fight:** the monster keeps the distance typical of its kind and shoots its own pattern.
-4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back and regains HP.
+3. **Fight:** the monster keeps the distance typical of its kind and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
+4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way, and regains HP.
+
+A monster hit from beyond its detection range chases whoever hit it ⚑.
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
+
+**Drowner:** slow (4.5 tiles/s), fights from 4 tiles away. Its pattern is two single droplets and then a fan of three ⚑.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 

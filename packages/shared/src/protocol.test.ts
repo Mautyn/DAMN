@@ -40,7 +40,23 @@ test.each<ServerMessage>([
   {
     t: 'fired',
     tick: 4_000_000_000,
-    shot: { look: 0, piercing: true, x: 3.5, y: 512, angle: Math.PI / 2, speed: 12, range: 4.5 },
+    shooter: 70_000,
+    shot: {
+      look: 0,
+      piercing: true,
+      hostile: false,
+      x: 3.5,
+      y: 512,
+      angle: Math.PI / 2,
+      speed: 12,
+      range: 4.5,
+    },
+  },
+  {
+    t: 'fired',
+    tick: 1,
+    shooter: 1,
+    shot: { look: 1, piercing: false, hostile: true, x: 0, y: 0, angle: 0, speed: 7, range: 7 },
   },
 ])('server message survives the wire: %o', (message) => {
   expect(decodeServerMessage(encodeServerMessage(message))).toEqual(message);
