@@ -1,5 +1,5 @@
 import type { Progress } from './character.js';
-import type { Species } from './monster.js';
+import type { MonsterRank, Species } from './monster.js';
 import { MAX_LEVEL } from './stats.js';
 
 /** The formulas of combat and levelling, see docs/GDD.md. */
@@ -21,9 +21,20 @@ export const REGENERATION = 0.01;
 /** The part of the full mana that a character regains each second. */
 export const MANA_REGENERATION = 0.02;
 
-/** Scales the HP a species has on level 1. */
-export const monsterHp = (baseHp: number, level: number) =>
-  Math.round(baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2));
+/** The part of their designed HP that monsters have on level 1. It grows evenly up to `HARDENED`. */
+const SOFTEST = 0.65;
+/** From this level, the first of the Blacklands, monsters have all of their designed HP. */
+const HARDENED = 40;
+
+/**
+ * Scales the designed HP of a species. Monsters near the starting point come in such numbers that
+ * they have to die quickly. Bosses are met one at a time, so theirs is never lowered.
+ */
+export function monsterHp(baseHp: number, level: number, rank: MonsterRank = 'regular') {
+  const progress = Math.min(1, (level - 1) / (HARDENED - 1));
+  const share = rank === 'boss' ? 1 : SOFTEST + (1 - SOFTEST) * progress;
+  return Math.round(share * baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2));
+}
 
 /** Scales the damage an attack has on level 1. For the usual 12 it grows by 3.3 per level. */
 export const monsterDamage = (baseDamage: number, level: number) =>
@@ -34,7 +45,7 @@ export const monsterDefence = (level: number) => 0.8 * level;
 /** What a regular monster is worth to a character of a similar level. */
 export const monsterXp = (level: number) => 10 + 5 * level;
 
-/** The HP a typical regular monster has on level 1. */
+/** The designed HP of a typical regular monster. */
 const REGULAR_HP = 70;
 
 /** How many times the XP of a regular monster this one gives. The strong ones are worth their HP. */

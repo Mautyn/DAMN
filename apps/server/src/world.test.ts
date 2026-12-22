@@ -2,6 +2,7 @@ import {
   fireRate,
   Kind,
   monsterDefence,
+  monsterHp,
   MONSTERS,
   newProgress,
   playerDamage,
@@ -123,7 +124,7 @@ test('the well stops a player, however many steps are sent', () => {
   expect(player.y).toBeCloseTo(261);
 });
 
-const MONSTER_HP = MONSTERS[Kind.drowner].hp;
+const MONSTER_HP = monsterHp(MONSTERS[Kind.drowner].hp, 1);
 /** Stands still and never attacks. */
 const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] };
 
@@ -177,7 +178,7 @@ test('every projectile of a shot can hit', () => {
   player.weapon = { ...WEAPONS.welldigger, projectiles: 2, spread: 0.1, piercing: false };
   instance.queueShot(player, 0);
   run(20);
-  expect(hp()).toEqual([MONSTER_HP - DAMAGE - DAMAGE, MONSTER_HP]);
+  expect(hp()).toEqual([Math.max(0, MONSTER_HP - DAMAGE - DAMAGE), MONSTER_HP]);
 });
 
 test('a faster projectile arrives sooner', () => {

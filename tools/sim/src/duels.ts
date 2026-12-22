@@ -74,7 +74,7 @@ export function duel(
 /** What follows from the formulas alone, when nobody misses or dodges. */
 export interface OnPaper {
   level: number;
-  /** To kill a regular monster with the usual 70 HP on level 1. */
+  /** To kill a regular monster with the usual 70 designed HP. */
   secondsToKill: number;
   /** Of the usual monster, with 12 damage on level 1. */
   hitsToDie: number;

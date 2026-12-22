@@ -1,6 +1,7 @@
 import {
   isInSight,
   Kind,
+  monsterHp,
   MONSTERS,
   newProgress,
   TICKS_PER_SECOND,
@@ -15,6 +16,7 @@ import { isClear, nextWaypoint } from './route.js';
 import { Instance, RESPAWN_TICKS, VIEW, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
+const DROWNER_HP = monsterHp(DROWNER.hp, 1);
 const HOME = { x: 50, y: 50, level: 1, kind: Kind.drowner };
 
 /** One monster on an open map, or on this one, and players who stand where they are put. */
@@ -92,7 +94,7 @@ test('a player who runs away escapes, and the monster goes home', () => {
   expect(distance(monster, player)).toBeGreaterThan(DROWNER.giveUp);
   until(() => monster.state === 'idle');
   expect(distance(monster, HOME)).toBeLessThan(0.1);
-  expect(monster.hp).toBeLessThan(DROWNER.hp / 2);
+  expect(monster.hp).toBeLessThan(DROWNER_HP / 2);
 });
 
 test('heals slowly after a fight, also with nobody around, and keeps its wounds in the next one', () => {
@@ -110,9 +112,9 @@ test('heals slowly after a fight, also with nobody around, and keeps its wounds 
   run(HEALING_DELAY - 0.1);
   expect(monster.hp).toBe(10);
   run(10.1);
-  const healed = 10 + 10 * HEALING * DROWNER.hp;
+  const healed = 10 + 10 * HEALING * DROWNER_HP;
   expect(monster.hp).toBeCloseTo(healed, 0);
-  expect(monster.health).toBeCloseTo(monster.hp / DROWNER.hp);
+  expect(monster.health).toBeCloseTo(monster.hp / DROWNER_HP);
 
   Object.assign(player, { x: monster.x + 3, y: monster.y });
   instance.players.add(player);
@@ -121,7 +123,7 @@ test('heals slowly after a fight, also with nobody around, and keeps its wounds 
   expect(monster.hp).toBeCloseTo(healed, 0);
   instance.players.delete(player);
   run(1 / HEALING);
-  expect(monster).toMatchObject({ hp: DROWNER.hp, health: 1 });
+  expect(monster).toMatchObject({ hp: DROWNER_HP, health: 1 });
 });
 
 test('hit on its way home, it fights back unless it is too far away', () => {
@@ -318,7 +320,7 @@ test('projectiles of a monster stop at a player and fly through other monsters',
       if (flight.shot.angle === 0)
         farthest = Math.max(farthest, flight.at(flight.distanceAfter(age / TICKS_PER_SECOND)).x);
   });
-  expect(other.hp).toBe(DROWNER.hp);
+  expect(other.hp).toBe(DROWNER_HP);
   expect(player.health).toBe(1);
   expect(farthest).toBeGreaterThan(other.x + 1);
   expect(farthest).toBeLessThan(player.x + 0.1);

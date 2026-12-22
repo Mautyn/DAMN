@@ -9,7 +9,7 @@ const good: ClassReport = {
   name: 'Warrior',
   onPaper: LEVELS.map((level) => ({
     level,
-    secondsToKill: level < 10 ? 2 : level < 20 ? 3 : level < 50 ? 4 : 6,
+    secondsToKill: level < 10 ? 1.5 : level < 20 ? 2.2 : level < 50 ? 4 : 6,
     hitsToDie: 10,
   })),
   duels: [{ kind: Kind.wolf, monster: 'wolf', level: 5, won: 1, seconds: 3, lost: 0.1 }],

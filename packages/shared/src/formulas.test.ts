@@ -33,15 +33,25 @@ test('dexterity raises the fire rate', () => {
 
 test.each([
   // The table in docs/GDD.md, section 6.
-  { level: 1, hp: 70, defence: 1, damage: 12, xp: 15 },
-  { level: 10, hp: 207, defence: 8, damage: 42, xp: 60 },
-  { level: 20, hp: 532, defence: 16, damage: 75, xp: 110 },
+  { level: 1, hp: 46, defence: 1, damage: 12, xp: 15 },
+  { level: 10, hp: 151, defence: 8, damage: 42, xp: 60 },
+  { level: 20, hp: 436, defence: 16, damage: 75, xp: 110 },
   { level: 50, hp: 2598, defence: 40, damage: 174, xp: 260 },
 ])('a monster of level $level is as strong as designed', ({ level, hp, defence, damage, xp }) => {
   expect(monsterHp(70, level)).toBe(hp);
   expect(Math.round(monsterDefence(level))).toBe(defence);
   expect(Math.round(monsterDamage(12, level))).toBe(damage);
   expect(monsterXp(level)).toBe(xp);
+});
+
+test('monsters get their full HP only in the last zone, but a boss has it on every level', () => {
+  const share = (level: number) => monsterHp(1e6, level) / monsterHp(1e6, level, 'boss');
+  const shares = Array.from({ length: MAX_LEVEL }, (_, i) => share(i + 1));
+  expect(shares).toEqual(shares.toSorted((a, b) => a - b));
+  expect(shares[0]).toBeCloseTo(0.65);
+  expect(share(39)).toBeLessThan(1);
+  expect(share(40)).toBe(1);
+  expect(share(MAX_LEVEL)).toBe(1);
 });
 
 test('a monster more than 5 levels below gives less and less, but at least 10%', () => {
