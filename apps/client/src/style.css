@@ -141,7 +141,7 @@ canvas {
   min-width: calc(44 * var(--px));
 }
 
-.settings .keys {
+.settings .pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(3 * var(--px)) calc(8 * var(--px));
