@@ -37,8 +37,8 @@ test('the gallery shows every component', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('http://localhost:3101/gallery.html');
 
-  const item = page.getByRole('article');
-  await expect(item.getByRole('heading', { name: 'Gallows Bow' })).toBeVisible();
+  const item = page.getByRole('article').filter({ hasText: 'Gallows Bow' });
+  await expect(item).toBeVisible();
   await expect(item.locator('.better')).toHaveText('+6');
   await expect(item.locator('.worse')).toHaveText('-0.1');
   await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText('312/376');

@@ -1,5 +1,5 @@
 import { CLASSES, type ClassId } from './character.js';
-import { MODELS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
+import { MODELS, SETS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
 
@@ -111,8 +111,31 @@ export const armourDefence = (armour: Item | undefined) =>
 export const ringHealth = (ring: Item | undefined) =>
   ring ? Math.round((10 + 8 * powerOf(ring)) * (ring.share ?? 1)) : 0;
 
-const traitsOf = (equipment: Equipment) =>
-  ITEM_KINDS.flatMap((kind) => equipment[kind]?.trait ?? []);
+/** How many parts of a set a character wears. */
+export const partsWorn = (equipment: Equipment, set: SetId) =>
+  Object.values(equipment).filter((item) => item.set === set).length;
+
+/** What sets the equipped items apart, and the bonuses of the sets they make up. */
+function traitsOf(equipment: Equipment): Trait[] {
+  const items = ITEM_KINDS.flatMap((kind) => equipment[kind] ?? []);
+  const sets = new Set(items.flatMap(({ set }) => set ?? []));
+  return [
+    ...items.flatMap(({ trait }) => trait ?? []),
+    ...[...sets].flatMap((set) =>
+      SETS[set].bonuses
+        .filter(({ parts }) => partsWorn(equipment, set) >= parts)
+        .map(({ trait }) => trait),
+    ),
+  ];
+}
+
+type Multiplier = 'regeneration' | 'health' | 'fireRate' | 'damage';
+const productOf = (equipment: Equipment, name: Multiplier) =>
+  traitsOf(equipment).reduce((product, trait) => product * (trait[name] ?? 1), 1);
+
+type Share = 'healOnKill' | 'manaOnKill' | 'healOnHits';
+const sumOf = (equipment: Equipment, name: Share) =>
+  traitsOf(equipment).reduce((sum, trait) => sum + (trait[name] ?? 0), 0);
 
 /** The stats of a character with its equipment. Like `statsOf`, safe for predicting walking. */
 export function equippedStats(classId: ClassId, level: number, equipment: Equipment): Stats {
@@ -122,6 +145,7 @@ export function equippedStats(classId: ClassId, level: number, equipment: Equipm
   for (const { stats: bonus } of traitsOf(equipment))
     for (const name of Object.keys(bonus ?? {}) as (keyof Stats)[])
       stats[name] += bonus?.[name] ?? 0;
+  stats.hp = Math.round(stats.hp * productOf(equipment, 'health'));
   return stats;
 }
 
@@ -132,12 +156,25 @@ export const weaponOf = (classId: ClassId, { weapon }: Equipment): Weapon => ({
 });
 
 /** How many times faster a character heals by itself. */
-export const regenerationOf = (equipment: Equipment) =>
-  traitsOf(equipment).reduce((product, { regeneration = 1 }) => product * regeneration, 1);
+export const regenerationOf = (equipment: Equipment) => productOf(equipment, 'regeneration');
+
+/** The multiplier of the fire rate. */
+export const fireRateOf = (equipment: Equipment) => productOf(equipment, 'fireRate');
+
+/** The multiplier of all damage dealt. */
+export const damageOfEquipment = (equipment: Equipment) => productOf(equipment, 'damage');
 
 /** The part of the full HP that a character regains for a kill. */
-export const healOnKillOf = (equipment: Equipment) =>
-  traitsOf(equipment).reduce((sum, { healOnKill = 0 }) => sum + healOnKill, 0);
+export const healOnKillOf = (equipment: Equipment) => sumOf(equipment, 'healOnKill');
+
+/** The part of the full mana that a character regains for a kill. */
+export const manaOnKillOf = (equipment: Equipment) => sumOf(equipment, 'manaOnKill');
+
+/** The part of the full HP that a character regains for every `HITS_TO_HEAL`th hit. */
+export const healOnHitsOf = (equipment: Equipment) => sumOf(equipment, 'healOnHits');
+
+/** Whether the class item of a character pushes monsters away. */
+export const makesWave = (equipment: Equipment) => traitsOf(equipment).some(({ wave }) => wave);
 
 /** What a class item does, in the words of the class description. */
 export const classItemEffect = (classId: ClassId) =>
