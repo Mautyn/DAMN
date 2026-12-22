@@ -1,0 +1,22 @@
+# A ball of fire, drawn facing right.
+size 8 8
+
+frame fly-0
+..00000.
+.0oopp0.
+0oopppp0
+0ooppqq0
+0ooppqq0
+0oopppp0
+.0oopp0.
+..00000.
+
+frame fly-1
+..00000.
+00oopp0.
+0oopppp0
+.0oppqq0
+.0oppqq0
+0oopppp0
+00oopp0.
+..00000.

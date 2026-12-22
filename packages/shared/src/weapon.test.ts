@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { CLASSES, type ClassId } from './character.js';
 import { fireRate, monsterDefence, monsterHp, playerDamage, reduceDamage } from './formulas.js';
+import { itemFor, weaponOf } from './item.js';
 import { TileMap } from './map.js';
 import { Flight, volley } from './projectile.js';
 import { statsOf } from './stats.js';
@@ -31,14 +32,15 @@ test.each(FIGHTS)('monsters of level $level die as quickly as designed', (fight)
   expect(Math.abs((times.at(-1) ?? NaN) - fight.slowest)).toBeLessThan(0.15);
 });
 
-test('both bolts of the Mage hit one target even at the end of the range', () => {
+test.each([0, 1])('all bolts of the Mage can hit one target at any distance', (rare) => {
+  const staff = itemFor('mage', 'weapon', 1, rare ? 'rare' : 'basic');
+  const weapon = weaponOf('mage', { weapon: staff });
   const shooter = { x: 10, y: 10 };
-  const target = { x: shooter.x + WEAPONS.mage.range, y: shooter.y };
-  const flights = volley(WEAPONS.mage, shooter, 0).map((s) => new Flight(new TileMap(30, 20), s));
-  expect(flights.map((flight) => flight.hit(target, 0, flight.length) !== null)).toEqual([
-    true,
-    true,
-  ]);
+  const flights = volley(weapon, shooter, 0).map((s) => new Flight(new TileMap(30, 20), s));
+  expect(flights).toHaveLength(2 + rare);
+  for (let away = 0; away <= weapon.range; away += 0.25)
+    for (const flight of flights)
+      expect(flight.hit({ x: shooter.x + away, y: shooter.y }, 0, flight.length)).not.toBeNull();
 });
 
 test('every class has its own projectile', () => {
