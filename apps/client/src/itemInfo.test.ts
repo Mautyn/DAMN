@@ -1,4 +1,4 @@
-import { itemFor, ITEMS } from '@damn/shared';
+import { itemFor, ITEMS, POTION_KINDS, POTIONS } from '@damn/shared';
 import { expect, test } from 'vitest';
 import atlas from './generated/atlas.json';
 import { describeItem, slotContent } from './itemInfo.js';
@@ -6,6 +6,14 @@ import { describeItem, slotContent } from './itemInfo.js';
 test('every item has a picture', () => {
   for (const item of ITEMS.values())
     expect(atlas.animations).toHaveProperty([slotContent(item).icon]);
+});
+
+test('every potion has a picture on the panel and on the ground, and an ID of its own', () => {
+  for (const kind of POTION_KINDS) {
+    expect(atlas.animations).toHaveProperty([`ui/potions/${kind}`]);
+    expect(atlas.animations).toHaveProperty([`objects/potions/${kind}`]);
+    expect(ITEMS.has(POTIONS[kind].id)).toBe(false);
+  }
 });
 
 test('a weapon is compared with the equipped one', () => {

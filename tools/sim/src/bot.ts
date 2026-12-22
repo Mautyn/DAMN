@@ -1,5 +1,13 @@
-import { HIT_RADIUS, middleOf, TICKS_PER_SECOND, type ClassId, type Vector } from '@damn/shared';
+import {
+  CLASS_ITEMS,
+  HIT_RADIUS,
+  middleOf,
+  TICKS_PER_SECOND,
+  type ClassId,
+  type Vector,
+} from '@damn/shared';
 import { playerStats, shotsPerTick } from '../../../apps/server/src/combat.js';
+import { drink } from '../../../apps/server/src/potions.js';
 import type { Monster } from '../../../apps/server/src/monsters.js';
 import type { Instance, Player } from '../../../apps/server/src/world.js';
 
@@ -19,6 +27,8 @@ export const SKILL = {
   distance: 0.75,
   /** The part of the HP below which it heals itself. */
   heals: 0.7,
+  /** The part of the HP below which it drinks a potion. */
+  drinks: 0.35,
 };
 
 /** How far ahead it checks whether a projectile will hit, in seconds. */
@@ -74,6 +84,8 @@ export class Bot {
 
     if (this.age % ticks(SKILL.decision) === 0) this.direction = this.chooseDirection();
     instance.queueStep(player, this.direction);
+    if (player.hp < SKILL.drinks * playerStats(player).hp) drink(player, 'health');
+    if (player.mana < CLASS_ITEMS[player.class].mana) drink(player, 'mana');
 
     const target = this.meetingPoint();
     if (distance(player, target) > player.weapon.range) return;

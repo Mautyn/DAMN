@@ -1,0 +1,28 @@
+# Potions on the ground, picked up by walking over them.
+size 8 11
+
+frame health-0
+........
+..0000..
+..0a90..
+..0000..
+..0450..
+.045440.
+0455o440
+05oooon0
+06ooonn0
+0ooonnn0
+.000000.
+
+frame mana-0
+........
+..0000..
+..0a90..
+..0000..
+..0450..
+.045440.
+0455l440
+05llllk0
+06lllkk0
+0lllkkk0
+.000000.

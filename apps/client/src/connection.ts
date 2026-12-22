@@ -7,6 +7,7 @@ import {
   encodeClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type PotionKind,
   type ServerMessage,
   type Vector,
 } from '@damn/shared';
@@ -199,6 +200,9 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {
       if (entered) send({ t: 'shoot', angle });
+    },
+    drink(potion: PotionKind) {
+      if (entered) send({ t: 'drink', potion });
     },
     /** Uses the class item, aimed at this spot. */
     useItem({ x, y }: Vector) {

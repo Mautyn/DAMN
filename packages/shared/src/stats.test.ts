@@ -5,6 +5,7 @@ import { MAX_LEVEL, statsOf } from './stats.js';
 test('stats go from the first to the last value of the table in equal steps', () => {
   expect(statsOf('warrior', 1)).toEqual({
     hp: 150,
+    mana: 100,
     attack: 12,
     defence: 6,
     speed: 6,
@@ -12,6 +13,7 @@ test('stats go from the first to the last value of the table in equal steps', ()
   });
   expect(statsOf('mage', MAX_LEVEL)).toEqual({
     hp: 629,
+    mana: 240,
     attack: 104,
     defence: 17,
     speed: 6.5,

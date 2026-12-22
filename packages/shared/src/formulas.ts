@@ -18,6 +18,8 @@ export const fireRate = (weaponRate: number, dexterity: number) =>
 
 /** The part of the full HP that a character regains each second. */
 export const REGENERATION = 0.01;
+/** The part of the full mana that a character regains each second. */
+export const MANA_REGENERATION = 0.02;
 
 /** Scales the HP a species has on level 1. */
 export const monsterHp = (baseHp: number, level: number) =>

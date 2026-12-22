@@ -15,6 +15,7 @@ import {
   Kind,
   Location,
   Look,
+  newProgress,
   POSITIONS,
   PROTOCOL_VERSION,
   statsOf,
@@ -330,10 +331,11 @@ const onlyPlayer = () => {
   return players[0] as (typeof players)[0];
 };
 const saved = async (character: number) => {
-  const sql = 'SELECT level, xp, points, luck FROM characters WHERE id = $1';
+  const sql = `SELECT level, xp, points, luck, health_potions AS "healthPotions",
+    mana_potions AS "manaPotions" FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
-const ADVANCED = { level: 7, xp: 234, points: 56.75, luck: 90 };
+const ADVANCED = { level: 7, xp: 234, points: 56.75, luck: 90, healthPotions: 5, manaPotions: 0 };
 
 test('after a server restart a character returns with its level, items and points', async () => {
   const me = await addPlayer();
@@ -344,7 +346,7 @@ test('after a server restart a character returns with its level, items and point
   );
   const before = await play(me);
   await expect.poll(() => before.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual({ level: 1, xp: 0, points: 0, luck: 100 });
+  expect(onlyPlayer().progress).toEqual(newProgress());
   Object.assign(onlyPlayer().progress, ADVANCED);
 
   await app.close();

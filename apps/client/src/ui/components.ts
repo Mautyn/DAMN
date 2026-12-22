@@ -1,4 +1,4 @@
-import type { Rarity } from '@damn/shared';
+import type { Potion, Rarity } from '@damn/shared';
 import type { AnimationName } from '../atlas.js';
 import atlas from '../generated/atlas.json';
 import { formatChange } from './format.js';
@@ -33,8 +33,11 @@ export function createIcon(name: AnimationName, zoom = 1) {
   return icon;
 }
 
-/** A bar of health or experience, of the player or of a boss. `label` is read by screen readers. */
-export function createBar(kind: 'hp' | 'xp' | 'boss', label: string) {
+/**
+ * A bar of health, mana or experience, of the player or of a boss. `label` is read by screen
+ * readers.
+ */
+export function createBar(kind: 'hp' | 'mana' | 'xp' | 'boss', label: string) {
   const text = el('span');
   const root = el('div', `bar ${kind}`, text);
   root.role = 'progressbar';
@@ -48,7 +51,28 @@ export function createBar(kind: 'hp' | 'xp' | 'boss', label: string) {
       root.ariaValueNow = String(value);
       root.ariaValueMax = String(max);
       // The others are too thin for text.
-      if (kind === 'hp') text.textContent = `${value}/${max}`;
+      if (kind === 'hp' || kind === 'mana') text.textContent = `${value}/${max}`;
+    },
+  };
+}
+
+/** A potion with its key and how many are left. A click drinks it, like the key. */
+export function createPotion({ name, restores }: Potion, onClick: () => void) {
+  const key = el('span', 'muted');
+  const count = el('span');
+  const root = createButton('', onClick, 'potion');
+  root.append(key, createIcon(`ui/potions/${restores}`), count);
+  // A focused button would be pressed again by game keys such as space.
+  root.addEventListener('mousedown', (event) => event.preventDefault());
+  return {
+    root,
+    set(left: number, keyName: string) {
+      root.disabled = left === 0;
+      count.textContent = String(left);
+      // Longer names do not fit.
+      key.textContent = keyName.length === 1 ? keyName : '';
+      root.ariaLabel = `${name}: ${left}`;
+      root.title = `${name} (${keyName})`;
     },
   };
 }

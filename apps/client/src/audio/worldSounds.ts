@@ -40,6 +40,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let level = Infinity;
   /** How many items the player carries. Unknown until the first list. */
   let items = Infinity;
+  /** How many potions of each kind the player carries. Unknown until the first snapshot. */
+  let potions: [number, number] | null = null;
 
   const distanceTo = ({ x, y }: Vector) => Math.hypot(x - listener.x, y - listener.y);
   const placementOf = (at: Vector): Placement => ({
@@ -60,6 +62,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           effects = new Set();
           chests = [];
           level = Infinity;
+          potions = null;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
           map = new TileMap(message.width, message.height, message.tiles);
@@ -93,6 +96,13 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
         case 'snapshot': {
           if (message.level > level) audio.play('levelUp');
           level = message.level;
+          const { healthPotions, manaPotions } = message;
+          if (potions) {
+            const [health, mana] = potions;
+            if (healthPotions < health || manaPotions < mana) audio.play('drink');
+            if (healthPotions > health || manaPotions > mana) audio.play('loot');
+          }
+          potions = [healthPotions, manaPotions];
           listener = { x: message.x, y: message.y };
           const now = new Map(message.entities.map((entity) => [entity.id, entity]));
           const heard: { name: EffectName; at: Vector }[] = [];

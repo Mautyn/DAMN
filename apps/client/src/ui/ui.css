@@ -229,6 +229,23 @@ input:autofill {
   background: var(--color-6);
 }
 
+.bar.mana {
+  --fill: var(--color-j);
+  --shine: var(--color-k);
+}
+
+/* A potion with its key and how many are left. */
+.potion {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(2 * var(--px));
+  width: calc(25 * var(--px));
+  height: calc(12 * var(--px));
+  padding: 0;
+  border: 0;
+}
+
 /* A rating in separate segments, e.g. how fast a class is. */
 .rating {
   display: flex;
@@ -295,6 +312,11 @@ input:autofill {
 .slots {
   display: grid;
   grid-template-columns: repeat(4, max-content);
+}
+
+/* A class item that the player has too little mana for. */
+.slot.drained > .icon {
+  filter: brightness(0.45);
 }
 
 /* Item description */

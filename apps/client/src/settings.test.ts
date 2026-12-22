@@ -49,6 +49,8 @@ test('an action added later gets another key when its own is taken', () => {
   expect(keys).toEqual({
     ...stored,
     item: 'Space',
+    healthPotion: 'KeyF',
+    manaPotion: 'KeyV',
     interact: 'KeyW',
     teleport: 'KeyR',
     party: 'KeyP',

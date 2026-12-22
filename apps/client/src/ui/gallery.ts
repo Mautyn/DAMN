@@ -2,11 +2,13 @@
  * Every component on one page, for working on the UI: `pnpm dev`, then /gallery.html.
  * It is not part of the production build.
  */
+import { POTIONS } from '@damn/shared';
 import {
   createBar,
   createButton,
   createIcon,
   createItemWindow,
+  createPotion,
   createRating,
   createSlot,
   el,
@@ -44,6 +46,10 @@ backpack[0]?.select(true);
 
 const hp = createBar('hp', 'Health');
 hp.set(312, 376);
+const mana = createBar('mana', 'Mana');
+mana.set(96, 180);
+const potion = createPotion(POTIONS.health, nothing);
+potion.set(3, 'F');
 const xp = createBar('xp', 'Experience');
 xp.set(590, 1000);
 
@@ -106,6 +112,8 @@ document.body.append(
     el('p', 'row', 'Meadows', el('span', 'muted', 'Lv 3')),
     el('p', 'row title', 'Borys', el('span', 'muted', 'Lv 18')),
     hp.root,
+    mana.root,
+    potion.root,
     xp.root,
     el('div', 'slots', ...equipment.map(({ root }) => root)),
     el('p', 'row muted', 'Space', el('span', '', 'Luck 0.9')),

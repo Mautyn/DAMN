@@ -85,7 +85,19 @@ describe('world sounds', () => {
       sounds.receive(message);
       return heard.map(({ name }) => name);
     };
-    const own = { x: 0, y: 0, level: 1, xp: 0, hp: 1, maxHp: 1, teleport: 0 };
+    const own = {
+      x: 0,
+      y: 0,
+      level: 1,
+      xp: 0,
+      hp: 1,
+      maxHp: 1,
+      mana: 1,
+      maxMana: 1,
+      healthPotions: 2,
+      manaPotions: 2,
+      teleport: 0,
+    };
     const snapshot = (...entities: EntityState[]) =>
       receive({ t: 'snapshot', tick: 0, steps: 0, ...own, entities });
     const enter = (location: Location = Location.outlands) =>
@@ -174,6 +186,16 @@ describe('world sounds', () => {
     expect(snapshot(player)).toEqual(['levelUp']);
     expect(snapshot(player)).toEqual([]);
     enter();
+    expect(snapshot(player)).toEqual([]);
+  });
+
+  it('hears potions picked up and drunk', () => {
+    const { snapshot, own } = start();
+    expect(snapshot(player)).toEqual([]);
+    own.manaPotions++;
+    expect(snapshot(player)).toEqual(['loot']);
+    own.healthPotions--;
+    expect(snapshot(player)).toEqual(['drink']);
     expect(snapshot(player)).toEqual([]);
   });
 

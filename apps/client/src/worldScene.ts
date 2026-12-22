@@ -1,4 +1,5 @@
 import {
+  CLASS_ITEMS,
   CLASSES,
   equipmentOf,
   equippedStats,
@@ -145,7 +146,8 @@ export function createWorldScene(
   /** What class items change in them. */
   const noBoost = { speed: 1, fireRate: 1 };
   let boost = noBoost;
-  /** When the class item works again, and when the server was last asked to use it. */
+  /** What is left for the class item, when it works again, and when the server was last asked to use it. */
+  let mana = 0;
   let itemReady = 0;
   let itemAsked = -Infinity;
   let scale = 1;
@@ -184,6 +186,7 @@ export function createWorldScene(
 
   function receive(snapshot: Snapshot) {
     hero.level = snapshot.level;
+    mana = snapshot.mana;
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
     else prediction = createPrediction(map, snapshot, () => stats().speed * boost.speed);
@@ -427,7 +430,9 @@ export function createWorldScene(
         for (const shot of volley(weapon, prediction.position(), angle)) projectiles.add(shot);
       }
 
-      if (item && !isSafe(location) && time >= itemReady && time - itemAsked >= ITEM_INTERVAL) {
+      const canUseItem =
+        !isSafe(location) && time >= itemReady && mana >= CLASS_ITEMS[hero.class].mana;
+      if (item && canUseItem && time - itemAsked >= ITEM_INTERVAL) {
         itemAsked = time;
         actions.useItem(spotAt(aim));
       }

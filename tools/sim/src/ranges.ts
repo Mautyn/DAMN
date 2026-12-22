@@ -31,7 +31,7 @@ export const RANGES = {
   /** The part of the full HP that it costs. */
   lost: { min: 0, max: 0.5 },
   /** Hours of everything up to the highest level, the mean of all classes. */
-  total: { min: 9, max: 13 },
+  total: { min: 8, max: 13 },
   /** How many times longer the slowest class fights than the fastest one. */
   spread: { min: 1, max: 2 },
   /**

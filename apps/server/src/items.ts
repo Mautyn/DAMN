@@ -189,7 +189,9 @@ export function createInventory(store: ItemStore) {
     pickUp: (bearer: Bearer, id: number) =>
       change(bearer, async () => {
         const drop = reachableDrop(bearer.player, id);
-        return drop ? store.add(bearer, drop.itemId, drop.item) : bearer.player.items;
+        // Potions are picked up by walking over them.
+        if (!drop || drop.item.kind === 'potion') return bearer.player.items;
+        return store.add(bearer, drop.itemId, drop.item);
       }),
 
     /** The chest can only be used in the vault. */

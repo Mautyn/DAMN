@@ -85,7 +85,7 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
   expect(instance.portals.size).toBe(1);
   // The reward for sure.
   expect(mage.drops.length).toBeGreaterThan(drops.length);
-  expect(mage.drops[0]?.item.tier).toBe(bestTier(level));
+  expect(mage.drops[0]?.item).toMatchObject({ tier: bestTier(level) });
 });
 
 test('the fight starts again when nobody is left inside', () => {
