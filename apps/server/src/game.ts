@@ -1,0 +1,111 @@
+import type { Server } from 'node:http';
+import {
+  decodeClientMessage,
+  encodeServerMessage,
+  PROTOCOL_VERSION,
+  type ServerMessage,
+} from '@damn/shared';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { startLoop } from './loop.js';
+import { limitDirection, World } from './world.js';
+
+const HEARTBEAT_MS = 30_000;
+/** A client this far behind skips snapshots instead of filling the server's memory. */
+const MAX_BUFFERED_BYTES = 64 * 1024;
+
+interface Connection {
+  /** Whether it said hello with a matching version. */
+  greeted: boolean;
+  /** Whether it answered the last ping. */
+  alive: boolean;
+  /** Where the player is, once in the game. */
+  place: ReturnType<World['join']> | null;
+}
+
+/** Runs the world and connects it to the players' WebSockets. */
+export function createGame(server: Server) {
+  const world = new World();
+  const connections = new Map<WebSocket, Connection>();
+  const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
+
+  const send = (ws: WebSocket, message: ServerMessage) => ws.send(encodeServerMessage(message));
+  const online = () => [...connections.values()].filter(({ greeted }) => greeted).length;
+  const broadcastOnline = () => {
+    const count = online();
+    for (const [ws, { greeted }] of connections) if (greeted) send(ws, { t: 'online', count });
+  };
+
+  /** Returns false when the message makes no sense, which only a broken client sends. */
+  function handle(ws: WebSocket, connection: Connection, data: Uint8Array) {
+    const message = decodeClientMessage(data);
+    if (message?.t === 'hello' && !connection.greeted) {
+      if (message.version !== PROTOCOL_VERSION) {
+        send(ws, { t: 'outdated' });
+        ws.close(1000);
+        return true;
+      }
+      connection.greeted = true;
+      broadcastOnline();
+      return true;
+    }
+    if (message?.t === 'join' && connection.greeted && !connection.place) {
+      connection.place = world.join();
+      const { instance, player } = connection.place;
+      const { width, height } = instance;
+      send(ws, { t: 'entered', self: player.id, width, height });
+      return true;
+    }
+    if (message?.t === 'move' && connection.place) {
+      connection.place.player.direction = limitDirection(message.x, message.y);
+      return true;
+    }
+    return false;
+  }
+
+  wss.on('connection', (ws) => {
+    const connection: Connection = { greeted: false, alive: true, place: null };
+    connections.set(ws, connection);
+    ws.on('error', () => ws.terminate());
+    ws.on('pong', () => (connection.alive = true));
+    ws.on('message', (data, isBinary) => {
+      // Messages sent before the client learned about the close still arrive here.
+      if (ws.readyState !== ws.OPEN) return;
+      // With the default binaryType every message is a single Buffer.
+      if (!isBinary || !handle(ws, connection, data as Buffer)) ws.close(1008, 'Invalid message');
+    });
+    ws.on('close', () => {
+      connections.delete(ws);
+      if (connection.place) world.leave(connection.place.instance, connection.place.player);
+      if (connection.greeted) broadcastOnline();
+    });
+  });
+
+  const stopLoop = startLoop(() => {
+    world.tick();
+    for (const [ws, { place }] of connections)
+      if (place && ws.bufferedAmount < MAX_BUFFERED_BYTES)
+        send(ws, { t: 'snapshot', entities: place.instance.near(place.player) });
+  });
+
+  const heartbeat = setInterval(() => {
+    for (const [ws, connection] of connections) {
+      if (!connection.alive || !connection.greeted) {
+        ws.terminate();
+        continue;
+      }
+      connection.alive = false;
+      ws.ping();
+    }
+  }, HEARTBEAT_MS);
+
+  const close = () => {
+    stopLoop();
+    clearInterval(heartbeat);
+    for (const ws of wss.clients) ws.close(1012, 'Server restarting');
+    // A client that never finishes closing must not block a deployment.
+    setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 2000).unref();
+    wss.close();
+  };
+
+  return { online, close };
+}

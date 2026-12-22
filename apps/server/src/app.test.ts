@@ -3,7 +3,12 @@ import type { AddressInfo } from 'node:net';
 import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PROTOCOL_VERSION } from '@damn/shared';
+import {
+  decodeServerMessage,
+  encodeClientMessage,
+  PROTOCOL_VERSION,
+  type ServerMessage,
+} from '@damn/shared';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
@@ -33,16 +38,20 @@ const get = (path: string) =>
       .end();
   });
 
-const connect = async (first: string) => {
+const connect = async (...first: (Uint8Array | string)[]) => {
   const ws = new WebSocket(`ws://localhost:${port}/ws`);
-  const inbox: unknown[] = [];
-  ws.on('message', (d) => inbox.push(JSON.parse(d.toString())));
+  const inbox: ServerMessage[] = [];
+  ws.on('message', (d) => inbox.push(decodeServerMessage(d as Buffer)));
   const closed = new Promise<number>((r) => ws.on('close', r));
   await new Promise((r) => ws.on('open', r));
-  ws.send(first);
-  return { ws, inbox, closed };
+  for (const message of first) ws.send(message);
+  const last = <T extends ServerMessage['t']>(t: T) =>
+    inbox.findLast((m): m is Extract<ServerMessage, { t: T }> => m.t === t);
+  return { ws, inbox, closed, last };
 };
-const hello = JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION });
+const hello = encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION });
+const joinGame = encodeClientMessage({ t: 'join' });
+const right = encodeClientMessage({ t: 'move', x: 1, y: 0 });
 
 test('/health returns the version', async () => {
   const res = await get('/health');
@@ -66,15 +75,53 @@ test('players see the online count, also after one of them leaves', async () => 
 });
 
 test('an old client is told to refresh', async () => {
-  const old = await connect(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION - 1 }));
+  const old = await connect(encodeClientMessage({ t: 'hello', version: PROTOCOL_VERSION - 1 }));
   await old.closed;
   expect(old.inbox).toEqual([{ t: 'outdated' }]);
 });
 
-test.each(['garbage', 'null', '{"t":"hello"}', '[]'])(
-  'invalid message %s closes only that connection',
-  async (raw) => {
-    expect(await (await connect(raw)).closed).toBe(1008);
-    expect((await get('/health')).status).toBe(200);
-  },
-);
+test('players in the same place see each other joinGame, move and leave', async () => {
+  const a = await connect(hello, joinGame);
+  const b = await connect(hello, joinGame);
+  await expect.poll(() => a.last('snapshot')?.entities.length).toBe(2);
+  const id = b.last('entered')?.self;
+  const seenByA = () => a.last('snapshot')?.entities.find((e) => e.id === id);
+  const startX = seenByA()?.x ?? NaN;
+
+  b.ws.send(right);
+  await expect.poll(() => seenByA()?.x).toBeGreaterThan(startX + 1);
+
+  b.ws.close();
+  await expect.poll(() => a.last('snapshot')?.entities.length).toBe(1);
+});
+
+test('someone who has not joined the game gets no snapshots', async () => {
+  const watcher = await connect(hello);
+  const player = await connect(hello, joinGame);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  expect(watcher.inbox.every((m) => m.t === 'online')).toBe(true);
+});
+
+test.each<[string, (Uint8Array | string)[]]>([
+  ['text', ['garbage']],
+  ['empty', [new Uint8Array()]],
+  ['unknown type', [new Uint8Array([255, 1, 2])]],
+  ['garbage after hello', [hello, new Uint8Array([3])]],
+  ['join before hello', [joinGame]],
+  ['move before join', [hello, right]],
+  ['second hello', [hello, hello]],
+  ['second join', [hello, joinGame, joinGame]],
+])('an invalid message closes only that connection: %s', async (_name, messages) => {
+  const good = await connect(hello, joinGame);
+  expect(await (await connect(...messages)).closed).toBe(1008);
+
+  const received = good.inbox.length;
+  await expect.poll(() => good.inbox.length).toBeGreaterThan(received + 2);
+  expect(good.last('snapshot')?.entities).toHaveLength(1);
+});
+
+test('an oversized message closes only that connection', async () => {
+  const good = await connect(hello);
+  expect(await (await connect(hello, new Uint8Array(5000))).closed).toBe(1009);
+  await expect.poll(() => good.last('online')).toEqual({ t: 'online', count: 1 });
+});
