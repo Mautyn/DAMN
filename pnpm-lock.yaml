@@ -59,6 +59,9 @@ importers:
       '@damn/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@electric-sql/pglite':
+        specifier: ^0.6.4
+        version: 0.6.4
 
   apps/server:
     dependencies:

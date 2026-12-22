@@ -3,10 +3,10 @@ import type { Location } from '@damn/shared';
 import type { Session } from '../../server/src/accounts.js';
 import { createCharacters } from '../../server/src/characters.js';
 import { migrate } from '../../server/src/db/migrate.js';
-import { openPglite } from '../../server/src/db/pglite.js';
 import { createGame } from '../../server/src/game.js';
 import { createProgressStore } from '../../server/src/progress.js';
 import { callApi } from './api.js';
+import { openDatabase } from './database.js';
 import type { LocalServer } from './ws.js';
 
 /** A closed page cannot wait for the last save, so saves are frequent. */
@@ -14,8 +14,7 @@ const SAVE_INTERVAL_MS = 5000;
 
 /** Starts the game server in this page. Whoever connects is logged in to its only account. */
 export async function startServer(start: Location) {
-  // Writing to IndexedDB can take seconds, so nothing waits for it.
-  const db = await openPglite('idb://damn', { relaxedDurability: true });
+  const { db, store } = await openDatabase();
   await migrate(db);
   await db.query(
     `INSERT INTO accounts (email, nickname, password_hash)
@@ -36,6 +35,11 @@ export async function startServer(start: Location) {
   );
   return {
     server,
-    fetch: (path: string, init?: RequestInit) => callApi(characters.handle, path, init),
+    async fetch(path: string, init?: RequestInit) {
+      const response = await callApi(characters.handle, path, init);
+      // A new character must not disappear when the player refreshes the page right away.
+      if (init?.method === 'POST') await store();
+      return response;
+    },
   };
 }

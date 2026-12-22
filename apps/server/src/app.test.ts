@@ -21,7 +21,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
 import { migrate } from './db/migrate.js';
-import { openPglite } from './db/pglite.js';
+import { openPglite } from './db/open.js';
 
 let app: ReturnType<typeof createApp>;
 let port: number;

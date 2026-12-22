@@ -25,7 +25,7 @@ test('a silent connection is replaced and the game continues in the same place',
   let silent = false;
   let connections = 0;
   let entered = 0;
-  let x = NaN;
+  let y = NaN;
   await page.routeWebSocket('**/ws', (ws) => {
     const mine = ++connections;
     const broken = () => silent && mine === 1;
@@ -37,7 +37,7 @@ test('a silent connection is replaced and the game continues in the same place',
       if (broken()) return;
       const message = decodeServerMessage(payload as Buffer);
       if (message.t === 'entered') entered = message.self;
-      if (message.t === 'snapshot') x = message.x;
+      if (message.t === 'snapshot') y = message.y;
       ws.send(payload);
     });
     // The server never learns that the first connection is gone.
@@ -48,12 +48,13 @@ test('a silent connection is replaced and the game continues in the same place',
   await signInToPlay(page.context());
   await page.goto('/');
   await page.getByRole('button', { name: 'Play Hero' }).click();
-  await expect.poll(() => x).toBeGreaterThan(0);
-  const start = x;
+  await expect.poll(() => y).toBeGreaterThan(0);
+  const start = y;
   const self = entered;
-  await page.keyboard.down('KeyD');
-  await expect.poll(() => x).toBeGreaterThan(start + 3);
-  await page.keyboard.up('KeyD');
+  // Down, where nothing stands in the way.
+  await page.keyboard.down('KeyS');
+  await expect.poll(() => y).toBeGreaterThan(start + 3);
+  await page.keyboard.up('KeyS');
 
   silent = true;
   entered = 0;
@@ -61,14 +62,14 @@ test('a silent connection is replaced and the game continues in the same place',
     timeout: 10_000,
   });
   await expect.poll(() => entered).toBe(self);
-  await expect.poll(() => x).toBeGreaterThan(start + 3);
+  await expect.poll(() => y).toBeGreaterThan(start + 3);
   await expect(page.getByRole('status')).toContainText('Online');
 
   // And the character still obeys.
-  const reached = x;
-  await page.keyboard.down('KeyA');
-  await expect.poll(() => x).toBeLessThan(reached - 1);
-  await page.keyboard.up('KeyA');
+  const reached = y;
+  await page.keyboard.down('KeyW');
+  await expect.poll(() => y).toBeLessThan(reached - 1);
+  await page.keyboard.up('KeyW');
 });
 
 test('playing in a second window ends the game in the first', async ({ page, context }) => {
