@@ -1,6 +1,6 @@
 # Game design: Well, Damn
 
-The numbers in this document are **starting values**. They come from a simple model and are checked by the simulator (`pnpm sim`), in which a bot of average skill plays with the real rules. The tests in M8 will verify them in play.
+The numbers in this document are **starting values**. They come from a simple model and are checked by the simulator (`pnpm sim`), in which a bot of average skill plays with the real rules. The full balance test of M8 is in section 6. What people make of them is still to be seen.
 
 The ⚑ mark means a decision that was not in the requirements and can be changed.
 
@@ -105,11 +105,11 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
 | Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 10→69 | 8→74 | 5.8→6.2 | 8→23 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→74 | 5.8→6.2 | 8→23 |
 | Archer | 110→796 | 100→180 | 12→84 | 2→25 | 6.4→7.0 | 12→35 |
-| Shade | 115→1050 | 100→180 | 11→81 | 3→50 | 6.8→7.4 | 14→41 |
+| Shade | 115→1050 | 100→180 | 11→81 | 3→58 | 6.8→7.4 | 14→41 |
 | Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→791 | 120→240 | 10→74 | 2→25 | 6.2→6.6 | 10→29 |
+| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.2→6.6 | 10→29 |
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -134,18 +134,18 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Monsters killed | 24 | 100 | 469 | 1256 | 2620 | 4721 |
-| Total time | about 1 min | about 6 min | about 40 min | about 2 h | about 4 h | about 9 h |
+| Fights won | 16 | 77 | 366 | 992 | 2047 | 3670 |
+| Total time | about 1 min | about 7 min | about 40 min | about 2 h | about 4 h | about 9 h |
 
-The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
+The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
-| 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 30 |
-| 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 26 |
+| 1 | 70 | 1 | 12 | 15 | 1.7–2.2 s | 9 (Mage) – 43 (Welldigger) |
+| 10 | 207 | 8 | 42 | 60 | 2.5–3.4 s | 8 – 30 |
+| 20 | 532 | 16 | 75 | 110 | 3.5–4.9 s | 7 – 26 |
 | 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 24 |
 
 The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
@@ -164,14 +164,45 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3
 | Hits of a regular monster that kill a player, on paper | 5–75 |
 | Everything up to level 50, the mean of the classes | 8–13 h |
 | Fighting up to level 50, the slowest class against the fastest | at most 2 × |
+| Everything up to level 20, each class against the mean of all | at most 25% more or less |
+| Deaths of a beginner up to level 10 | at most 1 |
+| Fights won alone against an elite or a group, without potions | at least 75% |
+| Fights won alone in a lair, with 3 potions of each kind | at least 60% |
+| Fights won by a party of four against a boss, with 3 potions of each kind | at least 75% |
 | Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
 
 Weapons with a short range get their users hit much more often, so the Warrior, the Welldigger and the Shade gain more HP or DEF per level than the others ⚑. For the same reason the aimed fans of elites and minibosses are wide enough for only one projectile to hit someone close by.
 
-Known and left for the full balance test:
+The beginner is the same bot with slower reactions, who overlooks more than half of the projectiles and aims worse.
 
-- The bot of every class can beat an elite of its own level alone, but the melee ones lose most of their HP on the way, while the ranged ones lose hardly any.
-- The whole way takes the Welldigger about 1.5 times as long as the Mage.
+### The full balance test ⚑
+
+The test added groups, lairs, bosses and a beginner to the simulator, which knew only single monsters on open ground before. The start was easy enough and stays as it was. These numbers changed:
+
+| What | Before | After | Why |
+|---|---|---|---|
+| Great bies | 290 HP, 14 damage, fans 0.25 rad apart every 1.1 s | 260 HP, 12 damage, 0.3 rad, 1.3 s | the Warrior lost about half of the fights with its group and died about 50 times on the last ten levels |
+| Fans of the great toad | 14 damage | 12 | they cost the Warrior about 90% of the HP |
+| Werewolf | 850 HP, claws with 12 damage, 0.25 rad apart | 750 HP, 10 damage, 0.3 rad | its lair was harder than those of the next two zones: the Mage won 36% there and the Shade 50% |
+| Bone Priest | 12 damage | 10 | the Herbalist won 21% in its lair, the Mage 64% |
+| Guards of a lair come back after | 30 s | 90 s | whoever kills slowly and fights by the door met the same guards again and again |
+| Shade on level 50 | 50 DEF | 58 DEF | it lost up to 28% of the fights with a zmey |
+| Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
+| Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
+
+The result, for the bot of average skill:
+
+| | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
+|---|---|---|---|---|---|---|
+| Time to level 20 | 37 min | 45 min | 33 min | 39 min | 34 min | 40 min |
+| Time to level 50 | 9.0 h | 10.7 h | 7.6 h | 8.4 h | 7.6 h | 9.0 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 95% | 80% | 70% |
+
+- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 19%.
+- A beginner reaches level 10 in 7 to 12 minutes without dying.
+- Every class usually beats the Drowner King and the Striga Mother of its level alone. The Bies of the Well is different: alone, the Welldigger and the Herbalist win, the Shade wins half of the fights and the others hardly any. A more careful player can win with every class, and a party of four wins every time.
+- A party of four needs 32 to 65 s for a boss, in spite of the additional HP, and one player 52 to 186 s.
+- Not measured: whole dungeons on the way to the boss, rare and collector items on purpose, and parties outside the arenas.
 
 ### Behaviour
 
@@ -318,11 +349,11 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 11 to 12 times the HP of a regular monster and gives as many times its XP.
+- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator a ranged class of the miniboss's level wins alone in 25 to 80 s. The warrior and the shade, who have to come close, lose from the Mire on, as they do to elites of the farther zones, so there they need a party or a few more levels.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 25 to 100 s, and the Herbalist in up to 160 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
-- **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 30 s, also only when nobody is inside.
+- **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 90 s ⚑, also only when nobody is inside.
 - An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
 
 ![Lairs](images/lairs.png)

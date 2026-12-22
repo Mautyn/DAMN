@@ -118,8 +118,9 @@ export function compare(classId: ClassId): Comparison {
   const run = (usesItem: boolean) =>
     monsters.map((kind) => duel(classId, kind, level, { usesItem, fights: 60 }));
   // Only what can be beaten in both ways can be compared.
+  const without = run(false);
   const pairs = run(true).flatMap((used, i) => {
-    const unused = run(false)[i];
+    const unused = without[i];
     return unused && used.won > 0 && unused.won > 0 ? [{ used, unused }] : [];
   });
   const withWeapon = (weapon: Item) => {
