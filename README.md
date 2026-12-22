@@ -36,6 +36,7 @@ No database has to be installed: the server uses PGlite and keeps the accounts i
 | `pnpm art` | builds the atlas and the preview `packages/art/preview.png` |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test` | code checks and tests |
 | `pnpm sim` | prints the combat balance report and what is outside the agreed ranges |
+| `pnpm load` | plays with 100 bots at once and measures the server, see docs/ARCHITECTURE.md |
 | `pnpm build`, then `pnpm e2e` | browser tests against the production build |
 
 ## Art

@@ -105,6 +105,22 @@ importers:
 
   packages/shared: {}
 
+  tools/load:
+    dependencies:
+      '@damn/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      ws:
+        specifier: ^8.23.4
+        version: 8.23.4
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.63.0
+        version: 1.63.0
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
+
   tools/sim:
     dependencies:
       '@damn/shared':
