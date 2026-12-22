@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { xpShare } from './formulas.js';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
 import { CLASS_STATS } from './stats.js';
 import { ZONES } from './zone.js';
@@ -36,4 +37,12 @@ test('every miniboss has phases, and each of them leaves pauses to breathe', () 
     for (const { pattern } of phases)
       expect(Math.max(...pattern.map(({ pause }) => pause))).toBeGreaterThanOrEqual(1);
   }
+});
+
+test('every elite is worth clearly more XP than any leader of a group', () => {
+  const shares = (rank: string) =>
+    Object.values(MONSTERS)
+      .filter((species) => species.rank === rank)
+      .map(xpShare);
+  expect(Math.min(...shares('elite'))).toBeGreaterThanOrEqual(Math.max(...shares('leader')) + 1);
 });

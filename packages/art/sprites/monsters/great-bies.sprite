@@ -1,0 +1,68 @@
+# Great bies: a devil with long horns and a golden belt. Blacklands.
+size 24 24
+
+frame idle-0
+.00..................00.
+0bc0................0cc0
+0bc0................0cc0
+0bcc0..0000000000..0ccc0
+.0bcc00tttttttttt00ccc0.
+..00c0tttttttttttt0c00..
+....00ttttttttttss00....
+.....0t00ttttts00s0.....
+.....0tqq0tttt0qps0.....
+.....0ttttttttttss0.....
+.....0t0000000000s0.....
+..0000t0606006050s0000..
+.0ttt00tttssssttt00tss0.
+0ttttt000000000000tttss0
+0tttt0tttttttttttt0ttss0
+0ttt00tttttttttttt00tss0
+0ttt0ttttt0tt0ttttt0tss0
+0ttt00tttttttttttt00tss0
+0tt000qqqqqqqqqqqq000ss0
+0tt008888888888888800ss0
+060600888888888888005050
+.0.00tt0888888880ss00.0.
+....0tt0000000000ss0....
+....00000......00000....
+
+frame idle-1 from idle-0
+0: ........................
+1: .00..................00.
+3: 0bc0................0cc0
+4: 0bcc0..0000000000..0ccc0
+5: .0bcc00tttttttttt00ccc0.
+6: ..00c0tttttttttttt0c00..
+7: ....00ttttttttttss00....
+8: .....0t00ttttts00s0.....
+9: .....0tqq0tttt0qps0.....
+10: .....0ttttttttttss0.....
+11: .....0t0000000000s0.....
+12: ..0000t0606006050s0000..
+13: .0ttt00tttssssttt00tss0.
+14: 0ttttt000000000000tttss0
+15: 0tttt0tttttttttttt0ttss0
+16: 0ttt00tttttttttttt00tss0
+
+frame walk-0 from idle-0
+22: ....0000000000000ss0....
+23: ...............00000....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+22: ....0tt0000000000000....
+23: ....00000...............
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+7: .....0t0tttttttt0s0.....
+8: .....0tqqttttttqqs0.....
+
+frame attack-1 from idle-0
+11: ..0000t0606006060s0000..
+12: .0ttt0t0nnnnnnnn0s0tss0.
+13: 0tttttt0606006060stttss0
+14: 0tttt00000000000000ttss0

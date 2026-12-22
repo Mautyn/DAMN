@@ -1,11 +1,4 @@
-import {
-  Location,
-  MAX_LEVEL,
-  MINIBOSS_XP,
-  monsterXp,
-  newProgress,
-  type Vector,
-} from '@damn/shared';
+import { Location, MAX_LEVEL, monsterXp, newProgress, xpShare, type Vector } from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
   GUARD_TICKS,
@@ -69,7 +62,7 @@ test('the chest opens when the miniboss dies, for everyone who fought and for no
   }
   expect(passerBy.drops).toEqual([]);
   // A tenth, because the monster is far too weak for this level.
-  const worth = (MINIBOSS_XP * monsterXp(miniboss.level)) / 10;
+  const worth = (xpShare(miniboss.species) * monsterXp(miniboss.level)) / 10;
   expect(player.progress.xp - xp).toBeCloseTo(worth, -1);
 });
 

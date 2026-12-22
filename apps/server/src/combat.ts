@@ -4,7 +4,6 @@ import {
   gainXp,
   healOnKillOf,
   Kind,
-  MINIBOSS_XP,
   monsterDamage,
   monsterDefence,
   monsterXp,
@@ -15,6 +14,7 @@ import {
   regenerationOf,
   rewardShare,
   TICKS_PER_SECOND,
+  xpShare,
   type Volley,
 } from '@damn/shared';
 import { damageTaken } from './effects.js';
@@ -68,8 +68,10 @@ export function rewardKill(player: Player, monster: Monster) {
   const { progress } = player;
   const { hp } = playerStats(player);
   player.hp = Math.min(hp, player.hp + hp * healOnKillOf(player.equipment));
-  const worth = monster.species.rank === 'miniboss' ? MINIBOSS_XP : 1;
-  const xp = worth * monsterXp(monster.level) * rewardShare(progress.level, monster.level);
+  const xp =
+    monsterXp(monster.level) *
+    xpShare(monster.species) *
+    rewardShare(progress.level, monster.level);
   if (gainXp(progress, xp) === 0) return;
   heal(player);
   player.mustSave = true;

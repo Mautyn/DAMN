@@ -75,7 +75,7 @@ Each class has its own slot for an active item. It works for a set time and then
 
 Details, all ⚑ until the balance tests:
 
-- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, and 22% to damage, like that of weapons.
+- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
 - **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up, the stronger one wins.
 - **Lantern:** draws all monsters within 8 tiles, except those on their way home.
 - **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 45.
@@ -113,7 +113,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
 - XP to the next level: `0.3 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 200 ⚑
-- XP from a regular monster: `10 + 5 × level`
+- XP from a regular monster: `10 + 5 × level`. Elites and leaders of groups give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
@@ -164,9 +164,11 @@ Known and left for the full balance test:
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
 3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
-4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way, and regains HP.
+4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way who does not hit it.
 
-A monster hit from beyond its detection range chases whoever hit it ⚑.
+A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
+
+**Healing** is slow, so a monster that got away is still wounded when the player comes back. It starts 5 s after the last hit, only while the monster is idle or on its way home, and restores 2% of full HP per second, which is 50 s from nearly dead to full ⚑. A new fight stops it, and the wounds stay.
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
 
@@ -193,7 +195,30 @@ The give-up range is larger than the detection range so that a monster does not 
 
 **Minibosses** live only in lairs, see section 7.
 
-**Elites** have 4 to 6 times the HP of a regular monster, see one tile farther and mix fans with rings.
+**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their HP on level 1 divided by 70 ⚑), see one tile farther and mix fans with rings.
+
+### Groups
+
+Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 5 **minions**, smaller than any other monster. Each zone has its own group ⚑.
+
+| Zone | Leader | Minions | The leader's way of fighting |
+|---|---|---|---|
+| Meadows | great ghoul | lesser ghouls | swipes with both arms, then a ring |
+| Deepwood | great wolf | lesser wolves | two double bites and a wide howl |
+| Mire | great toad | lesser toads | very wide fans, then a ring |
+| Cinderlands | great ember skull | lesser ember skulls | two dense rings, then fire straight ahead |
+| Blacklands | great bies | lesser bieses | fans of five, then a ring |
+
+| | HP | Projectile damage | XP | Basic item | Rare item |
+|---|---|---|---|---|---|
+| Leader | 2.5 to 4 times a regular monster of its kind | 12–16 on level 1 | × 3 | 35% | 1.5% |
+| Minion | a third to a half | 6–7 on level 1 | × 0.4 | 4% | – |
+
+- All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes about as long to kill.
+- Whoever attacks or meets one of them has the whole group to fight. Each of them gives up and goes home on its own.
+- In a fight they keep about a tile apart, so that each can be seen and hit.
+- A killed member comes back after 30 s, like every monster, but never into a fight that its group is still in ⚑.
+- Groups take the place of 6–8% of the regular monsters, and of 35% in the small Meadows, where there would be hardly any otherwise. None live within 26 tiles of the starting point ⚑.
 
 ### Projectiles ⚑
 
@@ -212,7 +237,7 @@ A projectile has a look and a motion, and any weapon, monster or boss can combin
 | Boomerang | there and back along one line | Koshchei, Welldigger |
 | Loop | out on one side and back on the other | noon witch |
 
-Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
+Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -279,8 +304,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the level of the place where the lair stands. A miniboss has about 12 times the HP of a regular monster and gives 8 times the XP.
-- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair, and regaining full HP at home takes it back to the first phase.
+- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 11 to 12 times the HP of a regular monster and gives as many times its XP.
+- It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
+- In the simulator a ranged class of the miniboss's level wins alone in 25 to 80 s. The warrior and the shade, who have to come close, lose from the Mire on, as they do to elites of the farther zones, so there they need a party or a few more levels.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 30 s, also only when nobody is inside.
 - An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
@@ -311,8 +337,8 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
 
 | Kind | Source | Traits |
 |---|---|---|
-| **Basic** | all monsters | tier 0–6, depending on monster level |
-| **Rare** | elites (3%), bosses (20%) | stats about 1 tier higher and a special trait |
+| **Basic** | all monsters | tier 0–15, depending on monster level |
+| **Rare** | elites (3%), leaders of groups (1.5%), bosses (20%) | stats about 1 tier higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
 Chances apply to each player separately.
@@ -324,32 +350,161 @@ Chances apply to each player separately.
 | Regular | 10% | – |
 | Elite | 50% | 3% |
 | Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
+| Leader of a group | 35% | 1.5% |
+| Minion | 4% | – |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
-- **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 6. An item is of the best tier with a chance of 60% and otherwise one tier below.
+- **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
 - **Kind:** each of the four slots is equally likely. A weapon or a class item always suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
+- **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
-- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. A rare item counts as one tier higher.
-- **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed.
+- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
+- **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
 - **On the ground** an item is a sack, brown for basic and blue for rare. It lies there for 2 minutes, disappears when its owner leaves the location, and there are at most 20 per player. Picking one up takes the interact key within 1.5 tiles and a free slot in the backpack. A dropped item can be picked up again by the same player only.
 
-| Rare item | Trait |
-|---|---|
-| Headsman’s Sword | +1 range |
-| Gravebreaker (pickaxe) | +1 range |
-| Gallows Bow | arrows pierce all targets |
-| Mora’s Claws (daggers) | +10 DEX |
-| Three-Eyed Staff | fires a third bolt, each a little weaker |
-| Fern Flower Wand | leaves pierce all targets |
-| Horn of the Hunt | +4 ATK |
-| Corpse Light (lantern) | +4 DEF |
-| Raven Quiver | +8 DEX |
-| Mist Cloak | +0.3 SPD |
-| Black Tome | +5 ATK |
-| Widow’s Censer | +30 HP |
-| Drowned Mail (armour) | natural healing is twice as fast |
-| Gravedigger’s Ring | a kill restores 3% HP |
+### Models ⚑
+
+There are 119 models. Each has its own tiers, so new ones keep appearing all the way to level 50, and every tier offers a choice. Basic models trade one thing for another. Rare ones, in bold, are simply better. The numbers behind the descriptions of weapons are in `packages/shared/src/itemModels.ts`. Against one target every weapon deals between 75% and 150% of the damage of the plainest one of its class and tier, and a test guards that.
+
+#### Weapons
+
+| Class | Model | Tiers | What sets it apart |
+|---|---|---|---|
+| Warrior | Sword | 0–15 | – |
+| Warrior | Battle Axe | 1–8 | Slow but heavy |
+| Warrior | Boar Spear | 4–11 | Reaches far |
+| Warrior | Maul | 7–15 | Slow, crushes all targets |
+| Warrior | Greatsword | 10–15 | Cuts three times at once |
+| Warrior | **Headsman’s Sword** | 0–6 | +1 range |
+| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets and returns |
+| Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
+| Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
+| Welldigger | Pickaxe | 0–15 | – |
+| Welldigger | Shovel | 1–8 | Light and fast |
+| Welldigger | Sledgehammer | 4–11 | Very slow, very heavy |
+| Welldigger | Anchor | 7–15 | Short but crushing |
+| Welldigger | Well Chain | 10–15 | Reaches very far |
+| Welldigger | **Gravebreaker** | 0–6 | +1 range |
+| Welldigger | **Skarbnik’s Pick** | 3–9 | +5 defence |
+| Welldigger | **Bell Hammer** | 6–15 | Sends out three waves |
+| Welldigger | **Heart of the Mountain** | 10–15 | A kill restores 3% health |
+| Archer | Bow | 0–15 | – |
+| Archer | Short Bow | 1–8 | Fast, but does not reach far |
+| Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
+| Archer | Longbow | 7–15 | Reaches very far |
+| Archer | Twin Bow | 10–15 | Fires two arrows that wind around each other |
+| Archer | **Gallows Bow** | 0–6 | Arrows pierce all targets |
+| Archer | **Firebird Bow** | 3–9 | Fires a fan of three flames |
+| Archer | **Basilisk Crossbow** | 6–15 | Heavy bolts pierce all targets |
+| Archer | **Moonstring** | 10–15 | Very fast |
+| Shade | Daggers | 0–15 | – |
+| Shade | Sickle | 1–8 | Slower, with deep cuts, and returns |
+| Shade | Throwing Knives | 4–11 | Reach far |
+| Shade | Iron Claws | 7–15 | Extremely fast |
+| Shade | Throwing Stars | 10–15 | Three at a time |
+| Shade | **Mora’s Claws** | 0–6 | +10 dexterity |
+| Shade | **Viper Fangs** | 3–9 | Always strike in pairs |
+| Shade | **Death’s Sickle** | 6–15 | Reaps all targets, a kill restores 3% health |
+| Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
+| Mage | Staff | 0–15 | – |
+| Mage | Rod | 1–8 | One strong bolt that reaches far |
+| Mage | Skull Staff | 4–11 | A slow raven flies through all targets |
+| Mage | Frost Staff | 7–15 | A fan of five shards |
+| Mage | Orb | 10–15 | A fast stream of bolts |
+| Mage | **Three-Eyed Staff** | 0–6 | Fires a third bolt |
+| Mage | **Ember Staff** | 3–9 | Two heavy fireballs |
+| Mage | **Koshchei’s Needle** | 6–15 | Flies very far through all targets |
+| Mage | **Eye of the Storm** | 10–15 | Fires four bolts |
+| Herbalist | Wand | 0–15 | – |
+| Herbalist | Birch Branch | 1–8 | Fast, but does not reach far |
+| Herbalist | Thorn Rod | 4–11 | Fires three thorns |
+| Herbalist | Antler Wand | 7–15 | Reaches far |
+| Herbalist | Toadstool Staff | 10–15 | Slow spores go through all targets |
+| Herbalist | **Fern Flower Wand** | 0–6 | Leaves pierce all targets |
+| Herbalist | **Beekeeper’s Wand** | 3–9 | Sends two bees, you heal 1.5 times as fast |
+| Herbalist | **Mandrake** | 6–15 | A kill restores 3% health |
+| Herbalist | **Branch of the World Tree** | 10–15 | Three leaves, +60 health |
+
+#### Class items
+
+| Class | Model | Tiers | What sets it apart |
+|---|---|---|---|
+| Warrior | War Horn | 0–15 | – |
+| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
+| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
+| Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
+| Warrior | **Aurochs Horn** | 4–11 | +60 health |
+| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
+| Welldigger | Lantern | 0–15 | – |
+| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
+| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
+| Welldigger | **Corpse Light** | 0–6 | +4 defence |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
+| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
+| Archer | Quiver | 0–15 | – |
+| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
+| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
+| Archer | **Raven Quiver** | 0–6 | +8 dexterity |
+| Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
+| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
+| Shade | Cloak | 0–15 | – |
+| Shade | Mask | 2–15 | +6 dexterity, -10 health |
+| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
+| Shade | **Mist Cloak** | 0–6 | +0.3 speed |
+| Shade | **Likho’s Mask** | 4–11 | +6 attack |
+| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
+| Mage | Tome | 0–15 | – |
+| Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
+| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
+| Mage | **Black Tome** | 0–6 | +5 attack |
+| Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
+| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
+| Herbalist | Censer | 0–15 | – |
+| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
+| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
+| Herbalist | **Widow’s Censer** | 0–6 | +30 health |
+| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed |
+| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast |
+
+#### Armour
+
+| Model | Tiers | DEF | What sets it apart |
+|---|---|---|---|
+| Armour | 0–15 | 100% | – |
+| Leather Jerkin | 1–7 | 70% | +0.2 speed |
+| Robe | 1–9 | 60% | +4 attack |
+| Chainmail | 3–10 | 90% | +25 health |
+| Fur Coat | 5–12 | 75% | +60 health |
+| Scale Armour | 7–15 | 85% | +5 attack |
+| Plate Armour | 8–15 | 135% | -0.3 speed |
+| Shadow Garb | 10–15 | 70% | +10 dexterity, +0.2 speed |
+| **Drowned Mail** | 0–6 | 100% | You heal twice as fast |
+| **Bear Hide** | 3–9 | 90% | +50 health, +3 attack |
+| **Zmey Scales** | 6–15 | 100% | +7 attack |
+| **Robe of Stars** | 8–15 | 70% | +10 attack, +6 dexterity |
+| **Widow’s Veil** | 10–15 | 80% | +0.3 speed, a kill restores 2% health |
+| **Koshchei’s Plate** | 10–15 | 125% | -0.2 speed, you heal 2.5 times as fast |
+
+#### Rings
+
+| Model | Tiers | HP | What sets it apart |
+|---|---|---|---|
+| Ring | 0–15 | 100% | – |
+| Iron Band | 1–7 | 50% | +3 defence |
+| Garnet Ring | 1–8 | 40% | +4 attack |
+| Emerald Ring | 3–10 | 40% | +7 dexterity |
+| Amber Ring | 4–11 | 70% | You heal 1.5 times as fast |
+| Bone Ring | 6–15 | 70% | A kill restores 1% health |
+| Sapphire Ring | 8–15 | 60% | +0.3 speed |
+| Signet Ring | 9–15 | 40% | +8 attack |
+| **Gravedigger’s Ring** | 0–6 | 100% | A kill restores 3% health |
+| **Serpent Ring** | 2–9 | 70% | +10 dexterity |
+| **Drowner’s Pearl** | 4–11 | 100% | +4 defence, you heal 1.5 times as fast |
+| **Wolf Ring** | 6–13 | 60% | +7 attack, +0.2 speed |
+| **Eye of Likho** | 8–15 | 10% | +12 attack, +8 dexterity |
+| **Frozen Tear** | 9–15 | 90% | +9 defence |
+| **Ring of Koshchei** | 11–15 | 80% | +5 attack, a kill restores 4% health |
 
 ### Bosses and shared rules
 
@@ -380,12 +535,12 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 Points belong to a character. The board is shared by everyone and shows nickname, class, level and points.
 
-- Regular monster: `level^1.5` points. Elite × 5, boss × 50.
+- Regular monster: `level^1.5` points. Leader of a group × 3, its minion × 0.4, elite × 5, boss × 50.
 - The bonus for **equipped** gear adds up across all four slots:
 
 | Item property | Bonus per slot |
 |---|---|
-| Tier | +1% per tier (0–6%) |
+| Tier | +0.4% per tier (0–6%) |
 | Rare | an extra +5% |
 | Collector | an extra +10% |
 
@@ -440,7 +595,7 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites and leaders of groups 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.

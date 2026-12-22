@@ -16,6 +16,7 @@ test('a weapon is compared with the equipped one', () => {
     tier: 1,
     stats: [
       { label: 'Damage', value: 48, equipped: 28 },
+      { label: 'Shots/s', value: 1.6, equipped: 1.6 },
       { label: 'Range', value: 8, equipped: 8 },
     ],
     effects: ['Fires a third bolt'],

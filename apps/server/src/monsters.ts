@@ -24,8 +24,17 @@ const REST = { min: 1, max: 4 };
 const REACTION = 0.4;
 /** Seconds without attacks when a monster changes its way of fighting. */
 const CHANGE = 1.2;
-/** The part of the full HP that comes back each second on the way home. */
-const HEALING = 0.2;
+/** The part of the full HP that comes back each second to a monster that is not fighting. */
+export const HEALING = 0.02;
+/** Seconds after the last hit before the healing starts. */
+export const HEALING_DELAY = 5;
+/**
+ * On its way home a monster turns against whoever hits it only within this part of its leash.
+ * Farther away it would run into the end of the leash again at once.
+ */
+const TURNING_BACK = 0.5;
+/** How far apart the members of a group stand while they fight, in tiles. */
+const PERSONAL_SPACE = 1;
 /** Seconds between two searches for the way. */
 const ROUTE_INTERVAL = 0.25;
 /** How far from its favourite distance a monster fights without moving, in tiles. */
@@ -45,6 +54,8 @@ export interface Spawn extends Vector {
   level: number;
   /** The building it lives in, if any. */
   lair?: Lair;
+  /** Monsters of a map with the same number belong to one group. */
+  group?: number;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
 }
@@ -59,6 +70,8 @@ export interface Monster extends EntityState {
   attackers: Set<EntityState>;
   /** Where it appeared and returns to. */
   home: Spawn;
+  /** The living members of its group, itself included. Those living alone share nothing. */
+  group: Set<Monster>;
   state: 'idle' | 'chase' | 'fight' | 'return';
   /** The player it chases or fights. */
   target: EntityState | null;
@@ -74,17 +87,20 @@ export interface Monster extends EntityState {
   attack: number;
   /** Ticks until the next attack. */
   wait: number;
+  /** Ticks until its wounds start to heal. */
+  sore: number;
   /** The multiplier of its speed, below 1 when something slows it. */
   pace: number;
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
 
-export function createMonster(id: number, home: Spawn): Monster {
+/** Creates a monster at home and adds it to its group. */
+export function createMonster(id: number, home: Spawn, group = new Set<Monster>()): Monster {
   const { kind } = home;
   const species = MONSTERS[kind];
   const hp = monsterHp(species.hp, home.level);
-  return {
+  const monster: Monster = {
     id,
     kind,
     species,
@@ -96,6 +112,7 @@ export function createMonster(id: number, home: Spawn): Monster {
     maxHp: hp,
     attackers: new Set(),
     home,
+    group,
     state: 'idle',
     target: null,
     stroll: null,
@@ -104,8 +121,11 @@ export function createMonster(id: number, home: Spawn): Monster {
     phase: -1,
     attack: 0,
     wait: 0,
+    sore: 0,
     pace: 1,
   };
+  group.add(monster);
+  return monster;
 }
 
 function enter(monster: Monster, state: Monster['state']) {
@@ -114,23 +134,32 @@ function enter(monster: Monster, state: Monster['state']) {
   monster.route = { waypoint: null, ticks: 0 };
 }
 
+/** Makes a monster chase someone, and the idle members of its group with it. */
+function pursue(monster: Monster, target: EntityState) {
+  monster.target = target;
+  enter(monster, 'chase');
+  for (const mate of monster.group) if (mate.state === 'idle') pursue(mate, target);
+}
+
 /**
  * Makes a monster go after whoever hit it, also from beyond its detection range, unless the
  * attacker is hidden.
  */
 export function provoke(monster: Monster, attacker: EntityState, hidden = false) {
   monster.attackers.add(attacker);
-  if (monster.state !== 'idle' || hidden) return;
-  monster.target = attacker;
-  enter(monster, 'chase');
+  monster.sore = ticks(HEALING_DELAY);
+  if (hidden) return;
+  const { state, home, species } = monster;
+  const isNearHome = distance(monster, home) <= species.leash * TURNING_BACK;
+  if (state === 'idle' || (state === 'return' && isNearHome)) pursue(monster, attacker);
 }
 
 /** Makes a monster go after this player instead of anyone else, unless it is on its way home. */
 export function lure(monster: Monster, player: EntityState) {
   if (monster.state === 'return') return;
   monster.attackers.add(player);
-  monster.target = player;
-  if (monster.state === 'idle') enter(monster, 'chase');
+  if (monster.state === 'idle') pursue(monster, player);
+  else monster.target = player;
 }
 
 /** Makes a monster stop and look around for this many ticks, because its target has vanished. */
@@ -139,6 +168,19 @@ export function lose(monster: Monster, ticks: number) {
   monster.target = null;
   enter(monster, 'idle');
   monster.rest = ticks;
+}
+
+/**
+ * Runs one tick of healing, which a fight or a chase stops. At full health the monster forgets who
+ * hurt it.
+ */
+export function recover(monster: Monster) {
+  if (monster.sore > 0) monster.sore--;
+  const { state, hp, maxHp, sore } = monster;
+  if (hp === maxHp || sore > 0 || (state !== 'idle' && state !== 'return')) return;
+  monster.hp = Math.min(maxHp, hp + (maxHp * HEALING) / TICKS_PER_SECOND);
+  monster.health = monster.hp / maxHp;
+  if (monster.hp === maxHp) monster.attackers.clear();
 }
 
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
@@ -159,13 +201,14 @@ export function act(
   if (monster.target && hasEscaped(monster, monster.target, players)) monster.target = null;
   // Someone else may be close enough to go on with.
   if (!monster.target) {
-    monster.target = nearest(monster, players);
-    if (monster.target) enter(monster, 'chase');
+    const found = nearest(monster, players);
+    if (found) pursue(monster, found);
   }
   const { target } = monster;
   if (!target) {
-    // Hurt and idle is only a monster that lost its target. When it gives up, it goes home.
-    const givesUp = monster.hp < monster.maxHp && monster.rest <= 0;
+    // Idle and away from home is only a monster that lost its target. After a while it gives up.
+    const isAway = distance(monster, home) > WANDER_RADIUS + 0.01;
+    const givesUp = isAway && monster.rest <= 0;
     if (monster.state === 'idle' && !givesUp) wander(monster, map);
     else enter(monster, 'return');
     return null;
@@ -195,6 +238,8 @@ export function act(
     const x = away > 0 ? monster.x - target.x : 1;
     const to = { x: monster.x + x, y: monster.y + monster.y - target.y };
     step(monster, map, to, species.speed * BACKING_SPEED);
+  } else {
+    makeRoom(monster, map);
   }
 
   const volley = pattern[monster.attack];
@@ -257,18 +302,31 @@ function follow(monster: Monster, map: TileMap, to: Vector) {
 }
 
 function goHome(monster: Monster, map: TileMap) {
-  const { home, maxHp } = monster;
+  const { home } = monster;
   // Without a way back it would be stuck for good, so then it simply appears at home.
   if (!follow(monster, map, home)) Object.assign(monster, { x: home.x, y: home.y });
-  monster.hp = Math.min(maxHp, monster.hp + (maxHp * HEALING) / TICKS_PER_SECOND);
-  if (distance(monster, home) < 0.01) {
-    monster.hp = maxHp;
-    monster.attackers.clear();
-    monster.phase = -1;
-    monster.attack = 0;
-    enter(monster, 'idle');
+  if (distance(monster, home) >= 0.01) return;
+  enter(monster, 'idle');
+  // Those who only drew it away without hurting it.
+  if (monster.hp === monster.maxHp) monster.attackers.clear();
+}
+
+/** Steps aside from the members of the group that stand too close, so that each can be seen. */
+function makeRoom(monster: Monster, map: TileMap) {
+  let x = 0;
+  let y = 0;
+  for (const mate of monster.group) {
+    if (mate === monster || distance(mate, monster) >= PERSONAL_SPACE) continue;
+    x += monster.x - mate.x;
+    y += monster.y - mate.y;
+    // On the very same spot each of them picks its own direction.
+    if (mate.x === monster.x && mate.y === monster.y) {
+      x += Math.cos(monster.id);
+      y += Math.sin(monster.id);
+    }
   }
-  monster.health = monster.hp / maxHp;
+  if (x === 0 && y === 0) return;
+  step(monster, map, { x: monster.x + x, y: monster.y + y }, monster.species.speed * WANDER_SPEED);
 }
 
 function wander(monster: Monster, map: TileMap) {

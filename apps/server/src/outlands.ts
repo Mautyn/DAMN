@@ -11,6 +11,7 @@ import {
 import { build, isIn, planLairs, type Lair } from './lairs.js';
 import type { Spawn } from './monsters.js';
 import { createNoise, createRandom } from './random.js';
+import { isClear } from './route.js';
 
 export const OUTLANDS_SIZE = 512;
 /** The starting point, on both axes. */
@@ -90,7 +91,13 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
 
 /** The part of the monsters that are elite. */
 const ELITE_SHARE = 0.03;
-/** At most one monster lives in each square of this many tiles, so that they do not crowd. */
+/** How many minions follow a leader. Where there is no room for that many, no group lives. */
+const MINIONS = { min: 3, max: 5 };
+/** How far from their leader the minions live, in tiles. */
+const GROUP_RADIUS = 2.2;
+/** No group lives closer to the starting point, so that new characters meet single monsters first. */
+const GROUP_FREE = 26;
+/** At most one monster or group lives in each square of this many tiles, so that they do not crowd. */
 const TERRITORY = 8;
 
 /** Tiles from the starting point to the middle of a tile. */
@@ -199,22 +206,49 @@ export function reachable(map: TileMap, from: Vector) {
 /** Where monsters live. The farther from the starting point, the stronger and the denser. */
 export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []): Spawn[] {
   const random = createRandom(seed);
+  // Separate, so that groups do not change where the other monsters live.
+  const randomGroup = createRandom(seed + 1);
   const spawns: Spawn[] = lairs.flatMap((lair) => lair.spawns);
+  let groups = 0;
   for (let top = 0; top < OUTLANDS_SIZE; top += TERRITORY)
     for (let left = 0; left < OUTLANDS_SIZE; left += TERRITORY) {
       const x = left + Math.floor(random() * TERRITORY);
       const y = top + Math.floor(random() * TERRITORY);
       const distance = distanceOf(x, y);
-      const { name, monsters, elite } = zoneAt(distance);
+      const { name, monsters, elite, group } = zoneAt(distance);
       if (random() > TERRITORY ** 2 / LANDSCAPES[name].roominess) continue;
       if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
-      if (lairs.some((lair) => isIn(lair, { x, y }, 1))) continue;
+      // With room for the minions of a group.
+      if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;
       const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
       const kind = random() < ELITE_SHARE ? elite : regular;
       // Its body is in the middle of the tile.
-      spawns.push({ x: x + 0.5, y: y + 0.7, kind, level: monsterLevelAt(distance) });
+      const home = { x: x + 0.5, y: y + 0.7, kind, level: monsterLevelAt(distance) };
+      if (kind !== elite && distance >= GROUP_FREE && randomGroup() < group.share) {
+        const leader = { ...home, kind: group.leader, group: groups + 1 };
+        const minions = minionsOf(leader, group.minion, map, randomGroup);
+        if (minions.length >= MINIONS.min) {
+          spawns.push(leader, ...minions);
+          groups++;
+          continue;
+        }
+      }
+      spawns.push(home);
     }
   return spawns;
+}
+
+/** Places the minions in a ragged circle around their leader, except where something stands. */
+function minionsOf(leader: Spawn, kind: MonsterKind, map: TileMap, random: () => number) {
+  const count = MINIONS.min + Math.floor(random() * (MINIONS.max - MINIONS.min + 1));
+  const turn = random();
+  return Array.from({ length: count }, (_, i) => {
+    const angle = ((i + turn) / count) * 2 * Math.PI;
+    const away = GROUP_RADIUS * (0.7 + 0.3 * random());
+    const x = leader.x + Math.cos(angle) * away;
+    const y = leader.y + Math.sin(angle) * away;
+    return { ...leader, kind, x, y };
+  }).filter((home) => isClear(map, leader, home));
 }
 
 /** Generated for the first copy and then reused. */
