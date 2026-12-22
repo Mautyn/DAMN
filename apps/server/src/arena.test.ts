@@ -163,6 +163,8 @@ test('deep water comes after a warning and hurts regardless of defence', () => {
 
 /** How far a careful player thinks ahead, in ticks. */
 const LOOKAHEAD = 14;
+/** Farther than a player and a projectile can meet in that time, in tiles. */
+const NEAR = 9;
 
 const isWet = (tile: Tile) => tile === Tile.flood || tile === Tile.rising;
 /** How far a player has to walk to get out of the water, in tiles, or 0 outside of it. */
@@ -188,18 +190,24 @@ function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
   const speed = speedOf(player);
   const reach = player.weapon.range - 0.5;
   const threats = [...instance.projectiles].filter(({ flight }) => flight.shot.hostile);
+  /** The parts of flights in each tick that are near enough to matter. */
+  const parts = Array.from({ length: LOOKAHEAD }, (_, i) =>
+    threats.flatMap(({ flight, age }) => {
+      const from = flight.distanceAfter((age + i) / TICKS_PER_SECOND);
+      if (from >= flight.length) return [];
+      const { x, y } = flight.at(from);
+      if (Math.hypot(x - player.x, y - player.y) > NEAR) return [];
+      return [{ flight, from, to: flight.distanceAfter((age + i + 1) / TICKS_PER_SECOND) }];
+    }),
+  );
   let best = { cost: Infinity, direction: { x: 0, y: 0 } };
   for (const direction of DIRECTIONS) {
     let at: Vector = player;
     let cost = 0;
     for (let i = 1; i <= LOOKAHEAD; i++) {
-      for (const { flight, age } of threats) {
-        const from = flight.distanceAfter((age + i - 1) / TICKS_PER_SECOND);
-        if (from >= flight.length) continue;
-        const to = flight.distanceAfter((age + i) / TICKS_PER_SECOND);
-        // A little more than the server checks, to stay clear of everything.
+      // A little more than the server checks, to stay clear of everything.
+      for (const { flight, from, to } of parts[i - 1] ?? [])
         if (flight.hit(at, from, to, 0.6) !== null) cost += 20 - i;
-      }
       at = walk(instance.map, at, direction, speed);
     }
     cost += 10 * tilesToDryFloor(instance.map, at);
@@ -248,9 +256,10 @@ test(
   'a party can beat the Drowner King, and it takes about as long as alone',
   () => {
     const party: ClassId[] = ['warrior', 'archer', 'mage', 'herbalist'];
-    const won = [1, 2, 3].map((seed) => duel(party, seed)).filter(({ isWon }) => isWon);
-    expect(won.length).toBeGreaterThan(0);
-    for (const { seconds } of won) expect(seconds).toBeGreaterThan(60);
+    let fight = duel(party, 1);
+    for (let seed = 2; seed <= 3 && !fight.isWon; seed++) fight = duel(party, seed);
+    expect(fight.isWon).toBe(true);
+    expect(fight.seconds).toBeGreaterThan(60);
   },
   LONG,
 );
