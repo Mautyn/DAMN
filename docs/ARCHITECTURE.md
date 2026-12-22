@@ -19,6 +19,7 @@ The game needs a process that runs all the time and WebSockets, so **ordinary we
 ```
 apps/client      the game in the browser, UI, sound
 apps/server      game loop, world instances, account API
+apps/demo        the client and the server in one page, for GitHub Pages
 packages/shared  formulas, protocol, class, monster and item data
 packages/art     pixel art sources and the atlas builder
 tools/sim        balance simulator and load-test bots (from M3)
@@ -136,6 +137,15 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 5. A daily database backup leaves the VPS. Restoring it is tested before launch.
 
 The one-time setup is described in [DEPLOY.md](DEPLOY.md).
+
+### Demo on GitHub Pages
+
+GitHub Pages serves only files, so `apps/demo` runs the server code in the player's browser: the same world, character API and migrations, with PGlite stored in IndexedDB instead of PostgreSQL. A local stand-in replaces the WebSocket and `fetch('/api/…')`, so the client does not know the difference, and game changes reach the demo by themselves.
+
+- There is one player and no login. Characters stay in that browser and never move to the real game.
+- Server code that the demo uses must not need Node.js at run time. The build or `e2e/demo.spec.ts` fails if it does.
+- The first visit downloads about 10 MB, mostly PGlite.
+- Only one tab can be open, because PGlite does not share its files.
 
 ### State of the domain (2026-12-22)
 
