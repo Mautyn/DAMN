@@ -51,12 +51,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Monsters near the start have less health, and they get harder more slowly farther away.',
   },
   {
-    id: 'shared-loot',
-    status: 'started',
-    title: 'Loot for other classes',
-    text: 'Monsters also drop items that other classes can use, to keep for another character.',
-  },
-  {
     id: 'load-tests',
     status: 'started',
     title: 'Load tests',
@@ -74,6 +68,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: 'This board',
     text: 'What is done and what comes next, with suggestions and reactions of players.',
+  },
+  {
+    id: 'shared-loot',
+    status: 'done',
+    title: 'Loot for other classes',
+    text: 'Monsters also drop items that other classes can use, to keep for another character.',
   },
   {
     id: 'account-security',
