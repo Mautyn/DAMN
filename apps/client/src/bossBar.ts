@@ -3,13 +3,13 @@ import type { WorldMessage } from './connection.js';
 import { createBar, el } from './ui/components.js';
 
 /**
- * The name and health of a boss that has been hurt, with a notch where each phase begins. In the
- * panel, because above the fight it would cover projectiles.
+ * The name and health of a boss that has been hurt, with a notch where each phase begins. It
+ * takes the place of the name of the location in the panel, because above the fight it would cover
+ * projectiles.
  */
 export function createBossBar() {
-  const name = el('strong', 'title');
   const bar = createBar('boss', 'Health of the boss');
-  const root = el('div', '', name, bar.root);
+  const root = el('div', '', bar.root);
   root.id = 'boss';
   root.hidden = true;
   let kind: Kind | null = null;
@@ -28,7 +28,8 @@ export function createBossBar() {
       if (boss.kind === kind) return;
       kind = boss.kind;
       const { name: title = '', phases = [] } = MONSTERS[boss.kind];
-      name.textContent = title;
+      bar.setText(title);
+      bar.root.ariaLabel = `Health of ${title}`;
       const notches = phases.map(({ below }) => {
         const notch = el('i');
         notch.style.setProperty('--at', String(below));

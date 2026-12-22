@@ -11,6 +11,7 @@ const ACTIONS: Record<Action, string> = {
   manaPotion: 'Mana',
   interact: 'Interact',
   teleport: 'Teleport',
+  character: 'Character',
   party: 'Party',
   ranking: 'Ranking',
 };
@@ -19,7 +20,10 @@ const ACTIONS: Record<Action, string> = {
 export const nameOf = (code: string) =>
   code.replace(/^(Key|Digit)/, '').replace(/(?<=[a-z])(?=[A-Z0-9])/g, ' ');
 
-/** A button that opens the settings, and the window itself. Escape does both too. */
+/**
+ * The window with the settings, which Escape opens and closes too, and a button for the screens that
+ * have none of their own.
+ */
 export function createSettingsWindow(settings: SettingsStore, onEffects: () => void) {
   const slider = (label: string, channel: 'music' | 'effects') => {
     const input = el('input');
@@ -35,7 +39,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
   // Lets the player hear how loud effects are now.
   effects.input.addEventListener('change', onEffects);
 
-  const toggle = (label: string, name: 'projectiles' | 'shake', shown = label) => {
+  const toggle = (label: string, name: 'projectiles' | 'shake') => {
     const button = createButton('', () => settings.set({ [name]: !settings.get()[name] }));
     button.role = 'switch';
     button.ariaLabel = label;
@@ -43,7 +47,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
       button.textContent = current[name] ? 'On' : 'Off';
       button.ariaChecked = String(current[name]);
     });
-    return el('div', 'option', el('span', 'caps muted', shown), button);
+    return el('div', 'option', el('span', 'caps muted', label), button);
   };
 
   /** The action waiting for its new key. */
@@ -80,10 +84,9 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
       ...keys.map(({ action, button }) =>
         el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
       ),
-      // Beside the last key, so that the window fits on the smallest screen.
-      toggle('Screen shake', 'shake', 'Shake'),
+      toggle('Screen shake', 'shake'),
+      toggle('Others’ shots', 'projectiles'),
     ),
-    toggle('Others’ projectiles', 'projectiles'),
     close,
   );
   dialog.ariaLabel = 'Settings';
@@ -120,6 +123,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
   document.body.append(opener, dialog);
 
   return {
+    open,
     /** While it is open the character neither walks nor shoots. */
     isOpen: () => dialog.open,
   };

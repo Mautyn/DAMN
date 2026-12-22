@@ -8,5 +8,8 @@ export function formatChange(value: number, equipped: number) {
   } as const;
 }
 
+/** Points are kept with fractions, but players see only whole ones: 12,480. */
+export const formatPoints = (points: number) => Math.floor(points).toLocaleString('en');
+
 /** Luck comes in whole percent and is shown as a multiplier, such as 1.0 or 0.95. */
 export const formatLuck = (percent: number) => (percent / 100).toFixed(percent % 10 === 0 ? 1 : 2);

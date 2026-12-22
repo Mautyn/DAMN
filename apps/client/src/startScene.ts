@@ -24,19 +24,25 @@ const GRAVES = [
 /** The light of the plaza, from the centre of the screen. */
 const LIGHT = { y: 20, radius: 60, fade: 150 };
 const DARKNESS = 0.72;
+/** Behind the windows of the menu it is almost night, so that they are easier to read. */
+const MENU_DARKNESS = 0.86;
 
 type Frames = (name: AnimationName) => Texture[];
 
 /** Animated start page backdrop, drawn around the centre of the screen. */
 export function createStartScene(frames: Frames) {
   const root = new Container();
-  const ground = root.addChild(new Container());
-  const shadows = root.addChild(new Container());
-  const actors = root.addChild(new Container());
+  /** Beside the login form, which takes the right half of the screen. */
+  const place = root.addChild(new Container());
+  const ground = place.addChild(new Container());
+  const shadows = place.addChild(new Container());
+  const actors = place.addChild(new Container());
   const night = root.addChild(new Sprite());
   night.anchor.set(0.5);
   night.texture = createNight(1, 1, DARKNESS, []);
   const overlay = root.addChild(new Container());
+  /** The well and the fight next to it. */
+  const show = [] as Sprite[];
 
   const add = (parent: Container, name: AnimationName, anchorY = 1) => {
     const sprite = parent.addChild(new Sprite(frames(name)[0]));
@@ -59,11 +65,39 @@ export function createStartScene(frames: Frames) {
   shadows.alpha = 0.5;
   const pick = add(actors, 'projectiles/pickaxe/fly', 0.5);
   // Threats are drawn above the darkness, so they are never dimmed.
-  const drop = add(overlay, 'monster-projectiles/droplet/fly', 0.5);
+  const threats = root.addChild(new Container());
+  const drop = add(threats, 'monster-projectiles/droplet/fly', 0.5);
+  show.push(well, hero, monster, heroShadow, monsterShadow);
 
   const logo = add(overlay, 'ui/logo/idle', 0);
   const lamp = add(overlay, 'ui/lantern/unlit');
   let online = false;
+  let menu = false;
+  let screen = { width: 1, height: 1 };
+
+  function layOut() {
+    // Integer scaling only, otherwise pixels would differ in size.
+    const scale = Math.max(
+      1,
+      Math.floor(Math.min(screen.width / MIN_WIDTH, screen.height / MIN_HEIGHT)),
+    );
+    const width = Math.ceil(screen.width / scale);
+    const height = Math.ceil(screen.height / scale);
+    // Whole tiles, so that the ground reaches both edges either way.
+    const left = menu ? 0 : -Math.round(width / 4 / TILE) * TILE;
+    root.scale.set(scale);
+    root.position.set(Math.floor(screen.width / 2), Math.floor(screen.height / 2));
+    place.position.x = threats.position.x = left;
+    logo.position.set(0, -Math.floor(height / 2) + 12);
+    lamp.position.set(left, Math.floor(height / 2) - 8);
+    layGround(width - 2 * left, height);
+    for (const sprite of show) sprite.visible = !menu;
+    logo.visible = lamp.visible = !menu;
+    night.texture.destroy(true);
+    night.texture = createNight(width, height, menu ? MENU_DARKNESS : DARKNESS, [
+      { ...LIGHT, x: width / 2 + left, y: height / 2 + (menu ? 0 : LIGHT.y) },
+    ]);
+  }
 
   function layGround(width: number, height: number) {
     ground.removeChildren().forEach((child) => child.destroy());
@@ -96,23 +130,15 @@ export function createStartScene(frames: Frames) {
     setOnline(value: boolean) {
       online = value;
     },
-    resize(screenWidth: number, screenHeight: number) {
-      // Integer scaling only, otherwise pixels would differ in size.
-      const scale = Math.max(
-        1,
-        Math.floor(Math.min(screenWidth / MIN_WIDTH, screenHeight / MIN_HEIGHT)),
-      );
-      const width = Math.ceil(screenWidth / scale);
-      const height = Math.ceil(screenHeight / scale);
-      root.scale.set(scale);
-      root.position.set(Math.floor(screenWidth / 2), Math.floor(screenHeight / 2));
-      logo.position.set(0, -Math.floor(height / 2) + 12);
-      lamp.position.set(0, Math.floor(height / 2) - Math.ceil(64 / scale));
-      layGround(width, height);
-      night.texture.destroy(true);
-      night.texture = createNight(width, height, DARKNESS, [
-        { ...LIGHT, x: width / 2, y: height / 2 + LIGHT.y },
-      ]);
+    /** Whether windows of the menu cover the middle of the scene, instead of the login form. */
+    setMenu(value: boolean) {
+      if (value === menu) return;
+      menu = value;
+      layOut();
+    },
+    resize(width: number, height: number) {
+      screen = { width, height };
+      layOut();
     },
     /** A looping 4 s skirmish, time in seconds. */
     update(time: number) {
@@ -134,9 +160,9 @@ export function createStartScene(frames: Frames) {
       if (t >= 1.6 && t < 2) animate(monster, 'monsters/drowner/attack', (t - 1.6) * 5);
       else animate(monster, 'monsters/drowner/idle', time * 2);
 
-      pick.visible = t >= 1.2 && t < 1.9;
+      pick.visible = !menu && t >= 1.2 && t < 1.9;
       pick.position.set(Math.round(-32 + (t - 1.2) * 115), 44);
-      drop.visible = t >= 1.8 && t < 2.6;
+      drop.visible = !menu && t >= 1.8 && t < 2.6;
       drop.position.set(Math.round(48 - (t - 1.8) * 105), 45);
       animate(drop, 'monster-projectiles/droplet/fly', time * 10);
     },

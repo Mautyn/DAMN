@@ -1,7 +1,8 @@
 import {
   armourDefence,
   CLASS_ITEMS,
-  classItemEffect,
+  classOf,
+  fits,
   partsWorn,
   playerDamage,
   powerOf,
@@ -31,6 +32,20 @@ export const slotContent = ({ name, kind, type, rarity }: Item): SlotContent => 
   rarity,
   icon: `ui/${PICTURES[kind]}/${type}` as AnimationName,
 });
+
+/** Whether the item in one position can go to another, where it changes places with what is there. */
+export function canMove(
+  items: readonly (Item | null)[],
+  from: number,
+  to: number,
+  classId: ClassId,
+): boolean {
+  const moved = items[from];
+  const swapped = items[to];
+  return (
+    !!moved && from !== to && fits(moved, to, classId) && (!swapped || fits(swapped, from, classId))
+  );
+}
 
 /** The numbers of an item, or of an empty slot of this kind. */
 function numbersOf(kind: ItemKind, item: Item | undefined, classId: ClassId) {
@@ -76,7 +91,7 @@ export function describeItem(
   const before = numbersOf(item.kind, equipment[item.kind], wearer);
   const effects = [
     ...(item.kind === 'classItem'
-      ? [classItemEffect(wearer), `Costs ${CLASS_ITEMS[wearer].mana} mana`]
+      ? [classOf(wearer).itemEffect, `Costs ${CLASS_ITEMS[wearer].mana} mana`]
       : []),
     ...(item.trait ? [item.trait.text] : []),
   ];

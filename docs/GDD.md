@@ -30,7 +30,8 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Drink a mana potion | V |
 | Teleport to town | R |
 | Interact (portal, storage, loot) | E |
-| Inventory | I |
+| Stats of the character | I |
+| Move an item | drag it between slots, or onto the ground to drop it |
 
 Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
@@ -681,11 +682,14 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 ### Layout ⚑
 
-The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 screen.
+The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack, luck and the teleport to town. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack and luck. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
-- **Item description** opens next to the panel. The inventory key opens the character's stats.
+- **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest.
+- **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
+- **Menu:** the login form stands next to the well with the fight. The screens after it have a darker background without them.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
 - **Comparison:** the item description shows the difference from the equipped item: green is better, red is worse.
@@ -693,7 +697,8 @@ The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 
 | | |
 |---|---|
 | ![HUD](images/ui-hud.png) | ![Character select](images/ui-select.png) |
-| ![Character creation](images/ui-create.png) | ![Inventory](images/ui-inventory.png) |
+| ![Character creation](images/ui-create.png) | ![Character and item](images/ui-inventory.png) |
+| ![Login](images/ui-login.png) | |
 
 ## 13. Art style and sound
 

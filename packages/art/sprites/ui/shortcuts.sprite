@@ -1,0 +1,57 @@
+# The buttons under the backpack: to town, character, party, ranking, settings.
+size 11 9
+
+frame town-0
+.....0.....
+....0n0....
+...0nnn0...
+..0nnnnn0..
+.0nnnnnnn0.
+00b99999900
+.0b99qq990.
+.0b99qq990.
+.000000000.
+
+frame character-0
+...00000...
+..0555540..
+..0555440..
+..0b0b040..
+..0bbbb00..
+.00000000..
+0nnnnnnm0..
+0nnnnnnm0..
+000000000..
+
+frame party-0
+..000.000..
+.0qq000kk0.
+.0qqq0kkk0.
+.0bb000bb0.
+..000.000..
+.0qqq0kkk0.
+0qqqq0kkkk0
+0qqqq0kkkk0
+00000000000
+
+frame ranking-0
+.000000000.
+0q0qqqqp0q0
+0q0qqqqp0q0
+.00qqqqp00.
+...0qqp0...
+....0q0....
+....0q0....
+..0qqqpp0..
+..0000000..
+
+frame settings-0
+....000....
+.00055000..
+.05555550..
+.05500540..
+005500540..
+.05555540..
+.05444440..
+.00044000..
+....00.....

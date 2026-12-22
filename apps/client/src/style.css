@@ -24,14 +24,15 @@ canvas {
   text-align: center;
 }
 
+/* Beside the well, which moves to the left half of the screen, and below the logo. */
 #login {
   position: fixed;
-  inset: auto 0 calc(8 * var(--px));
-  margin: auto;
+  inset: calc(52 * var(--px)) calc(6 * var(--px)) calc(4 * var(--px)) auto;
+  margin: auto 0;
   display: grid;
   gap: calc(4 * var(--px));
-  width: calc(220 * var(--px));
-  max-width: 100vw;
+  width: clamp(176 * var(--px), 50vw - 8 * var(--px), 220 * var(--px));
+  height: max-content;
   max-height: 100vh;
   overflow: auto;
 }
@@ -42,11 +43,6 @@ canvas {
 
 #login p:empty {
   display: none;
-}
-
-/* Room for the settings button, until the HUD takes it over. */
-.side-panel {
-  padding-top: calc(23 * var(--px));
 }
 
 /* The message stays in the middle of what the panel leaves free. */
@@ -62,7 +58,6 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 #vitals,
-#boss,
 .inventory {
   display: grid;
   gap: calc(2 * var(--px));
@@ -74,7 +69,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 /* What the chosen item does, next to the panel. */
-.description {
+.item-description {
   position: fixed;
   right: calc(91 * var(--px));
   inset-block: 0;
@@ -84,18 +79,18 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 /* The space above the description, which gives way to a long one on a small screen. */
-.description::before {
+.item-description::before {
   flex: 0 1 calc(23 * var(--px));
   content: '';
 }
 
-.description > * {
+.item-description > * {
   flex: none;
   pointer-events: auto;
 }
 
-/* The chest of the vault, on the other side of the screen from the backpack. */
-.chest {
+/* On the other side of the screen from the panel. */
+.left-window {
   position: fixed;
   inset: 0 auto 0 0;
   display: grid;
@@ -105,6 +100,23 @@ body:has(> .side-panel:not([hidden])) > #status {
   height: max-content;
   margin: auto 0;
   text-align: center;
+}
+
+.left-window.character {
+  width: calc(112 * var(--px));
+}
+
+/* The health of a boss takes the place of the name of the location. */
+.place:has(+ #boss:not([hidden])) {
+  display: none;
+}
+
+/* An item on its way to another slot, in the middle of which the mouse is. */
+.drag-picture {
+  position: fixed;
+  inset: 0 auto auto 0;
+  margin: calc(-8 * var(--px));
+  pointer-events: none;
 }
 
 /* Just below the player, who stands in the middle of what the panel leaves free. */
@@ -128,29 +140,15 @@ body:has(> .side-panel:not([hidden])) > #status {
   width: calc(60 * var(--px));
 }
 
-/* In the corner of every screen, until the HUD takes it over. */
+/* In the corner of the screens that have no such button of their own. */
 #settings {
   position: fixed;
   inset: calc(3 * var(--px)) calc(3 * var(--px)) auto auto;
-}
-
-/* Next to the settings. */
-#party {
-  position: fixed;
-  inset: calc(3 * var(--px)) calc(49 * var(--px)) auto auto;
-}
-
-/* In the other corner, because the panel has no room for a third button. */
-#ranking {
-  position: fixed;
-  inset: calc(3 * var(--px)) auto auto calc(3 * var(--px));
-}
-
-/* Narrower than others, so that both fit above the panel. */
-#settings,
-#party,
-#ranking {
   padding: 0 calc(2 * var(--px));
+}
+
+body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
+  display: none;
 }
 
 .minimap {
@@ -227,7 +225,8 @@ dialog.window.ranking {
 }
 
 .ranking .board {
-  max-height: calc(96 * var(--px));
+  /* What the rest of the window leaves. */
+  max-height: calc(100vh - 74 * var(--px));
   overflow: auto;
 }
 
@@ -286,6 +285,11 @@ dialog.window.ranking {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(2 * var(--px)) calc(8 * var(--px));
+}
+
+/* Two columns of long names. */
+dialog.window.settings {
+  width: calc(284 * var(--px));
 }
 
 /* Closer together, so that all keys fit on the smallest screen. */

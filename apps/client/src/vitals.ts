@@ -3,10 +3,7 @@ import type { WorldMessage } from './connection.js';
 import { createBar, createPotion, el } from './ui/components.js';
 import { formatLuck } from './ui/format.js';
 
-/**
- * The level, luck, health, mana, potions and experience of the player. The full HUD will take their
- * place.
- */
+/** The level, luck, health, mana, potions and experience of the player. */
 export function createVitals(
   onDrink: (potion: PotionKind) => void,
   keyName: (potion: PotionKind) => string,
