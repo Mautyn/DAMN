@@ -35,6 +35,8 @@ function arena(level = 1) {
   const [monster] = instance.monsters as unknown as Iterable<Monster>;
   if (!monster) throw new Error('No monster');
   monster.species = { ...monster.species, speed: 0, detection: 0, pattern: [] };
+  // A hurt monster that has rested goes home and heals, in the middle of a test if unlucky.
+  monster.rest = Infinity;
   const addPlayer = (classId: ClassId = 'warrior', playerLevel = 1) => {
     const { player } = new World().join({ ...newProgress(), level: playerLevel }, classId);
     Object.assign(player, { id: ++id, x: HOME.x - 2, y: HOME.y });
