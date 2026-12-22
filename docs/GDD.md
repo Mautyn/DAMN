@@ -186,7 +186,7 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 | Fans of the great toad | 14 damage | 12 | they cost the Warrior about 90% of the HP |
 | Werewolf | 850 HP, claws with 12 damage, 0.25 rad apart | 750 HP, 10 damage, 0.3 rad | its lair was harder than those of the next two zones: the Mage won 36% there and the Shade 50% |
 | Bone Priest | 12 damage | 10 | the Herbalist won 21% in its lair, the Mage 64% |
-| Guards of a lair come back after | 30 s | 90 s | whoever kills slowly and fights by the door met the same guards again and again |
+| Guards of a lair come back after | 30 s | 90 s | whoever kills slowly and fights by the door met the same guards again and again. Later 3 minutes, like every other monster |
 | Shade on level 50 | 50 DEF | 58 DEF | it lost up to 28% of the fights with a zmey |
 | Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
 | Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
@@ -263,7 +263,7 @@ Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 
 - All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes about as long to kill.
 - Whoever attacks or meets one of them has the whole group to fight. Each of them gives up and goes home on its own.
 - In a fight they keep about a tile apart, so that each can be seen and hit.
-- A killed member comes back after 30 s, like every monster, but never into a fight that its group is still in ⚑.
+- A killed member comes back after 3 minutes, like every monster, but never into a fight that its group is still in ⚑.
 - Groups take the place of 6–8% of the regular monsters, and of 35% in the small Meadows, where there would be hardly any otherwise. None live within 26 tiles of the starting point ⚑.
 
 ### Projectiles ⚑
@@ -336,26 +336,26 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite, none closer than 26 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Lairs ⚑
 
-Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 34 of them, spread around the starting point in every zone, always in the same places. The first ones are about 37 tiles from the starting point, so that new players meet weak monsters before the guards ⚑. Closed chests are gold marks on the minimap.
+Lairs are small buildings of the Outlands that players walk into straight from the map. In each lives a miniboss with four or more guards, and a chest stands at the back. There are 17 of them, spread around the starting point in every zone, always in the same places. The first ones are about 37 tiles from the starting point, so that new players meet weak monsters before the guards ⚑. Closed chests are gold marks on the minimap.
 
 | Zone | Lair | Number | Miniboss | Its phases, by HP left |
 |---|---|---|---|---|
-| Meadows | chapel | 3 | **Upir**, a vampire | fans and rings; below 50% crosses that turn by half a step |
-| Deepwood | hunting lodge | 5 | **Werewolf** | quick claws; below 60% wider ones; below 25% it howls in rings that alternate |
-| Mire | round hut | 7 | **Bog Hag** | slow fans; below 65% a spiral of three arms; below 30% four arms, one way and then the other |
-| Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
-| Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
+| Meadows | chapel | 2 | **Upir**, a vampire | fans and rings; below 50% crosses that turn by half a step |
+| Deepwood | hunting lodge | 3 | **Werewolf** | quick claws; below 60% wider ones; below 25% it howls in rings that alternate |
+| Mire | round hut | 3 | **Bog Hag** | slow fans; below 65% a spiral of three arms; below 30% four arms, one way and then the other |
+| Cinderlands | burnt smithy | 4 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
+| Blacklands | shrine | 5 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
 - The miniboss and its guards have the level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
 - In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 25 to 100 s, and the Herbalist in up to 160 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
-- **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 90 s ⚑, also only when nobody is inside.
-- An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
+- **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
+- That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
 
 ![Lairs](images/lairs.png)
 

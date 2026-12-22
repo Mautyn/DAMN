@@ -130,7 +130,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 ### Lairs
 
 - `apps/server/src/lairs.ts` has the drawing, the look, the number and the miniboss of the lairs of each zone, plans where they stand and builds them on the map of the Outlands. `outlands.ts` clears a way to those that a thicket closes off.
-- `Lairs` in the same file remembers for one copy of the Outlands who is dead in which lair and when they return. When a copy closes, `World` keeps the times of its empty lairs for the next copy it opens.
+- `Lairs` in the same file remembers for one copy of the Outlands which lairs are cleared and when killed guards of the others return. When a copy closes, `World` keeps its cleared lairs for the next copy it opens within `MEMORY_TICKS`.
 - The chest is a tile of the map. The message `chests` lists the open ones and is sent only when that changes. The loot consists of ordinary drops.
 - `phases` of a species in `monster.ts` are its other patterns by the HP left. `turn` and `fixed` of an attack make spirals and crosses. Bosses can use the same.
 
