@@ -372,7 +372,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Warrior | Maul | 7–15 | Slow, crushes all targets |
 | Warrior | Greatsword | 10–15 | Cuts three times at once |
 | Warrior | **Headsman’s Sword** | 0–6 | +1 range |
-| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets |
+| Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets and returns |
 | Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
 | Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
 | Welldigger | Pickaxe | 0–15 | – |
@@ -388,13 +388,13 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Archer | Short Bow | 1–8 | Fast, but does not reach far |
 | Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
 | Archer | Longbow | 7–15 | Reaches very far |
-| Archer | Twin Bow | 10–15 | Fires two arrows side by side |
+| Archer | Twin Bow | 10–15 | Fires two arrows that wind around each other |
 | Archer | **Gallows Bow** | 0–6 | Arrows pierce all targets |
-| Archer | **Firebird Bow** | 3–9 | Fires a fan of three arrows |
+| Archer | **Firebird Bow** | 3–9 | Fires a fan of three flames |
 | Archer | **Basilisk Crossbow** | 6–15 | Heavy bolts pierce all targets |
 | Archer | **Moonstring** | 10–15 | Very fast |
 | Shade | Daggers | 0–15 | – |
-| Shade | Sickle | 1–8 | Slower, with deeper cuts |
+| Shade | Sickle | 1–8 | Slower, with deep cuts, and returns |
 | Shade | Throwing Knives | 4–11 | Reach far |
 | Shade | Iron Claws | 7–15 | Extremely fast |
 | Shade | Throwing Stars | 10–15 | Three at a time |
@@ -404,7 +404,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
 | Mage | Staff | 0–15 | – |
 | Mage | Rod | 1–8 | One strong bolt that reaches far |
-| Mage | Skull Staff | 4–11 | A slow bolt pierces all targets |
+| Mage | Skull Staff | 4–11 | A slow raven flies through all targets |
 | Mage | Frost Staff | 7–15 | A fan of five shards |
 | Mage | Orb | 10–15 | A fast stream of bolts |
 | Mage | **Three-Eyed Staff** | 0–6 | Fires a third bolt |

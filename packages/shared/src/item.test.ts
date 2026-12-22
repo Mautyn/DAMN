@@ -17,7 +17,9 @@ import {
 } from './item.js';
 import { fireRate, monsterDefence, playerDamage, reduceDamage } from './formulas.js';
 import { MAX_TIER, MODELS } from './itemModels.js';
+import { TileMap } from './map.js';
 import { MAX_MONSTER_SPEED } from './monster.js';
+import { Flight, volley } from './projectile.js';
 import { statsOf } from './stats.js';
 import { WEAPONS } from './weapon.js';
 
@@ -132,6 +134,21 @@ test('traits work only while the item is equipped', () => {
   expect(regenerationOf({ armour: rare('archer', 'armour') })).toBe(2);
   expect(healOnKillOf({ ring: rare('archer', 'ring') })).toBeCloseTo(0.03);
   expect([regenerationOf({}), healOnKillOf({})]).toEqual([1, 0]);
+});
+
+test('every weapon can hit a target straight ahead at any distance within its range', () => {
+  const map = new TileMap(40, 20);
+  const shooter = { x: 15, y: 10 };
+  for (const item of ITEMS.values()) {
+    if (item.kind !== 'weapon' || !item.class) continue;
+    const weapon = weaponOf(item.class, { weapon: item });
+    const flights = volley(weapon, shooter, 0).map((shot) => new Flight(map, shot));
+    for (let away = 0; away <= weapon.range; away += 0.25) {
+      const target = { x: shooter.x + away, y: shooter.y };
+      const hits = flights.filter((flight) => flight.hit(target, 0, flight.length) !== null);
+      expect(hits.length, `${item.id} at ${away}`).toBeGreaterThan(0);
+    }
+  }
 });
 
 test('no equipment makes anyone slower than monsters or takes all defence', () => {
