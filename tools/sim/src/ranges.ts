@@ -1,5 +1,5 @@
 import { MAX_LEVEL } from '@damn/shared';
-import type { ClassReport } from './report.js';
+import { EARLY, FIRST, type ClassReport, type PartyReport } from './report.js';
 
 /**
  * What the game should be like, agreed in docs/GDD.md, section 6. A result outside a range is a
@@ -30,6 +30,16 @@ export const RANGES = {
   fight: { min: 0.7, max: 12 },
   /** The part of the full HP that it costs. */
   lost: { min: 0, max: 0.5 },
+  /** The part of the fights won alone against an elite or a group, without potions. */
+  strong: { min: 0.75, max: 1 },
+  /** The same in a lair, with potions. */
+  lairs: { min: 0.6, max: 1 },
+  /** The same for a party against a boss. */
+  party: { min: 0.75, max: 1 },
+  /** The time of a class up to level `EARLY`, as a part of the mean of all classes. */
+  early: { min: 0.75, max: 1.25 },
+  /** Deaths of someone who plays for the first time, up to level `FIRST`. */
+  beginner: { min: 0, max: 1 },
   /** Hours of everything up to the highest level, the mean of all classes. */
   total: { min: 8, max: 13 },
   /** How many times longer the slowest class fights than the fastest one. */
@@ -45,7 +55,7 @@ const isIn = (value: number, { min, max }: Range) => value >= min && value <= ma
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** Says what is outside the agreed ranges, one sentence each. */
-export function findWarnings(reports: ClassReport[]): string[] {
+export function findWarnings(reports: ClassReport[], party: PartyReport): string[] {
   const warnings: string[] = [];
   const check = (what: string, value: number, range: Range, show = (n: number) => n.toFixed(1)) => {
     if (!isIn(value, range))
@@ -68,7 +78,9 @@ export function findWarnings(reports: ClassReport[]): string[] {
   };
   const percent = (value: number) => `${Math.round(value * 100)}%`;
 
-  for (const { name, onPaper, duels, journey } of reports) {
+  const early = mean(reports.map((report) => report.early));
+  for (const report of reports) {
+    const { name, onPaper, duels, journey } = report;
     for (const { level, seconds } of RANGES.onPaper) {
       const result = onPaper.find((row) => row.level === level);
       check(
@@ -105,9 +117,28 @@ export function findWarnings(reports: ClassReport[]): string[] {
         percent,
       );
     }
+    for (const { monster, won } of [...report.elites, ...report.groups])
+      check(`${name} alone against ${monster}, fights won`, won, RANGES.strong, percent);
+    for (const { monster, won } of report.lairs)
+      check(`${name} in the lairs of the ${monster}, fights won`, won, RANGES.lairs, percent);
+    check(
+      `${name}, time to level ${EARLY} against the mean`,
+      report.early / early,
+      RANGES.early,
+      percent,
+    );
+    check(
+      `${name}, deaths of a beginner up to level ${FIRST}`,
+      report.beginner.deaths,
+      RANGES.beginner,
+      String,
+    );
     for (const { level, tier, usual } of journey.filter((row) => row.level >= SETTLED))
       check(`${name}, tier of the items found up to level ${level}`, tier - usual, RANGES.tierLag);
   }
+
+  for (const { monster, won } of party)
+    check(`A party against ${monster}, fights won`, won, RANGES.party, percent);
 
   const ends = reports.flatMap(({ name, journey }) => {
     const end = journey.at(-1);

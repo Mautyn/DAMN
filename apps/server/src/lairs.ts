@@ -259,7 +259,7 @@ export function build(map: TileMap, lair: Lair, groundAt: (x: number, y: number)
 /** How long an empty lair stays empty, from the death of its miniboss. */
 export const LAIR_TICKS = 5 * 60 * TICKS_PER_SECOND;
 /** How long a guard is gone while the miniboss lives. */
-export const GUARD_TICKS = 30 * TICKS_PER_SECOND;
+export const GUARD_TICKS = 90 * TICKS_PER_SECOND;
 /** Nobody appears on top of a player inside, but whoever stays longer than this is on their own. */
 export const PATIENCE_TICKS = 5 * 60 * TICKS_PER_SECOND;
 
