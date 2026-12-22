@@ -26,6 +26,9 @@ export function createPrediction(map: TileMap, start: Snapshot) {
   let correction: Vector = { x: 0, y: 0 };
 
   return {
+    /** Where the character really is, without smoothing. The server shoots from here. */
+    position: () => current,
+
     receive({ steps, x, y }: Snapshot) {
       pending.splice(0, steps - acknowledged);
       acknowledged = steps;

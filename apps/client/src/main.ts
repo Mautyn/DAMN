@@ -3,6 +3,7 @@ import { loadAtlas } from './atlas.js';
 import { connect } from './connection.js';
 import { listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
+import { listenToAim } from './mouse.js';
 import { createStartScene } from './startScene.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -19,6 +20,7 @@ try {
   const start = createStartScene(atlas);
   const world = createWorldScene(atlas);
   const direction = listenToMovement();
+  const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
     start.resize(app.screen.width, app.screen.height);
@@ -28,7 +30,7 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    world.update(lastTime / 1000, direction(), connection.step);
+    world.update(lastTime / 1000, { direction: direction(), aim: aim() }, connection);
   });
 
   const login = createLogin(() => connection.reconnect());
