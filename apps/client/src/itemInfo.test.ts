@@ -1,11 +1,17 @@
 import { itemFor, ITEMS, partsOf, POTION_KINDS, POTIONS, type Equipment } from '@damn/shared';
 import { expect, test } from 'vitest';
 import atlas from './generated/atlas.json';
-import { canMove, describeItem, slotContent } from './itemInfo.js';
+import { canMove, describeItem, shapeOf, slotContent } from './itemInfo.js';
 
 test('every item has a picture', () => {
   for (const item of ITEMS.values())
     expect(atlas.animations).toHaveProperty([slotContent(item).icon]);
+});
+
+test('an empty slot has the shape of what the class can put there', () => {
+  expect(shapeOf('weapon', 'archer')).toBe('ui/weapons/bow');
+  expect(shapeOf('weapon', 'mage')).toBe('ui/weapons/staff');
+  expect(shapeOf('ring', 'mage')).toBe(shapeOf('ring', 'archer'));
 });
 
 test('every potion has a picture on the panel and on the ground, and an ID of its own', () => {

@@ -32,6 +32,10 @@ for (const [width, height] of [
     await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
     await expect(equipment.getByRole('button', { name: 'No weapon' })).toBeVisible();
     await expect(item).toBeHidden();
+    // The weapon, armour and ring that are missing leave their silhouettes, the backpack none.
+    await expect(equipment.locator('.silhouette')).toHaveCount(3);
+    await expect(backpack.locator('.silhouette')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('silhouettes.png') });
 
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Drop' }).click();

@@ -3,6 +3,7 @@ import {
   CLASS_ITEMS,
   classOf,
   fits,
+  itemFor,
   partsWorn,
   playerDamage,
   powerOf,
@@ -32,6 +33,10 @@ export const slotContent = ({ name, kind, type, rarity }: Item): SlotContent => 
   rarity,
   icon: `ui/${PICTURES[kind]}/${type}` as AnimationName,
 });
+
+/** The picture of the simplest item of a kind, whose silhouette marks its empty slot. */
+export const shapeOf = (kind: ItemKind, classId: ClassId) =>
+  slotContent(itemFor(classId, kind, 0, 'basic')).icon;
 
 /** Whether the item in one position can go to another, where it changes places with what is there. */
 export function canMove(

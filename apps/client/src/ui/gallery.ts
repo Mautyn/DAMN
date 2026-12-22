@@ -56,6 +56,8 @@ const slots = (label: string, items: (SlotContent | null)[]) =>
     slot.set(item);
     return slot;
   });
+const shapes = slots('Empty equipment slot', [null, null, null, null]);
+[bow, quiver, armour, ring].forEach(({ icon }, i) => shapes[i]?.set(null, icon));
 const equipment = slots('Empty equipment slot', [quiver, bow, armour, ring]);
 equipment[0]?.setCooldown(4.2);
 const backpack = slots('Empty backpack slot', [bow, ring, armour, null, null, null, null, null]);
@@ -134,6 +136,7 @@ document.body.append(
     potion.root,
     xp.root,
     el('div', 'slots', ...equipment.map(({ root }) => root)),
+    el('div', 'slots', ...shapes.map(({ root }) => root)),
     el('p', 'row muted', 'Space', el('span', '', 'Luck 0.9')),
     el('div', 'slots', ...backpack.map(({ root }) => root)),
     createButton('R  Town', nothing),

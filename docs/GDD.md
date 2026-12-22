@@ -660,6 +660,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to the well with the fight. The screens after it have a darker background without them.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
+- **Empty equipment slots** show the silhouette of what belongs there: the basic weapon and class item of the class, armour or a ring. Backpack and chest slots take anything, so they stay blank.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
 - **Comparison:** the item description shows the difference from the equipped item: green is better, red is worse.
 
