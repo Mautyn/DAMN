@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { Location } from '@damn/shared';
 import { createApp } from './app.js';
 import { openDatabase } from './db/open.js';
 
@@ -10,6 +11,8 @@ const app = createApp({
   // The same relative path works from src/ (dev) and dist/ (production).
   staticDir: process.env.STATIC_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url)),
   version: process.env.APP_VERSION ?? 'dev',
+  // The only way to the monsters until the well in town works. Used by the e2e tests.
+  start: process.env.START_LOCATION === 'outlands' ? Location.outlands : Location.town,
 });
 
 app.server.listen(port, () => console.log(`Server running at http://localhost:${port}`));

@@ -1,0 +1,46 @@
+import { expect, type Page } from '@playwright/test';
+import {
+  decodeClientMessage,
+  decodeServerMessage,
+  Kind,
+  type EntityState,
+} from '../packages/shared/src/protocol.js';
+
+/** Follows what the server tells this browser. Call it before opening the page. */
+export function watch(page: Page) {
+  const seen = {
+    self: 0,
+    players: [] as EntityState[],
+    monsters: [] as EntityState[],
+    location: NaN,
+    /** Shots this browser asked for. */
+    shots: 0,
+    /** Projectiles of monsters. */
+    threats: 0,
+    xp: 0,
+  };
+  page.on('websocket', (ws) => {
+    ws.on('framesent', ({ payload }) => {
+      if (decodeClientMessage(payload as Buffer)?.t === 'shoot') seen.shots++;
+    });
+    ws.on('framereceived', ({ payload }) => {
+      const message = decodeServerMessage(payload as Buffer);
+      if (message.t === 'entered') {
+        seen.self = message.self;
+        seen.location = message.location;
+      }
+      if (message.t === 'fired' && message.shot.hostile) seen.threats++;
+      if (message.t !== 'snapshot') return;
+      seen.xp = message.xp;
+      seen.players = message.entities.filter(({ kind }) => kind === Kind.player);
+      seen.monsters = message.entities.filter(({ kind }) => kind !== Kind.player);
+    });
+  });
+  return seen;
+}
+
+/** Clicks Play and waits until the character is in the world. */
+export async function enter(page: Page, seen: ReturnType<typeof watch>, character: string) {
+  await page.getByRole('button', { name: `Play ${character}` }).click();
+  await expect.poll(() => seen.players.length).toBeGreaterThan(0);
+}

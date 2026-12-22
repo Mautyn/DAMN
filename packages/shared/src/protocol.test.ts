@@ -31,6 +31,7 @@ test.each<ServerMessage>([
     t: 'entered',
     self: 70_000,
     class: 'herbalist',
+    location: 1,
     width: 2,
     height: 1,
     tiles: new Uint8Array([4, 0]),

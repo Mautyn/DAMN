@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { signInToPlay } from './account.js';
 
+/** The Outlands have other music than the start page, unlike the town. */
+test.use({ baseURL: 'http://localhost:3102' });
+
 test('music starts only after the player does something', async ({ page }) => {
   await page.addInitScript(() => {
     const created: AudioContext[] = [];

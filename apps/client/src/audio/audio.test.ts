@@ -93,6 +93,7 @@ describe('world sounds', () => {
         t: 'entered',
         self: 1,
         class: 'mage',
+        location: 1,
         width: 0,
         height: 0,
         tiles: new Uint8Array(),
