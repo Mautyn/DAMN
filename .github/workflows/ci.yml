@@ -60,7 +60,9 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
+      # Without `--with-deps`: the machines have all the libraries, so it only downloads fonts that the
+      # game does not use, which has taken over 14 minutes.
+      - run: pnpm exec playwright install chromium
       # The list shows how long each test takes, also when the job runs out of time.
       - run: pnpm e2e --reporter=list --shard=${{ matrix.shard }}/2
       - name: Keep the pictures of failed tests
