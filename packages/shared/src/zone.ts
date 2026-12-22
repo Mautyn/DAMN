@@ -19,7 +19,7 @@ export const ZONES = [
   {
     name: 'Meadows',
     from: 0,
-    levels: { min: 1, max: 4 },
+    levels: { min: 1, max: 5 },
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
     group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.35 },
@@ -27,7 +27,7 @@ export const ZONES = [
   {
     name: 'Deepwood',
     from: 40,
-    levels: { min: 5, max: 8 },
+    levels: { min: 6, max: 15 },
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
     group: { leader: Kind['great-wolf'], minion: Kind['lesser-wolf'], share: 0.08 },
@@ -35,7 +35,7 @@ export const ZONES = [
   {
     name: 'Mire',
     from: 90,
-    levels: { min: 9, max: 13 },
+    levels: { min: 16, max: 27 },
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
     group: { leader: Kind['great-toad'], minion: Kind['lesser-toad'], share: 0.06 },
@@ -43,7 +43,7 @@ export const ZONES = [
   {
     name: 'Cinderlands',
     from: 150,
-    levels: { min: 14, max: 17 },
+    levels: { min: 28, max: 39 },
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
     group: { leader: Kind['great-ember-skull'], minion: Kind['lesser-ember-skull'], share: 0.06 },
@@ -51,7 +51,7 @@ export const ZONES = [
   {
     name: 'Blacklands',
     from: 210,
-    levels: { min: 18, max: 20 },
+    levels: { min: 40, max: 50 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
     group: { leader: Kind['great-bies'], minion: Kind['lesser-bies'], share: 0.06 },
@@ -61,8 +61,8 @@ export type ZoneName = (typeof ZONES)[number]['name'];
 
 /** No monster lives closer to the starting point, so that nobody is attacked on arrival. */
 export const MONSTER_FREE = 18;
-/** From here on monsters do not get any stronger. */
-const HARDEST = 240;
+/** From here on monsters do not get any stronger. Only the corners of the map are this far. */
+const HARDEST = 265;
 
 /** The zone this many tiles from the starting point. */
 export const zoneAt = (distance: number) =>

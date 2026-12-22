@@ -104,18 +104,20 @@ test('whoever enters after everyone has left gets a new dungeon', () => {
   expect(world.instances.has(second)).toBe(true);
 });
 
-test('a dead player comes back at the entrance of the dungeon', () => {
+test('death in a dungeon leads to town, and the way back into it is forgotten', () => {
   const { world, outlands, player } = besideWell();
   const dungeon = go(world, outlands, player);
-  const { x, y } = player;
   // There is nothing in the way around the boss.
   const boss = [...dungeon.monsters].find(({ home }) => home.isBoss) as Monster;
   Object.assign(player, { x: boss.x + 2, y: boss.y });
-  for (let i = 0; i < 400 && Math.hypot(player.x - x, player.y - y) > 3; i++) {
-    player.hp = Math.min(player.hp, 0.001);
+  for (let i = 0; i < 400 && !player.isDead; i++) {
+    player.hp = 0.001;
     dungeon.tick();
   }
-  expect(Math.hypot(player.x - x, player.y - y)).toBeLessThanOrEqual(3);
+  expect(player.isDead).toBe(true);
+  const town = world.travel(dungeon, player, { to: Location.town });
+  expect(town.location).toBe(Location.town);
+  expect(player).toMatchObject({ isDead: false, origin: null });
 });
 
 test.each([

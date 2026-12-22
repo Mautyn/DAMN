@@ -1,6 +1,8 @@
 import {
   itemFor,
   Kind,
+  Location,
+  MAX_LEVEL,
   MONSTERS,
   monsterDamage,
   monsterDefence,
@@ -33,6 +35,8 @@ function arena(level = 1) {
   const [monster] = instance.monsters as unknown as Iterable<Monster>;
   if (!monster) throw new Error('No monster');
   monster.species = { ...monster.species, speed: 0, detection: 0, pattern: [] };
+  // A hurt monster that has rested goes home and heals, in the middle of a test if unlucky.
+  monster.rest = Infinity;
   const addPlayer = (classId: ClassId = 'warrior', playerLevel = 1) => {
     const { player } = new World().join({ ...newProgress(), level: playerLevel }, classId);
     Object.assign(player, { id: ++id, x: HOME.x - 2, y: HOME.y });
@@ -112,20 +116,28 @@ test('the player learns the own HP and nobody else does', () => {
   expect(instance.snapshot(player).hp).toBe(90);
 });
 
-test('a dead player comes back at the starting point with full HP and progress', () => {
+test('a dead player does nothing until the move to town, and keeps the progress', () => {
+  const world = new World();
   const fight = arena();
-  const { instance, monster, run } = fight;
+  const { instance, run } = fight;
   const player = fight.addPlayer();
-  player.progress.xp = 50;
+  player.progress.xp = 30;
   player.hp = 1;
   shootAt(fight, player);
-  expect(Math.abs(player.x - 50)).toBeLessThanOrEqual(1);
-  expect(Math.abs(player.y - 50)).toBeLessThanOrEqual(1);
-  expect(player.hp).toBe(150);
-  expect(player.progress).toEqual({ ...newProgress(), xp: 50 });
+  const { x, y } = player;
+  expect(player).toMatchObject({ isDead: true, hp: 0 });
+  instance.queueStep(player, { x: 1, y: 0 });
+  instance.queueShot(player, 0);
   run(1);
-  expect(monster.target).toBeNull();
-  expect(instance.players).toContain(player);
+  expect(player).toMatchObject({ x, y, hp: 0 });
+  expect(instance.projectiles.size).toBe(0);
+
+  const town = world.travel(instance, player, { to: Location.town });
+  expect(town.location).toBe(Location.town);
+  expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
+  expect(player.progress).toEqual({ ...newProgress(), xp: 30 });
+  run(1);
+  expect(fight.monster.target).toBeNull();
 });
 
 test('steps and shots sent before death are dropped, but acknowledged', () => {
@@ -137,15 +149,13 @@ test('steps and shots sent before death are dropped, but acknowledged', () => {
   monster.species = { ...monster.species, pattern: [attack], detection: 8 };
   monster.x = player.x - 1;
   Object.assign(monster, { target: player, state: 'fight', wait: 0 });
-  const { x } = player;
   let sent = 0;
-  for (let i = 0; i < TICKS_PER_SECOND && player.x === x; i++) {
-    // Steps on the spot, so that only death moves the player.
+  for (let i = 0; i < TICKS_PER_SECOND && !player.isDead; i++) {
     if (player.queue.length === 0)
       for (let j = 0; j < 4; j++, sent++) instance.queueStep(player, { x: 0, y: 0 });
     run(1);
   }
-  expect(player.x).not.toBe(x);
+  expect(player.isDead).toBe(true);
   expect(player.queue).toEqual([]);
   expect(player.steps).toBe(sent);
 });
@@ -156,7 +166,7 @@ test('death stops the teleport to town', () => {
   startTeleport(fight.instance, player);
   player.hp = 1;
   shootAt(fight, player);
-  expect(player.hp).toBe(150);
+  expect(player.isDead).toBe(true);
   expect(player.teleport).toBeNull();
 });
 
@@ -197,7 +207,7 @@ test('a monster forgets who hurt it once it has healed at home', () => {
 test('elites and leaders give more XP than a regular monster, and minions less', () => {
   const earned = (['regular', 'leader', 'minion', 'elite'] as const).map((rank) => {
     const { instance, monster, addPlayer, run } = arena(1);
-    const player = addPlayer();
+    const player = addPlayer('warrior', 5);
     monster.species = { ...monster.species, rank, hp: 280 };
     monster.hp = 1;
     instance.queueShot(player, 0);
@@ -240,8 +250,8 @@ test('a higher level walks and shoots faster', () => {
     return { distance: x - player.x, shots: shotsPerTick(player) };
   };
   expect(paceAt(1).distance).toBeCloseTo(6.8 / TICKS_PER_SECOND);
-  expect(paceAt(20).distance).toBeCloseTo(7.4 / TICKS_PER_SECOND);
-  expect(paceAt(20).shots).toBeGreaterThan(paceAt(1).shots);
+  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(7.4 / TICKS_PER_SECOND);
+  expect(paceAt(MAX_LEVEL).shots).toBeGreaterThan(paceAt(1).shots);
 });
 
 const equip = (player: Player, ...items: (ReturnType<typeof itemFor> | null)[]) =>

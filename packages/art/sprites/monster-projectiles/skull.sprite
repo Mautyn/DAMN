@@ -1,0 +1,14 @@
+# A small skull. Never turns, so that it stays easy to recognise.
+size 10 10
+
+frame fly-0
+..000000..
+.0uuuuuu0.
+0uvvvvvvu0
+0uvvvvvvu0
+0u00vv00u0
+0u00vv00u0
+0uvvvvvvu0
+.0uv00vu0.
+.0uvvvvu0.
+..000000..

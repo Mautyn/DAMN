@@ -270,6 +270,16 @@ test('keeps its distance in a fight', () => {
   }
 });
 
+test('backs away slower than it chases, so that nobody has to run after it', () => {
+  const { monster, addPlayer, run } = arena({ pattern: [] });
+  addPlayer(1);
+  run(0.2);
+  const before = { x: monster.x, y: monster.y };
+  run(0.5);
+  expect(monster.x).toBeLessThan(before.x);
+  expect(distance(monster, before)).toBeLessThan((DROWNER.speed / 2) * 0.5);
+});
+
 test('attacks in the order and at the pace of its pattern, towards the player', () => {
   const { instance, monster, addPlayer, run } = arena({ speed: 0 });
   const player = addPlayer(0, 4);
@@ -304,8 +314,9 @@ test('projectiles of a monster stop at a player and fly through other monsters',
   instance.monsters.add(other);
   let farthest = 0;
   run(5, () => {
-    for (const { flight, distance } of instance.projectiles)
-      if (flight.shot.angle === 0) farthest = Math.max(farthest, flight.at(distance).x);
+    for (const { flight, age } of instance.projectiles)
+      if (flight.shot.angle === 0)
+        farthest = Math.max(farthest, flight.at(flight.distanceAfter(age / TICKS_PER_SECOND)).x);
   });
   expect(other.hp).toBe(DROWNER.hp);
   expect(player.health).toBe(1);

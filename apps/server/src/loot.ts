@@ -1,6 +1,6 @@
 import {
   ITEM_KINDS,
-  itemFor,
+  itemsFor,
   MAX_TIER,
   TICKS_PER_SECOND,
   type ClassId,
@@ -34,7 +34,8 @@ export const BEST_TIER_CHANCE = 0.6;
 export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.round(0.3 * level)));
 
 /**
- * Rolls the loot of one player for one monster. Every item suits the player's class. `luck` is in
+ * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
+ * do are equally likely. `luck` is in
  * percent, like in `Progress`.
  */
 export function rollLoot(
@@ -43,15 +44,17 @@ export function rollLoot(
   random: () => number = Math.random,
 ): Item[] {
   const { basic, rare, best } = LOOT[monster.rank];
+  const loot: Item[] = [];
   const roll = (rarity: 'basic' | 'rare', isBest: boolean) => {
     const kind = ITEM_KINDS[Math.floor(random() * ITEM_KINDS.length)] ?? 'weapon';
     const top = bestTier(monster.level);
     const tier = isBest || random() < BEST_TIER_CHANCE ? top : top - 1;
-    return itemFor(player.class, kind, tier, rarity);
+    const items = itemsFor(player.class, kind, tier, rarity);
+    const item = items[Math.floor(random() * items.length)];
+    if (item) loot.push(item);
   };
-  const loot: Item[] = [];
-  if (random() < basic) loot.push(roll('basic', best));
-  if (random() < (rare * player.luck) / 100) loot.push(roll('rare', best));
+  if (random() < basic) roll('basic', best);
+  if (random() < (rare * player.luck) / 100) roll('rare', best);
   return loot;
 }
 
