@@ -11,6 +11,12 @@ export interface Save {
 }
 
 /**
+ * The history of items only grows, and nobody looks for duplicates in a demo. Saving it every time
+ * would make long games stutter.
+ */
+const UNSAVED = 'item_log';
+
+/**
  * The database of the demo. It lives in memory. Only its rows are saved, because the files of
  * PostgreSQL take 40 MB and every change rewrites 16 MB of them.
  */
@@ -23,7 +29,7 @@ export async function openDatabase(save?: Save) {
   if (save) await restore(db, save);
   await migrate(db);
 
-  const tables = await tableNames(db);
+  const tables = (await tableNames(db)).filter((name) => name !== UNSAVED);
   const rowsOf = tables.map(
     (name) => `SELECT '${name}' AS name, coalesce(json_agg(t), '[]')::text AS rows FROM ${name} t`,
   );
@@ -54,12 +60,15 @@ async function restore(db: Db, save: Save) {
   );
   // Without the checks of foreign keys, so the order of the tables does not matter.
   await db.query('SET session_replication_role = replica');
-  for (const { name, rows } of save.tables)
+  for (const { name, rows } of save.tables) {
+    // Older saves have it.
+    if (name === UNSAVED) continue;
     await db.query(
       `INSERT INTO ${name} OVERRIDING SYSTEM VALUE
        SELECT * FROM json_populate_recordset(NULL::${name}, $1)`,
       [rows],
     );
+  }
   await db.query('SET session_replication_role = DEFAULT');
 
   const { rows } = await db.query(

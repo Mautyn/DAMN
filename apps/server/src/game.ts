@@ -54,6 +54,8 @@ interface Playing extends ReturnType<World['join']> {
 }
 
 interface Connection {
+  /** What its messages travel through. The demo has none. */
+  socket: IncomingMessage['socket'] | undefined;
   /** The login session it was opened with. Without one it cannot enter the game. */
   session: Session | null;
   /** The character it plays or is about to play. */
@@ -86,6 +88,8 @@ export function createGame(
   itemStore: ItemStore,
   saveIntervalMs: number,
   start: Location,
+  /** Told after every tick how many milliseconds it took. For the load tests. */
+  onTick?: (ms: number) => void,
 ) {
   const world = new World(start);
   const inventory = createInventory(itemStore);
@@ -407,6 +411,7 @@ export function createGame(
   wss.on('connection', (ws, req) => {
     const session = sessions.get(req) ?? null;
     const connection: Connection = {
+      socket: req.socket,
       session,
       character: null,
       greeted: false,
@@ -440,6 +445,7 @@ export function createGame(
 
   let ticks = 0;
   const stopLoop = startLoop(() => {
+    const started = performance.now();
     ticks++;
     world.tick();
     for (const playing of games.values()) {
@@ -452,6 +458,8 @@ export function createGame(
     for (const [ws, connection] of connections) {
       const { playing, known } = connection;
       if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
+      // Everything goes to the system at once, because each call to it costs more than a snapshot.
+      connection.socket?.cork();
       sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
@@ -460,7 +468,9 @@ export function createGame(
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);
+      connection.socket?.uncork();
     }
+    onTick?.(performance.now() - started);
   });
 
   const autosave = setInterval(() => {
