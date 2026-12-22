@@ -54,6 +54,8 @@ const field = (label: string, { type = 'text', value = '', placeholder = '' }) =
   input.placeholder = placeholder;
   return el('label', 'field', el('span', '', label), input);
 };
+const slider = el('input');
+slider.type = 'range';
 const disabled = createButton('Disabled', nothing);
 disabled.disabled = true;
 
@@ -74,6 +76,7 @@ document.body.append(
       field('Nickname', { value: 'Żółw_7' }),
       field('Password', { type: 'password', value: 'password' }),
       field('Email', { placeholder: 'you@example.com' }),
+      el('label', 'field', el('span', '', 'Music'), slider),
       el('p', 'error', 'Wrong email or password.'),
       createButton('Create', nothing, 'primary'),
       createButton('Back', nothing),

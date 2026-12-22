@@ -1,0 +1,101 @@
+/** What the player can change. Kept in the browser, so it survives a refresh. */
+
+/** Keys are matched by position (`KeyboardEvent.code`), so the defaults fit any layout. */
+export const DEFAULT_KEYS = { up: 'KeyW', left: 'KeyA', down: 'KeyS', right: 'KeyD' };
+
+export type Action = keyof typeof DEFAULT_KEYS;
+export type Keys = Record<Action, string>;
+
+export interface Settings {
+  /** 0 to 1. */
+  music: number;
+  /** 0 to 1. */
+  effects: number;
+  keys: Keys;
+  /** The projectiles of other players. */
+  projectiles: boolean;
+  shake: boolean;
+}
+
+/** These close windows and move between controls, so they cannot be bound. */
+export const RESERVED_KEYS = ['Escape', 'Tab'];
+
+const STORAGE_KEY = 'damn.settings';
+
+const defaults = (): Settings => ({
+  music: 0.45,
+  effects: 0.8,
+  keys: { ...DEFAULT_KEYS },
+  projectiles: false,
+  shake: true,
+});
+
+/** Takes over whatever is valid, because the stored text may be old or edited by hand. */
+function parse(text: string | null): Settings {
+  const settings = defaults();
+  let stored;
+  try {
+    stored = JSON.parse(text ?? 'null') as Partial<Record<keyof Settings, unknown>> | null;
+  } catch {
+    return settings;
+  }
+  if (typeof stored !== 'object' || !stored) return settings;
+
+  for (const name of ['music', 'effects'] as const) {
+    const value = stored[name];
+    if (typeof value === 'number' && value >= 0 && value <= 1) settings[name] = value;
+  }
+  for (const name of ['projectiles', 'shake'] as const) {
+    const value = stored[name];
+    if (typeof value === 'boolean') settings[name] = value;
+  }
+  const keys = { ...settings.keys };
+  for (const action of Object.keys(keys) as Action[]) {
+    const code = (stored.keys as Partial<Keys> | undefined)?.[action];
+    if (typeof code === 'string' && !RESERVED_KEYS.includes(code)) keys[action] = code;
+  }
+  // Two actions on one key would leave no way to do one of them.
+  if (new Set(Object.values(keys)).size === Object.keys(keys).length) settings.keys = keys;
+  return settings;
+}
+
+/** Gives the action this key. The action that had it takes the old one. */
+export function bind(keys: Keys, action: Action, code: string): Keys {
+  const next = { ...keys };
+  for (const other of Object.keys(next) as Action[])
+    if (next[other] === code) next[other] = keys[action];
+  next[action] = code;
+  return next;
+}
+
+/** `storage` may refuse to work, as in some private windows. Settings then last until a refresh. */
+export function createSettings(storage: () => Pick<Storage, 'getItem' | 'setItem'>) {
+  let text: string | null = null;
+  try {
+    text = storage().getItem(STORAGE_KEY);
+  } catch {
+    // Start with the defaults.
+  }
+  let settings = parse(text);
+  const listeners: ((settings: Settings) => void)[] = [];
+
+  return {
+    get: () => settings,
+    set(change: Partial<Settings>) {
+      settings = { ...settings, ...change };
+      try {
+        storage().setItem(STORAGE_KEY, JSON.stringify(settings));
+      } catch {
+        // Kept in memory only.
+      }
+      for (const listener of listeners) listener(settings);
+    },
+    /** Calls `listener` now and after every change. */
+    subscribe(listener: (settings: Settings) => void) {
+      listeners.push(listener);
+      listener(settings);
+    },
+  };
+}
+
+export type SettingsStore = ReturnType<typeof createSettings>;

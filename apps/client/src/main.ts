@@ -6,6 +6,8 @@ import { connect } from './connection.js';
 import { listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
+import { createSettings } from './settings.js';
+import { createSettingsWindow } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -24,7 +26,8 @@ try {
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
-  const direction = listenToMovement();
+  const settings = createSettings(() => localStorage);
+  const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
@@ -35,9 +38,13 @@ try {
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
-    world.update(lastTime / 1000, { direction: direction(), aim: aim() }, actions);
+    const input = settingsWindow.isOpen()
+      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
+      : { direction: direction(), aim: aim() };
+    world.update(lastTime / 1000, input, actions);
   });
 
+  const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
     onState(state) {
@@ -60,6 +67,11 @@ try {
       start.root.visible = false;
       menu.hidden = true;
     },
+  });
+  settings.subscribe(({ music, effects, projectiles }) => {
+    audio.setVolume('music', music);
+    audio.setVolume('effects', effects);
+    connection.showProjectiles(projectiles);
   });
   const actions = {
     step: connection.step,
