@@ -6,9 +6,12 @@ set -euo pipefail
 image=${1:?Użycie: test.sh OBRAZ}
 registry=localhost:5000
 dir=$(mktemp -d)
-export COMPOSE_PROJECT_NAME=damn-test WAIT=60
+# Własne porty, bo na maszynach CI 443 bywa zajęty.
+export COMPOSE_PROJECT_NAME=damn-test WAIT=60 HTTP_PORT=18080 HTTPS_PORT=18443
+site=https://localhost:$HTTPS_PORT
 
 cleanup() {
+  [ $? = 0 ] || sudo -n ss -ltnp || true
   (cd "$dir" && IMAGE=x docker compose down -v --remove-orphans) || true
   docker rm -f damn-test-registry > /dev/null || true
   rm -rf "$dir"
@@ -26,7 +29,7 @@ docker push -q "$registry/damn:good"
 docker push -q "$registry/damn:broken"
 
 check_health() {
-  curl -kfsS --retry 10 --retry-all-errors --retry-delay 1 https://localhost/health | grep '"version":"test"'
+  curl -kfsS --retry 10 --retry-all-errors --retry-delay 1 "$site/health" | grep '"version":"test"'
 }
 
 echo '== Dobra wersja'
@@ -34,7 +37,7 @@ echo '== Dobra wersja'
 check_health
 
 echo '== WebSocket przez Caddy'
-status=$(curl -ks --http1.1 --max-time 3 -o /dev/null -w '%{http_code}' https://localhost/ws \
+status=$(curl -ks --http1.1 --max-time 3 -o /dev/null -w '%{http_code}' "$site/ws" \
   -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
   -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdHRlc3R0ZXN0dGVzdA==' || true)
 [ "$status" = 101 ] || { echo "Oczekiwano 101, jest $status"; exit 1; }
