@@ -47,7 +47,7 @@ test.each<ServerMessage>([
     hp: 645,
     maxHp: 1000,
     entities: [
-      { id: 1, kind: 0, x: 0, y: 511.984375, health: 1 },
+      { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
     ],
   },

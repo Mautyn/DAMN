@@ -2,7 +2,15 @@ import type { TileMap } from './map.js';
 import type { Vector } from './movement.js';
 
 /** What a projectile looks like. One byte on the wire. */
-export const Look = { pickaxe: 0, droplet: 1 } as const;
+export const Look = {
+  pickaxe: 0,
+  droplet: 1,
+  slash: 2,
+  arrow: 3,
+  dagger: 4,
+  bolt: 5,
+  leaf: 6,
+} as const;
 export type Look = (typeof Look)[keyof typeof Look];
 
 /** How a projectile flies, whoever fired it. */
@@ -35,24 +43,6 @@ export interface Volley extends Ballistics {
   /** The angle between neighbouring projectiles, in radians. */
   spread: number;
 }
-
-export interface Weapon extends Volley {
-  /** Shots per second, before the shooter's dexterity. */
-  rate: number;
-}
-
-/** The only weapon until the other classes get theirs. */
-export const PICKAXE: Weapon = {
-  look: Look.pickaxe,
-  speed: 12,
-  range: 4.5,
-  piercing: true,
-  hostile: false,
-  damage: 36,
-  rate: 1.1,
-  projectiles: 1,
-  spread: 0,
-};
 
 /** How close to the middle of a target a projectile has to pass, in tiles. */
 export const HIT_RADIUS = 0.5;
