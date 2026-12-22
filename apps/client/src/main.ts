@@ -4,13 +4,14 @@ import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
-import { listenToAction, listenToMovement } from './keyboard.js';
+import { createItemSlot } from './itemSlot.js';
+import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createParty } from './party.js';
 import { createSettings } from './settings.js';
-import { createSettingsWindow } from './settingsWindow.js';
+import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
 import { createTravel } from './travel.js';
 import { createVitals } from './vitals.js';
@@ -36,15 +37,17 @@ try {
   const sounds = createWorldSounds(audio);
   const vitals = createVitals();
   const travel = createTravel();
+  const itemSlot = createItemSlot(() => nameOf(settings.get().keys.item));
   const minimap = createMinimap();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(vitals.root, travel.root, minimap.root);
+  document.body.append(vitals.root, itemSlot.root, travel.root, minimap.root);
   document.body.append(party.opener, party.invitations, party.dialog);
   const direction = listenToMovement(() => settings.get().keys);
+  const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
   const resize = () => {
@@ -56,8 +59,8 @@ try {
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
     const input = isWindowOpen()
-      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
-      : { direction: direction(), aim: aim() };
+      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
+      : { direction: direction(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
     travel.setPortal(world.portal(), settings.get().keys.interact);
     minimap.update(world.position());
@@ -95,6 +98,7 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
+      itemSlot.receive(message);
       travel.receive(message);
       minimap.receive(message);
       party.receive(message);
@@ -109,6 +113,7 @@ try {
   });
   const actions = {
     step: connection.step,
+    useItem: connection.useItem,
     shoot(angle: number) {
       connection.shoot(angle);
       sounds.shoot();

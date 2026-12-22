@@ -23,7 +23,9 @@ export type ConnectionState =
   | { kind: 'outdated' };
 export type WorldMessage = Extract<
   ServerMessage,
-  { t: 'entered' | 'snapshot' | 'fired' | 'players' | 'party' }
+  {
+    t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' | 'players' | 'party';
+  }
 >;
 
 interface Handlers {
@@ -86,6 +88,8 @@ export function connect({ onState, onWorld }: Handlers) {
           return onWorld(message);
         case 'snapshot':
         case 'fired':
+        case 'effects':
+        case 'status':
         case 'players':
         case 'party':
           return onWorld(message);
@@ -166,6 +170,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {
       if (entered) send({ t: 'shoot', angle });
+    },
+    /** Uses the class item, aimed at this spot. */
+    useItem({ x, y }: Vector) {
+      if (entered) send({ t: 'useItem', x, y });
     },
   };
 }

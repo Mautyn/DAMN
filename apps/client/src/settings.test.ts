@@ -46,5 +46,11 @@ test('a key that is taken moves to the other action', () => {
 test('an action added later gets another key when its own is taken', () => {
   const stored = { up: 'KeyE', left: 'ArrowLeft', down: 'KeyS', right: 'KeyD' };
   const { keys } = createSettings(() => memory(JSON.stringify({ keys: stored }))).get();
-  expect(keys).toEqual({ ...stored, interact: 'KeyW', teleport: 'KeyR', party: 'KeyP' });
+  expect(keys).toEqual({
+    ...stored,
+    item: 'Space',
+    interact: 'KeyW',
+    teleport: 'KeyR',
+    party: 'KeyP',
+  });
 });

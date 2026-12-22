@@ -6,6 +6,7 @@ export const DEFAULT_KEYS = {
   left: 'KeyA',
   down: 'KeyS',
   right: 'KeyD',
+  item: 'Space',
   interact: 'KeyE',
   teleport: 'KeyR',
   party: 'KeyP',

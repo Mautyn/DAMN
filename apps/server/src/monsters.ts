@@ -59,6 +59,8 @@ export interface Monster extends EntityState {
   attack: number;
   /** Ticks until the next attack. */
   wait: number;
+  /** The multiplier of its speed, below 1 when something slows it. */
+  pace: number;
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
@@ -86,6 +88,7 @@ export function createMonster(id: number, home: Spawn): Monster {
     route: { waypoint: null, ticks: 0 },
     attack: 0,
     wait: 0,
+    pace: 1,
   };
 }
 
@@ -95,12 +98,31 @@ function enter(monster: Monster, state: Monster['state']) {
   monster.route = { waypoint: null, ticks: 0 };
 }
 
-/** Makes a monster go after whoever hit it, also from beyond its detection range. */
-export function provoke(monster: Monster, attacker: EntityState) {
+/**
+ * Makes a monster go after whoever hit it, also from beyond its detection range, unless the
+ * attacker is hidden.
+ */
+export function provoke(monster: Monster, attacker: EntityState, hidden = false) {
   monster.attackers.add(attacker);
-  if (monster.state !== 'idle') return;
+  if (monster.state !== 'idle' || hidden) return;
   monster.target = attacker;
   enter(monster, 'chase');
+}
+
+/** Makes a monster go after this player instead of anyone else, unless it is on its way home. */
+export function lure(monster: Monster, player: EntityState) {
+  if (monster.state === 'return') return;
+  monster.attackers.add(player);
+  monster.target = player;
+  if (monster.state === 'idle') enter(monster, 'chase');
+}
+
+/** Makes a monster stop and look around for this many ticks, because its target has vanished. */
+export function lose(monster: Monster, ticks: number) {
+  if (monster.state === 'return') return;
+  monster.target = null;
+  enter(monster, 'idle');
+  monster.rest = ticks;
 }
 
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
@@ -125,7 +147,9 @@ export function act(
   }
   const { target } = monster;
   if (!target) {
-    if (monster.state === 'idle') wander(monster, map);
+    // Hurt and idle is only a monster that lost its target. When it gives up, it goes home.
+    const givesUp = monster.hp < monster.maxHp && monster.rest <= 0;
+    if (monster.state === 'idle' && !givesUp) wander(monster, map);
     else enter(monster, 'return');
     return null;
   }
@@ -177,10 +201,11 @@ function nearest(monster: Monster, players: ReadonlySet<EntityState>) {
 
 /** Walks straight towards a point for one tick, but not past it. */
 function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
-  const length = speed / TICKS_PER_SECOND;
+  const pace = speed * monster.pace;
+  const length = pace / TICKS_PER_SECOND;
   if (length === 0) return;
   const direction = { x: (to.x - monster.x) / length, y: (to.y - monster.y) / length };
-  Object.assign(monster, walk(map, monster, direction, speed));
+  Object.assign(monster, walk(map, monster, direction, pace));
 }
 
 /** Walks towards a point around the walls. Returns false when there is no way. */
