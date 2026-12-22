@@ -1,8 +1,14 @@
-import { Location, LOCATION_NAMES, monsterLevelAt, zoneAt, type Vector } from '@damn/shared';
+import { Location, LOCATION_NAMES, monsterLevelsAt, zoneAt, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
-/** Where the player is: the location, or the zone of the Outlands with the level of its monsters. */
+/** The levels of the monsters around, such as `Lv 9–15`. */
+function levelsAt(distance: number) {
+  const { min, max } = monsterLevelsAt(distance);
+  return min === max ? `Lv ${min}` : `Lv ${min}–${max}`;
+}
+
+/** Where the player is: the location, or the zone of the Outlands with the levels of its monsters. */
 export function createPlace() {
   const name = el('span');
   const level = el('span', 'muted');
@@ -26,7 +32,7 @@ export function createPlace() {
       const distance = Math.hypot(position.x - centre.x, position.y - centre.y);
       const [where, monsters] =
         location === Location.outlands
-          ? [zoneAt(distance).name, `Lv ${monsterLevelAt(distance)}`]
+          ? [zoneAt(distance).name, levelsAt(distance)]
           : [LOCATION_NAMES[location], ''];
       if (where + monsters === shown) return;
       shown = where + monsters;

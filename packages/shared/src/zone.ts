@@ -1,13 +1,19 @@
 import type { MonsterKind } from './monster.js';
 import { Kind } from './protocol.js';
 
+/** Monsters of all these levels live side by side. */
+export interface Levels {
+  min: number;
+  max: number;
+}
+
 /** A ring of the Outlands around the starting point. */
 export interface Zone {
   name: string;
   /** Tiles from the starting point to where it begins. It ends where the next one begins. */
   from: number;
-  /** The levels of its monsters, from its inner to its outer border. */
-  levels: { min: number; max: number };
+  /** The levels of the monsters at its inner border. They change evenly up to the next zone. */
+  levels: Levels;
   monsters: MonsterKind[];
   elite: MonsterKind;
   /** One leader and a few minions around it, and how often they live where a regular one would. */
@@ -19,7 +25,7 @@ export const ZONES = [
   {
     name: 'Meadows',
     from: 0,
-    levels: { min: 1, max: 5 },
+    levels: { min: 1, max: 1 },
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
     group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.35 },
@@ -27,7 +33,7 @@ export const ZONES = [
   {
     name: 'Deepwood',
     from: 40,
-    levels: { min: 6, max: 15 },
+    levels: { min: 2, max: 6 },
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
     group: { leader: Kind['great-wolf'], minion: Kind['lesser-wolf'], share: 0.08 },
@@ -35,7 +41,7 @@ export const ZONES = [
   {
     name: 'Mire',
     from: 90,
-    levels: { min: 16, max: 27 },
+    levels: { min: 9, max: 15 },
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
     group: { leader: Kind['great-toad'], minion: Kind['lesser-toad'], share: 0.06 },
@@ -43,7 +49,7 @@ export const ZONES = [
   {
     name: 'Cinderlands',
     from: 150,
-    levels: { min: 28, max: 39 },
+    levels: { min: 18, max: 26 },
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
     group: { leader: Kind['great-ember-skull'], minion: Kind['lesser-ember-skull'], share: 0.06 },
@@ -51,7 +57,7 @@ export const ZONES = [
   {
     name: 'Blacklands',
     from: 210,
-    levels: { min: 40, max: 50 },
+    levels: { min: 27, max: 39 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
     group: { leader: Kind['great-bies'], minion: Kind['lesser-bies'], share: 0.06 },
@@ -62,18 +68,35 @@ export type ZoneName = (typeof ZONES)[number]['name'];
 /** No monster lives closer to the starting point, so that nobody is attacked on arrival. */
 export const MONSTER_FREE = 18;
 /** From here on monsters do not get any stronger. Only the corners of the map are this far. */
-const HARDEST = 265;
+const HARDEST = { from: 300, levels: { min: 40, max: 50 } };
 
 /** The zone this many tiles from the starting point. */
 export const zoneAt = (distance: number) =>
   ZONES.findLast(({ from }) => distance >= from) ?? ZONES[0];
 
-/** The level of the monsters that live this many tiles from the starting point. */
-export function monsterLevelAt(distance: number) {
+/** The levels of the monsters that live this many tiles from the starting point. */
+export function monsterLevelsAt(distance: number): Levels {
   const zone = zoneAt(distance);
-  const { min, max } = zone.levels;
+  const next = ZONES.find(({ from }) => from > distance) ?? HARDEST;
   const start = Math.max(MONSTER_FREE, zone.from);
-  const end = ZONES.find(({ from }) => from > distance)?.from ?? HARDEST;
-  const share = Math.max(0, (distance - start) / (end - start));
-  return Math.min(max, min + Math.floor(share * (max - min + 1)));
+  const share = Math.min(1, Math.max(0, (distance - start) / (next.from - start)));
+  const between = (inner: number, outer: number) => Math.round(inner + share * (outer - inner));
+  return {
+    min: between(zone.levels.min, next.levels.min),
+    max: between(zone.levels.max, next.levels.max),
+  };
+}
+
+/** All levels that live in a zone, from the lowest at its inner border to the highest. */
+export function levelsIn({ from, levels }: Zone): Levels {
+  const next = ZONES.find((zone) => zone.from > from) ?? HARDEST;
+  return { min: levels.min, max: next.levels.max };
+}
+
+export const typicalLevel = ({ min, max }: Levels) => Math.floor((min + max) / 2);
+
+/** The regular monsters of the zones next to this one. */
+export function neighboursOf({ from }: Zone): MonsterKind[] {
+  const i = ZONES.findIndex((zone) => zone.from === from);
+  return [ZONES[i - 1], ZONES[i + 1]].flatMap((zone) => zone?.monsters ?? []);
 }

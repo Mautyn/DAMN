@@ -23,7 +23,7 @@ export const MANA_REGENERATION = 0.02;
 
 /** The part of their designed HP that monsters have on level 1. It grows evenly up to `HARDENED`. */
 const SOFTEST = 0.65;
-/** From this level, the first of the Blacklands, monsters have all of their designed HP. */
+/** From this level, which lives only far from the starting point, monsters have all of their designed HP. */
 const HARDENED = 40;
 
 /**

@@ -127,7 +127,7 @@ document.body.append(
     'aside',
     'side-panel caps',
     el('div', 'minimap'),
-    el('p', 'row', 'Meadows', el('span', 'muted', 'Lv 3')),
+    el('p', 'row', 'Meadows', el('span', 'muted', 'Lv 2–6')),
     el('p', 'row title', 'Borys', el('span', 'muted', 'Lv 18')),
     hp.root,
     mana.root,

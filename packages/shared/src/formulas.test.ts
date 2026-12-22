@@ -44,7 +44,7 @@ test.each([
   expect(monsterXp(level)).toBe(xp);
 });
 
-test('monsters get their full HP only in the last zone, but a boss has it on every level', () => {
+test('monsters get their full HP only far away, but a boss has it on every level', () => {
   const share = (level: number) => monsterHp(1e6, level) / monsterHp(1e6, level, 'boss');
   const shares = Array.from({ length: MAX_LEVEL }, (_, i) => share(i + 1));
   expect(shares).toEqual(shares.toSorted((a, b) => a - b));

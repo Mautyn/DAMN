@@ -135,8 +135,8 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Fights won | 17 | 81 | 376 | 993 | 2045 | 3637 |
-| Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | about 8 h |
+| Fights won | 18 | 70 | 373 | 980 | 2032 | 3620 |
+| Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | about 9 h |
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
@@ -158,10 +158,10 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness`, dama
 | Zone | Part of the designed HP |
 |---|---|
 | Meadows | 65–69% |
-| Deepwood | 69–78% |
-| Mire | 78–88% |
-| Cinderlands | 89–99% |
-| Blacklands | 100% |
+| Deepwood | 66–78% |
+| Mire | 72–87% |
+| Cinderlands | 80–99% |
+| Blacklands | 88–100% |
 
 It covers everyone but the bosses of dungeons: regular monsters, elites, groups, guards and minibosses. XP does not change.
 
@@ -203,18 +203,18 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 | Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
 | Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
 
-After that a person played the game and found the monsters too tough for their number. That counts for more than the bot, so softness was added, see above.
+After that a person played the game and found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so softness was added, see above, and the levels in the Outlands rise more slowly and mix more, see section 7.
 
-The result of both, for the bot of average skill:
+The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 29 min | 36 min | 27 min | 31 min | 26 min | 33 min |
-| Time to level 50 | 9.3 h | 9.6 h | 6.4 h | 7.8 h | 6.6 h | 8.8 h |
-| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 85% | 85% | 70% |
+| Time to level 20 | 30 min | 36 min | 28 min | 32 min | 26 min | 33 min |
+| Time to level 50 | 9.4 h | 10.8 h | 7.0 h | 8.9 h | 7.4 h | 8.6 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 95% | 95% | 80% |
 
-- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 19%.
-- A beginner reaches level 10 in 5 to 7 minutes without dying.
+- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 17%.
+- A beginner reaches level 10 in 4 to 8 minutes without dying.
 - Every class usually beats the Drowner King and the Striga Mother of its level alone. The Bies of the Well is different: alone, the Welldigger and the Herbalist win, the Shade wins half of the fights and the others hardly any. A more careful player can win with every class, and a party of four wins every time.
 - A party of four needs 31 to 65 s for a boss, in spite of the additional HP, and one player 51 to 186 s.
 - Not measured: whole dungeons on the way to the boss, rare and collector items on purpose, and parties outside the arenas.
@@ -322,15 +322,18 @@ A separate location reached from town through a round door that is a well set in
 
 ### Outlands (open world)
 
-A 512 × 512 tile map with the starting point in the centre. Monster level depends on the distance from the start:
+A 512 × 512 tile map with the starting point in the centre. The levels of the monsters depend on the distance from the start:
 
-| Zone | Distance | Monster level | Mood |
-|---|---|---|---|
-| Meadows | 0–40 | 1–5 | withered grass, dead trees, graves, the first drowners |
-| Deepwood | 40–90 | 6–15 | forest, wolves, leshies |
-| Mire | 90–150 | 16–27 | swamps, kikimoras, will-o'-the-wisps |
-| Cinderlands | 150–210 | 28–39 | burnt villages, strigas, noon witches |
-| Blacklands | above 210 | 40–50 | dead ground, bieses; difficulty stops rising here |
+| Zone | Distance | Levels at the inner border | Levels at the outer border | Mood |
+|---|---|---|---|---|
+| Meadows | 0–40 | 1 | 2–6 | withered grass, dead trees, graves, the first drowners |
+| Deepwood | 40–90 | 2–6 | 9–15 | forest, wolves, leshies |
+| Mire | 90–150 | 9–15 | 18–26 | swamps, kikimoras, will-o'-the-wisps |
+| Cinderlands | 150–210 | 18–26 | 27–39 | burnt villages, strigas, noon witches |
+| Blacklands | above 210 | 27–39 | 40–50, from 300 tiles on | dead ground, bieses; difficulty stops rising here |
+
+- **Levels** rise slowly and evenly. In every place monsters of several levels live side by side, all equally likely, and the range gets wider farther away. So weaker and stronger ones can be chosen anywhere, and neighbouring zones share levels ⚑. The panel shows the range of the place where the player stands.
+- **Visitors:** 30% of the regular monsters come from the zones next to theirs, so about five or six kinds live side by side. They have the levels of the place where they live. Within 26 tiles of the starting point there are none ⚑.
 
 Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
 
@@ -350,7 +353,7 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 300 tiles away, where the levels stop rising. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Lairs ⚑
 
@@ -364,9 +367,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 9 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 10 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
+- The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 15 to 100 s, and the Herbalist in up to 140 s.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 15 to 85 s, and the Herbalist in up to 125 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Starting again:** a lair stays empty for 5 minutes. Then the miniboss and all guards return and the chest closes. Nobody returns while a player is inside, but after 5 more minutes they no longer wait. Guards killed while the miniboss lives return after 90 s ⚑, also only when nobody is inside.
 - An emptied lair stays empty when its copy of the world closes, and the next copy that opens takes that over. So leaving and coming back does not fill the chest.
