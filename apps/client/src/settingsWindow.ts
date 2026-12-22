@@ -6,6 +6,7 @@ const ACTIONS: Record<Action, string> = {
   left: 'Left',
   down: 'Down',
   right: 'Right',
+  item: 'Item',
   interact: 'Interact',
   teleport: 'Teleport',
 };
@@ -68,11 +69,10 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     'dialog',
     'window settings',
     el('h2', 'title caps', 'Settings'),
-    music.row,
-    effects.row,
+    el('div', 'pairs', music.row, effects.row),
     el(
       'div',
-      'keys',
+      'pairs',
       ...keys.map(({ action, button }) =>
         el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
       ),

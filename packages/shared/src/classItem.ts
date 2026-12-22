@@ -1,0 +1,87 @@
+import type { ClassId } from './character.js';
+import { TICKS_PER_SECOND } from './movement.js';
+
+/** The class items, see docs/GDD.md. Balance changes belong in the table. */
+
+interface ClassItem {
+  name: string;
+  /** Seconds. */
+  duration: number;
+  /** Seconds from the end of the effect until the item works again. */
+  cooldown: number;
+  /** How far the effect reaches from its middle, in tiles. */
+  radius: number;
+  /** How far away the target spot can be, in tiles. With 0 the effect surrounds the user. */
+  range: number;
+}
+
+/**
+ * Shares are on tier 0, see `strengthen`. Damage is a base like that of a weapon, see
+ * `playerDamage`.
+ */
+export const CLASS_ITEMS = {
+  warrior: {
+    name: 'War Horn',
+    duration: 4,
+    cooldown: 14,
+    radius: 5,
+    range: 0,
+    fireRate: 0.4,
+    speed: 0.15,
+    /** The part of both bonuses that allies in the radius get. */
+    allies: 0.5,
+  },
+  welldigger: {
+    name: 'Lantern',
+    duration: 4,
+    cooldown: 16,
+    radius: 8,
+    range: 0,
+    /** The part of the damage taken that is prevented. */
+    protection: 0.3,
+  },
+  archer: {
+    name: 'Quiver',
+    duration: 2,
+    cooldown: 12,
+    radius: 2,
+    range: 9,
+    slow: 0.4,
+    /** Of each hit, one per second. */
+    damage: 45,
+  },
+  shade: {
+    name: 'Cloak',
+    duration: 3,
+    cooldown: 14,
+    radius: 0,
+    range: 0,
+    /** Added to the damage of the first attack. */
+    ambush: 0.75,
+  },
+  mage: {
+    name: 'Tome',
+    duration: 2,
+    cooldown: 12,
+    radius: 2,
+    range: 8,
+    explosion: 70,
+    /** Of each hit of the burning ground, one per second. */
+    damage: 15,
+  },
+  herbalist: {
+    name: 'Censer',
+    duration: 4,
+    cooldown: 14,
+    radius: 5,
+    range: 0,
+    /** The part of the full HP restored over the whole duration. */
+    healing: 0.3,
+  },
+} as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
+
+/** A share from the table for an item of this tier. */
+export const strengthen = (share: number, tier: number) => share * (1 + 0.1 * tier);
+
+/** Seconds to whole server ticks. */
+export const toTicks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);

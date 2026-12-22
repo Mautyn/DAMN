@@ -1,0 +1,319 @@
+import {
+  CLASS_ITEMS,
+  playerDamage,
+  strengthen,
+  TICKS_PER_SECOND,
+  toTicks,
+  type ClassId,
+  type EffectState,
+  type ServerMessage,
+  type Vector,
+} from '@damn/shared';
+import { playerStats } from './combat.js';
+import { lose, lure, type Monster } from './monsters.js';
+import type { Player } from './world.js';
+
+/** What the class items of `@damn/shared` do to players and monsters in the world. */
+
+/** The class item of a player and what the items of others do to that player. */
+export interface ItemState {
+  tier: number;
+  /** Ticks until the effect ends. Only then the cooldown starts. */
+  active: number;
+  /** Ticks of the cooldown that are left. */
+  cooldown: number;
+  /** Where to use the item in this tick. */
+  wanted: Vector | null;
+  /** The share added to the damage of the next attack. */
+  ambush: number;
+  /** Multipliers of the stats, for this many ticks. */
+  boost: { ticks: number; speed: number; fireRate: number };
+  /** What the client already knows, to send only changes. */
+  told: { effects: string; status: string };
+}
+
+const NO_BOOST = { ticks: 0, speed: 1, fireRate: 1 };
+const TOLD_NOTHING = { effects: '', status: '' };
+
+export const createItemState = (): ItemState => ({
+  tier: 0,
+  active: 0,
+  cooldown: 0,
+  wanted: null,
+  ambush: 0,
+  boost: NO_BOOST,
+  told: TOLD_NOTHING,
+});
+
+const isUsing = ({ class: classId, item }: Player, wanted: ClassId) =>
+  classId === wanted && item.active > 0;
+
+/** Whether monsters cannot see this player. */
+export const isHidden = (player: Player) => isUsing(player, 'shade');
+
+/** The part of the damage of a hit that this player takes. */
+export const damageTaken = (player: Player) =>
+  isUsing(player, 'welldigger')
+    ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
+    : 1;
+
+/** The multiplier of the damage of an attack made now, which ends hiding. */
+export function ambush({ class: classId, item }: Player) {
+  const multiplier = 1 + item.ambush;
+  item.ambush = 0;
+  if (classId === 'shade') item.active = 0;
+  return multiplier;
+}
+
+/** Ends everything that class items do to this player, apart from the cooldown. */
+export function endEffects({ item }: Player) {
+  item.active = 0;
+  item.wanted = null;
+  item.ambush = 0;
+  item.boost = NO_BOOST;
+}
+
+/** Makes sure that a client which knows nothing yet is told everything. */
+export function forgetTold({ item }: Player) {
+  item.told = TOLD_NOTHING;
+}
+
+/** Runs one tick of the time that belongs to the player and not to a place. */
+function passTime(item: ItemState) {
+  if (item.active > 0) item.active--;
+  else if (item.cooldown > 0) item.cooldown--;
+  if (item.boost.ticks > 0) {
+    const ticks = item.boost.ticks - 1;
+    item.boost = ticks > 0 ? { ...item.boost, ticks } : NO_BOOST;
+  }
+}
+
+const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Farther from its target than any monster gets before it gives up, in tiles. */
+const FIGHT_REACH = 24;
+
+/** An effect in an instance. It surrounds the player `follows` or stays on a spot. */
+interface Effect extends EffectState {
+  user: Player;
+  follows: Player | null;
+  /** Ticks until an effect on a spot ends. The others end with the state of their player. */
+  left: number;
+}
+
+/** The part of an instance that effects work on. */
+interface Place {
+  players: ReadonlySet<Player>;
+  /** The monsters within this many tiles of a spot, and possibly a few more. */
+  monstersNear: (spot: Vector, reach: number) => Monster[];
+  /** Hurts a monster. The damage is before its defence. */
+  hit: (monster: Monster, attacker: Player, damage: number) => void;
+}
+
+/** The class items at work in one instance. */
+export class Effects {
+  private readonly effects = new Set<Effect>();
+  /** The monsters slowed in the last tick. */
+  private slowed: Monster[] = [];
+
+  constructor(
+    private readonly nextId: () => number,
+    private readonly place: Place,
+  ) {}
+
+  /** Runs one tick of a player's item, and uses it if the player asked for that. */
+  act(player: Player) {
+    const { item } = player;
+    passTime(item);
+    const { wanted } = item;
+    item.wanted = null;
+    // Asking too early changes nothing, so a modified client cannot skip the cooldown.
+    if (!wanted || item.active > 0 || item.cooldown > 0) return;
+    const { duration, cooldown } = CLASS_ITEMS[player.class];
+    item.active = toTicks(duration);
+    item.cooldown = toTicks(cooldown);
+    this.use(player, wanted);
+  }
+
+  /** Runs one tick of all effects, after the players and before the monsters. */
+  tick() {
+    for (const monster of this.slowed) monster.pace = 1;
+    this.slowed = [];
+    for (const effect of this.effects) {
+      if (this.isOver(effect)) this.effects.delete(effect);
+      else this.apply(effect);
+    }
+  }
+
+  /** What has changed for this player since the last call. */
+  tell(player: Player, view: Vector): ServerMessage[] {
+    const { active, cooldown, boost, told } = player.item;
+    const { speed, fireRate } = boost;
+    const effects = [...this.effects].filter(({ class: classId, follows, x, y }) => {
+      const at = follows ?? { x, y };
+      const { radius } = CLASS_ITEMS[classId];
+      return (
+        Math.abs(at.x - player.x) <= view.x + radius && Math.abs(at.y - player.y) <= view.y + radius
+      );
+    });
+    // The client counts the ticks down by itself, so only the turning points matter.
+    const status = [active > 0, cooldown > 0, speed, fireRate].join();
+    const ids = effects.map(({ id }) => id).join();
+    player.item.told = { effects: ids, status };
+    return [
+      ...(ids === told.effects ? [] : [{ t: 'effects', effects } as const]),
+      ...(status === told.status
+        ? []
+        : [{ t: 'status', active, cooldown, speed, fireRate } as const]),
+    ];
+  }
+
+  private use(player: Player, wanted: Vector) {
+    const { item } = player;
+    switch (player.class) {
+      case 'warrior': {
+        const { radius, allies } = CLASS_ITEMS.warrior;
+        for (const other of this.place.players)
+          if (other === player) this.boost(player, player, 1);
+          else if (distance(other, player) <= radius) this.boost(player, other, allies);
+        return;
+      }
+      case 'shade':
+        item.ambush = strengthen(CLASS_ITEMS.shade.ambush, item.tier);
+        // Shots sent before the item was used no longer give the player away.
+        player.shots = [];
+        for (const monster of this.monstersNear(player, FIGHT_REACH))
+          if (monster.target === player) lose(monster, item.active);
+        return this.add(player, player);
+      case 'archer':
+        return this.add(player, null, this.aim(player, wanted));
+      case 'mage': {
+        const spot = this.aim(player, wanted);
+        this.add(player, null, spot);
+        return this.hitArea(player, spot, CLASS_ITEMS.mage.explosion);
+      }
+      default:
+        this.add(player, player);
+    }
+  }
+
+  private apply(effect: Effect) {
+    const { user } = effect;
+    switch (effect.class) {
+      case 'welldigger':
+        for (const monster of this.monstersNear(user, CLASS_ITEMS.welldigger.radius))
+          lure(monster, user);
+        return;
+      case 'herbalist':
+        return this.healAround(user);
+      case 'archer':
+      case 'mage': {
+        const { damage, radius } = CLASS_ITEMS[effect.class];
+        if (effect.class === 'archer') {
+          const slow = strengthen(CLASS_ITEMS.archer.slow, user.item.tier);
+          for (const monster of this.monstersNear(effect, radius)) {
+            monster.pace = Math.min(monster.pace, 1 - slow);
+            this.slowed.push(monster);
+          }
+        }
+        // Once per second, in the middle of it.
+        if (effect.left % TICKS_PER_SECOND === TICKS_PER_SECOND / 2)
+          this.hitArea(user, effect, damage);
+        effect.left--;
+        return;
+      }
+      case 'warrior':
+      case 'shade':
+      // These work through the state of the player.
+    }
+  }
+
+  private isOver({ class: classId, follows, left }: Effect) {
+    if (!follows) return left <= 0;
+    const { active, boost } = follows.item;
+    return !this.place.players.has(follows) || (classId === 'warrior' ? boost.ticks : active) === 0;
+  }
+
+  private add(user: Player, follows: Player | null, { x, y }: Vector = user) {
+    this.effects.add({
+      id: this.nextId(),
+      class: user.class,
+      player: (follows ?? user).id,
+      x,
+      y,
+      user,
+      follows,
+      left: toTicks(CLASS_ITEMS[user.class].duration),
+    });
+  }
+
+  /** Gives a player this part of the bonuses of a horn. Horns do not add up. */
+  private boost(user: Player, target: Player, part: number) {
+    const { duration, speed, fireRate } = CLASS_ITEMS.warrior;
+    const { tier } = user.item;
+    const boost = {
+      ticks: toTicks(duration),
+      speed: 1 + part * strengthen(speed, tier),
+      fireRate: 1 + part * strengthen(fireRate, tier),
+    };
+    if (boost.speed < target.item.boost.speed) return;
+    target.item.boost = boost;
+    for (const effect of this.effects)
+      if (effect.class === 'warrior' && effect.follows === target) this.effects.delete(effect);
+    this.add(user, target, target);
+  }
+
+  private healAround(user: Player) {
+    const { radius, healing, duration } = CLASS_ITEMS.herbalist;
+    const share = strengthen(healing, user.item.tier) / toTicks(duration);
+    for (const player of this.place.players) {
+      if (distance(player, user) > radius) continue;
+      const { hp } = playerStats(player);
+      if (player.hp >= hp) continue;
+      player.hp = Math.min(hp, player.hp + hp * share);
+      // Healing someone in a fight is taking part in it.
+      for (const { attackers } of this.monstersNear(player, FIGHT_REACH))
+        if (attackers.has(player)) attackers.add(user);
+    }
+  }
+
+  private hitArea(user: Player, spot: Vector, base: number) {
+    const damage = playerDamage(base, user.item.tier, playerStats(user).attack);
+    const { radius } = CLASS_ITEMS[user.class];
+    for (const monster of this.monstersNear(spot, radius)) this.place.hit(monster, user, damage);
+  }
+
+  private monstersNear(spot: Vector, radius: number) {
+    // Those killed in this tick are still among them.
+    return this.place
+      .monstersNear(spot, radius)
+      .filter((monster) => monster.hp > 0 && distance(monster, spot) <= radius);
+  }
+
+  /** The wanted spot, or the farthest one in range in its direction. */
+  private aim(player: Player, wanted: Vector): Vector {
+    const { range } = CLASS_ITEMS[player.class];
+    const part = range / Math.max(range, distance(player, wanted));
+    return {
+      x: player.x + (wanted.x - player.x) * part,
+      y: player.y + (wanted.y - player.y) * part,
+    };
+  }
+}
+
+/** Remembers the cooldowns of characters that left, so that coming back does not skip them. */
+export function createCooldowns(now: () => number = Date.now) {
+  /** When the item of each character works again, in milliseconds. */
+  const ready = new Map<number, number>();
+  return {
+    keep(character: number, { active, cooldown }: ItemState) {
+      const time = now();
+      for (const [other, end] of ready) if (end <= time) ready.delete(other);
+      if (active + cooldown > 0)
+        ready.set(character, time + ((active + cooldown) / TICKS_PER_SECOND) * 1000);
+    },
+    restore(character: number, item: ItemState) {
+      item.cooldown = Math.max(0, toTicks(((ready.get(character) ?? 0) - now()) / 1000));
+    },
+  };
+}

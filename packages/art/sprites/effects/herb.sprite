@@ -1,0 +1,10 @@
+# Rises around the Herbalist while the Censer heals.
+size 6 6
+
+frame rise-0
+..hh..
+..hh..
+hhhhhh
+hhhhhh
+..hh..
+..hh..

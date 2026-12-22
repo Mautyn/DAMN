@@ -21,7 +21,10 @@ export type ConnectionState =
   /** The account plays in another window now. */
   | { kind: 'replaced' }
   | { kind: 'outdated' };
-export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' | 'fired' }>;
+export type WorldMessage = Extract<
+  ServerMessage,
+  { t: 'entered' | 'snapshot' | 'fired' | 'effects' | 'status' }
+>;
 
 interface Handlers {
   onState: (state: ConnectionState) => void;
@@ -83,6 +86,8 @@ export function connect({ onState, onWorld }: Handlers) {
           return onWorld(message);
         case 'snapshot':
         case 'fired':
+        case 'effects':
+        case 'status':
           return onWorld(message);
       }
     };
@@ -150,6 +155,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {
       if (entered) send({ t: 'shoot', angle });
+    },
+    /** Uses the class item, aimed at this spot. */
+    useItem({ x, y }: Vector) {
+      if (entered) send({ t: 'useItem', x, y });
     },
   };
 }

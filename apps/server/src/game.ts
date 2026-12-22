@@ -12,6 +12,7 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
+import { createCooldowns, forgetTold } from './effects.js';
 import { startLoop } from './loop.js';
 import type { ProgressStore } from './progress.js';
 import { portalNear, startTeleport } from './travel.js';
@@ -57,6 +58,7 @@ export function createGame(
   start: Location,
 ) {
   const world = new World(start);
+  const cooldowns = createCooldowns();
   const connections = new Map<WebSocket, Connection>();
   /** By account. */
   const games = new Map<number, Playing>();
@@ -95,6 +97,7 @@ export function createGame(
     if (games.get(playing.accountId) !== playing) return;
     games.delete(playing.accountId);
     clearTimeout(playing.leaving);
+    cooldowns.keep(playing.character, playing.player.item);
     world.leave(playing.instance, playing.player);
     void save(playing);
   }
@@ -132,6 +135,8 @@ export function createGame(
       // Sent by the previous connection. The new one counts its steps from here.
       player.queue = [];
       player.shots = [];
+      player.item.wanted = null;
+      forgetTold(player);
       player.showsProjectiles = false;
       return running;
     }
@@ -140,6 +145,7 @@ export function createGame(
     // Closed while waiting, for example by logging out or by a newer window.
     if (!loaded || ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class);
+    cooldowns.restore(character, joined.player.item);
     const playing: Playing = { accountId, character, ...joined };
     games.set(accountId, playing);
     return playing;
@@ -228,6 +234,9 @@ export function createGame(
       case 'shoot':
         instance.queueShot(player, message.angle);
         break;
+      case 'useItem':
+        instance.queueItem(player, message);
+        break;
       case 'teleport':
         startTeleport(instance, player);
         break;
@@ -279,6 +288,7 @@ export function createGame(
     for (const [ws, { playing }] of connections) {
       if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
       send(ws, playing.instance.snapshot(playing.player));
+      for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
     }
   });

@@ -1,0 +1,26 @@
+# An arrow of the Quiver falling from the sky, and stuck in the ground.
+size 6 10
+
+frame fall-0
+..aa..
+..aa..
+..aa..
+..aa..
+..aa..
+..aa..
+.4444.
+.4444.
+..44..
+..44..
+
+frame stuck-0
+......
+......
+......
+......
+.4444.
+.4444.
+..aa..
+..aa..
+..aa..
+..aa..

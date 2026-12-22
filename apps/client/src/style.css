@@ -57,6 +57,27 @@ canvas {
   display: none;
 }
 
+/* The class item, until the HUD takes it over. */
+#class-item {
+  position: fixed;
+  inset: calc(38 * var(--px)) auto auto calc(3 * var(--px));
+  display: flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+
+#class-item > .slot {
+  pointer-events: none;
+}
+
+#class-item[hidden] {
+  display: none;
+}
+
+#class-item.active > .slot {
+  outline: var(--px) solid var(--text);
+}
+
 /* Just below the player, who stands in the middle of the screen. */
 #travel {
   position: fixed;
@@ -120,7 +141,7 @@ canvas {
   min-width: calc(44 * var(--px));
 }
 
-.settings .keys {
+.settings .pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(3 * var(--px)) calc(8 * var(--px));
