@@ -102,6 +102,32 @@ describe('world sounds', () => {
     return { own, heard, music, receive, snapshot, enter };
   }
 
+  it('plays the music of a boss while the gate of its arena is shut', () => {
+    const { receive, music } = start();
+    const enter = (tile: Tile) =>
+      receive({
+        t: 'entered',
+        self: 1,
+        class: 'mage',
+        location: Location.crypt,
+        width: 2,
+        height: 1,
+        tiles: Uint8Array.of(Tile.crypt, tile),
+      });
+    const change = (x: number, tile: Tile) => receive({ t: 'tiles', tiles: [{ x, y: 0, tile }] });
+    enter(Tile.crypt);
+    expect(music.at(-1)).toBe('dungeon');
+    change(1, Tile.gate);
+    expect(music.at(-1)).toBe('boss');
+    change(0, Tile.flood);
+    expect(music.at(-1)).toBe('boss');
+    change(1, Tile.crypt);
+    expect(music.at(-1)).toBe('dungeon');
+    // Coming back after a lost connection, in the middle of the fight.
+    enter(Tile.gate);
+    expect(music.at(-1)).toBe('boss');
+  });
+
   it('plays the music of the Outlands', () => {
     expect(start().music).toEqual(['outlands']);
   });

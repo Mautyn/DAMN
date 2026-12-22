@@ -197,7 +197,7 @@ export function createWorldScene(
     const sprite = root.addChild(new Sprite());
     sprite.anchor.set(0.5, 1);
     const attack = { time: -Infinity, angle: 0 };
-    // The health of a boss is at the top of the screen, see `createBossBar`.
+    // The health of a boss is in the panel, see `createBossBar`.
     if (kind === Kind.player || MONSTERS[kind].name)
       return { root, sprite, health: null, facing: 'down', attack };
 

@@ -2,7 +2,10 @@ import { Kind, MONSTERS } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { createBar, el } from './ui/components.js';
 
-/** The name and health of a boss that has been hurt, with a notch where each phase begins. */
+/**
+ * The name and health of a boss that has been hurt, with a notch where each phase begins. In the
+ * panel, because above the fight it would cover projectiles.
+ */
 export function createBossBar() {
   const name = el('strong', 'title');
   const bar = createBar('boss', 'Health of the boss');

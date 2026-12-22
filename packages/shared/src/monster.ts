@@ -48,7 +48,7 @@ export const FLOOD_DAMAGE = 0.12;
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
   rank: MonsterRank;
-  /** Shown above the health bar at the top of the screen. Only bosses have one. */
+  /** Shown above its health bar in the panel. Only bosses have one. */
   name?: string;
   /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
   radius?: number;

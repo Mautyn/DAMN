@@ -120,6 +120,14 @@ test.each<ServerMessage>([
       { id: 4_000_000_000, x: 0, y: 2, to: Location.outlands, isFull: false },
     ],
   },
+  { t: 'tiles', tiles: [] },
+  {
+    t: 'tiles',
+    tiles: [
+      { x: 0, y: 511, tile: Tile.gate },
+      { x: 300, y: 7, tile: Tile.flood },
+    ],
+  },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
     t: 'players',

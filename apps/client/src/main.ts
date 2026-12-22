@@ -46,18 +46,18 @@ try {
     },
     () => nameOf(settings.get().keys.item),
   );
+  const bossBar = createBossBar();
   // Only what exists so far. The full HUD fills the rest.
   const minimap = createMinimap();
-  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root);
+  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root, bossBar.root);
   panel.hidden = true;
   const travel = createTravel();
-  const bossBar = createBossBar();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(panel, inventory.chest, inventory.description, travel.root, bossBar.root);
+  document.body.append(panel, inventory.chest, inventory.description, travel.root);
   document.body.append(party.opener, party.invitations, party.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
