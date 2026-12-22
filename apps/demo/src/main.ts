@@ -40,6 +40,7 @@ try {
     note.id = 'demo-note';
     note.textContent = 'Demo: you play alone, saved only in this browser.';
     document.querySelector('#logout')?.replaceWith(note);
+    document.querySelector('#menu-account')?.remove();
     await import('../../client/src/main.js');
   } else {
     status.textContent = 'The demo is open in another tab. Close it and refresh this page.';

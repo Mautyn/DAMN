@@ -27,7 +27,11 @@ export async function startServer() {
      SELECT 'demo@example.com', 'Demo', '' WHERE NOT EXISTS (SELECT 1 FROM accounts)`,
   );
   const { rows } = await db.query('SELECT id FROM accounts');
-  const session: Session = { id: 'demo', accountId: (rows as [{ id: number }])[0].id };
+  const session: Session = {
+    id: 'demo',
+    accountId: (rows as [{ id: number }])[0].id,
+    role: 'player',
+  };
   const authenticate = async () => session;
 
   const server: LocalServer = {};

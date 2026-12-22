@@ -20,6 +20,7 @@ test('the demo runs without a server and keeps the character', async ({ page, co
   await expect(page.getByRole('button', { name: 'Play Hero' })).toBeVisible();
   await expect(page.getByText('Demo: you play alone')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Log out' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Account' })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('menu.png') });
 
   await page.reload();

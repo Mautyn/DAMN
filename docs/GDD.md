@@ -638,8 +638,8 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 ## 12. Screens and UI
 
-1. Login and registration.
-2. Character select: 3 slots, each taken (play, delete) or empty (create).
+1. Login, registration and a new password in place of a forgotten one.
+2. Character select: 3 slots, each taken (play, delete) or empty (create). The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.

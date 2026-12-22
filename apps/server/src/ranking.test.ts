@@ -10,7 +10,7 @@ const db = await openPglite('memory://');
 /** The x-account header stands in for the session cookie. */
 const ranking = createRanking(db, async (req) => {
   const accountId = Number(req.headers['x-account']);
-  return accountId ? { id: 'session', accountId } : null;
+  return accountId ? { id: 'session', accountId, role: 'player' } : null;
 });
 const server = createServer((req, res) => void ranking.handle(req.url ?? '', req, res));
 let origin: string;
