@@ -6,7 +6,7 @@ The ⚑ mark means a decision that was not in the requirements and can be change
 
 ## 1. Theme ⚑
 
-Slavic dark fantasy with a sense of humour, built on the domain name: a *well* is also a hole in the ground.
+Grim Slavic dark fantasy with dry humour, built on the domain name: a *well* is also a hole in the ground.
 
 The town of **Wellrim** stands around the Great Well. Someone cursed it, and now monsters from folk tales climb out of every well in the land. Wells are the portals of this world, so every passage between locations looks like one. A player who dies is "fished out" in town.
 
@@ -42,6 +42,19 @@ Keys can be changed in the settings. A mobile version is outside the first relea
 | **Shade** | mobile assassin | daggers | 5.5 | 16 | 2.2 | fastest movement and fastest attacks |
 | **Mage** | area damage | staff | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
 | **Herbalist** | support | wand | 8 | 16 | 1.5 | heals allies, weaker attack |
+
+### Class looks ⚑
+
+Each class is recognised by its head shape and one main colour, even at the smallest scale. Body width shows the role: only the tank is wide.
+
+| Class | Head | Main colour | Body width (px) |
+|---|---|---|---|
+| **Warrior** | steel helmet, red plume | red | 10 |
+| **Welldigger** | brass helmet, beard | brass and navy | 14 |
+| **Archer** | pointed hood | green | 10 |
+| **Shade** | deep hood, glowing eyes | grey with a blue scarf | 8 |
+| **Mage** | tall bent hat, white beard | purple | 10 |
+| **Herbalist** | flower wreath, blond hair | linen with red trim | 8 |
 
 ### Class items
 
@@ -131,7 +144,7 @@ A 512 × 512 tile map with the starting point in the centre. Monster level depen
 
 | Zone | Distance | Monster level | Mood |
 |---|---|---|---|
-| Meadows | 0–40 | 1–4 | grass, fences, the first drowners |
+| Meadows | 0–40 | 1–4 | withered grass, dead trees, graves, the first drowners |
 | Deepwood | 40–90 | 5–8 | forest, wolves, leshies |
 | Mire | 90–150 | 9–13 | swamps, kikimoras, will-o'-the-wisps |
 | Cinderlands | 150–210 | 14–17 | burnt villages, strigas, noon witches |
@@ -209,14 +222,14 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
-- Parties of up to 8: a list with HP and markers on the minimap ⚑. Chat is outside the first release because it needs moderation ⚑.
+- Parties of up to 8: nicknames above their heads and markers on the minimap, without HP ⚑. Chat is outside the first release because it needs moderation ⚑.
 
 ## 12. Screens and UI
 
 1. Login and registration.
 2. Character select: 3 slots, each taken (play, delete) or empty (create).
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, XP, class item with cooldown, equipment, minimap, party, luck.
+4. HUD: HP, XP, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
@@ -224,10 +237,31 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 Deleting a character requires typing its name. The interface is in English.
 
+### Layout ⚑
+
+The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 screen.
+
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP and XP, equipment with the class item cooldown, backpack, luck and the teleport to town. The rest of the screen is the game, and the player stands in the middle of it.
+- **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
+- **Item description** opens next to the panel. The inventory key opens the character's stats.
+- **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
+- **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
+- **Comparison:** the item description shows the difference from the equipped item: green is better, red is worse.
+
+| | |
+|---|---|
+| ![HUD](images/ui-hud.png) | ![Character select](images/ui-select.png) |
+| ![Character creation](images/ui-create.png) | ![Inventory](images/ui-inventory.png) |
+
 ## 13. Art style and sound
 
-- One 32-colour palette for the whole game and UI.
+- One dark, muted 32-colour palette for the whole game and UI.
+- It is always night. The ground is dark, flat and low in contrast; characters and monsters are clearly brighter than it, and monster projectiles are the brightest thing on screen. This follows the readability of Realm of the Mad God.
+- Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
+- Characters and monsters have a half-transparent shadow under their feet.
+- The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
 - Tiles and characters 16 × 16, elites 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored).

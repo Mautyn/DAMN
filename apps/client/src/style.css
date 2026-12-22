@@ -3,7 +3,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #120e1a;
+  background: #08070c;
 }
 
 canvas {
@@ -19,8 +19,8 @@ canvas {
   width: max-content;
   max-width: calc(100vw - 48px);
   padding: 8px 12px;
-  background: #120e1a;
-  color: #f7f3e3;
+  background: #08070c;
+  color: #e0dac8;
   font: 16px/1.4 monospace;
   text-align: center;
 }
