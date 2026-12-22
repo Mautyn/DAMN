@@ -30,7 +30,9 @@ test('every monster lives in exactly one zone', () => {
     group.leader,
     group.minion,
   ]);
-  // Minibosses live only in lairs.
-  const others = Object.entries(MONSTERS).filter(([, { rank }]) => rank !== 'miniboss');
+  // Minibosses live only in lairs and bosses in dungeons.
+  const others = Object.entries(MONSTERS).filter(
+    ([, { rank }]) => rank !== 'miniboss' && rank !== 'boss',
+  );
   expect(kinds.toSorted((a, b) => a - b)).toEqual(others.map(([kind]) => Number(kind)));
 });

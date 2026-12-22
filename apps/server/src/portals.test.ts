@@ -25,7 +25,8 @@ function go(world: World, from: Instance, player: Player) {
 
 /** Kills a monster of an instance the way a projectile does. */
 function kill(instance: Instance, killer: Player, monster: Monster) {
-  monster.hp = 0.001;
+  // Too sore to heal before the shot arrives.
+  Object.assign(monster, { hp: 0.001, sore: 100 });
   // Nobody else gets in the way of the shot.
   instance.monsters.clear();
   instance.monsters.add(monster);

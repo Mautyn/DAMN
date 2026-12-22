@@ -8,9 +8,10 @@ import {
   type MonsterKind,
   type Vector,
 } from '@damn/shared';
+import type { Arena } from './arena.js';
 import type { Spawn } from './monsters.js';
 import { createRandom } from './random.js';
-import { BOSS_ROOM, ENTRANCE, MAX_ROOM, ROOMS } from './rooms.js';
+import { BOSS_ROOM, CRYPT_ARENA, ENTRANCE, MAX_ROOM, ROOMS } from './rooms.js';
 
 /** A dungeon is a grid of cells with at most one room in each. */
 const COLUMNS = 4;
@@ -28,17 +29,28 @@ const HALF_CORRIDOR = 1;
 const CROWD = 0.8;
 
 interface Look {
+  /** The room of the boss. */
+  arena: string[];
   floor: Tile;
   /** What stands in the rooms. Repeated tiles are more common. */
   scenery: Tile[];
 }
 const LOOKS: Record<DungeonLocation, Look> = {
-  [Location.crypt]: { floor: Tile.crypt, scenery: [Tile.pillar, Tile.pillar, Tile.tomb] },
+  [Location.crypt]: {
+    arena: CRYPT_ARENA,
+    floor: Tile.crypt,
+    scenery: [Tile.pillar, Tile.pillar, Tile.tomb],
+  },
   [Location.nest]: {
+    arena: BOSS_ROOM,
     floor: Tile.cinderlands,
     scenery: [Tile.cinders, Tile.cinders, Tile.burntTree],
   },
-  [Location.bottom]: { floor: Tile.blacklands, scenery: [Tile.obelisk, Tile.ribs] },
+  [Location.bottom]: {
+    arena: BOSS_ROOM,
+    floor: Tile.blacklands,
+    scenery: [Tile.obelisk, Tile.ribs],
+  },
 };
 
 /** The column and the row. */
@@ -57,12 +69,13 @@ export interface DungeonPlan {
   /** Where players enter. */
   start: Vector;
   monsters: Spawn[];
+  arena: Arena;
 }
 
 /** Generates a dungeon. From the entrance there is a way to every walkable tile. */
 export function generateDungeon(location: DungeonLocation, seed: number): DungeonPlan {
   const { zone, level, boss } = DUNGEONS[location];
-  const { floor, scenery } = LOOKS[location];
+  const { arena: bossRoom, floor, scenery } = LOOKS[location];
   const { monsters: regular, elite } = ZONES.find(({ name }) => name === zone) ?? ZONES[0];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
@@ -113,7 +126,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
   if (!way) throw new Error('No way of this length fits in the grid');
 
   const rooms = way.map((cell, i) =>
-    place(cell, i === 0 ? ENTRANCE : i === way.length - 1 ? BOSS_ROOM : pick(ROOMS)),
+    place(cell, i === 0 ? ENTRANCE : i === way.length - 1 ? bossRoom : pick(ROOMS)),
   );
   const corridors = rooms.slice(1).map((room, i) => [rooms[i] as Room, room] as const);
   const sideRooms: Room[] = [];
@@ -160,7 +173,19 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
     });
   }
   for (const [from, to] of corridors) dig(map, floor, from, to);
-  return { map, start, monsters };
+  return { map, start, monsters, arena: arenaOf(map, rooms.at(-1) as Room) };
+}
+
+/** The room of the boss with its door, which is wherever a corridor broke through its walls. */
+function arenaOf(map: TileMap, { drawing, left, top }: Room): Arena {
+  const { width, height } = sizeOf(drawing);
+  const door: Vector[] = [];
+  for (let y = top; y < top + height; y++)
+    for (let x = left; x < left + width; x++) {
+      const isWall = x === left || y === top || x === left + width - 1 || y === top + height - 1;
+      if (isWall && !map.isSolid(x, y)) door.push({ x, y });
+    }
+  return { left, top, width, height, door };
 }
 
 const isTaken = ([column, row]: Cell, cells: Cell[]) =>

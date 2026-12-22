@@ -1,6 +1,7 @@
 import {
   ITEM_KINDS,
   itemsFor,
+  partsOf,
   MAX_TIER,
   POTION_KINDS,
   POTIONS,
@@ -8,6 +9,7 @@ import {
   type ClassId,
   type Item,
   type MonsterRank,
+  type SetId,
   type Potion,
   type Vector,
 } from '@damn/shared';
@@ -36,6 +38,8 @@ export const LOOT: Record<MonsterRank, Chances> = {
 };
 /** How many times the loot of a miniboss is rolled for each player. */
 export const CHEST_ROLLS = 2;
+/** Of one part of the set of a boss. Luck lowers it too. */
+export const COLLECTOR_CHANCE = 0.05;
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
 
@@ -48,7 +52,7 @@ export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.r
  * percent, like in `Progress`.
  */
 export function rollLoot(
-  monster: { rank: MonsterRank; level: number },
+  monster: { rank: MonsterRank; level: number; set?: SetId },
   player: { class: ClassId; luck: number },
   random: () => number = Math.random,
 ): Item[] {
@@ -64,6 +68,11 @@ export function rollLoot(
   };
   if (random() < basic) roll('basic', best);
   if (random() < (rare * player.luck) / 100) roll('rare', best);
+  if (monster.set && random() < (COLLECTOR_CHANCE * player.luck) / 100) {
+    const parts = partsOf(monster.set, player.class);
+    const part = parts[Math.floor(random() * parts.length)];
+    if (part) loot.push(part);
+  }
   return loot;
 }
 

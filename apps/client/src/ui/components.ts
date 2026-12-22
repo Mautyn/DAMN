@@ -33,8 +33,11 @@ export function createIcon(name: AnimationName, zoom = 1) {
   return icon;
 }
 
-/** A bar of health, mana or experience. `label` is read by screen readers. */
-export function createBar(kind: 'hp' | 'mana' | 'xp', label: string) {
+/**
+ * A bar of health, mana or experience, of the player or of a boss. `label` is read by screen
+ * readers.
+ */
+export function createBar(kind: 'hp' | 'mana' | 'xp' | 'boss', label: string) {
   const text = el('span');
   const root = el('div', `bar ${kind}`, text);
   root.role = 'progressbar';
@@ -47,8 +50,8 @@ export function createBar(kind: 'hp' | 'mana' | 'xp', label: string) {
       root.style.setProperty('--value', String(share));
       root.ariaValueNow = String(value);
       root.ariaValueMax = String(max);
-      // The bar of experience is too thin for text.
-      if (kind !== 'xp') text.textContent = `${value}/${max}`;
+      // The others are too thin for text.
+      if (kind === 'hp' || kind === 'mana') text.textContent = `${value}/${max}`;
     },
   };
 }

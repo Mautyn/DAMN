@@ -217,6 +217,18 @@ input:autofill {
   height: calc(6 * var(--px));
 }
 
+/* The health of a boss, with a notch where each phase of the fight begins. */
+.bar.boss {
+  height: calc(8 * var(--px));
+}
+
+.bar.boss > i {
+  position: absolute;
+  inset: 0 auto 0 round(calc(var(--at) * 100%), var(--px));
+  width: var(--px);
+  background: var(--color-6);
+}
+
 .bar.mana {
   --fill: var(--color-j);
   --shine: var(--color-k);

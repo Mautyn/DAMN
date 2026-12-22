@@ -11,6 +11,7 @@ import {
   lairChestAt,
   Location,
   middleOf,
+  MONSTERS,
   TICKS_PER_SECOND,
   TileMap,
   volley,
@@ -76,7 +77,7 @@ type Facing = 'up' | 'down' | 'side';
 interface Actor {
   root: Container;
   sprite: Sprite;
-  /** Only for monsters, because the HP of other players is never shown. */
+  /** Not for players, because the HP of others is never shown, and not for bosses. */
   health: { bar: Container; fill: Sprite } | null;
   facing: Facing;
   /** The last shot, for the attack animation. */
@@ -207,7 +208,9 @@ export function createWorldScene(
     const sprite = root.addChild(new Sprite());
     sprite.anchor.set(0.5, 1);
     const attack = { time: -Infinity, angle: 0 };
-    if (kind === Kind.player) return { root, sprite, health: null, facing: 'down', attack };
+    // The health of a boss is in the panel, see `createBossBar`.
+    if (kind === Kind.player || MONSTERS[kind].name)
+      return { root, sprite, health: null, facing: 'down', attack };
 
     const { width, height, border, fill: colour } = HEALTH_BAR;
     const bar = root.addChild(new Container());
@@ -317,7 +320,9 @@ export function createWorldScene(
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
     const actor = actors.get(shooter);
-    if (actor) actor.attack = { time: lastTime, angle: shot.angle };
+    // A boss fires faster than it can be animated, so the animation under way goes on.
+    if (actor && lastTime - actor.attack.time >= ATTACK_SECONDS)
+      actor.attack = { time: lastTime, angle: shot.angle };
     // The player dodges in the present, so threats are not drawn in the past like everyone else.
     if (shot.hostile) projectiles.add(shot);
     else foreign.add(projectiles.add(shot, interpolation.secondsSince(tick)));
@@ -357,6 +362,9 @@ export function createWorldScene(
         case 'chests':
           openChests = message.open;
           return tiles.openChests(openChests);
+        case 'tiles':
+          for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
+          return message.tiles.forEach(tiles.redraw);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'status':

@@ -62,6 +62,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 #vitals,
+#boss,
 .inventory {
   display: grid;
   gap: calc(2 * var(--px));

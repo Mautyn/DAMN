@@ -16,7 +16,7 @@ const isItem = (drop: Drop): drop is Drop & { item: Item } => drop.item.kind !==
 
 const pictureOf = (item: Item | Potion): AnimationName => {
   if (item.kind === 'potion') return `objects/potions/${item.restores}`;
-  return item.rarity === 'basic' ? 'objects/loot/basic' : 'objects/loot/rare';
+  return `objects/loot/${item.rarity}`;
 };
 
 /** The items and potions on the ground that belong to the player. */

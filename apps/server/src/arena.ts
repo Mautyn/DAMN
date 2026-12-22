@@ -1,0 +1,258 @@
+import {
+  BOSS_HP_PER_PLAYER,
+  FLOOD_WARNING,
+  isBlocked,
+  middleOf,
+  TICKS_PER_SECOND,
+  Tile,
+  type EntityState,
+  type FloodArea,
+  type TileChange,
+  type TileMap,
+  type Vector,
+} from '@damn/shared';
+import { drown } from './combat.js';
+import { createMonster, reset, type Monster } from './monsters.js';
+import type { Player } from './world.js';
+
+/** The room of a boss and what happens to it during the fight. See docs/GDD.md. */
+
+/** Where a room lies on the map, in tiles, with its walls. */
+export interface Arena {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** The tiles of its only door. */
+  door: Vector[];
+}
+
+/** From the first sign of a fight to the shut gate, so that a whole party can get in. */
+export const GATE_TICKS = 4 * TICKS_PER_SECOND;
+/** How far from the boss its helpers appear, in tiles. */
+const SUMMON_DISTANCE = 4;
+/** How far from the walls the water of `edge` reaches, in tiles. */
+const EDGE = 3;
+
+const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
+
+/** Changes the map of an instance and remembers what to tell the clients. */
+export class Changes {
+  /** The number of the last change. */
+  last = 0;
+  /** By the index of the tile, the number of its last change. */
+  private readonly changed = new Map<number, number>();
+
+  constructor(private readonly map: TileMap) {}
+
+  at = (x: number, y: number) => this.map.at(x, y);
+  isBlocked = ({ x, y }: Vector) => isBlocked(this.map, x, y);
+
+  set({ x, y }: Vector, tile: Tile) {
+    if (this.map.at(x, y) === tile) return;
+    this.map.fill(tile, x, y);
+    this.changed.set(y * this.map.width + x, ++this.last);
+  }
+
+  /** The tiles that have changed after this change, as they are now. */
+  since(change: number): TileChange[] {
+    return [...this.changed]
+      .filter(([, number]) => number > change)
+      .map(([index]) => {
+        const x = index % this.map.width;
+        const y = (index - x) / this.map.width;
+        return { x, y, tile: this.map.at(x, y) };
+      });
+  }
+}
+
+/** The part of an instance that a fight works on. */
+interface Place {
+  players: ReadonlySet<Player>;
+  monsters: Set<Monster>;
+  nextId: () => number;
+  /** Called with a player who has drowned. */
+  kill: (player: Player) => void;
+}
+
+/**
+ * The fight with the boss of a dungeon. When it starts, the gate shuts and nobody else gets in.
+ * It ends when the boss dies, and starts from the beginning when no player is left inside.
+ */
+export class BossFight {
+  /** Ticks until the gate shuts, or null when nobody is fighting. At 0 it is shut. */
+  private countdown: number | null = null;
+  /** What the floor and the door are when nothing happens to them. */
+  private readonly floor: TileChange[] = [];
+  private readonly door: TileChange[];
+  private helpers: Monster[] = [];
+  /** The phase that the water and the helpers belong to. */
+  private phase = -1;
+  /** Ticks since the phase started. */
+  private age = 0;
+
+  constructor(
+    private readonly arena: Arena,
+    private readonly boss: Monster,
+    private readonly changes: Changes,
+    private readonly place: Place,
+  ) {
+    const { left, top, width, height, door } = arena;
+    const tileOf = ({ x, y }: Vector) => ({ x, y, tile: changes.at(x, y) });
+    this.door = door.map(tileOf);
+    const ground = this.door[0]?.tile;
+    for (let y = top + 1; y < top + height - 1; y++)
+      for (let x = left + 1; x < left + width - 1; x++)
+        if (changes.at(x, y) === ground) this.floor.push(tileOf({ x, y }));
+  }
+
+  /** Whether a point is in the arena and not in its door. */
+  private isInside = (body: Vector) => {
+    // The feet of someone by the bottom wall are already on its tile.
+    const { x, y } = middleOf(body);
+    const { left, top, width, height } = this.arena;
+    return x >= left + 1 && y >= top + 1 && x < left + width - 1 && y < top + height - 1;
+  };
+
+  private playersInside = () =>
+    [...this.place.players].filter((player) => !player.isDead && this.isInside(player));
+
+  /** The boss cares only about those in its arena, or it could be lured out of it. */
+  targets<T extends EntityState>(monster: Monster, players: ReadonlySet<T>): ReadonlySet<T> {
+    return monster === this.boss ? new Set([...players].filter(this.isInside)) : players;
+  }
+
+  /** Nobody can hurt the boss from a safe place outside. */
+  isOutOfReach = (target: EntityState, attacker: EntityState) =>
+    target === this.boss && !this.isInside(attacker);
+
+  /** Runs one tick, after the monsters. */
+  tick() {
+    const { boss } = this;
+    if (boss.hp <= 0) return;
+    const inside = this.playersInside();
+    const isFighting = boss.state === 'chase' || boss.state === 'fight';
+    if (this.countdown === 0) {
+      if (inside.length === 0) return this.stop();
+    } else if (!isFighting || inside.length === 0) {
+      this.countdown = null;
+    } else {
+      this.countdown = (this.countdown ?? GATE_TICKS) - 1;
+      if (this.countdown === 0) this.shut();
+    }
+    if (boss.phase !== this.phase) this.startPhase();
+    this.moveWater();
+    this.age++;
+    for (const player of inside) {
+      const { x, y } = middleOf(player);
+      const isInWater = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.flood;
+      if (isInWater && drown(player)) this.place.kill(player);
+    }
+  }
+
+  /** Call it when a monster dies. The death of the boss opens the gate. */
+  end(monster: Monster) {
+    if (monster === this.boss) this.clear();
+  }
+
+  /** Everyone inside is gone, so the boss gets ready for the next ones. */
+  private stop() {
+    this.clear();
+    reset(this.boss);
+  }
+
+  private clear() {
+    this.countdown = null;
+    this.phase = -1;
+    for (const helper of this.helpers) this.place.monsters.delete(helper);
+    this.helpers = [];
+    this.pour(Tile.flood, () => false);
+    for (const tile of this.door) this.changes.set(tile, tile.tile);
+  }
+
+  private shut() {
+    for (const tile of this.door) this.changes.set(tile, Tile.gate);
+    for (const body of [...this.place.players, ...this.place.monsters]) this.pushOut(body);
+    // Only now it is known how many there are. The part of the HP that is left stays the same.
+    const players = this.playersInside().length;
+    const more = 1 + BOSS_HP_PER_PLAYER * Math.max(0, players - 1);
+    this.boss.maxHp = Math.round(this.boss.maxHp * more);
+    this.boss.hp = this.boss.health * this.boss.maxHp;
+  }
+
+  /** Moves whoever stands in the door into the arena, or they would be stuck in the gate. */
+  private pushOut(body: Vector) {
+    const { left, top, width, height } = this.arena;
+    const isInDoor = this.door.some(
+      ({ x, y }) => body.x > x - 0.5 && body.x < x + 1.5 && body.y > y - 0.5 && body.y < y + 1.5,
+    );
+    if (!isInDoor || !this.changes.isBlocked(body)) return;
+    // The nearest place a body fits in. The columns stand farther from the door.
+    body.x = Math.max(left + 1.5, Math.min(left + width - 1.5, body.x));
+    body.y = Math.max(top + 1.7, Math.min(top + height - 1.3, body.y));
+  }
+
+  private startPhase() {
+    this.phase = this.boss.phase;
+    this.age = 0;
+    const { species, home, level } = this.boss;
+    const { kind, count = 0 } = species.phases?.[this.phase]?.summons ?? {};
+    if (kind === undefined) return;
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + 0.5) / count) * 2 * Math.PI;
+      const at = {
+        x: home.x + Math.cos(angle) * SUMMON_DISTANCE,
+        y: home.y + Math.sin(angle) * SUMMON_DISTANCE,
+      };
+      const helper = createMonster(this.place.nextId(), { ...at, kind, level });
+      this.helpers.push(helper);
+      this.place.monsters.add(helper);
+    }
+  }
+
+  /** Floods the parts of the arena in turns, each after a warning. */
+  private moveWater() {
+    const flood = this.boss.species.phases?.[this.phase]?.flood;
+    if (!flood) {
+      // What is left from the phase before.
+      if (this.age === 0) this.pour(Tile.flood, () => false);
+      return;
+    }
+    const rises = ticks(flood.dry);
+    const floods = rises + ticks(FLOOD_WARNING);
+    const round = floods + ticks(flood.wet);
+    const area = flood.areas[Math.floor(this.age / round) % flood.areas.length];
+    const isWet = (tile: Vector) => !!area && this.isIn(area, tile);
+    const time = this.age % round;
+    if (time === 0) this.pour(Tile.flood, () => false);
+    if (time === rises) this.pour(Tile.rising, isWet);
+    if (time === floods) this.pour(Tile.flood, isWet);
+  }
+
+  /** Puts water on these tiles of the floor and takes it away from the others. */
+  private pour(water: Tile, isWet: (tile: Vector) => boolean) {
+    for (const tile of this.floor) this.changes.set(tile, isWet(tile) ? water : tile.tile);
+  }
+
+  private isIn(area: FloodArea, { x, y }: Vector) {
+    const { left, top, width, height } = this.arena;
+    const fromLeft = x - left;
+    const fromTop = y - top;
+    const isByWall =
+      Math.min(fromLeft, fromTop, width - 1 - fromLeft, height - 1 - fromTop) <= EDGE;
+    switch (area) {
+      case 'left':
+        return fromLeft < width / 2 - 1;
+      case 'right':
+        return fromLeft > width / 2;
+      case 'top':
+        return fromTop < height / 2 - 1;
+      case 'bottom':
+        return fromTop > height / 2;
+      case 'edge':
+        return isByWall;
+      case 'middle':
+        return !isByWall;
+    }
+  }
+}

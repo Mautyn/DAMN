@@ -1,6 +1,7 @@
 import { LOCATION_NAMES, POTION_KINDS } from '@damn/shared';
 import { Application } from 'pixi.js';
 import { loadAtlas } from './atlas.js';
+import { createBossBar } from './bossBar.js';
 import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
@@ -48,9 +49,10 @@ try {
     },
     () => nameOf(settings.get().keys.item),
   );
+  const bossBar = createBossBar();
   // Only what exists so far. The full HUD fills the rest.
   const minimap = createMinimap();
-  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root);
+  const panel = el('aside', 'side-panel', minimap.root, vitals.root, inventory.root, bossBar.root);
   panel.hidden = true;
   const travel = createTravel();
   const party = createParty({
@@ -137,6 +139,7 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
+      bossBar.receive(message);
       inventory.receive(message);
       panel.hidden = false;
       travel.receive(message);

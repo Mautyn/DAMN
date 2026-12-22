@@ -344,6 +344,29 @@ When the boss dies, rewards appear along with a portal to the spot in the Outlan
 
 Boss HP grows with the number of players: `+70%` for each additional one ⚑.
 
+Rules of every fight with a boss, all ⚑:
+
+- The arena has one door. Bars shut it 4 s after the fight starts, so nobody comes in or walks out until it is over. The teleport to town still works. Whoever stands in the door is pushed inside.
+- The players inside when the door shuts are the ones the HP is counted for.
+- Nobody can hurt the boss from outside, and the boss does not leave.
+- When nobody is left inside, the boss is at full HP again, its helpers are gone and the door opens.
+- The panel shows its name and HP, with a notch where each phase begins.
+- A boss is worth 20 regular monsters of its level in XP, as many as it has times their HP.
+
+#### Drowner King ⚑
+
+A drowned king with a gold crown, a beard of weeds and an anchor, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+
+| Phase | HP | What happens |
+|---|---|---|
+| Waves | 100–67% | walks after the player: three wide waves with room between the bubbles, each shifted by half of it, three quick volleys of tridents and a ring |
+| Flood | 67–33% | stands in the middle, calls two drowners and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
+| Deluge | below 33% | six arms, then thick rings with a single hole that moves to the side. The floor by the walls and the middle are flooded in turns |
+
+Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and takes 12% of full HP per second, whatever the defence.
+
+![The fight with the Drowner King](images/drowner-king.png)
+
 ## 8. Items
 
 Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
@@ -521,6 +544,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds health: the armour 60, the ring 40, the others 30 ⚑. They lie on the ground in a golden sack.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.

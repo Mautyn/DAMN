@@ -9,7 +9,7 @@ import {
 import { expect, test } from 'vitest';
 import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
-import { BOSS_ROOM, ENTRANCE, MAX_ROOM, ROOMS } from './rooms.js';
+import { BOSS_ROOM, CRYPT_ARENA, ENTRANCE, MAX_ROOM, ROOMS } from './rooms.js';
 
 const LAYOUTS = 1000;
 const LOCATIONS: DungeonLocation[] = [Location.crypt, Location.nest, Location.bottom];
@@ -22,11 +22,12 @@ test.each(LOCATIONS)(
     // Counted instead of an `expect` for every tile, which would take minutes.
     const problems: string[] = [];
     for (let seed = 0; seed < LAYOUTS; seed++) {
-      const { map, start, monsters } = generateDungeon(location, seed);
+      const { map, start, monsters, arena } = generateDungeon(location, seed);
       const reached = reachable(map, start);
       const canReach = ({ x, y }: Vector) => reached[Math.floor(y) * map.width + Math.floor(x)];
       const bosses = monsters.filter(({ isBoss }) => isBoss);
       if (bosses.length !== 1) problems.push(`${seed}: ${bosses.length} bosses`);
+      if (arena.door.length !== 3) problems.push(`${seed}: ${arena.door.length} tiles of door`);
       if (!bosses.every(canReach)) problems.push(`${seed}: no way to the boss`);
       if (!monsters.every(canReach)) problems.push(`${seed}: no way to a monster`);
       if (monsters.some(({ x, y }) => isBlocked(map, x, y))) problems.push(`${seed}: walled in`);
@@ -71,7 +72,7 @@ test('the same seed gives the same dungeon and another seed another one', () => 
 });
 
 test('every prepared room is a rectangle with odd sides that fits in its cell', () => {
-  for (const drawing of [ENTRANCE, BOSS_ROOM, ...ROOMS]) {
+  for (const drawing of [ENTRANCE, BOSS_ROOM, CRYPT_ARENA, ...ROOMS]) {
     const width = drawing[0]?.length ?? 0;
     expect(drawing.every((row) => row.length === width)).toBe(true);
     expect([width % 2, drawing.length % 2]).toEqual([1, 1]);

@@ -82,7 +82,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
 - `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
-- The effect for the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
+- The effect for the player's death waits for the task that adds it, which calls `play`. `setVolume` follows the settings.
 
 ## Instances
 
@@ -102,7 +102,10 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - Which dungeons exist, their zones, levels and bosses is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.
 - `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 4 × 4 grid of cells, a room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
 - The rooms are drawn with letters in `apps/server/src/rooms.ts`. The ground and the scenery that fill them are a table in `dungeon.ts`.
-- A spawn with `isBoss` opens the way out where it dies.
+- A spawn with `isBoss` opens the way out where it dies. Those it summons do not have it.
+- The fight with a boss is `BossFight` in `apps/server/src/arena.ts`, for every dungeon alike: the gate, the HP for a party, the water and the helpers. Its room is `arena` in the table of `dungeon.ts`. Which phases, water and helpers a boss has is data in `packages/shared/src/monster.ts`, so another boss needs only a `Species` and a sprite.
+- The map of an instance can change during play. `Changes` remembers which tiles did, and the client gets them in `tiles`: only the new ones, or the whole map again after a reconnection. The music of a boss plays for as long as there is a gate on the map.
+- `apps/server/src/arena.test.ts` plays whole fights with a player who dodges, one for every class and one for a party. A change of balance that makes the boss impossible fails there.
 
 ### Parties
 

@@ -1,5 +1,5 @@
 import { CLASSES, type ClassId } from './character.js';
-import { MODELS, TIER_NAMES, type Model, type Trait } from './itemModels.js';
+import { MODELS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
 
@@ -39,6 +39,8 @@ export interface Item {
   /** How much of the defence or health usual for its tier it gives. Everything when missing. */
   share?: number;
   trait?: Trait;
+  /** The set of collector items it belongs to. */
+  set?: SetId;
 }
 
 const createItems = ({ id, tiers: [from, to], ...model }: Model): Item[] =>
@@ -69,6 +71,10 @@ export function itemFor(classId: ClassId, kind: ItemKind, tier: number, rarity: 
   if (!item) throw new Error(`No ${rarity} ${kind} of tier ${tier} for ${classId}`);
   return item;
 }
+
+/** The parts of a set that a class can use, one of each kind. */
+export const partsOf = (set: SetId, classId: ClassId) =>
+  [...ITEMS.values()].filter((item) => item.set === set && (item.class ?? classId) === classId);
 
 /** What a new character has in the first two positions. */
 export const startingItems = (classId: ClassId) =>

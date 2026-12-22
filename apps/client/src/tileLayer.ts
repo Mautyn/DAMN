@@ -94,6 +94,9 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
   { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
+  { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
+  { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
+  { base: 'tiles/gate/bars', rare: false, under: [Tile.gate] },
   { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
   COBBLE,
 ];
@@ -187,17 +190,25 @@ export function createTileLayer(
     drawn.delete(key);
   }
 
+  /** Draws a tile again, if it is on the screen. */
+  function redraw({ x, y }: Vector) {
+    const key = `${x},${y}`;
+    const sprites = drawn.get(key);
+    if (!sprites) return;
+    erase(key, sprites);
+    drawn.set(key, drawTile(x, y));
+  }
+
   return {
+    redraw,
     /** Shows these chests open and all the others closed. */
     openChests(tiles: Vector[]) {
       const before = openChests;
       openChests = new Set(tiles.map(({ x, y }) => `${x},${y}`));
       for (const key of new Set([...before, ...openChests])) {
-        const sprites = drawn.get(key);
-        if (!sprites || before.has(key) === openChests.has(key)) continue;
-        erase(key, sprites);
+        if (before.has(key) === openChests.has(key)) continue;
         const [x = 0, y = 0] = key.split(',').map(Number);
-        drawn.set(key, drawTile(x, y));
+        redraw({ x, y });
       }
     },
     /** The centre and the size of the screen in tiles, time in seconds. */

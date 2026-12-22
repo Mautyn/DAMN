@@ -253,10 +253,12 @@ export class Flight {
 
   /**
    * Checks the part of the flight between two distances, so that a fast projectile cannot jump
-   * over a target. Returns how far the projectile is when it hits, or null when it misses.
+   * over a target. Returns how far the projectile is when it hits, or null when it misses. A
+   * target with a bigger radius is also taller, so its middle is higher above its feet.
    */
-  hit(target: Vector, from: number, to: number): number | null {
+  hit(target: Vector, from: number, to: number, radius = HIT_RADIUS): number | null {
     const middle = middleOf(target);
+    middle.y -= radius - HIT_RADIUS;
     for (let i = this.indexAt(from); i <= this.indexAt(to); i++) {
       // The line enters and leaves the circle around the target at the roots of a quadratic
       // equation. Its variable is the part of the line that is behind.
@@ -265,7 +267,7 @@ export class Flight {
       const y = line.from.y - middle.y;
       const a = line.x ** 2 + line.y ** 2;
       const b = x * line.x + y * line.y;
-      const root = Math.sqrt(b ** 2 - a * (x ** 2 + y ** 2 - HIT_RADIUS ** 2));
+      const root = Math.sqrt(b ** 2 - a * (x ** 2 + y ** 2 - radius ** 2));
       const enters = (i + (-b - root) / a) * this.step;
       const leaves = (i + (-b + root) / a) * this.step;
       const first = Math.max(from, i * this.step, enters);

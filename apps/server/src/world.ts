@@ -2,11 +2,12 @@ import {
   DUNGEON_CAPACITY,
   dungeonOpenedBy,
   Flight,
-  HIT_RADIUS,
+  hitRadius,
   isDungeon,
   isSafe,
   Kind,
   Location,
+  MAX_HIT_RADIUS,
   PORTAL_TICKS,
   TICKS_PER_SECOND,
   volley,
@@ -26,6 +27,7 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
+import { BossFight, Changes, type Arena } from './arena.js';
 import {
   damageOf,
   heal,
@@ -176,6 +178,9 @@ export class Instance {
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
   private readonly lairs: Lairs;
+  /** The tiles that differ from the map the players got. */
+  readonly changes: Changes;
+  private readonly fight: BossFight | null = null;
 
   constructor(
     private readonly nextId: () => number,
@@ -185,7 +190,9 @@ export class Instance {
     private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
     /** Lairs that are still empty since an earlier copy. */
     emptied?: Emptied,
+    arena?: Arena,
   ) {
+    this.changes = new Changes(map);
     this.lairs = new Lairs(emptied);
     this.effects = new Effects(nextId, {
       players: this.players,
@@ -199,6 +206,14 @@ export class Instance {
       if (home.group !== undefined) groups.set(home.group, group);
       this.monsters.add(createMonster(this.nextId(), home, group));
     }
+    const boss = [...this.monsters].find(({ home }) => home.isBoss);
+    if (arena && boss)
+      this.fight = new BossFight(arena, boss, this.changes, {
+        players: this.players,
+        monsters: this.monsters,
+        nextId,
+        kill: (player) => this.die(player),
+      });
   }
 
   queueStep(player: Player, { x, y }: Vector) {
@@ -271,9 +286,11 @@ export class Instance {
         players && isAnyoneHidden
           ? new Set([...players].filter((player) => !isHidden(player)))
           : players;
-      const attack = act(monster, this.map, visible ?? NOBODY);
+      const targets = this.fight?.targets(monster, visible ?? NOBODY) ?? visible ?? NOBODY;
+      const attack = act(monster, this.map, targets);
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
+    this.fight?.tick();
     this.monsterGrid = null;
   }
 
@@ -314,11 +331,14 @@ export class Instance {
       const { shooter, flight, damage, hit } = projectile;
       const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
       const to = flight.distanceAfter(++projectile.age / TICKS_PER_SECOND);
-      // One tile more than the radius, because a target's position is the point under its feet.
+      // More than the radius, because a target's position is the point under its feet.
       const targets = (flight.shot.hostile ? players : monsters)
-        .between(flight.at(from), flight.at(to), HIT_RADIUS + 1)
+        .between(flight.at(from), flight.at(to), 2 * MAX_HIT_RADIUS + 1)
         .filter((target) => isAlive(target) && !hit.has(target))
-        .map((target) => ({ target, distance: flight.hit(target, from, to) ?? Infinity }))
+        .map((target) => ({
+          target,
+          distance: flight.hit(target, from, to, hitRadius(target.kind)) ?? Infinity,
+        }))
         .filter(({ distance }) => distance < Infinity)
         .sort((a, b) => a.distance - b.distance);
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
@@ -332,6 +352,7 @@ export class Instance {
 
   /** The damage is before the defence of the target. */
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
+    if (this.fight?.isOutOfReach(target, attacker)) return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
       if (isDead) this.die(target);
@@ -368,7 +389,7 @@ export class Instance {
   private kill(monster: Monster) {
     this.monsters.delete(monster);
     monster.group.delete(monster);
-    const { rank } = monster.species;
+    const { rank, set } = monster.species;
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
     for (const player of this.players) {
@@ -376,7 +397,7 @@ export class Instance {
       rewardKill(player, monster);
       const { class: classId, progress } = player;
       const items = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
-        rollLoot({ rank, level: monster.level }, { class: classId, luck: progress.luck }),
+        rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
       const potion = rollPotion(rank);
       if (chest) {
@@ -392,6 +413,7 @@ export class Instance {
       // To the side, so that it does not hide an item.
       if (potion) this.drop(player, { x: monster.x - 0.6, y: monster.y }, potion);
     }
+    this.fight?.end(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
@@ -499,8 +521,8 @@ function createInstance(location: Location, nextId: () => number, emptied: () =>
     }
     default: {
       const seed = Math.floor(Math.random() * 2 ** 32);
-      const { map, monsters, start } = generateDungeon(location, seed);
-      return new Instance(nextId, map, monsters, location, start);
+      const { map, monsters, start, arena } = generateDungeon(location, seed);
+      return new Instance(nextId, map, monsters, location, start, undefined, arena);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { Tile, TileMap, type Vector } from '@damn/shared';
+import { Tile, TileMap, type TileChange, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
@@ -26,6 +26,8 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.cinderlands]: '#714a34',
   [Tile.blacklands]: '#2f2b3a',
   [Tile.crypt]: '#264763',
+  [Tile.rising]: '#264763',
+  [Tile.flood]: '#40748c',
   [Tile.well]: COLOURS.well,
   [Tile.planks]: '#4a2b26',
   [Tile.logWall]: COLOURS.wall,
@@ -60,12 +62,13 @@ function context(canvas: HTMLCanvasElement, width: number, height: number) {
 function drawMap(map: TileMap) {
   const canvas = document.createElement('canvas');
   const target = context(canvas, map.width, map.height);
+  const set = ({ x, y, tile }: TileChange) => {
+    target.fillStyle = GROUND[tile] ?? COLOURS.obstacle;
+    target.fillRect(x, y, 1, 1);
+  };
   for (let y = 0; y < map.height; y++)
-    for (let x = 0; x < map.width; x++) {
-      target.fillStyle = GROUND[map.at(x, y)] ?? COLOURS.obstacle;
-      target.fillRect(x, y, 1, 1);
-    }
-  return canvas;
+    for (let x = 0; x < map.width; x++) set({ x, y, tile: map.at(x, y) });
+  return { canvas, set };
 }
 
 /** The tiles of all chests in lairs. */
@@ -82,7 +85,7 @@ export function createMinimap() {
   canvas.role = 'img';
   canvas.ariaLabel = 'Minimap';
   const target = context(canvas, SIZE.width, SIZE.height);
-  let map: HTMLCanvasElement | null = null;
+  let map: ReturnType<typeof drawMap> | null = null;
   let party: Vector[] = [];
   /** The tiles of the chests in lairs, and of those that are open. */
   let chests: Vector[] = [];
@@ -109,6 +112,10 @@ export function createMinimap() {
         openChests = [];
         shown = '';
       }
+      if (message.t === 'tiles') {
+        for (const change of message.tiles) map?.set(change);
+        shown = '';
+      }
       if (message.t === 'chests') openChests = message.open;
       if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
     },
@@ -129,7 +136,7 @@ export function createMinimap() {
       shown = next;
       target.fillStyle = COLOURS.obstacle;
       target.fillRect(0, 0, SIZE.width, SIZE.height);
-      target.drawImage(map, left, top);
+      target.drawImage(map.canvas, left, top);
       target.fillStyle = COLOURS.chest;
       for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);
       for (const marker of markers) drawMarker(marker, COLOURS.party);
