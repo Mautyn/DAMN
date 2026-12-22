@@ -256,20 +256,9 @@ export class Flight {
    * over a target. Returns how far the projectile is when it hits, or null when it misses. A
    * target with a bigger radius is also taller, so its middle is higher above its feet.
    */
-<<<<<<< HEAD
   hit(target: Vector, from: number, to: number, radius = HIT_RADIUS): number | null {
-    const { x: middleX, y: middleY } = middleOf(target);
-    const middle = { x: middleX, y: middleY - (radius - HIT_RADIUS) };
-    const along =
-      (middle.x - this.shot.x) * this.direction.x + (middle.y - this.shot.y) * this.direction.y;
-    const { x, y } = this.at(along);
-    const halfChord = Math.sqrt(radius ** 2 - (x - middle.x) ** 2 - (y - middle.y) ** 2);
-    // When the line misses the target completely, this is NaN and both comparisons fail.
-    const touches = along - halfChord <= to && along + halfChord >= from;
-    return touches ? Math.max(from, along - halfChord) : null;
-=======
-  hit(target: Vector, from: number, to: number): number | null {
     const middle = middleOf(target);
+    middle.y -= radius - HIT_RADIUS;
     for (let i = this.indexAt(from); i <= this.indexAt(to); i++) {
       // The line enters and leaves the circle around the target at the roots of a quadratic
       // equation. Its variable is the part of the line that is behind.
@@ -278,7 +267,7 @@ export class Flight {
       const y = line.from.y - middle.y;
       const a = line.x ** 2 + line.y ** 2;
       const b = x * line.x + y * line.y;
-      const root = Math.sqrt(b ** 2 - a * (x ** 2 + y ** 2 - HIT_RADIUS ** 2));
+      const root = Math.sqrt(b ** 2 - a * (x ** 2 + y ** 2 - radius ** 2));
       const enters = (i + (-b - root) / a) * this.step;
       const leaves = (i + (-b + root) / a) * this.step;
       const first = Math.max(from, i * this.step, enters);
@@ -286,7 +275,6 @@ export class Flight {
       if (first <= Math.min(to, (i + 1) * this.step, leaves)) return first;
     }
     return null;
->>>>>>> origin/claude/project-thread-9v8jkz
   }
 }
 

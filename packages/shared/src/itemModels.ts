@@ -40,6 +40,10 @@ export interface Trait {
   healOnKill?: number;
 }
 
+/** The sets of collector items, each from one boss. */
+export const SET_NAMES = { crown: 'Drowned Crown' } as const;
+export type SetId = keyof typeof SET_NAMES;
+
 /** One design of an item, which exists in a range of tiers. */
 export interface Model {
   /** The IDs of its items start with it. The same as `type` when missing. Must never change. */
@@ -56,6 +60,8 @@ export interface Model {
   /** See `Item`. */
   share?: number;
   trait?: Trait;
+  /** The set it is a part of. Only collector items have one. */
+  set?: SetId;
 }
 
 type Design = Pick<Model, 'id' | 'share' | 'trait'>;
@@ -110,6 +116,21 @@ const models = (
       ...design,
     })),
   );
+
+/** A part of the Drowned Crown, of the best tier that the Drowner King drops. */
+const crown = (classId: ClassId | null, kind: ItemKind, type: string, name: string, hp = 30) => {
+  const { text, ...trait } = bonus({ hp });
+  return {
+    type: `drowned-${type}`,
+    name: `Drowned King’s ${name}`,
+    kind,
+    class: classId,
+    rarity: 'collector',
+    tiers: [5, 5],
+    set: 'crown',
+    trait: { text: `${text}. Part of the ${SET_NAMES.crown}`, ...trait },
+  } satisfies Model;
+};
 
 export const MODELS: Model[] = [
   ...models('warrior', 'weapon', {
@@ -556,8 +577,8 @@ export const MODELS: Model[] = [
           id: 'rare-staff',
           trait: {
             text: 'Fires a third bolt',
-            // As wide as the two of a basic staff, so that all three can hit one target.
-            weapon: { projectiles: 3, spread: 0.06, damage: 11 },
+            // Just wide enough to tell them apart, so that all three can hit one target.
+            weapon: { projectiles: 3, spread: 0.025, damage: 11 },
           },
         },
       ],
@@ -822,4 +843,18 @@ export const MODELS: Model[] = [
       ],
     ],
   }),
+  crown('warrior', 'weapon', 'sword', 'Sword'),
+  crown('warrior', 'classItem', 'horn', 'Horn'),
+  crown('welldigger', 'weapon', 'pickaxe', 'Pickaxe'),
+  crown('welldigger', 'classItem', 'lantern', 'Lantern'),
+  crown('archer', 'weapon', 'bow', 'Bow'),
+  crown('archer', 'classItem', 'quiver', 'Quiver'),
+  crown('shade', 'weapon', 'daggers', 'Daggers'),
+  crown('shade', 'classItem', 'cloak', 'Cloak'),
+  crown('mage', 'weapon', 'staff', 'Staff'),
+  crown('mage', 'classItem', 'tome', 'Tome'),
+  crown('herbalist', 'weapon', 'wand', 'Wand'),
+  crown('herbalist', 'classItem', 'censer', 'Censer'),
+  crown(null, 'armour', 'armour', 'Mail', 60),
+  crown(null, 'ring', 'ring', 'Signet', 40),
 ];

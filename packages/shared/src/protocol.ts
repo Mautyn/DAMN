@@ -2,12 +2,8 @@ import { CLASSES, type ClassId } from './character.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { Vector } from './movement.js';
-<<<<<<< HEAD
 import type { Tile } from './map.js';
-import type { Look, Shot } from './projectile.js';
-=======
 import type { Look, Motion, Shot } from './projectile.js';
->>>>>>> origin/claude/project-thread-9v8jkz
 import type { PortalState } from './travel.js';
 
 /**
@@ -17,15 +13,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-<<<<<<< HEAD
-<<<<<<< HEAD
 export const PROTOCOL_VERSION = 21;
-=======
-export const PROTOCOL_VERSION = 20;
->>>>>>> origin/claude/project-thread-9v8jkz
-=======
-export const PROTOCOL_VERSION = 20;
->>>>>>> origin/claude/project-thread-rf1by4
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;

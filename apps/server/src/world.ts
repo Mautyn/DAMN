@@ -313,17 +313,10 @@ export class Instance {
     const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
     for (const projectile of this.projectiles) {
-<<<<<<< HEAD
-      const { shooter, flight, damage, distance: from, hit } = projectile;
-      const to = Math.min(flight.length, from + flight.shot.speed / TICKS_PER_SECOND);
-      projectile.distance = to;
-      // More than the radius, because a target's position is the point under its feet.
-=======
       const { shooter, flight, damage, hit } = projectile;
       const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
       const to = flight.distanceAfter(++projectile.age / TICKS_PER_SECOND);
-      // One tile more than the radius, because a target's position is the point under its feet.
->>>>>>> origin/claude/project-thread-9v8jkz
+      // More than the radius, because a target's position is the point under its feet.
       const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), 2 * MAX_HIT_RADIUS + 1)
         .filter((target) => isAlive(target) && !hit.has(target))
@@ -380,7 +373,7 @@ export class Instance {
 
   private kill(monster: Monster) {
     this.monsters.delete(monster);
-    const { rank } = monster.species;
+    const { rank, set } = monster.species;
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
     for (const player of this.players) {
@@ -388,7 +381,7 @@ export class Instance {
       rewardKill(player, monster);
       const { class: classId, progress } = player;
       const loot = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
-        rollLoot({ rank, level: monster.level }, { class: classId, luck: progress.luck }),
+        rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
       // The loot of a miniboss lies side by side in front of its chest.
       loot.forEach((item, i) => {

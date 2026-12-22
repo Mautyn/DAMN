@@ -9,8 +9,10 @@ import {
   newProgress,
   TICKS_PER_SECOND,
   Tile,
+  volley,
   walk,
   type ClassId,
+  type Shot,
   type TileMap,
   type Vector,
 } from '@damn/shared';
@@ -107,14 +109,12 @@ test('nobody hurts the boss from outside and it stays in its arena', () => {
   Object.assign(player, { x: boss.x + 30, y: boss.y });
   instance.projectiles.add({
     shooter: player,
-    flight: new Flight(instance.map, {
-      ...player.weapon,
-      x: boss.x - 2,
-      y: boss.y - 0.5,
-      angle: 0,
-    }),
+    flight: new Flight(
+      instance.map,
+      volley(player.weapon, { x: boss.x - 2, y: boss.y }, 0)[0] as Shot,
+    ),
     damage: 100,
-    distance: 0,
+    age: 0,
     hit: new Set(),
   });
   run(10);
@@ -193,10 +193,10 @@ function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
     let at: Vector = player;
     let cost = 0;
     for (let i = 1; i <= LOOKAHEAD; i++) {
-      for (const { flight, distance } of threats) {
-        const from = distance + ((i - 1) * flight.shot.speed) / TICKS_PER_SECOND;
+      for (const { flight, age } of threats) {
+        const from = flight.distanceAfter((age + i - 1) / TICKS_PER_SECOND);
         if (from >= flight.length) continue;
-        const to = Math.min(flight.length, from + flight.shot.speed / TICKS_PER_SECOND);
+        const to = flight.distanceAfter((age + i) / TICKS_PER_SECOND);
         // A little more than the server checks, to stay clear of everything.
         if (flight.hit(at, from, to, 0.6) !== null) cost += 20 - i;
       }
@@ -204,7 +204,8 @@ function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
     }
     cost += 10 * tilesToDryFloor(instance.map, at);
     const away = Math.hypot(at.x - boss.x, at.y - 1 - boss.y);
-    cost += 2 * Math.max(0, away - reach) + Math.max(0, 2.5 - away);
+    // Next to the boss there is no time to dodge.
+    cost += 2 * Math.max(0, away - reach) + 20 * Math.max(0, 2.5 - away);
     if (cost < best.cost) best = { cost, direction };
   }
   if (best.direction.x || best.direction.y) instance.queueStep(player, best.direction);

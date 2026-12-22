@@ -75,19 +75,9 @@ export function createProjectiles(map: TileMap) {
         let distance = state.distance;
         const target = shot.piercing
           ? undefined
-<<<<<<< HEAD
-          : targets.find(
-              (target) =>
-                (target.kind === Kind.player) === flight.shot.hostile &&
-                flight.hit(target, from, state.distance, hitRadius(target.kind)) !== null,
-            );
-        if (stopper) onStop?.(stopper, flight.shot);
-        if (stopper || state.distance >= flight.length) flying.delete(flight);
-        else visible.push({ flight, position: flight.at(state.distance) });
-=======
           : targets.find((candidate) => {
               if ((candidate.kind === Kind.player) !== shot.hostile) return false;
-              const hit = flight.hit(candidate, from, state.distance);
+              const hit = flight.hit(candidate, from, state.distance, hitRadius(candidate.kind));
               if (hit !== null) distance = hit;
               return hit !== null;
             });
@@ -102,7 +92,6 @@ export function createProjectiles(map: TileMap) {
         else if (isOver && flight.hitsWall) onImpact?.(projectile);
         if (target || isOver) flying.delete(flight);
         else visible.push(projectile);
->>>>>>> origin/claude/project-thread-9v8jkz
       }
       return visible;
     },

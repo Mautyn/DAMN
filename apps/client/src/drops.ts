@@ -15,7 +15,7 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
       drops = list.flatMap(({ id, x, y, item: itemId }) => {
         const item = ITEMS.get(itemId);
         if (!item) return [];
-        const name = item.rarity === 'basic' ? 'objects/loot/basic' : 'objects/loot/rare';
+        const name = `objects/loot/${item.rarity}` as const;
         const sprite = standing.addChild(new Sprite(frames(name)[0]));
         sprite.anchor.set(0.5, 1);
         // Characters on the same spot stand in front of it.

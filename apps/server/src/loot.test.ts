@@ -10,6 +10,7 @@ import {
   reachableDrop,
   rollLoot,
   type Drop,
+  COLLECTOR_CHANCE,
 } from './loot.js';
 
 const ROLLS = 100_000;
@@ -87,8 +88,31 @@ test('everything a class can use drops somewhere', () => {
   for (let level = 1; level <= 50; level++)
     for (const { type, rarity } of simulate('boss', level, 100, 3000))
       found.add(`${rarity} ${type}`);
-  const usable = [...ITEMS.values()].filter((item) => (item.class ?? 'shade') === 'shade');
+  // Parts of sets come only from their own bosses.
+  const usable = [...ITEMS.values()].filter(
+    (item) => !item.set && (item.class ?? 'shade') === 'shade',
+  );
   expect(found).toEqual(new Set(usable.map(({ type, rarity }) => `${rarity} ${type}`)));
+});
+
+test('only its boss drops a set, one part in 20 fights and all parts equally often', () => {
+  const crown = (luck: number, rank: MonsterRank, set?: 'crown') => {
+    const random = seeded(17);
+    return Array.from({ length: ROLLS }, () =>
+      rollLoot({ rank, level: 15, set }, { class: 'mage', luck }, random),
+    )
+      .flat()
+      .filter((item) => item.rarity === 'collector');
+  };
+  const parts = crown(100, 'boss', 'crown');
+  expectShare(parts.length, COLLECTOR_CHANCE);
+  expectShare(crown(50, 'boss', 'crown').length, COLLECTOR_CHANCE / 2);
+  for (const kind of ITEM_KINDS)
+    expectShare(parts.filter((item) => item.kind === kind).length, 0.25, parts.length);
+  expect(parts.every((item) => [null, 'mage'].includes(item.class))).toBe(true);
+  expect(crown(100, 'boss')).toEqual([]);
+  // The parts are as good as the best the boss drops.
+  expect(new Set(parts.map(({ tier }) => tier))).toEqual(new Set([bestTier(15)]));
 });
 
 const ring = itemFor('mage', 'ring', 0, 'basic');

@@ -1,8 +1,5 @@
-<<<<<<< HEAD
-import { HIT_RADIUS, Look, type Volley } from './projectile.js';
-=======
-import { Look, Motion, type Volley } from './projectile.js';
->>>>>>> origin/claude/project-thread-9v8jkz
+import type { SetId } from './itemModels.js';
+import { HIT_RADIUS, Look, Motion, type Volley } from './projectile.js';
 import { Kind } from './protocol.js';
 
 /** One attack of a pattern. The middle of the volley flies towards the target. */
@@ -54,6 +51,8 @@ export interface Species {
   rank: MonsterRank;
   /** Shown above its health bar in the panel. Only bosses have one. */
   name?: string;
+  /** The set of collector items that only this boss drops. */
+  set?: SetId;
   /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
   radius?: number;
   /** On level 1, like the damage of the attacks. See `monsterHp` for the other levels. */
@@ -133,7 +132,27 @@ const fan = (projectiles: number, spread: number, changes: Partial<Attack> = {})
 const ring = (projectiles: number, changes: Partial<Attack> = {}) =>
   fan(projectiles, (2 * Math.PI) / projectiles, { speed: 5, pause: 2, ...changes });
 
-<<<<<<< HEAD
+const FEATHER: Attack = {
+  ...DROPLET,
+  look: Look.feather,
+  motion: Motion.dart,
+  speed: 8,
+  damage: 9,
+};
+const NEEDLE: Attack = {
+  ...DROPLET,
+  look: Look.needle,
+  motion: Motion.dart,
+  speed: 10,
+  range: 8,
+};
+const SICKLE = { look: Look.sickle } as const;
+const THORN = { look: Look.thorn } as const;
+const TRIDENT = { look: Look.trident, motion: Motion.dart, speed: 9 } as const;
+const FLAME = { look: Look.flame, motion: Motion.heave, speed: 8, range: 8 } as const;
+const HORN = { look: Look.horn } as const;
+const EYE = { look: Look.eye, motion: Motion.snake } as const;
+
 /** A turn of this many degrees. */
 const degrees = (angle: number) => (angle * Math.PI) / 180;
 /** Arms that turn a little with every attack, and then a pause to breathe. */
@@ -159,38 +178,17 @@ const burst = (attack: Attack, times: number, pause: number) =>
 
 /** The arms of water around the Drowner King. The way out turns with them. */
 const whirlpool = (arms: number, steps: number, step: number) =>
-  spiral(arms, steps, step, { speed: 4.5, range: 12, damage: 9, pause: 0.3 });
+  spiral(arms, steps, step, { look: Look.droplet, speed: 4.5, range: 12, damage: 9, pause: 0.3 });
 /** A thick wave in all directions with one hole, this many degrees to the side of the target. */
 const deluge = (hole: number, pause = 0.9) =>
   fan(21, degrees(15), {
+    look: Look.bubble,
     speed: 4.5,
     range: 12,
     damage: 9,
     pause,
     turn: degrees(180 + hole),
   });
-=======
-const FEATHER: Attack = {
-  ...DROPLET,
-  look: Look.feather,
-  motion: Motion.dart,
-  speed: 8,
-  damage: 9,
-};
-const NEEDLE: Attack = {
-  ...DROPLET,
-  look: Look.needle,
-  motion: Motion.dart,
-  speed: 10,
-  range: 8,
-};
-const SICKLE = { look: Look.sickle } as const;
-const THORN = { look: Look.thorn } as const;
-const TRIDENT = { look: Look.trident, motion: Motion.dart, speed: 9 } as const;
-const FLAME = { look: Look.flame, motion: Motion.heave, speed: 8, range: 8 } as const;
-const HORN = { look: Look.horn } as const;
-const EYE = { look: Look.eye, motion: Motion.snake } as const;
->>>>>>> origin/claude/project-thread-9v8jkz
 
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
 
@@ -557,17 +555,25 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   [Kind['drowner-king']]: {
     ...BOSS,
     name: 'Drowner King',
+    set: 'crown',
     radius: 1.3,
     hp: 1400,
     speed: 3,
     distance: 5,
     // Waves with room between the drops, each shifted by half of it, and then a jet to run from.
     pattern: [
-      fan(11, degrees(14), { speed: 5, range: 12, damage: 9, pause: 0.9 }),
-      fan(10, degrees(14), { speed: 5, range: 12, damage: 9, pause: 0.9 }),
-      fan(11, degrees(14), { speed: 5, range: 12, damage: 9, pause: 1.1 }),
-      ...burst(fan(3, degrees(9), { speed: 9, range: 12, damage: 9 }), 3, 1),
-      ring(18, { speed: 4, range: 12, damage: 9, pause: 1.6 }),
+      fan(11, degrees(14), { look: Look.bubble, speed: 5, range: 12, damage: 9, pause: 0.9 }),
+      fan(10, degrees(14), { look: Look.bubble, speed: 5, range: 12, damage: 9, pause: 0.9 }),
+      fan(11, degrees(14), { look: Look.bubble, speed: 5, range: 12, damage: 9, pause: 1.1 }),
+      ...burst(fan(3, degrees(9), { ...TRIDENT, range: 12, damage: 9 }), 3, 1),
+      ring(18, {
+        look: Look.bubble,
+        motion: Motion.weave,
+        speed: 4,
+        range: 12,
+        damage: 9,
+        pause: 1.6,
+      }),
     ],
     phases: [
       {
@@ -578,9 +584,9 @@ export const MONSTERS: Record<MonsterKind, Species> = {
         summons: { kind: Kind.drowner, count: 2 },
         pattern: [
           ...whirlpool(4, 14, 13),
-          fan(5, degrees(12), { speed: 7, range: 12, damage: 9, pause: 1 }),
+          fan(5, degrees(12), { ...TRIDENT, speed: 7, range: 12, damage: 9, pause: 1 }),
           ...whirlpool(4, 14, -13),
-          fan(5, degrees(12), { speed: 7, range: 12, damage: 9, pause: 1 }),
+          fan(5, degrees(12), { ...TRIDENT, speed: 7, range: 12, damage: 9, pause: 1 }),
         ],
       },
       {

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { Location } from './location.js';
+import { Tile } from './map.js';
 import {
   decodeClientMessage,
   decodeServerMessage,

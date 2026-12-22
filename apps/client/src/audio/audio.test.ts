@@ -1,4 +1,4 @@
-import { Kind, Location, Look, Motion, type EntityState } from '@damn/shared';
+import { Kind, Location, Look, Tile, Motion, type EntityState } from '@damn/shared';
 import { describe, expect, it } from 'vitest';
 import type { WorldMessage } from '../connection.js';
 import type { Placement } from './audio.js';
