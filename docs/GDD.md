@@ -82,13 +82,15 @@ HP, ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire rate), VIT
 | Mage | 90→299 | 15→51 | 1→7 | 6.1→6.5 | 11→34 |
 | Herbalist | 105→371 | 10→33 | 2→11 | 6.2→6.6 | 10→29 |
 
-DEF excludes armour, which gives about 2 DEF per tier. VIT will be tuned on the prototype.
+Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
 ### Formulas
 
 - Player damage: `weapon_base × (1 + 0.22 × tier) × (0.5 + ATK / 50)`
 - Reduction: `max(15% of damage, damage − DEF)`, so no target is immune
 - Fire rate: `base × (1 + DEX / 75)`
+
+The pickaxe has a weapon base of 36, which gives the longest times to kill in section 6.
 
 ## 5. Levelling
 
@@ -97,7 +99,9 @@ The maximum level is 20 ⚑. After that, progress comes from equipment and ranki
 - XP to the next level: `110 × L^1.6 + 110 × L`
 - XP from a regular monster: `10 + 5 × level`
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
-- A monster more than 5 levels below the player gives less and less XP and points, 10% at minimum ⚑
+- Taking part means having hurt the monster since it was last at full health at its spawn point ⚑
+- A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
+- A new level restores full HP ⚑
 
 | Level | 5 | 10 | 15 | 20 |
 |---|---|---|---|---|
@@ -113,7 +117,7 @@ This is pure combat time against regular monsters of the player's own level. Wit
 | 10 | 228 | 8 | 45 | 60 | 2.6–3.7 s | 5 – 19 |
 | 20 | 844 | 16 | 82 | 110 | 4.8–7.2 s | 5 – 16 |
 
-Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`.
+Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
 
 ### Behaviour
 

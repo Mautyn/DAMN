@@ -1,3 +1,4 @@
+import { CLASSES, type ClassId } from './character.js';
 import type { Look, Shot } from './projectile.js';
 
 /**
@@ -7,7 +8,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -25,8 +26,8 @@ const DIRECTION_STEPS = 127;
 const ANGLE_STEPS = 65_536;
 const HEALTH_STEPS = 255;
 const ENTITY_BYTES = 10;
-const ENTERED_BYTES = 8;
-const SNAPSHOT_BYTES = 24;
+const ENTERED_BYTES = 9;
+const SNAPSHOT_BYTES = 33;
 const FIRED_BYTES = 20;
 
 /** What the player wants to do. The server decides what happens. */
@@ -53,7 +54,7 @@ export interface EntityState {
   kind: Kind;
   x: number;
   y: number;
-  /** The part of the full HP that is left, 0 to 1. Always 1 for players. */
+  /** The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. */
   health: number;
 }
 
@@ -66,6 +67,12 @@ export interface Snapshot {
   /** The player's own position, exact so that the client can continue from it. */
   x: number;
   y: number;
+  level: number;
+  /** Towards the next level. */
+  xp: number;
+  /** Whole numbers. Only the dead have 0. */
+  hp: number;
+  maxHp: number;
   /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
   entities: EntityState[];
 }
@@ -74,7 +81,14 @@ export type ServerMessage =
   | { t: 'outdated' }
   | { t: 'online'; count: number }
   /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
-  | { t: 'entered'; self: number; width: number; height: number; tiles: Uint8Array }
+  | {
+      t: 'entered';
+      self: number;
+      class: ClassId;
+      width: number;
+      height: number;
+      tiles: Uint8Array;
+    }
   /**
    * A projectile of a monster or another player started flying at this tick. The client replays
    * the flight and only the server knows what it hits. The player's own are never sent.
@@ -146,6 +160,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(1, message.self);
       view.setUint16(5, message.width);
       view.setUint16(7, message.height);
+      view.setUint8(
+        9,
+        CLASSES.findIndex(({ id }) => id === message.class),
+      );
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
     case 'fired': {
@@ -168,6 +186,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(5, message.steps);
       view.setFloat64(9, message.x);
       view.setFloat64(17, message.y);
+      view.setUint8(25, message.level);
+      view.setUint32(26, message.xp);
+      view.setUint16(30, message.hp);
+      view.setUint16(32, message.maxHp);
       message.entities.forEach(({ id, kind, x, y, health }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
@@ -194,6 +216,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       return {
         t: 'entered',
         self: view.getUint32(1),
+        class: (CLASSES[view.getUint8(9)] ?? CLASSES[0]).id,
         width: view.getUint16(5),
         height: view.getUint16(7),
         tiles: data.slice(1 + ENTERED_BYTES),
@@ -230,6 +253,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         steps: view.getUint32(5),
         x: view.getFloat64(9),
         y: view.getFloat64(17),
+        level: view.getUint8(25),
+        xp: view.getUint32(26),
+        hp: view.getUint16(30),
+        maxHp: view.getUint16(32),
         entities,
       };
     }

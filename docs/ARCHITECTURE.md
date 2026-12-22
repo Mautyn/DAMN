@@ -48,13 +48,14 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - The server sends the tile map (one byte per tile) when a player enters an instance. The client draws only the part on the screen.
 - Projectiles: a shot is a trajectory (start, angle, speed, range) that ends at the first wall, computed by the same code on both sides (`packages/shared/src/projectile.ts`). The server sends it once, as a "fired" event. The client replays the flight, and the server alone decides hits.
 - The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
-- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. Until players get HP in M3, a monster's projectile just disappears at the player it hits.
+- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP comes back at the starting point with full HP and loses nothing until death gets its rules (issue #30).
+- The formulas of combat and levelling are pure functions in `packages/shared/src/formulas.ts`, and the stats of each class are a table in `stats.ts`. `apps/server/src/combat.ts` applies them to the world. Stats are never stored: both sides compute them from the class and the level, and the client needs them to predict its own walking and fire rate.
 - What a monster is like (speed, ranges, attack pattern) is data in `packages/shared/src/monster.ts`. How it behaves is `apps/server/src/monsters.ts`. A monster walks straight when it can and otherwise searches for a way around the walls 4 times per second.
 - Monsters are drawn 2 ticks in the past, but their projectiles as soon as the server reports them, because the player dodges in the present.
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for the monsters a projectile can hit in a spatial grid.
 - Projectiles of monsters are always sent. Other players' are left out unless the client asks for them with `showProjectiles`, which the client sends again on every entry when the setting is on.
 - A binary protocol with a version number, defined in `packages/shared/src/protocol.ts`. An incompatible client is asked to refresh.
-- Every tick each player gets a full snapshot: 24 bytes about the player's own position and 10 bytes per nearby object. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
+- Every tick each player gets a full snapshot: 33 bytes about the player (position, level, XP and HP) and 10 bytes per nearby object. The HP of other players is never sent. A client that cannot keep up skips snapshots and loses nothing but the "fired" events of that tick, because the next snapshot is complete.
 - An invalid message, or a valid one at the wrong moment, closes only the connection that sent it.
 
 ## Sound
@@ -64,8 +65,8 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - A track in `music.ts` is text: chords, a melody and patterns for bass, arpeggio and drums. It is computed once, in a worker, into a loop of about a minute. An effect in `effects.ts` is a few notes.
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
-- `worldSounds.ts` derives hits and deaths of monsters from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
-- The effects for loot, levelling up and the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
+- `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
+- The effects for loot and the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
 
 ## Instances
 

@@ -14,7 +14,12 @@ const MAX_SMOOTHED_DISTANCE = 3;
  * Moves the player's own character without waiting for the server. It takes the same steps the
  * server will, and when an answer disagrees it repeats the unanswered steps from there.
  */
-export function createPrediction(map: TileMap, start: Snapshot) {
+export function createPrediction(
+  map: TileMap,
+  start: Snapshot,
+  /** In tiles per second. It changes with the level. */
+  speed: () => number,
+) {
   let acknowledged = start.steps;
   const pending: Vector[] = [];
   let current: Vector = { x: start.x, y: start.y };
@@ -32,7 +37,7 @@ export function createPrediction(map: TileMap, start: Snapshot) {
     receive({ steps, x, y }: Snapshot) {
       pending.splice(0, steps - acknowledged);
       acknowledged = steps;
-      const position = pending.reduce((from, step) => walk(map, from, step), { x, y });
+      const position = pending.reduce((from, step) => walk(map, from, step, speed()), { x, y });
       const dx = current.x - position.x;
       const dy = current.y - position.y;
       if (dx === 0 && dy === 0) return;
@@ -50,7 +55,7 @@ export function createPrediction(map: TileMap, start: Snapshot) {
       while (walking && elapsed >= STEP_SECONDS && pending.length < MAX_PENDING_STEPS) {
         elapsed -= STEP_SECONDS;
         previous = current;
-        current = walk(map, current, direction);
+        current = walk(map, current, direction, speed());
         pending.push(direction);
         send(direction);
       }

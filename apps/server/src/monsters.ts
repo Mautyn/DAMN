@@ -1,5 +1,6 @@
 import {
   isInSight,
+  monsterHp,
   TICKS_PER_SECOND,
   walk,
   type Attack,
@@ -28,13 +29,21 @@ const TOLERANCE = 1;
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** A place where a monster appears. */
+export interface Spawn extends Vector {
+  level: number;
+}
+
 export interface Monster extends EntityState {
   kind: MonsterKind;
   species: Species;
+  level: number;
   hp: number;
   maxHp: number;
+  /** Everyone who hurt it since it was last at full health, and so earns XP for it. */
+  attackers: Set<EntityState>;
   /** Where it appeared and returns to. */
-  home: Vector;
+  home: Spawn;
   state: 'idle' | 'chase' | 'fight' | 'return';
   /** The player it chases or fights. */
   target: EntityState | null;
@@ -56,17 +65,20 @@ export function createMonster(
   id: number,
   kind: MonsterKind,
   species: Species,
-  home: Vector,
+  home: Spawn,
 ): Monster {
+  const hp = monsterHp(species.hp, home.level);
   return {
     id,
     kind,
     species,
+    level: home.level,
     x: home.x,
     y: home.y,
     health: 1,
-    hp: species.hp,
-    maxHp: species.hp,
+    hp,
+    maxHp: hp,
+    attackers: new Set(),
     home,
     state: 'idle',
     target: null,
@@ -86,6 +98,7 @@ function enter(monster: Monster, state: Monster['state']) {
 
 /** Makes a monster go after whoever hit it, also from beyond its detection range. */
 export function provoke(monster: Monster, attacker: EntityState) {
+  monster.attackers.add(attacker);
   if (monster.state !== 'idle') return;
   monster.target = attacker;
   enter(monster, 'chase');
@@ -193,6 +206,7 @@ function goHome(monster: Monster, map: TileMap) {
   monster.hp = Math.min(maxHp, monster.hp + (maxHp * HEALING) / TICKS_PER_SECOND);
   if (distance(monster, home) < 0.01) {
     monster.hp = maxHp;
+    monster.attackers.clear();
     enter(monster, 'idle');
   }
   monster.health = monster.hp / maxHp;

@@ -29,7 +29,7 @@ export interface Shot extends Ballistics {
 
 /** Projectiles fired at the same moment. */
 export interface Volley extends Ballistics {
-  /** Of each projectile, before the formulas with attack and defence, which arrive in M3. */
+  /** Of each projectile, before the formulas in `formulas.ts`. */
   damage: number;
   projectiles: number;
   /** The angle between neighbouring projectiles, in radians. */
@@ -37,18 +37,18 @@ export interface Volley extends Ballistics {
 }
 
 export interface Weapon extends Volley {
-  /** Shots per second. */
+  /** Shots per second, before the shooter's dexterity. */
   rate: number;
 }
 
-/** The only weapon until the other classes arrive in M3. */
+/** The only weapon until the other classes get theirs. */
 export const PICKAXE: Weapon = {
   look: Look.pickaxe,
   speed: 12,
   range: 4.5,
   piercing: true,
   hostile: false,
-  damage: 25,
+  damage: 36,
   rate: 1.1,
   projectiles: 1,
   spread: 0,

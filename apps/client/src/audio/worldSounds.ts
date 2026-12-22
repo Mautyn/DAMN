@@ -14,6 +14,8 @@ const MAX_PAN = 0.7;
 export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
+  /** Unknown until the first snapshot. */
+  let level = Infinity;
 
   const distanceTo = ({ x, y }: Vector) => Math.hypot(x - listener.x, y - listener.y);
   const placementOf = (at: Vector): Placement => ({
@@ -26,12 +28,15 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
       switch (message.t) {
         case 'entered':
           known = new Map();
+          level = Infinity;
           // The only location so far. The town, dungeons and bosses have their music ready.
           return audio.setMusic('outlands');
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;
         case 'snapshot': {
+          if (message.level > level) audio.play('levelUp');
+          level = message.level;
           listener = { x: message.x, y: message.y };
           const now = new Map(message.entities.map((entity) => [entity.id, entity]));
           const heard: { name: EffectName; at: Vector }[] = [];

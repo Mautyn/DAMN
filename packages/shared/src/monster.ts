@@ -9,7 +9,7 @@ export interface Attack extends Volley {
 
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
-  /** Level 1. Formulas for other levels arrive in M3. */
+  /** On level 1, like the damage of the attacks. See `monsterHp` for the other levels. */
   hp: number;
   /** Tiles per second. */
   speed: number;

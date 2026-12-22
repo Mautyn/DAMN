@@ -1,4 +1,4 @@
-import type { Progress } from '@damn/shared';
+import type { ClassId, Progress } from '@damn/shared';
 import type { Db } from './db/migrate.js';
 
 const MAX_ID = 2 ** 31 - 1;
@@ -51,16 +51,22 @@ export function createProgressStore(db: Db) {
     },
 
     /** Returns null when the account has no such character. */
-    async load(accountId: number, character: number): Promise<Progress | null> {
+    async load(
+      accountId: number,
+      character: number,
+    ): Promise<{ class: ClassId; progress: Progress } | null> {
       if (character < 1 || character > MAX_ID) return null;
       await flush(character);
       // Playing on from the older state in the database would lose the newer one.
       if (unsaved.has(character)) throw new Error('The last progress is not saved yet');
       const { rows } = await db.query(
-        'SELECT level, xp, points, luck FROM characters WHERE id = $1 AND account_id = $2',
+        'SELECT class, level, xp, points, luck FROM characters WHERE id = $1 AND account_id = $2',
         [character, accountId],
       );
-      return (rows as Progress[])[0] ?? null;
+      const [row] = rows as ({ class: ClassId } & Progress)[];
+      if (!row) return null;
+      const { class: classId, ...progress } = row;
+      return { class: classId, progress };
     },
   };
 }
