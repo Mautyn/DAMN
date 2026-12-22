@@ -28,5 +28,9 @@ export default defineConfig({
       command: 'pnpm --filter @damn/client dev --port 3101 --strictPort',
       url: 'http://localhost:3101/gallery.html',
     },
+    {
+      command: 'pnpm --filter @damn/demo preview --port 3103 --strictPort',
+      url: 'http://localhost:3103/DAMN/',
+    },
   ],
 });

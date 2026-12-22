@@ -9,7 +9,7 @@
   "scripts": {
     "art": "pnpm --filter @damn/art build",
     "dev": "pnpm art && concurrently -k -n server,client \"pnpm --filter @damn/server dev\" \"pnpm --filter @damn/client dev\"",
-    "build": "pnpm art && pnpm --filter @damn/client build && pnpm --filter @damn/server build",
+    "build": "pnpm art && pnpm --filter @damn/client build && pnpm --filter @damn/server build && pnpm --filter @damn/demo build",
     "start": "node apps/server/dist/index.js",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

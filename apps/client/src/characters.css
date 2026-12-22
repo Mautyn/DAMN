@@ -31,12 +31,14 @@
 }
 
 /* The form needs the room, and its own buttons say where to go. */
-#menu:has(form) > #logout {
+#menu:has(form) > #logout,
+#menu:has(form) > #demo-note {
   display: none;
 }
 
 /* Text that lies directly on the scene needs a dark background. */
 #characters > .hint,
+#demo-note,
 #characters > .error {
   padding: calc(2 * var(--px)) calc(4 * var(--px));
   background: var(--color-0);

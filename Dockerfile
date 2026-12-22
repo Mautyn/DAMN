@@ -3,6 +3,7 @@ WORKDIR /src
 RUN npm install -g pnpm@10.28.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/client/package.json apps/client/
+COPY apps/demo/package.json apps/demo/
 COPY apps/server/package.json apps/server/
 COPY packages/art/package.json packages/art/
 COPY packages/shared/package.json packages/shared/
