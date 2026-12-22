@@ -1,9 +1,12 @@
 import {
+  ALL_POSITIONS,
   equipmentOf,
   fits,
   isEquipped,
+  isStored,
   ITEM_KINDS,
   ITEMS,
+  Location,
   POSITIONS,
   powerOf,
   weaponOf,
@@ -14,25 +17,27 @@ import type { Db } from './db/migrate.js';
 import { reachableDrop } from './loot.js';
 import type { Instance, Player } from './world.js';
 
-/** One copy of an item that a character carries. */
+/** One copy of an item. */
 export interface CarriedItem {
   id: string;
   /** Unknown to this version when null, for example after a rollback. It only takes its place. */
   item: Item | null;
 }
-/** By position, see `ITEM_KINDS`. */
+/** By position: what a character carries and then the chest of its account, see `ITEM_KINDS`. */
 export type Carried = readonly (CarriedItem | null)[];
-export const NOTHING: Carried = Array.from({ length: POSITIONS }, () => null);
+export const NOTHING: Carried = Array.from({ length: ALL_POSITIONS }, () => null);
 
 interface Owner {
   accountId: number;
   character: number;
 }
 
-const placeOf = (position: number) =>
-  isEquipped(position)
-    ? { place: 'equipped', slot: position }
-    : { place: 'backpack', slot: position - ITEM_KINDS.length };
+/** Where the database keeps each position, and the first position of each of its places. */
+const FIRST = { equipped: 0, backpack: ITEM_KINDS.length, storage: POSITIONS };
+function placeOf(position: number, { character }: Owner) {
+  const place = isStored(position) ? 'storage' : isEquipped(position) ? 'equipped' : 'backpack';
+  return { place, slot: position - FIRST[place], character: isStored(position) ? null : character };
+}
 
 /**
  * The items of characters. The database is the only truth: every change starts by reading what is
@@ -56,12 +61,13 @@ export function createItemStore(db: Db) {
   async function read({ accountId, character }: Owner): Promise<Carried> {
     const { rows } = await db.query(
       `SELECT id, definition, place, slot FROM items
-       WHERE account_id = $1 AND character_id = $2`,
+       WHERE account_id = $1 AND (character_id = $2 OR character_id IS NULL)`,
       [accountId, character],
     );
     const carried = [...NOTHING];
-    for (const row of rows as { id: string; definition: string; place: string; slot: number }[]) {
-      const position = row.slot + (row.place === 'equipped' ? 0 : ITEM_KINDS.length);
+    type Row = { id: string; definition: string; place: keyof typeof FIRST; slot: number };
+    for (const row of rows as Row[]) {
+      const position = FIRST[row.place] + row.slot;
       carried[position] = { id: row.id, item: ITEMS.get(row.definition) ?? null };
     }
     return carried;
@@ -74,9 +80,11 @@ export function createItemStore(db: Db) {
     add: (owner: Owner, id: string, item: Item) =>
       inOrder(owner, async () => {
         const carried = await read(owner);
-        const free = carried.findIndex((taken, position) => !taken && !isEquipped(position));
+        const free = carried.findIndex(
+          (taken, position) => !taken && !isEquipped(position) && !isStored(position),
+        );
         if (free < 0) return carried;
-        const { place, slot } = placeOf(free);
+        const { place, slot } = placeOf(free, owner);
         await db.query(
           `INSERT INTO items (id, definition, account_id, character_id, place, slot)
            VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
@@ -93,12 +101,13 @@ export function createItemStore(db: Db) {
         const swapped = carried[to];
         if (!moved?.item || from === to || !fits(moved.item, to, classId)) return carried;
         if (swapped && !(swapped.item && fits(swapped.item, from, classId))) return carried;
-        const [before, after] = [placeOf(from), placeOf(to)];
+        const [before, after] = [placeOf(from, owner), placeOf(to, owner)];
         await db.query(
           `UPDATE items SET
-             place = CASE WHEN id = $3 THEN $5 ELSE $7 END,
-             slot = CASE WHEN id = $3 THEN $6::smallint ELSE $8::smallint END
-           WHERE account_id = $1 AND character_id = $2 AND id IN ($3, $4)`,
+             place = CASE WHEN id = $3 THEN $5 ELSE $8 END,
+             slot = CASE WHEN id = $3 THEN $6::smallint ELSE $9::smallint END,
+             character_id = CASE WHEN id = $3 THEN $7::integer ELSE $10::integer END
+           WHERE account_id = $1 AND (character_id = $2 OR character_id IS NULL) AND id IN ($3, $4)`,
           [
             owner.accountId,
             owner.character,
@@ -106,19 +115,21 @@ export function createItemStore(db: Db) {
             swapped?.id ?? moved.id,
             after.place,
             after.slot,
+            after.character,
             before.place,
             before.slot,
+            before.character,
           ],
         );
         return read(owner);
       }),
 
-    /** Deletes an item and returns it with what is left. */
+    /** Deletes an item that the character carries and returns it with what is left. */
     remove: (owner: Owner, position: number) =>
       inOrder(owner, async () => {
         const carried = await read(owner);
         const removed = carried[position];
-        if (!removed?.item) return { carried, removed: null };
+        if (!removed?.item || isStored(position)) return { carried, removed: null };
         await db.query(
           'DELETE FROM items WHERE account_id = $1 AND character_id = $2 AND id = $3',
           [owner.accountId, owner.character, removed.id],
@@ -181,8 +192,13 @@ export function createInventory(store: ItemStore) {
         return drop ? store.add(bearer, drop.itemId, drop.item) : bearer.player.items;
       }),
 
+    /** The chest can only be used in the vault. */
     move: (bearer: Bearer, from: number, to: number) =>
-      change(bearer, () => store.move(bearer, bearer.player.class, from, to)),
+      change(bearer, async () => {
+        const away = bearer.instance.location !== Location.vault;
+        if (away && (isStored(from) || isStored(to))) return bearer.player.items;
+        return store.move(bearer, bearer.player.class, from, to);
+      }),
 
     /** The item leaves the database before it lies on the ground, so there are never two. */
     drop: (bearer: Bearer, position: number) =>

@@ -55,9 +55,9 @@ try {
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
-  document.body.append(panel, inventory.description, travel.root);
+  document.body.append(panel, inventory.chest, inventory.description, travel.root);
   document.body.append(party.opener, party.invitations, party.dialog);
-  /** What the key for interacting does now. An item comes before a well. */
+  /** What the key for interacting does now. An item comes before a well and the chest. */
   const interaction = () => {
     const drop = world.reachableDrop();
     if (drop && !inventory.isFull())
@@ -67,6 +67,10 @@ try {
       };
     const portal = world.portal();
     if (portal !== null) return { label: LOCATION_NAMES[portal], run: connection.interact };
+    if (world.atChest())
+      return inventory.isChestOpen()
+        ? { label: 'Close', run: inventory.closeChest }
+        : { label: 'Open the chest', run: inventory.openChest };
     return drop ? { label: 'Your backpack is full', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
@@ -85,6 +89,8 @@ try {
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
       : { direction: direction(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
+    // Walking away from the chest closes it.
+    if (inventory.isChestOpen() && !world.atChest()) inventory.closeChest();
     const now = interaction();
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));

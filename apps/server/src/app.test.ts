@@ -15,6 +15,7 @@ import {
   Kind,
   Location,
   Look,
+  POSITIONS,
   PROTOCOL_VERSION,
   type ServerMessage,
 } from '@damn/shared';
@@ -482,10 +483,51 @@ test('leaving right after picking up an item keeps it', async () => {
   expect(player.last('drops')?.drops).toEqual([]);
 });
 
+test('the chest is shared by the characters of an account, but only in the vault', async () => {
+  await app.close();
+  await start(undefined, Location.town);
+  const me = await addPlayer();
+  let player = await play(me);
+  await expect.poll(() => player.last('drops')).toBeDefined();
+  const [town] = app.world.instances;
+  town?.drop(onlyPlayer(), onlyPlayer(), itemFor('mage', 'ring', 0, 'basic'));
+  const [drop] = onlyPlayer().drops;
+  player.ws.send(encodeClientMessage({ t: 'pickUp', drop: drop?.id ?? 0 }));
+  await expect
+    .poll(() => player.last('inventory')?.items)
+    .toEqual([{ position: 4, item: 'ring-0' }]);
+
+  // Not from the town. The answer still comes, with nothing changed.
+  const before = player.inbox.filter(({ t }) => t === 'inventory').length;
+  player.ws.send(encodeClientMessage({ t: 'moveItem', from: 4, to: POSITIONS }));
+  await expect
+    .poll(() => player.inbox.filter(({ t }) => t === 'inventory').length)
+    .toBe(before + 1);
+  expect(player.last('inventory')?.items).toEqual([{ position: 4, item: 'ring-0' }]);
+
+  Object.assign(onlyPlayer(), VAULT_DOOR);
+  player.ws.send(interact);
+  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.vault });
+  player.ws.send(arrived);
+  player.ws.send(encodeClientMessage({ t: 'moveItem', from: 4, to: POSITIONS }));
+  await expect
+    .poll(() => player.last('inventory')?.items)
+    .toEqual([{ position: POSITIONS, item: 'ring-0' }]);
+  player.ws.close();
+  await player.closed;
+
+  const other = await addCharacter(me.account, 2);
+  player = await play({ ...me, character: other });
+  await expect
+    .poll(() => player.last('inventory')?.items)
+    .toEqual([{ position: POSITIONS, item: 'ring-0' }]);
+});
+
 const interact = encodeClientMessage({ t: 'interact' });
 const teleport = encodeClientMessage({ t: 'teleport' });
 const arrived = encodeClientMessage({ t: 'arrived' });
 const WELL = { x: 24.5, y: 17.5 };
+const VAULT_DOOR = { x: 17.5, y: 17.5 };
 
 test('a journey through the well and back keeps the connection and the character', async () => {
   await app.close();

@@ -31,6 +31,7 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.obelisk]: { name: 'objects/obelisk/idle' },
   [Tile.ribs]: { name: 'objects/ribs/idle' },
   [Tile.thorns]: { name: 'objects/thorns/idle' },
+  [Tile.chest]: { name: 'objects/chest/idle', fps: 3 },
 };
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
@@ -85,6 +86,7 @@ const GROUNDS: Ground[] = [
     under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
   },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
+  { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));

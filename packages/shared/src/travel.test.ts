@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { Location } from './location.js';
 import { Tile, TileMap } from './map.js';
-import { portalAt } from './travel.js';
+import { isByChest, portalAt } from './travel.js';
 
 const map = new TileMap(20, 20);
 map.fill(Tile.footprint, 9, 8, 3, 3);
@@ -27,4 +27,22 @@ test('the wells of the town and the Outlands lead to each other', () => {
   const beside = { x: 10.5, y: 11.5 };
   expect(portalAt(map, Location.town, beside)).toBe(Location.outlands);
   expect(portalAt(map, Location.outlands, beside)).toBe(Location.town);
+});
+
+test('the door of the vault leads in from the town and its well leads out', () => {
+  const town = new TileMap(20, 20);
+  town.fill(Tile.footprint, 8, 7, 5, 4);
+  town.fill(Tile.vault, 10, 10);
+  expect(portalAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
+  expect(portalAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
+  expect(portalAt(map, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
+});
+
+test('the chest is within reach from a tile away', () => {
+  const vault = new TileMap(20, 20);
+  vault.fill(Tile.footprint, 9, 9, 3, 2);
+  vault.fill(Tile.chest, 10, 10);
+  expect(isByChest(vault, { x: 10.5, y: 12 })).toBe(true);
+  expect(isByChest(vault, { x: 10.5, y: 12.1 })).toBe(false);
+  expect(portalAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBeNull();
 });
