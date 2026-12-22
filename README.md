@@ -27,6 +27,8 @@ pnpm dev
 
 The game then runs at http://localhost:5173.
 
+It does not need a database yet. To apply the migrations to a local PostgreSQL 15 or newer, set `DATABASE_URL` before starting the server. The tests use PGlite and need no database.
+
 | Command | What it does |
 |---|---|
 | `pnpm art` | builds the atlas and the preview `packages/art/preview.png` |
