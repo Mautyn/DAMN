@@ -12,6 +12,7 @@ const ACTIONS: Record<Action, string> = {
   interact: 'Interact',
   teleport: 'Teleport',
   party: 'Party',
+  ranking: 'Ranking',
 };
 
 /** "KeyW" reads as "W" and "ArrowLeft" as "Arrow left". */
@@ -34,7 +35,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
   // Lets the player hear how loud effects are now.
   effects.input.addEventListener('change', onEffects);
 
-  const toggle = (label: string, name: 'projectiles' | 'shake') => {
+  const toggle = (label: string, name: 'projectiles' | 'shake', shown = label) => {
     const button = createButton('', () => settings.set({ [name]: !settings.get()[name] }));
     button.role = 'switch';
     button.ariaLabel = label;
@@ -42,7 +43,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
       button.textContent = current[name] ? 'On' : 'Off';
       button.ariaChecked = String(current[name]);
     });
-    return el('div', 'option', el('span', 'caps muted', label), button);
+    return el('div', 'option', el('span', 'caps muted', shown), button);
   };
 
   /** The action waiting for its new key. */
@@ -79,9 +80,10 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
       ...keys.map(({ action, button }) =>
         el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
       ),
+      // Beside the last key, so that the window fits on the smallest screen.
+      toggle('Screen shake', 'shake', 'Shake'),
     ),
     toggle('Others’ projectiles', 'projectiles'),
-    toggle('Screen shake', 'shake'),
     close,
   );
   dialog.ariaLabel = 'Settings';

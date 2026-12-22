@@ -13,6 +13,7 @@ import { createLogin, request } from './login.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createParty } from './party.js';
+import { createRanking } from './ranking.js';
 import { createSettings } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
@@ -62,6 +63,8 @@ try {
     leave: () => connection.leaveParty(),
   });
   document.body.append(panel, inventory.chest, inventory.description, travel.root);
+  const ranking = createRanking();
+  document.body.append(ranking.opener, ranking.dialog);
   const death = createDeathScreen();
   document.body.append(party.opener, party.invitations, party.dialog, death.dialog);
   /** What the key for interacting does now. An item comes before a well and the chest. */
@@ -82,6 +85,7 @@ try {
       return inventory.isChestOpen()
         ? { label: 'Close', run: inventory.closeChest }
         : { label: 'Open the chest', run: inventory.openChest };
+    if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
     if (drop) return { label: 'Your backpack is full', run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
@@ -110,8 +114,12 @@ try {
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
-  const isWindowOpen = () => settingsWindow.isOpen() || party.isOpen() || death.isOpen();
-  const characters = createCharacterSelect((character) => connection.join(character));
+  const isWindowOpen = () =>
+    settingsWindow.isOpen() || party.isOpen() || ranking.isOpen() || death.isOpen();
+  const characters = createCharacterSelect((character) => {
+    ranking.play(character);
+    connection.join(character);
+  });
   const login = createLogin(() => connection.reconnect());
   const connection = connect({
     onState(state) {
@@ -147,6 +155,7 @@ try {
       travel.receive(message);
       minimap.receive(message);
       party.receive(message);
+      ranking.receive(message);
       death.receive(message);
       start.root.visible = false;
       menu.hidden = true;
@@ -177,7 +186,10 @@ try {
     if (!isWindowOpen()) connection.teleport();
   });
   listenToAction('party', keys, () => {
-    if (!settingsWindow.isOpen() && !death.isOpen()) party.toggle();
+    if (!settingsWindow.isOpen() && !death.isOpen() && !ranking.isOpen()) party.toggle();
+  });
+  listenToAction('ranking', keys, () => {
+    if (!settingsWindow.isOpen() && !death.isOpen() && !party.isOpen()) ranking.toggle();
   });
   // The server then closes the connection, which brings the login form back.
   menu.querySelector('#logout')?.addEventListener('click', () => void request('logout'));

@@ -5,6 +5,7 @@ import {
   equippedStats,
   fireRate,
   fireRateOf,
+  isByBoard,
   isByChest,
   isSafe,
   ITEMS,
@@ -392,6 +393,8 @@ export function createWorldScene(
       // The player stands in the middle of what the panel leaves free.
       root.position.set(Math.floor((width - PANEL_WIDTH * scale) / 2), Math.floor(height / 2));
     },
+    /** Whether the player stands by the ranking board in town. */
+    atBoard: () => !!prediction && isByBoard(map, prediction.position()),
     /** Whether the player stands by the chest of the vault. */
     atChest: () => !!prediction && isByChest(map, prediction.position()),
     /** Whether the player stands by the chest of a lair whose miniboss is alive. */

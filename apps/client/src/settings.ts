@@ -12,6 +12,7 @@ export const DEFAULT_KEYS = {
   interact: 'KeyE',
   teleport: 'KeyR',
   party: 'KeyP',
+  ranking: 'KeyB',
 };
 
 export type Action = keyof typeof DEFAULT_KEYS;
