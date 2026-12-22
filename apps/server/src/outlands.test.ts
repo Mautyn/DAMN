@@ -1,9 +1,18 @@
-import { encodeServerMessage, Location, Tile, TileMap, ZONES } from '@damn/shared';
+import {
+  encodeServerMessage,
+  isBlocked,
+  Location,
+  MONSTER_FREE,
+  Tile,
+  TileMap,
+  ZONES,
+  type Vector,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import { createOutlands, generateOutlands, OUTLANDS_SIZE, reachable } from './outlands.js';
 
 const CENTRE = OUTLANDS_SIZE / 2;
-const map = createOutlands();
+const { map, monsters } = createOutlands();
 const GROUNDS = [Tile.grass, Tile.deepwood, Tile.mire, Tile.cinderlands, Tile.blacklands];
 
 /** How often each tile appears between two distances from the starting point. */
@@ -19,7 +28,7 @@ function count(from: number, to: number) {
 }
 
 test('every copy has the same map, but its own', () => {
-  const other = createOutlands();
+  const { map: other } = createOutlands();
   expect(other.tiles).toEqual(map.tiles);
   expect(other.tiles).not.toBe(map.tiles);
 });
@@ -53,6 +62,29 @@ test.each([1, 2, 3])('with seed %i every walkable tile can be reached', (seed) =
   }
   expect(unreachable).toBe(0);
   expect(walkable / reached.length).toBeGreaterThan(0.75);
+});
+
+test('the farther from the starting point, the stronger and the denser the monsters', () => {
+  const distance = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
+  expect(Math.min(...monsters.map(distance))).toBeGreaterThan(MONSTER_FREE - 1);
+  const densities = ZONES.map(({ from, levels, monsters: regular, elite }, i) => {
+    // Up to the border of the map, the last zone is a whole ring.
+    const to = ZONES[i + 1]?.from ?? CENTRE;
+    const inZone = monsters.filter((m) => distance(m) >= from + 1 && distance(m) < to - 1);
+    for (const { kind, level } of inZone) {
+      expect([...regular, elite]).toContain(kind);
+      expect(level).toBeGreaterThanOrEqual(levels.min);
+      expect(level).toBeLessThanOrEqual(levels.max);
+    }
+    expect(new Set(inZone.map(({ kind }) => kind)).size).toBeGreaterThanOrEqual(3);
+    return inZone.length / (to ** 2 - Math.max(from, MONSTER_FREE) ** 2);
+  });
+  expect(densities).toEqual(densities.toSorted((a, b) => a - b));
+  expect(monsters.length).toBeGreaterThan(2000);
+});
+
+test('no monster lives inside a wall', () => {
+  expect(monsters.filter(({ x, y }) => isBlocked(map, x, y))).toEqual([]);
 });
 
 test('a hedge closes the map and goes on outside of it', () => {

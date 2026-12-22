@@ -12,10 +12,10 @@ import {
 import { expect, test } from 'vitest';
 import { WANDER_RADIUS, type Monster } from './monsters.js';
 import { isClear, nextWaypoint } from './route.js';
-import { Instance, World, type Player } from './world.js';
+import { Instance, VIEW, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
-const HOME = { x: 50, y: 50, level: 1 };
+const HOME = { x: 50, y: 50, level: 1, kind: Kind.drowner };
 
 /** One monster on an open map, or on this one, and players who stand where they are put. */
 function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
@@ -49,12 +49,23 @@ function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
 test('an idle monster wanders, but stays near its spawn point', () => {
-  const { monster, run } = arena();
+  const { monster, addPlayer, run } = arena();
+  // Too far away to be noticed, but without anyone around it would stand still.
+  addPlayer(15);
   let farthest = 0;
   run(120, () => (farthest = Math.max(farthest, distance(monster, HOME))));
   expect(monster.state).toBe('idle');
   expect(farthest).toBeGreaterThan(0.5);
   expect(farthest).toBeLessThanOrEqual(WANDER_RADIUS + 0.01);
+});
+
+test('a monster without anyone around stands still until someone comes', () => {
+  const { monster, addPlayer, run } = arena();
+  run(30);
+  expect(monster).toMatchObject({ x: HOME.x, y: HOME.y });
+  addPlayer(VIEW.x);
+  run(30);
+  expect(distance(monster, HOME)).toBeGreaterThan(0);
 });
 
 test('chases a player who enters its range, and only then', () => {
@@ -239,7 +250,7 @@ test('following waypoints leads through any maze', () => {
     map.fill(Tile.grass, 1, 1, 2, 2);
     map.fill(Tile.grass, 21, 21, 2, 2);
     const { instance, monster } = arena({}, map);
-    const goal = { x: 22 + random() * 0.6, y: 22 + random() * 0.6, level: 1 };
+    const goal = { x: 22 + random() * 0.6, y: 22 + random() * 0.6, level: 1, kind: Kind.drowner };
     // Not aligned with the tiles, as after a chase.
     Object.assign(monster, { x: 1.4 + random(), y: 1.5 + random(), home: goal, state: 'return' });
     if (!nextWaypoint(map, monster, goal)) continue;
