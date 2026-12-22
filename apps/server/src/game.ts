@@ -108,6 +108,14 @@ export function createGame(
       connection.place.instance.queueStep(connection.place.player, message);
       return true;
     }
+    if (message?.t === 'shoot' && connection.place) {
+      connection.place.instance.queueShot(connection.place.player, message.angle);
+      return true;
+    }
+    if (message?.t === 'showProjectiles' && connection.place) {
+      connection.place.player.showsProjectiles = message.show;
+      return true;
+    }
     return false;
   }
 
@@ -138,9 +146,11 @@ export function createGame(
 
   const stopLoop = startLoop(() => {
     world.tick();
-    for (const [ws, { place }] of connections)
-      if (place && ws.bufferedAmount < MAX_BUFFERED_BYTES)
-        send(ws, place.instance.snapshot(place.player));
+    for (const [ws, { place }] of connections) {
+      if (!place || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
+      send(ws, place.instance.snapshot(place.player));
+      for (const fired of place.instance.firedNear(place.player)) send(ws, fired);
+    }
   });
 
   const heartbeat = setInterval(() => {

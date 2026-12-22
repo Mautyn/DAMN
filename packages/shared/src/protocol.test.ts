@@ -13,6 +13,10 @@ test.each<ClientMessage>([
   { t: 'join', character: 70_000 },
   { t: 'move', x: -1, y: 1 },
   { t: 'move', x: 0, y: 0 },
+  { t: 'shoot', angle: 0 },
+  { t: 'shoot', angle: (3 * Math.PI) / 2 },
+  { t: 'showProjectiles', show: true },
+  { t: 'showProjectiles', show: false },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -29,9 +33,14 @@ test.each<ServerMessage>([
     x: 1 / 3,
     y: 511.9999999,
     entities: [
-      { id: 1, x: 0, y: 511.984375 },
-      { id: 70_000, x: 512, y: 3.5 },
+      { id: 1, kind: 0, x: 0, y: 511.984375, health: 1 },
+      { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
     ],
+  },
+  {
+    t: 'fired',
+    tick: 4_000_000_000,
+    shot: { look: 0, piercing: true, x: 3.5, y: 512, angle: Math.PI / 2, speed: 12, range: 4.5 },
   },
 ])('server message survives the wire: %o', (message) => {
   expect(decodeServerMessage(encodeServerMessage(message))).toEqual(message);
@@ -40,6 +49,20 @@ test.each<ServerMessage>([
 test('the handshake layout is frozen, so any two versions understand it', () => {
   expect([...encodeClientMessage({ t: 'hello', version: 258 })]).toEqual([1, 1, 2]);
   expect([...encodeServerMessage({ t: 'outdated' })]).toEqual([1]);
+});
+
+test('an angle outside one turn means the same direction', () => {
+  const sent = encodeClientMessage({ t: 'shoot', angle: -Math.PI / 2 });
+  expect(decodeClientMessage(sent)).toEqual({ t: 'shoot', angle: (3 * Math.PI) / 2 });
+  expect(encodeClientMessage({ t: 'shoot', angle: 2 * Math.PI })).toEqual(
+    encodeClientMessage({ t: 'shoot', angle: 0 }),
+  );
+});
+
+test('a monster that barely lives does not look dead', () => {
+  const entities = [{ id: 1, kind: 1, x: 0, y: 0, health: 0.0001 } as const];
+  const sent = encodeServerMessage({ t: 'snapshot', tick: 0, steps: 0, x: 0, y: 0, entities });
+  expect(decodeServerMessage(sent)).toMatchObject({ entities: [{ health: 1 / 255 }] });
 });
 
 test('decodes a view into a larger buffer', () => {
@@ -55,6 +78,8 @@ test.each([
   ['truncated move', [3, 1]],
   ['move with extra bytes', [3, 1, 1, 1]],
   ['direction out of range', [3, 128, 0]],
+  ['truncated shot', [4, 1]],
+  ['setting out of range', [5, 2]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

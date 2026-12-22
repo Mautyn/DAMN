@@ -79,7 +79,7 @@ export function createCharacterSelect(onPlay: (character: number) => void) {
     show(
       el('h2', { textContent: 'Choose your character' }),
       el('ul', {}, ...slots),
-      el('p', { className: 'hint', textContent: 'Move with WASD.' }),
+      el('p', { className: 'hint', textContent: 'Move with WASD, shoot with the mouse.' }),
       error,
     );
   }
