@@ -34,8 +34,9 @@ test('dexterity raises the fire rate', () => {
 test.each([
   // The table in docs/GDD.md, section 6.
   { level: 1, hp: 70, defence: 1, damage: 12, xp: 15 },
-  { level: 10, hp: 228, defence: 8, damage: 45, xp: 60 },
-  { level: 20, hp: 844, defence: 16, damage: 82, xp: 110 },
+  { level: 10, hp: 207, defence: 8, damage: 42, xp: 60 },
+  { level: 20, hp: 532, defence: 16, damage: 75, xp: 110 },
+  { level: 50, hp: 2598, defence: 40, damage: 174, xp: 260 },
 ])('a monster of level $level is as strong as designed', ({ level, hp, defence, damage, xp }) => {
   expect(monsterHp(70, level)).toBe(hp);
   expect(Math.round(monsterDefence(level))).toBe(defence);
@@ -53,17 +54,25 @@ test('a monster more than 5 levels below gives less and less, but at least 10%',
 });
 
 test('the XP curve follows the formula and only rises', () => {
-  expect(xpToNext(1)).toBe(220);
-  expect(xpToNext(10)).toBe(5479);
-  expect(xpToNext(19)).toBe(14_319);
+  expect(xpToNext(1)).toBe(41);
+  expect(xpToNext(10)).toBe(1250);
+  expect(xpToNext(49)).toBe(51_416);
   for (let level = 2; level < MAX_LEVEL; level++)
     expect(xpToNext(level)).toBeGreaterThan(xpToNext(level - 1));
 });
 
+test('the first levels take a few kills and each later one takes more', () => {
+  const kills = (level: number) => xpToNext(level) / monsterXp(level);
+  expect(Math.ceil(kills(1))).toBe(3);
+  expect(kills(5)).toBeLessThan(12);
+  for (let level = 2; level < MAX_LEVEL; level++)
+    expect(kills(level)).toBeGreaterThan(kills(level - 1));
+});
+
 test('XP above what a level needs counts towards the next one', () => {
   const progress = newProgress();
-  expect(gainXp(progress, 219)).toBe(0);
-  expect(progress).toMatchObject({ level: 1, xp: 219 });
+  expect(gainXp(progress, 40)).toBe(0);
+  expect(progress).toMatchObject({ level: 1, xp: 40 });
   expect(gainXp(progress, 11)).toBe(1);
   expect(progress).toMatchObject({ level: 2, xp: 10 });
   expect(gainXp(progress, xpToNext(2) + xpToNext(3))).toBe(2);

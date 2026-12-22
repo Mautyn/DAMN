@@ -89,14 +89,14 @@ Details, all ⚑ until the balance tests:
 
 HP, ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire rate), VIT (regeneration).
 
-| Class | HP 1→20 | ATK 1→20 | DEF 1→20 | SPD 1→20 | DEX 1→20 |
+| Class | HP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|
-| Warrior | 150→568 | 12→40 | 6→23 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→645 | 10→33 | 8→29 | 5.8→6.2 | 8→23 |
-| Archer | 110→376 | 12→40 | 2→11 | 6.4→7.0 | 12→35 |
-| Shade | 115→400 | 11→38 | 3→12 | 6.8→7.4 | 14→41 |
-| Mage | 90→299 | 15→51 | 1→7 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→371 | 10→33 | 2→11 | 6.2→6.6 | 10→29 |
+| Warrior | 150→1228 | 12→84 | 6→50 | 6.0→6.4 | 10→29 |
+| Welldigger | 170→1395 | 10→69 | 8→62 | 5.8→6.2 | 8→23 |
+| Archer | 110→796 | 12→84 | 2→25 | 6.4→7.0 | 12→35 |
+| Shade | 115→850 | 11→81 | 3→26 | 6.8→7.4 | 14→41 |
+| Mage | 90→629 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
+| Herbalist | 105→791 | 10→69 | 2→25 | 6.2→6.6 | 10→29 |
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -106,34 +106,38 @@ Each level adds the same amount. DEF excludes armour, which gives about 2 DEF pe
 - Reduction: `max(15% of damage, damage − DEF)`, so no target is immune
 - Fire rate: `base × (1 + DEX / 75)`
 
-The weapon bases in section 4 follow from the times to kill in section 6 ⚑. From the quickest killer to the slowest: Warrior, Mage, Shade, Archer, Herbalist, Welldigger. The times assume that every projectile hits one target, so the pickaxe catches up when it pierces several.
+The weapon bases in section 4 follow from the times to kill in section 6 ⚑. From the quickest killer to the slowest: Warrior, Mage (level with the Warrior at the end), Shade, Archer, Herbalist, Welldigger. The times assume that every projectile hits one target, so the pickaxe catches up when it pierces several.
 
 ## 5. Levelling
 
-The maximum level is 20 ⚑. After that, progress comes from equipment and ranking.
+The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `110 × L^1.6 + 110 × L`
+- XP to the next level: `0.3 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 200 ⚑
 - XP from a regular monster: `10 + 5 × level`
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
 - A new level restores full HP ⚑
 
-| Level | 5 | 10 | 15 | 20 |
-|---|---|---|---|---|
-| Total combat time | about 5 min | about 25 min | about 1 h | about 2 h |
+| Level | 5 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Monsters killed | 23 | 95 | 426 | 1100 | 2238 | 3958 |
+| Total time | about 1.5 min | about 8 min | about 45 min | about 2.3 h | about 5 h | about 11 h |
 
-This is the pure combat time of the simulator's bot against regular monsters of its own level. With travel, healing and deaths it needs about 3.3 hours, while the target is 5–7 hours. The simulator warns about it until the levels are redesigned.
+The times come from the balance simulator, whose bot fights regular monsters of its own level alone, and include walking and healing. They are the mean of the classes and assume that items of better tiers go on up to level 50. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 70 | 1 | 12 | 15 | 1.7–2.4 s | 9 (Mage) – 43 (Welldigger) |
-| 10 | 228 | 8 | 45 | 60 | 2.6–3.7 s | 7 – 22 |
-| 20 | 844 | 16 | 82 | 110 | 4.9–7.3 s | 6 – 18 |
+| 10 | 207 | 8 | 42 | 60 | 2.5–3.5 s | 8 – 26 |
+| 20 | 532 | 16 | 75 | 110 | 3.5–5.1 s | 7 – 22 |
+| 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 19 |
 
-Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
+The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
+
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²)`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. A species with other values on level 1 grows in the same proportion.
 
 ### Agreed ranges ⚑
 
@@ -142,16 +146,16 @@ Formulas: HP `70 × 1.14^(L−1)`, damage `12 + 3.7 × (L−1)`, DEF `0.8 × L`.
 | What | Range |
 |---|---|
 | Fights won against each regular monster of the own level | at least 90% |
-| Length of such a fight | 0.8–12 s |
+| Length of such a fight | 0.7–12 s |
 | HP it costs on average | at most half |
-| Hits of a regular monster that kill a player, on paper | 5–60 |
-| Fighting up to level 20, the mean of the classes | 3–4 h |
-| Everything up to level 20, the mean of the classes | 5–7 h |
-| Fighting up to level 20, the slowest class against the fastest | at most 2 × |
+| Hits of a regular monster that kill a player, on paper | 5–70 |
+| Everything up to level 50, the mean of the classes | 9–13 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2 × |
 | Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
 
 Known and left for the full balance test:
 
+- The monsters are tuned for items of tiers up to 15. Until those exist, fights above level 30 are too hard and the simulator warns about them.
 - From the Mire on, the melee classes cannot beat an elite alone, while the ranged ones can.
 - The Warrior fights the shortest but heals the longest, so its whole way takes about twice as long as that of the Archer.
 
@@ -235,11 +239,11 @@ A 512 × 512 tile map with the starting point in the centre. Monster level depen
 
 | Zone | Distance | Monster level | Mood |
 |---|---|---|---|
-| Meadows | 0–40 | 1–4 | withered grass, dead trees, graves, the first drowners |
-| Deepwood | 40–90 | 5–8 | forest, wolves, leshies |
-| Mire | 90–150 | 9–13 | swamps, kikimoras, will-o'-the-wisps |
-| Cinderlands | 150–210 | 14–17 | burnt villages, strigas, noon witches |
-| Blacklands | above 210 | 18–20 | dead ground, bieses; difficulty stops rising here |
+| Meadows | 0–40 | 1–5 | withered grass, dead trees, graves, the first drowners |
+| Deepwood | 40–90 | 6–15 | forest, wolves, leshies |
+| Mire | 90–150 | 16–27 | swamps, kikimoras, will-o'-the-wisps |
+| Cinderlands | 150–210 | 28–39 | burnt villages, strigas, noon witches |
+| Blacklands | above 210 | 40–50 | dead ground, bieses; difficulty stops rising here |
 
 Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
 
@@ -259,21 +263,21 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 20 at 240 tiles. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. The level grows evenly between the borders of a zone and reaches 50 at about 260 tiles, which only the corners of the map are. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 80 in the Blacklands ⚑. About 3% of them are elite. A killed monster comes back after 30 s ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Dungeons
 
 Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. A player who dies comes back at the entrance until death gets its rules, and the teleport to town works as everywhere.
+The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
-| Sunken Crypt | Deepwood | 8 | **Drowner King** | waves, flooding parts of the arena |
-| Striga's Nest | Cinderlands | 15 | **Striga Mother** | charges, summoning her young |
-| Bottom of the Well | Blacklands | 20 | **Bies of the Well** | three phases, dense projectile patterns |
+| Sunken Crypt | Deepwood | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
+| Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
 When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one. Until a dungeon has its own boss, the elite monster of its zone stands in for it.
 
@@ -342,7 +346,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 
 ## 9. Death
 
-Death does not delete the character, its level or its items. The character returns to town and loses:
+Death does not delete the character, its level or its items. The character returns to town at once, with full HP ⚑, and loses:
 
 - **10% of its ranking points** ⚑,
 - **luck:** the multiplier on rare and collector item chances drops by 0.1.

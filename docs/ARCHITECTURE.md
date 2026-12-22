@@ -51,7 +51,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - The motions are data too: `COURSES` in the same file describes each with a change of speed, a swing, a bend and a return, which can be combined. A new one is one more entry there and in `Motion`, and a weapon or an attack uses it in its `motion` field. A curve is flown as a chain of short straight lines, so walls and hits are exact on it. What a projectile looks like is `apps/client/src/looks.ts`.
 - The client takes a monster that is gone from the snapshot, but was near enough to be seen, for dead. From this come both the sound and the blocks it breaks into.
 - The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
-- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP comes back at the starting point with full HP and loses nothing until death gets its rules (issue #30).
+- A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP is marked as dead, does nothing more, and is moved to town after that tick, the same way as by the teleport. Death costs nothing else until it gets its rules (issue #30).
 - The formulas of combat and levelling are pure functions in `packages/shared/src/formulas.ts`, the stats of each class are a table in `stats.ts` and its weapon is one in `weapon.ts`. `apps/server/src/combat.ts` applies them to the world. Stats are never stored: both sides compute them from the class, the level and the equipment, and the client needs them to predict its own walking and fire rate.
 - Class items are data in `packages/shared/src/classItem.ts` and work in `apps/server/src/effects.ts`. The client only asks to use one at a spot. The server keeps the cooldown with the player, and for characters that left it remembers the cooldown in memory.
 - Class items have two messages besides the snapshot, sent only when something changes: `effects` lists those at work near the player, and `status` has the player's own cooldown and the multipliers of speed and fire rate that the client predicts with. What an effect looks like is `apps/client/src/effectParticles.ts`.
@@ -69,7 +69,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 `pnpm sim` runs `tools/sim`. It imports the code of the server and calls `Instance.tick()` as fast as it can, so a change of the rules or of the data changes the report by itself. Nothing there is part of the game.
 
 - `bot.ts` plays through the same queues as a client. It reacts late, overlooks some projectiles and aims with an error, all set in `SKILL`.
-- `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 20 with only the loot it finds.
+- `duels.ts` fights every regular monster on every level, and `journey.ts` plays one character from level 1 to 50 with only the loot it finds.
 - `ranges.ts` holds the agreed ranges. Leaving them is a warning in CI, not a failure.
 - Every fight has a fixed seed, so the report changes only when the game or the bot does.
 
@@ -141,6 +141,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 ### Saving progress
 
 - The level, XP, points and luck of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
 - Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.
