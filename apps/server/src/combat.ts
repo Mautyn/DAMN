@@ -1,15 +1,18 @@
 import {
+  equippedStats,
   fireRate,
   gainXp,
+  healOnKillOf,
   Kind,
   monsterDamage,
   monsterDefence,
   monsterXp,
   playerDamage,
+  powerOf,
   reduceDamage,
   REGENERATION,
+  regenerationOf,
   rewardShare,
-  statsOf,
   TICKS_PER_SECOND,
   type Volley,
 } from '@damn/shared';
@@ -18,11 +21,8 @@ import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
 
-/** Weapons have no tiers until there is equipment. */
-const TIER = 0;
-
-export const playerStats = ({ class: classId, progress }: Player) =>
-  statsOf(classId, progress.level);
+export const playerStats = ({ class: classId, progress, equipment }: Player) =>
+  equippedStats(classId, progress.level, equipment);
 
 /** How many shots a player may fire per tick. */
 export const shotsPerTick = (player: Player) =>
@@ -31,7 +31,7 @@ export const shotsPerTick = (player: Player) =>
 /** The damage of each projectile, before the defence of whoever it hits. */
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
-    ? playerDamage(damage, TIER, playerStats(shooter).attack)
+    ? playerDamage(damage, powerOf(shooter.equipment.weapon), playerStats(shooter).attack)
     : monsterDamage(damage, shooter.level);
 
 /** Takes HP away. Returns whether the target has none left. */
@@ -52,12 +52,15 @@ export function heal(player: Player) {
 /** Runs one tick of natural healing. */
 export function regenerate(player: Player) {
   const { hp } = playerStats(player);
-  player.hp = Math.min(hp, player.hp + (hp * REGENERATION) / TICKS_PER_SECOND);
+  const rate = REGENERATION * regenerationOf(player.equipment);
+  player.hp = Math.min(hp, player.hp + (hp * rate) / TICKS_PER_SECOND);
 }
 
 /** Gives a player the full, unshared XP for a monster. A new level also heals. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress } = player;
+  const { hp } = playerStats(player);
+  player.hp = Math.min(hp, player.hp + hp * healOnKillOf(player.equipment));
   const xp = monsterXp(monster.level) * rewardShare(progress.level, monster.level);
   if (gainXp(progress, xp) === 0) return;
   heal(player);

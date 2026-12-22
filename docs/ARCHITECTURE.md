@@ -49,7 +49,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - Projectiles: a shot is a trajectory (start, angle, speed, range) that ends at the first wall, computed by the same code on both sides (`packages/shared/src/projectile.ts`). The server sends it once, as a "fired" event. The client replays the flight, and the server alone decides hits.
 - The player's own shots appear at once, without waiting for the server. The server fires each one from where the steps sent before it lead and limits the rate like it limits steps, so a modified client cannot shoot faster.
 - A player's projectile is checked only against monsters and a monster's only against players, so players cannot hurt each other. A player without HP comes back at the starting point with full HP and loses nothing until death gets its rules (issue #30).
-- The formulas of combat and levelling are pure functions in `packages/shared/src/formulas.ts`, the stats of each class are a table in `stats.ts` and its weapon is one in `weapon.ts`. `apps/server/src/combat.ts` applies them to the world. Stats are never stored: both sides compute them from the class and the level, and the client needs them to predict its own walking and fire rate.
+- The formulas of combat and levelling are pure functions in `packages/shared/src/formulas.ts`, the stats of each class are a table in `stats.ts` and its weapon is one in `weapon.ts`. `apps/server/src/combat.ts` applies them to the world. Stats are never stored: both sides compute them from the class, the level and the equipment, and the client needs them to predict its own walking and fire rate.
 - What a monster is like (speed, ranges, attack pattern) is data in `packages/shared/src/monster.ts`. How it behaves is `apps/server/src/monsters.ts`. A monster walks straight when it can and otherwise searches for a way around the walls 4 times per second.
 - Monsters are drawn 2 ticks in the past, but their projectiles as soon as the server reports them, because the player dodges in the present.
 - The client receives only objects near its screen (22 × 15 tiles in each direction from the player). The server looks for the monsters a projectile can hit in a spatial grid.
@@ -66,7 +66,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
 - `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
-- The effects for loot and the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
+- The effect for the player's death, and the music of dungeons and bosses, wait for the tasks that add those events. They call `play` and `setMusic`. `setVolume` follows the settings.
 
 ## Instances
 
@@ -85,6 +85,14 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 - `item_log`: history of drops and transfers, for detecting duplicates
 
 An item is one row with one place, and database constraints allow one item per slot, so an item cannot be in two places. Transfers are transactions. A trigger writes `item_log`.
+
+### Items
+
+- What items exist and what they do is a table in `packages/shared/src/item.ts`. The database stores only the ID of the definition, so an ID must never change. A definition unknown to the running version keeps its place and is left alone.
+- `apps/server/src/loot.ts` rolls the loot. A drop lives in the memory of the server, in `player.drops`, and gets its database ID at once. It is lost when the server stops.
+- `apps/server/src/items.ts` moves items. Each change reads the items of the character, changes them with one statement and reads them again. Changes of one account wait for each other, and so does loading a character. While one is running, the game ignores further requests of that player.
+- Picking up inserts a row with the ID of the drop, so repeating it cannot make a second item. Dropping deletes the row before the item appears on the ground: a crash in between loses it but never doubles it.
+- The server sends `inventory` and `drops` in full after every change, so the snapshot does not grow. The client computes its speed, fire rate and weapon from the same functions as the server.
 
 Production uses PostgreSQL. Without a configured database the server falls back to PGlite, which the production image does not contain, so there a missing configuration stops the start.
 

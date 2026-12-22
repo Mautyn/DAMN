@@ -1,5 +1,7 @@
 import { CLASSES, type ClassId } from './character.js';
+import { POSITIONS } from './item.js';
 import type { Location } from './location.js';
+import type { Vector } from './movement.js';
 import type { Look, Shot } from './projectile.js';
 
 /**
@@ -9,7 +11,7 @@ import type { Look, Shot } from './projectile.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -30,6 +32,7 @@ const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 33;
 const FIRED_BYTES = 20;
+const DROP_BYTES = 8;
 
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
@@ -44,7 +47,16 @@ export type ClientMessage =
   /** Shoot in this direction, in radians, from where the `move` messages so far lead. */
   | { t: 'shoot'; angle: number }
   /** Whether to send this player the projectiles of other players. Off until asked for. */
-  | { t: 'showProjectiles'; show: boolean };
+  | { t: 'showProjectiles'; show: boolean }
+  /**
+   * Put an item from the ground in the backpack. The server answers this and the next two with
+   * `inventory`, and until then ignores any other of them.
+   */
+  | { t: 'pickUp'; drop: number }
+  /** Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. */
+  | { t: 'moveItem'; from: number; to: number }
+  /** Put the item from this position on the ground. */
+  | { t: 'dropItem'; position: number };
 
 export const Kind = { player: 0, drowner: 1 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
@@ -59,6 +71,13 @@ export interface EntityState {
   health: number;
   /** Only players have one. */
   class?: ClassId;
+}
+
+/** An item on the ground that only this player sees. */
+export interface DropState extends Vector {
+  id: number;
+  /** The ID in `ITEMS`. */
+  item: string;
 }
 
 /** The state after one server tick. */
@@ -98,11 +117,41 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
+  /** Everything the player carries, as IDs in `ITEMS`. Sent on entering and after every change. */
+  | { t: 'inventory'; items: { position: number; item: string }[] }
+  /** Everything that lies on the ground for this player. Sent like `inventory`. */
+  | { t: 'drops'; drops: DropState[] }
   | Snapshot;
 
-const CLIENT = { hello: 1, join: 2, move: 3, shoot: 4, showProjectiles: 5 } as const;
-const CLIENT_PAYLOAD = { hello: 2, join: 4, move: 2, shoot: 2, showProjectiles: 1 } as const;
-const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4, fired: 5 } as const;
+const CLIENT = {
+  hello: 1,
+  join: 2,
+  move: 3,
+  shoot: 4,
+  showProjectiles: 5,
+  pickUp: 6,
+  moveItem: 7,
+  dropItem: 8,
+} as const;
+const CLIENT_PAYLOAD = {
+  hello: 2,
+  join: 4,
+  move: 2,
+  shoot: 2,
+  showProjectiles: 1,
+  pickUp: 4,
+  moveItem: 2,
+  dropItem: 1,
+} as const;
+const SERVER = {
+  outdated: 1,
+  online: 2,
+  entered: 3,
+  snapshot: 4,
+  fired: 5,
+  inventory: 6,
+  drops: 7,
+} as const;
 
 function frame(type: number, payloadBytes = 0) {
   const view = new DataView(new ArrayBuffer(1 + payloadBytes));
@@ -117,6 +166,38 @@ const unpackAngle = (steps: number) => (steps / ANGLE_STEPS) * 2 * Math.PI;
 const packClass = (classId: ClassId) => CLASSES.findIndex(({ id }) => id === classId);
 const unpackClass = (index: number) => (CLASSES[index] ?? CLASSES[0]).id;
 
+/** A list of records with a fixed part and the ID of an item, which has one byte per character. */
+function packItems<T extends { item: string }>(
+  type: number,
+  records: T[],
+  fixedBytes: number,
+  write: (view: DataView, at: number, record: T) => void,
+) {
+  const size = records.reduce((sum, { item }) => sum + fixedBytes + 1 + item.length, 0);
+  const view = frame(type, size);
+  let at = 1;
+  for (const record of records) {
+    write(view, at, record);
+    at += fixedBytes;
+    view.setUint8(at++, record.item.length);
+    for (const character of record.item) view.setUint8(at++, character.charCodeAt(0));
+  }
+  return view;
+}
+
+function unpackItems<T>(view: DataView, fixedBytes: number, read: (at: number) => T) {
+  const records: (T & { item: string })[] = [];
+  for (let at = 1; at < view.byteLength;) {
+    const fixed = read(at);
+    at += fixedBytes;
+    const end = at + 1 + view.getUint8(at);
+    let item = '';
+    while (++at < end) item += String.fromCharCode(view.getUint8(at));
+    records.push({ ...fixed, item });
+  }
+  return records;
+}
+
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
@@ -129,6 +210,12 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   }
   if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
   if (message.t === 'showProjectiles') view.setUint8(1, Number(message.show));
+  if (message.t === 'pickUp') view.setUint32(1, message.drop);
+  if (message.t === 'moveItem') {
+    view.setUint8(1, message.from);
+    view.setUint8(2, message.to);
+  }
+  if (message.t === 'dropItem') view.setUint8(1, message.position);
   return new Uint8Array(view.buffer);
 }
 
@@ -148,6 +235,14 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
     return { t: 'shoot', angle: unpackAngle(view.getUint16(1)) };
   if (type === CLIENT.showProjectiles && data.length === 2 && view.getUint8(1) <= 1)
     return { t: 'showProjectiles', show: view.getUint8(1) === 1 };
+  if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
+  if (type === CLIENT.moveItem && data.length === 3) {
+    const from = view.getUint8(1);
+    const to = view.getUint8(2);
+    return from < POSITIONS && to < POSITIONS ? { t: 'moveItem', from, to } : null;
+  }
+  if (type === CLIENT.dropItem && data.length === 2 && view.getUint8(1) < POSITIONS)
+    return { t: 'dropItem', position: view.getUint8(1) };
   return null;
 }
 
@@ -185,6 +280,16 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(17, message.shooter);
       break;
     }
+    case 'inventory':
+      view = packItems(type, message.items, 1, (to, at, { position }) => to.setUint8(at, position));
+      break;
+    case 'drops':
+      view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
+        to.setUint32(at, id);
+        to.setUint16(at + 4, Math.round(x * POSITION_STEPS));
+        to.setUint16(at + 6, Math.round(y * POSITION_STEPS));
+      });
+      break;
     case 'snapshot':
       view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
       view.setUint32(1, message.tick);
@@ -243,6 +348,20 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           speed: view.getUint16(13) / POSITION_STEPS,
           range: view.getUint16(15) / POSITION_STEPS,
         },
+      };
+    case SERVER.inventory:
+      return {
+        t: 'inventory',
+        items: unpackItems(view, 1, (at) => ({ position: view.getUint8(at) })),
+      };
+    case SERVER.drops:
+      return {
+        t: 'drops',
+        drops: unpackItems(view, DROP_BYTES, (at) => ({
+          id: view.getUint32(at),
+          x: view.getUint16(at + 4) / POSITION_STEPS,
+          y: view.getUint16(at + 6) / POSITION_STEPS,
+        })),
       };
     case SERVER.snapshot: {
       const entities: EntityState[] = [];

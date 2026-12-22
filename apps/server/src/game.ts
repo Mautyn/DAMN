@@ -12,9 +12,11 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
+import { createInventory, type Carried, type ItemStore } from './items.js';
 import { startLoop } from './loop.js';
+import type { Drop } from './loot.js';
 import type { ProgressStore } from './progress.js';
-import { World } from './world.js';
+import { World, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
 /** How long a character waits in the world for a player whose connection broke. */
@@ -28,6 +30,8 @@ const MAX_BUFFERED_BYTES = 64 * 1024;
 interface Playing extends ReturnType<World['join']> {
   accountId: number;
   character: number;
+  /** Whether a change of its items is on its way to the database. */
+  changesItems?: boolean;
   /** Takes it out of the world. Runs only while its player is disconnected. */
   leaving?: NodeJS.Timeout;
 }
@@ -43,6 +47,8 @@ interface Connection {
   alive: boolean;
   /** Set once in the game. */
   playing: Playing | null;
+  /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
+  known: { items?: Carried; drops?: readonly Drop[] };
 }
 
 /** Runs the world and connects it to the WebSockets of logged-in players. */
@@ -50,10 +56,12 @@ export function createGame(
   server: Server,
   authenticate: (req: IncomingMessage) => Promise<Session | null>,
   store: ProgressStore,
+  itemStore: ItemStore,
   saveIntervalMs: number,
   start: Location,
 ) {
   const world = new World(start);
+  const inventory = createInventory(itemStore);
   const connections = new Map<WebSocket, Connection>();
   /** By account. */
   const games = new Map<number, Playing>();
@@ -134,9 +142,11 @@ export function createGame(
     }
     if (running) leave(running);
     const loaded = await store.load(accountId, character);
+    if (!loaded) return null;
+    const items = await itemStore.load({ accountId, character });
     // Closed while waiting, for example by logging out or by a newer window.
-    if (!loaded || ws.readyState !== ws.OPEN) return null;
-    const joined = world.join(loaded.progress, loaded.class);
+    if (ws.readyState !== ws.OPEN) return null;
+    const joined = world.join(loaded.progress, loaded.class, items);
     const playing: Playing = { accountId, character, ...joined };
     games.set(accountId, playing);
     return playing;
@@ -204,7 +214,35 @@ export function createGame(
       playing.player.showsProjectiles = message.show;
       return true;
     }
+    if (message?.t === 'pickUp' && playing) {
+      inventory.pickUp(playing, message.drop);
+      return true;
+    }
+    if (message?.t === 'moveItem' && playing) {
+      inventory.move(playing, message.from, message.to);
+      return true;
+    }
+    if (message?.t === 'dropItem' && playing) {
+      inventory.drop(playing, message.position);
+      return true;
+    }
     return false;
+  }
+
+  /** Tells a player about the items it carries and those on the ground, if anything changed. */
+  function sendItems(ws: WebSocket, known: Connection['known'], { items, drops }: Player) {
+    if (known.items !== items) {
+      const list = items.flatMap((carried, position) =>
+        carried?.item ? [{ position, item: carried.item.id }] : [],
+      );
+      send(ws, { t: 'inventory', items: list });
+      known.items = items;
+    }
+    if (known.drops !== drops) {
+      const list = drops.map(({ id, x, y, item }) => ({ id, x, y, item: item.id }));
+      send(ws, { t: 'drops', drops: list });
+      known.drops = drops;
+    }
   }
 
   wss.on('connection', (ws, req) => {
@@ -215,6 +253,7 @@ export function createGame(
       greeted: false,
       alive: true,
       playing: null,
+      known: {},
     };
     connections.set(ws, connection);
     ws.on('error', () => ws.terminate());
@@ -242,8 +281,9 @@ export function createGame(
       playing.player.mustSave = false;
       void save(playing);
     }
-    for (const [ws, { playing }] of connections) {
+    for (const [ws, { playing, known }] of connections) {
       if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
+      sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
     }
@@ -290,7 +330,7 @@ export function createGame(
     // A client that never finishes closing must not block a deployment.
     setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 2000).unref();
     wss.close();
-    await store.retry();
+    await Promise.all([store.retry(), itemStore.idle()]);
   };
 
   return { world, online, kick, drop, close };

@@ -4,12 +4,14 @@ import { createCharacterSelect } from './characters.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
+import { createInventory } from './inventory.js';
 import { listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { listenToAim } from './mouse.js';
 import { createSettings } from './settings.js';
-import { createSettingsWindow } from './settingsWindow.js';
+import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
+import { el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
@@ -30,7 +32,32 @@ try {
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
   const vitals = createVitals();
-  document.body.append(vitals.root);
+  const inventory = createInventory({
+    move: (from, to) => connection.moveItem(from, to),
+    drop: (position) => connection.dropItem(position),
+  });
+  // Only what exists so far. The full HUD fills the rest.
+  const panel = el('aside', 'side-panel', vitals.root, inventory.root);
+  const prompt = el('p', 'prompt');
+  panel.hidden = prompt.hidden = true;
+  document.body.append(panel, inventory.description, prompt);
+  /** Says what the key for interacting would do now. */
+  const showPrompt = () => {
+    const drop = world.reachableDrop();
+    const key = nameOf(settings.get().keys.interact);
+    const text = drop
+      ? inventory.isFull()
+        ? 'Your backpack is full'
+        : `${key}  ${drop.item.name}`
+      : '';
+    if (prompt.textContent !== text) prompt.textContent = text;
+    prompt.hidden = !text;
+  };
+  window.addEventListener('keydown', ({ code, repeat }) => {
+    if (repeat || settingsWindow.isOpen() || code !== settings.get().keys.interact) return;
+    const drop = world.reachableDrop();
+    if (drop && !inventory.isFull()) inventory.request(() => connection.pickUp(drop.id));
+  });
   const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
@@ -46,6 +73,7 @@ try {
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false } }
       : { direction: direction(), aim: aim() };
     world.update(lastTime / 1000, input, actions);
+    showPrompt();
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
@@ -79,6 +107,8 @@ try {
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
+      inventory.receive(message);
+      panel.hidden = false;
       start.root.visible = false;
       menu.hidden = true;
     },

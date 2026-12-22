@@ -44,17 +44,39 @@ canvas {
   display: none;
 }
 
-/* The player's health and experience, until the HUD takes them over. */
-#vitals {
-  position: fixed;
-  inset: calc(3 * var(--px)) auto auto calc(3 * var(--px));
-  display: grid;
-  gap: calc(2 * var(--px));
-  width: calc(80 * var(--px));
+/* Room for the settings button, until the HUD takes it over. */
+.side-panel {
+  padding-top: calc(23 * var(--px));
 }
 
-#vitals[hidden] {
-  display: none;
+/* The message stays in the middle of what the panel leaves free. */
+body:has(> .side-panel:not([hidden])) > #status {
+  right: calc(88 * var(--px));
+}
+
+#vitals,
+.inventory {
+  display: grid;
+  gap: calc(2 * var(--px));
+}
+
+/* What the chosen item does, next to the panel. */
+.description {
+  position: fixed;
+  right: calc(91 * var(--px));
+  top: calc(23 * var(--px));
+}
+
+/* What the key for interacting would do, below the player. */
+.prompt {
+  position: fixed;
+  inset: calc(50vh + 12 * var(--px)) calc(88 * var(--px)) auto 0;
+  width: max-content;
+  margin: auto;
+  padding: calc(2 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+  white-space: pre;
+  pointer-events: none;
 }
 
 /* In the corner of every screen, until the HUD takes it over. */

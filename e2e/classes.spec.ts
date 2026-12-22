@@ -4,7 +4,7 @@ import type { EntityState } from '../packages/shared/src/protocol.js';
 import { statsOf } from '../packages/shared/src/stats.js';
 import { WEAPONS } from '../packages/shared/src/weapon.js';
 import { signIn } from './account.js';
-import { enter, watch } from './game.js';
+import { enter, PLAYER, watch } from './game.js';
 
 /** The server whose players enter the Outlands. */
 test.use({ baseURL: 'http://localhost:3102' });
@@ -50,8 +50,8 @@ for (const { id: classId, name } of CLASSES)
           if (!monster) return true;
           const x = monster.x - me().x;
           const y = monster.y - me().y;
-          // The player stands in the middle of the screen, where a tile is 48 pixels.
-          await page.mouse.move(640 + x * 48, 360 + y * 48 - 24);
+          // At this size of the window a tile is 48 pixels.
+          await page.mouse.move(PLAYER.x + x * 48, PLAYER.y + y * 48 - 24);
           const far = distance(monster) > WEAPONS[classId].range - 0.5;
           await walk('KeyD', far && x > 0.5);
           await walk('KeyA', far && x < -0.5);

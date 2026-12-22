@@ -144,6 +144,19 @@ describe('world sounds', () => {
     expect(snapshot(player)).toEqual([]);
   });
 
+  it('hears new items, but not the ones the player enters with or moves', () => {
+    const { receive } = start();
+    const items = (...positions: number[]) =>
+      receive({
+        t: 'inventory',
+        items: positions.map((position) => ({ position, item: 'bow-0' })),
+      });
+    expect(items(0)).toEqual([]);
+    expect(items(0, 4)).toEqual(['loot']);
+    expect(items(0, 5)).toEqual([]);
+    expect(items(0)).toEqual([]);
+  });
+
   it('hears shots of others nearby', () => {
     const { receive } = start();
     const shot = {

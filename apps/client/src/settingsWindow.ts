@@ -1,10 +1,16 @@
 import { bind, RESERVED_KEYS, type Action, type SettingsStore } from './settings.js';
 import { createButton, el } from './ui/components.js';
 
-const ACTIONS: Record<Action, string> = { up: 'Up', left: 'Left', down: 'Down', right: 'Right' };
+const ACTIONS: Record<Action, string> = {
+  up: 'Up',
+  left: 'Left',
+  down: 'Down',
+  right: 'Right',
+  interact: 'Interact',
+};
 
 /** "KeyW" reads as "W" and "ArrowLeft" as "Arrow left". */
-const nameOf = (code: string) =>
+export const nameOf = (code: string) =>
   code.replace(/^(Key|Digit)/, '').replace(/(?<=[a-z])(?=[A-Z0-9])/g, ' ');
 
 /** A button that opens the settings, and the window itself. Escape does both too. */

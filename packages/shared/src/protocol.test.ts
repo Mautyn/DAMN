@@ -20,6 +20,9 @@ test.each<ClientMessage>([
   { t: 'shoot', angle: (3 * Math.PI) / 2 },
   { t: 'showProjectiles', show: true },
   { t: 'showProjectiles', show: false },
+  { t: 'pickUp', drop: 70_000 },
+  { t: 'moveItem', from: 11, to: 0 },
+  { t: 'dropItem', position: 11 },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -50,6 +53,22 @@ test.each<ServerMessage>([
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
+    ],
+  },
+  { t: 'inventory', items: [] },
+  {
+    t: 'inventory',
+    items: [
+      { position: 0, item: 'bow-0' },
+      { position: 11, item: 'rare-ring-6' },
+    ],
+  },
+  { t: 'drops', drops: [] },
+  {
+    t: 'drops',
+    drops: [
+      { id: 70_000, x: 1.5, y: 512, item: 'rare-ring-6' },
+      { id: 2, x: 0, y: 0, item: 'bow-0' },
     ],
   },
   {
@@ -119,6 +138,9 @@ test.each([
   ['direction out of range', [3, 128, 0]],
   ['truncated shot', [4, 1]],
   ['setting out of range', [5, 2]],
+  ['truncated pick-up', [6, 1]],
+  ['position out of range', [7, 0, 12]],
+  ['dropping from out of range', [8, 12]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();
 });

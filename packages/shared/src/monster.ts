@@ -7,8 +7,12 @@ export interface Attack extends Volley {
   pause: number;
 }
 
+/** Decides what a monster drops. */
+export type MonsterRank = 'regular' | 'elite' | 'boss';
+
 /** Everything that makes one kind of monster different from another. Distances are in tiles. */
 export interface Species {
+  rank: MonsterRank;
   /** On level 1, like the damage of the attacks. See `monsterHp` for the other levels. */
   hp: number;
   /** Tiles per second. */
@@ -28,7 +32,13 @@ export interface Species {
 /** Below the speed of the slowest class, so that everyone can escape. A test guards it. */
 export const MAX_MONSTER_SPEED = 5.2;
 
-const DEFAULTS = { speed: MAX_MONSTER_SPEED, detection: 8, giveUp: 14, leash: 20 };
+const DEFAULTS = {
+  rank: 'regular',
+  speed: MAX_MONSTER_SPEED,
+  detection: 8,
+  giveUp: 14,
+  leash: 20,
+} as const;
 
 const DROPLET: Attack = {
   look: Look.droplet,

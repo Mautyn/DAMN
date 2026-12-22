@@ -21,7 +21,10 @@ export type ConnectionState =
   /** The account plays in another window now. */
   | { kind: 'replaced' }
   | { kind: 'outdated' };
-export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' | 'fired' }>;
+export type WorldMessage = Extract<
+  ServerMessage,
+  { t: 'entered' | 'snapshot' | 'fired' | 'inventory' | 'drops' }
+>;
 
 interface Handlers {
   onState: (state: ConnectionState) => void;
@@ -82,6 +85,8 @@ export function connect({ onState, onWorld }: Handlers) {
           return onWorld(message);
         case 'snapshot':
         case 'fired':
+        case 'inventory':
+        case 'drops':
           return onWorld(message);
       }
     };
@@ -137,6 +142,18 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Walks for one tick. */
     step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
+    },
+    /** Puts an item from the ground in the backpack. */
+    pickUp(drop: number) {
+      if (entered) send({ t: 'pickUp', drop });
+    },
+    /** Moves an item, see `ITEM_KINDS` for the positions. */
+    moveItem(from: number, to: number) {
+      if (entered) send({ t: 'moveItem', from, to });
+    },
+    /** Puts an item on the ground. */
+    dropItem(position: number) {
+      if (entered) send({ t: 'dropItem', position });
     },
     /** Shoots from where the steps so far lead. */
     shoot(angle: number) {

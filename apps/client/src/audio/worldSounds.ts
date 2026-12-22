@@ -21,6 +21,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let known = new Map<number, EntityState>();
   /** Unknown until the first snapshot. */
   let level = Infinity;
+  /** How many items the player carries. Unknown until the first list. */
+  let items = Infinity;
 
   const distanceTo = ({ x, y }: Vector) => Math.hypot(x - listener.x, y - listener.y);
   const placementOf = (at: Vector): Placement => ({
@@ -35,6 +37,10 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           known = new Map();
           level = Infinity;
           return audio.setMusic(MUSIC[message.location]);
+        case 'inventory':
+          if (message.items.length > items) audio.play('loot');
+          items = message.items.length;
+          return;
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;
