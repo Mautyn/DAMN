@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest';
+import { pack, parseSprite } from './format.js';
+import { PALETTE } from './palette.js';
+
+test('paleta ma 32 różne kolory', () => {
+  expect(new Set(Object.values(PALETTE)).size).toBe(32);
+});
+
+test('klatka może kopiować poprzednią i podmieniać wiersze', () => {
+  const s = parseSprite('ui/x', 'size 2 2\n# opis\nframe a-0\n01\n..\nframe a-1 from a-0\n1: 22');
+  expect(s.frames.get('a-0')).toEqual(['01', '..']);
+  expect(s.frames.get('a-1')).toEqual(['01', '22']);
+});
+
+test.each([
+  ['ui/x', 'size 2 1\nframe a-0\n0z', 'x.sprite:3: kolor „z” spoza palety'],
+  ['ui/x', 'size 2 1\nframe a-0\n0u', 'zarezerwowany'],
+  ['ui/x', 'size 2 1\nframe a-0\n000', '3 znaków zamiast 2'],
+  ['ui/x', 'size 2 2\nframe a-0\n00', '1 wierszy zamiast 2'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\nframe b-0 from c-0', 'brak klatki c-0'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\nframe a-0\n00', 'już istnieje'],
+  ['postacie/x', 'size 8 8', 'niedozwolony'],
+  ['ui/x', '', 'brak klatek'],
+])('odrzuca błędny plik %s %j', (id, text, message) => {
+  expect(() => parseSprite(id, text)).toThrow(message);
+});
+
+test('pocisk potwora może użyć zarezerwowanego koloru', () => {
+  expect(parseSprite('pociski-potworow/x', 'size 2 1\nframe a-0\nuv').frames.size).toBe(1);
+});
+
+test('grafiki w atlasie nie nachodzą na siebie', () => {
+  const rects = Array.from({ length: 60 }, (_, i) => ({ w: 5 + (i % 7), h: 4 + (i % 11) }));
+  const { placed, height } = pack(rects, 64);
+  const used = new Set<number>();
+  expect(placed).toHaveLength(rects.length);
+  placed.forEach((p) => {
+    expect(p.x + p.w).toBeLessThan(64);
+    expect(p.y + p.h).toBeLessThan(height);
+    for (let y = p.y; y < p.y + p.h; y++)
+      for (let x = p.x; x < p.x + p.w; x++) {
+        expect(used.has(y * 64 + x)).toBe(false);
+        used.add(y * 64 + x);
+      }
+  });
+});

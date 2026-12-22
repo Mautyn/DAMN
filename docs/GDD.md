@@ -227,7 +227,7 @@ Usunięcie postaci wymaga wpisania jej nazwy. Interfejs jest po polsku ⚑.
 ## 13. Styl graficzny i dźwięk
 
 - Jedna paleta 32 kolorów dla całej gry i UI.
-- Kafle i postacie 16 × 16, elity 24 × 24, bossowie 48 × 48. Skalowanie tylko całkowite, bez wygładzania.
+- Kafle i postacie 16 × 16, elity 24 × 24, bossowie 48 × 48. Duże obiekty, np. studnia, mogą być większe. Skalowanie tylko całkowite, bez wygładzania.
 - Ciemny obrys postaci i potworów. Światło z lewego górnego rogu.
 - **Czytelność:** pociski potworów mają jasny środek i kolory zarezerwowane tylko dla nich.
 - Animacje: postój 2 klatki, ruch 4, atak 2, w kierunkach dół, góra i bok (odbijany).

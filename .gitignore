@@ -1,0 +1,7 @@
+node_modules/
+dist/
+apps/client/src/generated/
+packages/art/podglad.png
+test-results/
+playwright-report/
+.env

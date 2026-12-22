@@ -1,0 +1,31 @@
+# Logo gry.
+size 163 27
+
+frame idle-0
+...................................................................................................................................................................
+..000.........000...000000000000000...000...............000.................................000000000000.........000000000......000.........000...000.........000..
+.06660.......06660.06666666666666660.06660.............06660...............................06666666666660.......06666666660....06660.......06660.06660.......06660.
+.0qqq0.......0qqq0.0qqqqqqqqqqqqqqq0.0qqq0.............0qqq0...............................0qqqqqqqqqqqq0.......0qqqqqqqqq0....0qqq0.......0qqq0.0qqq0.......0qqq0.
+.0qqq0.......0qqq0.0qqqqqqqqqqqqqqq0.0qqq0.............0qqq0...............................0qqqqqqqqqqqq000...000qqqqqqqqq000..0qqq000...000qqq0.0qqq000.....0qqq0.
+.0qqq0.......0qqq0.0qqqmmmmmmmmmmmm0.0qqq0.............0qqq0...............................0qqqmmmmmmmmm6660.0666mmmmmmmmm6660.0qqq6660.0666qqq0.0qqq6660....0qqq0.
+.0qqq0.......0qqq0.0qqqmmmmmmmmmmmm0.0qqq0.............0qqq0...............................0qqqmmmmmmmmmqqq0.0qqqmmmmmmmmmqqq0.0qqqqqq0.0qqqqqq0.0qqqqqq0....0qqq0.
+.0qqq0.......0qqq0.0qqq000000000000..0qqq0.............0qqq0...............................0qqq000000000qqq0.0qqq000000000qqq0.0qqqqqq000qqqqqq0.0qqqqqq0....0qqq0.
+.0qqq0.......0qqq0.0qqq0.............0qqq0.............0qqq0...............................0qqq0.......0qqq0.0qqq0.......0qqq0.0qqqmmm666mmmqqq0.0qqqqqq0....0qqq0.
+.0qqq0.......0qqq0.0qqq0.............0qqq0.............0qqq0...............................0qqq0.......0qqq0.0qqq0.......0qqq0.0qqqmmmqqqmmmqqq0.0qqqqqq0....0qqq0.
+.0ppp0..000..0ppp0.0ppp000000000.....0ppp0.............0ppp0...............................0ppp0.......0ppp0.0ppp000000000ppp0.0ppp000ppp000ppp0.0pppppp000..0ppp0.
+.0ppp0.06660.0ppp0.0ppp6666666660....0ppp0.............0ppp0...............................0ppp0.......0ppp0.0ppp666666666ppp0.0ppp0.0ppp0.0ppp0.0pppmmm6660.0ppp0.
+.0ppp0.0ppp0.0ppp0.0pppppppppppp0....0ppp0.............0ppp0...............................0ppp0.......0ppp0.0ppppppppppppppp0.0ppp0.0ppp0.0ppp0.0pppmmmppp0.0ppp0.
+.0ppp0.0ppp0.0ppp0.0pppppppppppp0....0ppp0.............0ppp0..............000000...........0ppp0.......0ppp0.0ppppppppppppppp0.0ppp0.0ppp0.0ppp0.0ppp000ppp000ppp0.
+.0ppp0.0ppp0.0ppp0.0pppmmmmmmmmm0....0ppp0.............0ppp0.............06666660..........0ppp0.......0ppp0.0pppmmmmmmmmmppp0.0ppp0.0mmm0.0ppp0.0ppp0.0mmm666ppp0.
+.0ppp0.0ppp0.0ppp0.0pppmmmmmmmmm0....0ppp0.............0ppp0.............0pppppp0..........0ppp0.......0ppp0.0pppmmmmmmmmmppp0.0ppp0.0mmm0.0ppp0.0ppp0.0mmmpppppp0.
+.0ppp000ppp000ppp0.0ppp000000000.....0ppp0.............0ppp0.............0pppppp0..........0ppp0.......0ppp0.0ppp000000000ppp0.0ppp0..000..0ppp0.0ppp0..000pppppp0.
+.0ooo666mmm666ooo0.0ooo0.............0ooo0.............0ooo0.............0oooooo0..........0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0....0oooooo0.
+.0oooooommmoooooo0.0ooo0.............0ooo0.............0ooo0.............0oooooo0..........0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0....0oooooo0.
+.0oooooo000oooooo0.0ooo000000000000..0ooo000000000000..0ooo000000000000..0oooooo0..........0ooo000000000ooo0.0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0....0oooooo0.
+.0ooommm0.0mmmooo0.0ooo6666666666660.0ooo6666666666660.0ooo6666666666660.0ooommm0..........0ooo666666666mmm0.0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0....0mmmooo0.
+.0ooommm0.0mmmooo0.0ooooooooooooooo0.0ooooooooooooooo0.0ooooooooooooooo0.0ooommm0..........0oooooooooooommm0.0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0....0mmmooo0.
+.0ooo000...000ooo0.0ooooooooooooooo0.0ooooooooooooooo0.0ooooooooooooooo0.0ooo000...........0oooooooooooo000..0ooo0.......0ooo0.0ooo0.......0ooo0.0ooo0.....000ooo0.
+.0mmm0.......0mmm0.0mmmmmmmmmmmmmmm0.0mmmmmmmmmmmmmmm0.0mmmmmmmmmmmmmmm0.0mmm0.............0mmmmmmmmmmmm0....0mmm0.......0mmm0.0mmm0.......0mmm0.0mmm0.......0mmm0.
+.0mmm0.......0mmm0.0mmmmmmmmmmmmmmm0.0mmmmmmmmmmmmmmm0.0mmmmmmmmmmmmmmm0.0mmm0.............0mmmmmmmmmmmm0....0mmm0.......0mmm0.0mmm0.......0mmm0.0mmm0.......0mmm0.
+..000.........000...000000000000000...000000000000000...000000000000000...000...............000000000000......000.........000...000.........000...000.........000..
+...................................................................................................................................................................

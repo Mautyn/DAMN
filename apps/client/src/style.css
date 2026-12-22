@@ -1,0 +1,35 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #120e1a;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+/* Tymczasowy tekst, w M7 zastąpi go pixelowy font. */
+#status {
+  position: fixed;
+  inset: auto 0 16px;
+  margin: auto;
+  width: max-content;
+  max-width: calc(100vw - 48px);
+  padding: 8px 12px;
+  background: #120e1a;
+  color: #f7f3e3;
+  font: 16px/1.4 monospace;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

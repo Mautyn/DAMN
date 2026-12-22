@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Wdrożenia nie wolno przerwać w połowie.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm install -g pnpm@10.28.0
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build --build-arg APP_VERSION=test -t damn .
+      - run: infra/test.sh damn
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    env:
+      HOST: ${{ vars.DEPLOY_HOST }}
+      DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'well-damn.pl' }}
+      IMAGE: ghcr.io/mautyn/damn:${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Zbuduj i opublikuj obraz
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --build-arg APP_VERSION="$GITHUB_SHA" \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Brak serwera
+        if: env.HOST == ''
+        run: echo "::notice::Pominięto wdrożenie, bo nie ustawiono DEPLOY_HOST. Instrukcja w docs/DEPLOY.md."
+      - name: Wdróż na serwer
+        if: env.HOST != ''
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; echo "$SSH_KEY" > ~/.ssh/id_ed25519)
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          tar -C infra -c compose.yml caddy deploy.sh | ssh "deploy@$HOST" 'tar -x -C /opt/damn'
+          echo "$GH_TOKEN" | ssh "deploy@$HOST" "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          trap 'ssh "deploy@$HOST" docker logout ghcr.io' EXIT
+          ssh "deploy@$HOST" "/opt/damn/deploy.sh $IMAGE"
+      - name: Sprawdź stronę z zewnątrz
+        if: env.HOST != ''
+        run: |
+          for _ in $(seq 24); do
+            curl -fsS "https://$DOMAIN/health" | grep -q "$GITHUB_SHA" && exit 0
+            sleep 5
+          done
+          echo "::error::https://$DOMAIN/health nie zwraca nowej wersji"
+          exit 1
