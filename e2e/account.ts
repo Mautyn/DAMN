@@ -7,9 +7,9 @@ export function newAccount() {
 }
 
 /** Registers a new account, which logs every page of the context in. */
-export async function signIn(context: BrowserContext) {
+export async function signIn(context: BrowserContext, account = newAccount()) {
   const response = await context.request.post('/api/register', {
-    data: newAccount(),
+    data: account,
     // Each account comes from its own address, because registrations per address are limited.
     headers: { 'x-forwarded-for': randomBytes(4).join('.') },
   });

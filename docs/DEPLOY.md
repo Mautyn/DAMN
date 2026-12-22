@@ -84,3 +84,23 @@ If a new version does not start, `deploy.sh` restores the previous one by itself
 ```
 
 Pulling an image by hand requires `docker login ghcr.io` as long as the GHCR package is private. It can be made public.
+
+## Emails
+
+Password reset and email confirmation need an SMTP server, which any mail service offers. Add its address to `/opt/damn/.env` and deploy again:
+
+```
+SMTP_URL=smtps://USER:PASSWORD@smtp.example.com:465
+```
+
+Special characters in the password must be percent-encoded. Emails come from `no-reply@` the domain, or from `MAIL_FROM` if it is set. The mail service says which DNS records (SPF, DKIM) the domain needs. Without `SMTP_URL` the game works, but a forgotten password cannot be recovered.
+
+## Admins
+
+Someone who already has an account becomes an admin with this command in `/opt/damn`:
+
+```bash
+IMAGE=$(cat .image) docker compose exec db psql -U damn -d damn -c "UPDATE accounts SET role = 'admin' WHERE lower(nickname) = lower('NICKNAME')"
+```
+
+It must say `UPDATE 1`. Use `'player'` to take the role away.
