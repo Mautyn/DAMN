@@ -1,19 +1,21 @@
 # Well, Damn
 
-Przeglądarkowe, wieloosobowe bullet-hell RPG w pixelarcie, inspirowane Realm of the Mad God. Docelowy adres: `well-damn.pl`.
+A multiplayer pixel art bullet-hell RPG for the browser, inspired by Realm of the Mad God. It will live at `well-damn.pl`.
 
-**Stan:** etap M0. Działa strona startowa połączona z serwerem, rozgrywki jeszcze nie ma.
+**Status:** milestone M0. The start page works and connects to the server. There is no gameplay yet.
 
-| Dokument | Zawartość |
+![Start page](docs/images/start.png)
+
+| Document | Contents |
 |---|---|
-| [docs/GDD.md](docs/GDD.md) | Design: świat, klasy, itemy, walka, ranking, UI, styl graficzny |
-| [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) | Technologie, serwer, protokół, baza danych, deploy |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | Uruchomienie serwera i domeny |
-| [docs/PLAN.md](docs/PLAN.md) | Etapy M0–M8, zadania i pokrycie wymagań |
+| [docs/GDD.md](docs/GDD.md) | Design: world, classes, items, combat, ranking, UI, art style |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Technology, server, protocol, database, deployment |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Setting up the server and the domain |
+| [docs/PLAN.md](docs/PLAN.md) | Milestones M0–M8, tasks and requirement coverage |
 
-## Uruchomienie lokalne
+## Running locally
 
-Potrzebny jest Node.js 22.13 lub nowszy i pnpm 10.
+You need Node.js 22.13 or newer and pnpm 10.
 
 ```bash
 pnpm install
@@ -23,12 +25,16 @@ pnpm install
 pnpm dev
 ```
 
-Gra działa wtedy pod adresem http://localhost:5173.
+The game then runs at http://localhost:5173.
 
-| Polecenie | Działanie |
+| Command | What it does |
 |---|---|
-| `pnpm art` | buduje atlas i podgląd `packages/art/podglad.png` |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test` | kontrola kodu i testy |
-| `pnpm build`, potem `pnpm e2e` | testy w przeglądarce na wersji produkcyjnej |
+| `pnpm art` | builds the atlas and the preview `packages/art/preview.png` |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | code checks and tests |
+| `pnpm build`, then `pnpm e2e` | browser tests against the production build |
 
-Grafiki to pliki tekstowe w `packages/art/sprites`. Format opisuje `packages/art/src/format.ts`, a paletę `packages/art/src/palette.ts`.
+## Art
+
+![All sprites](docs/images/sprites.png)
+
+Sprites are text files in `packages/art/sprites`. The format is described in `packages/art/src/format.ts` and the palette in `packages/art/src/palette.ts`.

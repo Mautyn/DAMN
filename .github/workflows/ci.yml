@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # Wdrożenia nie wolno przerwać w połowie.
+  # A deployment must not be interrupted halfway.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -54,18 +54,18 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - name: Zbuduj i opublikuj obraz
+      - name: Build and publish the image
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Bez atestacji powstaje jeden manifest. Przy dwóch wysyłanych równolegle GHCR odrzucił
-          # pierwszą publikację nowego pakietu („denied”).
+          # Without provenance there is a single manifest. With two pushed in parallel, GHCR
+          # rejected the first publish of a new package ("denied").
           docker build --provenance=false --build-arg APP_VERSION="$GITHUB_SHA" \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
           docker push "$IMAGE"
-      - name: Brak serwera
+      - name: No server yet
         if: env.HOST == ''
-        run: echo "::notice::Pominięto wdrożenie, bo nie ustawiono DEPLOY_HOST. Instrukcja w docs/DEPLOY.md."
-      - name: Wdróż na serwer
+        run: echo "::notice::Deployment skipped because DEPLOY_HOST is not set. See docs/DEPLOY.md."
+      - name: Deploy to the server
         if: env.HOST != ''
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -78,12 +78,12 @@ jobs:
           echo "$GH_TOKEN" | ssh "deploy@$HOST" "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
           trap 'ssh "deploy@$HOST" docker logout ghcr.io' EXIT
           ssh "deploy@$HOST" "/opt/damn/deploy.sh $IMAGE"
-      - name: Sprawdź stronę z zewnątrz
+      - name: Check the site from outside
         if: env.HOST != ''
         run: |
           for _ in $(seq 24); do
             curl -fsS "https://$DOMAIN/health" | grep -q "$GITHUB_SHA" && exit 0
             sleep 5
           done
-          echo "::error::https://$DOMAIN/health nie zwraca nowej wersji"
+          echo "::error::https://$DOMAIN/health does not return the new version"
           exit 1

@@ -5,7 +5,7 @@ export type ConnectionState =
 
 const MAX_RETRY_MS = 15_000;
 
-/** Utrzymuje połączenie z serwerem i ponawia je po zerwaniu. */
+/** Keeps a connection to the server and reopens it when it drops. */
 export function connect(onState: (state: ConnectionState) => void) {
   let attempt = 0;
 
@@ -29,7 +29,7 @@ export function connect(onState: (state: ConnectionState) => void) {
     ws.onclose = () => {
       if (outdated) return;
       onState({ kind: 'connecting' });
-      // Losowość rozkłada w czasie powrót wszystkich graczy po restarcie serwera.
+      // Jitter spreads out all players reconnecting after a server restart.
       const delay = Math.min(MAX_RETRY_MS, 500 * 2 ** attempt++) * (0.5 + Math.random() / 2);
       setTimeout(open, delay);
     };

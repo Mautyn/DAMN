@@ -11,7 +11,7 @@ canvas {
   image-rendering: pixelated;
 }
 
-/* Tymczasowy tekst, w M7 zastąpi go pixelowy font. */
+/* Placeholder text, replaced by a pixel font in M7. */
 #status {
   position: fixed;
   inset: auto 0 16px;

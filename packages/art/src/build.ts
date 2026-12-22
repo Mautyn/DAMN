@@ -28,7 +28,7 @@ const sheet = {
   animations: {} as Record<string, string[]>,
   meta: { scale: '1' },
 };
-// Kolejność klatek musi pochodzić ze źródła, a nie z ułożenia w atlasie.
+// Frame order must come from the source, not from the atlas layout.
 for (const { key } of frames) (sheet.animations[key.replace(/-\d+$/, '')] ??= []).push(key);
 placed.forEach(({ key, rows, w, h, x, y }) => {
   sheet.frames[key] = { frame: { x, y, w, h } };
@@ -49,9 +49,9 @@ const preview = new PNG({ width: ATLAS_WIDTH * PREVIEW_SCALE, height: height * P
 for (let y = 0; y < preview.height; y++)
   for (let x = 0; x < preview.width; x++) {
     const from = (Math.floor(y / PREVIEW_SCALE) * ATLAS_WIDTH + Math.floor(x / PREVIEW_SCALE)) * 4;
-    const pixel = png.data.readUInt32BE(from) || 0x4f8a42ff; // tło: kolor trawy
+    const pixel = png.data.readUInt32BE(from) || 0x4f8a42ff; // background: grass colour
     preview.data.writeUInt32BE(pixel, (y * preview.width + x) * 4);
   }
-writeFileSync(path('../podglad.png'), PNG.sync.write(preview));
+writeFileSync(path('../preview.png'), PNG.sync.write(preview));
 
-console.log(`Atlas: ${sprites.length} grafik, ${frames.length} klatek, ${ATLAS_WIDTH}×${height}`);
+console.log(`Atlas: ${sprites.length} sprites, ${frames.length} frames, ${ATLAS_WIDTH}×${height}`);

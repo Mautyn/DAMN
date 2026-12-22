@@ -1,0 +1,78 @@
+# Architecture
+
+## Technology
+
+| Part | Choice | Reason |
+|---|---|---|
+| Language | TypeScript everywhere | client and server share formulas and types |
+| Repository | pnpm workspaces | one PR covers client, server and data |
+| Rendering | PixiJS + Vite | fast drawing of thousands of sprites through WebGL |
+| Server | Node.js, WebSocket (`ws`) | persistent connection, our own game loop |
+| Database | PostgreSQL | accounts, characters, items and ranking in transactions |
+| Tests | Vitest, Playwright | logic and full flows in a browser |
+| Deployment | Docker Compose + Caddy on a VPS | automatic HTTPS, simple operation |
+
+The game needs a process that runs all the time and WebSockets, so **ordinary web hosting (PHP, static) is not enough**.
+
+## Layout
+
+```
+apps/client      the game in the browser, UI, sound
+apps/server      game loop, world instances, account API
+packages/shared  formulas, protocol, class, monster and item data
+packages/art     pixel art sources and the atlas builder
+tools/sim        balance simulator and load-test bots (from M3)
+infra            Docker Compose, Caddy, deployment, backups
+```
+
+Class, monster, item and drop data are files in `packages/shared`, validated by a schema at build time. A balance change does not require a logic change.
+
+## The server decides everything
+
+The client sends intentions only: direction, aim, item use. The server computes movement, hits, loot, XP and points.
+
+- Loop: 20 ticks per second. The client renders at 60 fps.
+- A player's own movement is predicted locally and corrected; other players are interpolated.
+- Projectiles: the server sends a single "fired" event with the trajectory parameters. The client replays the flight, and the server alone decides hits.
+- The client receives only objects near its screen, and the server looks for collisions in a spatial grid.
+- Other players' projectiles are left out unless the player enabled them in the settings.
+- A binary protocol with a version number. An incompatible client is asked to refresh. M0 has only a JSON handshake.
+
+## Instances
+
+The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
+
+## Data
+
+- `accounts`: email, nickname, password hash
+- `sessions`: login tokens
+- `characters`: account, slot 1–3, class, level, XP, points, luck
+- `items`: unique ID, definition, owner, place (equipped, backpack, storage)
+- `item_log`: history of drops and transfers, for detecting duplicates
+
+A database constraint enforces that each item is in one place, and transfers are transactions. A character is saved every 30 s and on changing location, death, gaining an item and leaving. An account can have one active game session.
+
+## Security and personal data
+
+- Passwords: argon2id. Session in an `HttpOnly`, `Secure`, `SameSite` cookie.
+- Limits on login attempts, registrations and messages per connection.
+- The server validates every message.
+- An email address is personal data: we need a privacy policy, terms of service and account deletion.
+- Email confirmation and password reset need a mail delivery service.
+- The repository is **public**: no passwords or keys in the code, only in GitHub Secrets and on the server.
+
+## Deployment to well-damn.pl
+
+1. A PR runs lint, types, tests, the build and a full trial deployment on Docker.
+2. A merge to `main` builds a Docker image and publishes it to GHCR.
+3. GitHub Actions deploys the image to the VPS over SSH and checks `/health`. If the new version does not start, the previous one is restored.
+4. Before a restart the server saves characters and warns players (from M2).
+5. A daily database backup leaves the VPS. Restoring it is tested before launch.
+
+The one-time setup is described in [DEPLOY.md](DEPLOY.md).
+
+### State of the domain (2026-12-22)
+
+- DNS is hosted at nazwa.pl. `well-damn.pl` and `www` point to `85.128.243.47`.
+- The HTTPS certificate at that address does not cover `well-damn.pl`. Once the domain points to the VPS, Caddy will issue its own.
+- The `MX` record points to `well-damn.pl` itself, so changing the `A` record also redirects mail to the VPS. If the domain has mailboxes, `MX` must first be set to the nazwa.pl mail server.

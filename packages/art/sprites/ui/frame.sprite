@@ -1,7 +1,7 @@
-# Ramka okna, rozciągana jako 9 części z narożnikami 8 × 8.
+# Window frame, stretched as 9 slices with 8 × 8 corners.
 size 24 24
 
-frame okno-0
+frame window-0
 .0000000000000000000000.
 0444420aaaaaaaaaa0444420
 043332099999999990433320

@@ -1,12 +1,12 @@
-# Uruchomienie serwera
+# Setting up the server
 
-Każdy merge do `main` buduje obraz i publikuje go w GHCR. Dopóki zmienna `DEPLOY_HOST` nie jest ustawiona, samo wdrożenie jest pomijane.
+Every merge to `main` builds an image and publishes it to GHCR. Until the `DEPLOY_HOST` variable is set, the deployment itself is skipped.
 
-Poniższe kroki wykonuje się raz.
+The steps below are done once.
 
 ## 1. VPS
 
-Ubuntu 24.04, orientacyjnie 2 vCPU i 4 GB RAM. Jako root:
+Ubuntu 24.04, roughly 2 vCPU and 4 GB RAM. As root:
 
 ```bash
 curl -fsSL https://get.docker.com | sh
@@ -20,53 +20,53 @@ useradd -m -s /bin/bash -G docker deploy && install -d -o deploy -g deploy /opt/
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
 ```
 
-Hasło do bazy powstaje na serwerze i nigdzie indziej nie jest potrzebne:
+The database password is generated on the server and is not needed anywhere else:
 
 ```bash
 (umask 077; printf 'DOMAIN=well-damn.pl\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > /opt/damn/.env) && chown deploy: /opt/damn/.env
 ```
 
-Użytkownik `deploy` należy do grupy `docker`, więc ma w praktyce uprawnienia roota. Jego klucz trzeba chronić tak samo.
+The `deploy` user is in the `docker` group, so it effectively has root access. Protect its key accordingly.
 
-## 2. Klucz do wdrożeń
+## 2. Deployment key
 
-Na własnym komputerze:
+On your own computer:
 
 ```bash
 ssh-keygen -t ed25519 -N '' -C damn-deploy -f damn-deploy
 ```
 
-Zawartość `damn-deploy.pub` dopisz na serwerze do `/home/deploy/.ssh/authorized_keys`, a potem jako root:
+Append the contents of `damn-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the server, then as root:
 
 ```bash
 chown deploy: /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
-## 3. DNS w nazwa.pl
+## 3. DNS at nazwa.pl
 
-1. **Najpierw poczta.** Rekord `MX` wskazuje teraz na samo `well-damn.pl`. Jeśli domena ma skrzynki e-mail, ustaw `MX` na serwer pocztowy nazwa.pl, zanim zmienisz `A`.
-2. Rekordy `A` dla `well-damn.pl` i `www` ustaw na adres IP serwera.
+1. **Mail first.** The `MX` record currently points to `well-damn.pl` itself. If the domain has mailboxes, set `MX` to the nazwa.pl mail server before changing `A`.
+2. Set the `A` records of `well-damn.pl` and `www` to the server's IP address.
 
-Certyfikat HTTPS Caddy pobierze sam, gdy DNS zacznie wskazywać na serwer.
+Caddy obtains the HTTPS certificate by itself once DNS points to the server.
 
-## 4. Ustawienia GitHuba
+## 4. GitHub settings
 
 Settings → Secrets and variables → Actions:
 
-| Rodzaj | Nazwa | Wartość |
+| Kind | Name | Value |
 |---|---|---|
-| Secret | `DEPLOY_SSH_KEY` | cała zawartość prywatnego pliku `damn-deploy` |
-| Variable | `DEPLOY_KNOWN_HOSTS` | wynik `ssh-keyscan -t ed25519 ADRES_IP` |
-| Variable | `DEPLOY_HOST` | adres IP serwera, ten sam co wyżej |
+| Secret | `DEPLOY_SSH_KEY` | the full contents of the private file `damn-deploy` |
+| Variable | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 IP_ADDRESS` |
+| Variable | `DEPLOY_HOST` | the server's IP address, same as above |
 
-`DEPLOY_HOST` ustaw na końcu, bo włącza wdrożenia.
+Set `DEPLOY_HOST` last, because it turns deployments on.
 
-## Wycofanie wersji
+## Rolling back
 
-Jeśli nowa wersja nie wstanie, `deploy.sh` sam przywraca poprzednią. Jeśli wstała, ale ma błąd, trzeba cofnąć zmianę przez PR albo ręcznie uruchomić starszy obraz jako `deploy`:
+If a new version does not start, `deploy.sh` restores the previous one by itself. If it started but has a bug, revert the change through a PR or run an older image by hand as `deploy`:
 
 ```bash
-/opt/damn/deploy.sh ghcr.io/mautyn/damn:PELNY_SHA_COMMITA
+/opt/damn/deploy.sh ghcr.io/mautyn/damn:FULL_COMMIT_SHA
 ```
 
-Ręczne pobranie obrazu wymaga `docker login ghcr.io`, dopóki pakiet w GHCR jest prywatny. Można go ustawić jako publiczny.
+Pulling an image by hand requires `docker login ghcr.io` as long as the GHCR package is private. It can be made public.

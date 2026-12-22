@@ -4,7 +4,7 @@ import { connect } from './connection.js';
 import { createStartScene } from './startScene.js';
 
 const status = document.querySelector<HTMLElement>('#status');
-if (!status) throw new Error('Brak elementu #status');
+if (!status) throw new Error('Missing #status element');
 
 try {
   const app = new Application();
@@ -21,12 +21,12 @@ try {
     scene.setOnline(state.kind === 'online');
     status.textContent =
       state.kind === 'online'
-        ? `Gra powstaje. Połączonych: ${state.count}`
+        ? `Work in progress. Online: ${state.count}`
         : state.kind === 'outdated'
-          ? 'Jest nowa wersja gry. Odśwież stronę.'
-          : 'Łączenie z serwerem…';
+          ? 'A new version is available. Refresh the page.'
+          : 'Connecting to the server…';
   });
 } catch (error) {
   console.error(error);
-  status.textContent = 'Nie udało się uruchomić gry. Sprawdź, czy przeglądarka obsługuje WebGL.';
+  status.textContent = 'The game could not start. Check that your browser supports WebGL.';
 }
