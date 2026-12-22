@@ -1,10 +1,11 @@
-import { Tile, TileMap, type Vector } from '@damn/shared';
+import { Tile, TileMap } from '@damn/shared';
+import type { Spawn } from './monsters.js';
 
 /** Where drowners live: too far from the spawn point to notice a player who has just joined. */
-export const MEADOW_MONSTERS: Vector[] = [
-  { x: 45, y: 37 },
-  { x: 43, y: 42 },
-  { x: 19, y: 38 },
+export const MEADOW_MONSTERS: Spawn[] = [
+  { x: 45, y: 37, level: 1 },
+  { x: 43, y: 42, level: 1 },
+  { x: 19, y: 38, level: 3 },
 ];
 
 /** The test map everyone lands on until the town exists. The spawn point is its centre. */

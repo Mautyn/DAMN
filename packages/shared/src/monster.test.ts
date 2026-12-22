@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
-import { CLASS_SPEED, PLAYER_SPEED } from './movement.js';
+import { CLASS_STATS } from './stats.js';
 
-const slowestPlayer = Math.min(PLAYER_SPEED, ...Object.values(CLASS_SPEED));
+const slowestPlayer = Math.min(...Object.values(CLASS_STATS).flatMap(({ speed }) => speed));
 
 test('by default no monster is faster than the slowest class', () => {
   expect(MAX_MONSTER_SPEED).toBeLessThan(slowestPlayer);

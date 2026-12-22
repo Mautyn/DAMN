@@ -1,13 +1,18 @@
 import {
+  fireRate,
   Kind,
+  monsterDefence,
   MONSTERS,
   newProgress,
   PICKAXE,
-  PLAYER_SPEED,
+  playerDamage,
+  reduceDamage,
+  statsOf,
   TICKS_PER_SECOND,
   Tile,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
+import { createMonster } from './monsters.js';
 import {
   INSTANCE_CAPACITY,
   MAX_QUEUED_STEPS,
@@ -20,28 +25,28 @@ import {
 
 test('a full instance sends the next player to another copy', () => {
   const world = new World();
-  const first = world.join(newProgress());
+  const first = world.join(newProgress(), 'warrior');
   for (let i = 1; i < INSTANCE_CAPACITY; i++)
-    expect(world.join(newProgress()).instance).toBe(first.instance);
-  const next = world.join(newProgress());
+    expect(world.join(newProgress(), 'warrior').instance).toBe(first.instance);
+  const next = world.join(newProgress(), 'warrior');
   expect(next.instance).not.toBe(first.instance);
   expect(first.instance.near(first.player)).not.toContain(next.player);
 
   world.leave(first.instance, first.player);
-  expect(world.join(newProgress()).instance).toBe(first.instance);
+  expect(world.join(newProgress(), 'warrior').instance).toBe(first.instance);
 });
 
 test('an empty instance disappears', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   world.leave(instance, player);
   expect(world.instances.size).toBe(0);
 });
 
 test('a player sees only what is near', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
-  const { player: other } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { player: other } = world.join(newProgress(), 'warrior');
   const playersNear = (of: Player) => instance.near(of).filter(({ kind }) => kind === Kind.player);
   Object.assign(player, { x: 32, y: 32 });
 
@@ -54,7 +59,8 @@ test('a player sees only what is near', () => {
 });
 
 const right = { x: 1, y: 0 };
-const STEP = PLAYER_SPEED / TICKS_PER_SECOND;
+const WARRIOR = statsOf('warrior', 1);
+const STEP = WARRIOR.speed / TICKS_PER_SECOND;
 
 /** Runs ticks and returns how far to the right the player got in each of them, in steps. */
 function progress(world: World, player: Player, ticks: number, beforeTick?: (i: number) => void) {
@@ -68,7 +74,7 @@ function progress(world: World, player: Player, ticks: number, beforeTick?: (i: 
 
 test('steps arriving unevenly become even movement', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   const arrivals = [1, 0, 2, 0, 2, 1, 1, 0, 2, 1];
   const taken = progress(world, player, arrivals.length, (i) => {
     for (let n = 0; n < (arrivals[i] ?? 0); n++) instance.queueStep(player, right);
@@ -78,7 +84,7 @@ test('steps arriving unevenly become even movement', () => {
 
 test('catches up after a network hiccup and acknowledges every step', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   progress(world, player, 20);
   for (let i = 0; i < 4; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([3, 1, 0]);
@@ -87,7 +93,7 @@ test('catches up after a network hiccup and acknowledges every step', () => {
 
 test('a client that sends more steps than time allows does not walk faster', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   let sent = 0;
   const taken = progress(world, player, 40, () => {
     for (let i = 0; i < 50; i++, sent++) instance.queueStep(player, right);
@@ -100,7 +106,7 @@ test('a client that sends more steps than time allows does not walk faster', () 
 
 test('time saved while standing allows only a short jump', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   progress(world, player, 1000);
   for (let i = 0; i < 100; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([MAX_SAVED_STEPS, 1, 1]);
@@ -108,7 +114,7 @@ test('time saved while standing allows only a short jump', () => {
 
 test('the well stops a player, however many steps are sent', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   Object.assign(player, { x: 32.5, y: 36 });
   for (let i = 0; i < 100; i++) {
     for (let j = 0; j < 20; j++) instance.queueStep(player, { x: 0, y: 1 });
@@ -124,13 +130,13 @@ const DUMMY = { ...MONSTERS[Kind.drowner], speed: 0, detection: 0, pattern: [] }
 /** A shooter facing a row of monsters to the right, at these distances. */
 function shootingRange(...distances: number[]) {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   Object.assign(player, { x: 10, y: 10 });
   const monsters = [...instance.monsters].slice(0, distances.length);
   instance.monsters.clear();
   monsters.forEach((monster, i) => {
-    const home = { x: 10 + (distances[i] ?? 0), y: 10 };
-    Object.assign(monster, { ...home, home, species: DUMMY });
+    const home = { x: 10 + (distances[i] ?? 0), y: 10, level: 1 };
+    Object.assign(monster, createMonster(monster.id, Kind.drowner, DUMMY, home));
     instance.monsters.add(monster);
   });
   const run = (ticks: number) => {
@@ -138,7 +144,9 @@ function shootingRange(...distances: number[]) {
   };
   return { world, instance, player, monsters, run, hp: () => monsters.map(({ hp }) => hp) };
 }
-const HIT = MONSTER_HP - PICKAXE.damage;
+/** What one hit of a new warrior takes away from a monster of level 1. */
+const DAMAGE = reduceDamage(playerDamage(PICKAXE.damage, 0, WARRIOR.attack), monsterDefence(1));
+const HIT = MONSTER_HP - DAMAGE;
 
 test('a piercing projectile hits everything in its range once', () => {
   const { instance, player, run, hp } = shootingRange(2, 4, 6);
@@ -162,7 +170,7 @@ test('every projectile of a shot can hit', () => {
   player.weapon = { ...PICKAXE, projectiles: 2, spread: 0.1, piercing: false };
   instance.queueShot(player, 0);
   run(20);
-  expect(hp()).toEqual([MONSTER_HP - 2 * PICKAXE.damage, MONSTER_HP]);
+  expect(hp()).toEqual([MONSTER_HP - DAMAGE - DAMAGE, MONSTER_HP]);
 });
 
 test('a faster projectile arrives sooner', () => {
@@ -187,7 +195,7 @@ test('a projectile does not fly through a wall', () => {
 
 test('players cannot damage each other, and their bodies do not stop projectiles', () => {
   const { world, instance, player, run, hp } = shootingRange(3);
-  const { player: other } = world.join(newProgress());
+  const { player: other } = world.join(newProgress(), 'warrior');
   Object.assign(other, { x: 11.5, y: 10 });
   const before = structuredClone(other);
   player.weapon = { ...PICKAXE, piercing: false };
@@ -202,7 +210,7 @@ test('players cannot damage each other, and their bodies do not stop projectiles
 
 test('a killed monster disappears and comes back at full health', () => {
   const { instance, player, monsters, run } = shootingRange(2);
-  for (let shots = 0; shots < Math.ceil(MONSTER_HP / PICKAXE.damage); shots++) {
+  for (let shots = 0; shots < Math.ceil(MONSTER_HP / DAMAGE); shots++) {
     expect(instance.near(player)).toContain(monsters[0]);
     instance.queueShot(player, 0);
     run(TICKS_PER_SECOND);
@@ -214,7 +222,7 @@ test('a killed monster disappears and comes back at full health', () => {
 
 test('other players’ projectiles are not sent until the player asks for them', () => {
   const { world, instance, player, run } = shootingRange();
-  const { player: other } = world.join(newProgress());
+  const { player: other } = world.join(newProgress(), 'warrior');
   Object.assign(other, { x: 12, y: 10 });
   instance.queueShot(player, 0);
   run(1);
@@ -240,13 +248,14 @@ test('a client that sends more shots than time allows does not shoot faster', ()
   const watcher = { ...player };
   let fired = 0;
   const seconds = 20;
+  const rate = fireRate(PICKAXE.rate, WARRIOR.dexterity);
   for (let i = 0; i < seconds * TICKS_PER_SECOND; i++) {
     for (let j = 0; j < 10; j++) instance.queueShot(player, 0);
     run(1);
     fired += instance.firedNear(watcher).length;
   }
-  expect(fired).toBeGreaterThanOrEqual(Math.floor(seconds * PICKAXE.rate));
-  expect(fired).toBeLessThanOrEqual(Math.ceil(seconds * PICKAXE.rate) + 1);
+  expect(fired).toBeGreaterThanOrEqual(Math.floor(seconds * rate));
+  expect(fired).toBeLessThanOrEqual(Math.ceil(seconds * rate) + 1);
 });
 
 test('a shot starts where the steps sent before it lead', () => {

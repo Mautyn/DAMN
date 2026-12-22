@@ -3,7 +3,6 @@ import {
   Kind,
   MONSTERS,
   newProgress,
-  PLAYER_SPEED,
   TICKS_PER_SECOND,
   Tile,
   TileMap,
@@ -16,7 +15,7 @@ import { isClear, nextWaypoint } from './route.js';
 import { Instance, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
-const HOME = { x: 50, y: 50 };
+const HOME = { x: 50, y: 50, level: 1 };
 
 /** One monster on an open map, or on this one, and players who stand where they are put. */
 function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
@@ -26,7 +25,7 @@ function arena(changes: Partial<Species> = {}, map = new TileMap(100, 100)) {
   if (!monster) throw new Error('No monster');
   monster.species = { ...DROWNER, ...changes };
   const addPlayer = (dx: number, dy = 0) => {
-    const { player } = new World().join(newProgress());
+    const { player } = new World().join(newProgress(), 'warrior');
     Object.assign(player, { id: ++id, x: HOME.x + dx, y: HOME.y + dy });
     instance.players.add(player);
     return player;
@@ -226,7 +225,7 @@ test('without a way back it appears at home', () => {
   map.fill(Tile.tree, 47, 59, 5);
   instance.players.delete(player);
   until(() => monster.state === 'idle', 2);
-  expect(monster).toMatchObject(HOME);
+  expect(monster).toMatchObject({ x: HOME.x, y: HOME.y });
 });
 
 test('following waypoints leads through any maze', () => {
@@ -240,7 +239,7 @@ test('following waypoints leads through any maze', () => {
     map.fill(Tile.grass, 1, 1, 2, 2);
     map.fill(Tile.grass, 21, 21, 2, 2);
     const { instance, monster } = arena({}, map);
-    const goal = { x: 22 + random() * 0.6, y: 22 + random() * 0.6 };
+    const goal = { x: 22 + random() * 0.6, y: 22 + random() * 0.6, level: 1 };
     // Not aligned with the tiles, as after a chase.
     Object.assign(monster, { x: 1.4 + random(), y: 1.5 + random(), home: goal, state: 'return' });
     if (!nextWaypoint(map, monster, goal)) continue;
@@ -249,7 +248,7 @@ test('following waypoints leads through any maze', () => {
       const before = { x: monster.x, y: monster.y };
       instance.tick();
       // Walked there instead of appearing.
-      expect(distance(before, monster)).toBeLessThan(PLAYER_SPEED / TICKS_PER_SECOND);
+      expect(distance(before, monster)).toBeLessThan((DROWNER.speed * 1.01) / TICKS_PER_SECOND);
     }
     expect(monster.state).toBe('idle');
   }
@@ -265,7 +264,10 @@ test('a straight way must fit the whole body', () => {
 
 test('monsters leave alone a player who has just joined', () => {
   const world = new World();
-  const { instance, player }: { instance: Instance; player: Player } = world.join(newProgress());
+  const { instance, player }: { instance: Instance; player: Player } = world.join(
+    newProgress(),
+    'warrior',
+  );
   for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) world.tick();
   expect(instance.firedNear(player)).toEqual([]);
   for (const { state } of instance.monsters) expect(state).toBe('idle');

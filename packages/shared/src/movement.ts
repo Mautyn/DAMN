@@ -6,17 +6,6 @@ import type { TileMap } from './map.js';
  * an exactly specified result are safe here: `Math.sqrt` is, `Math.hypot` is not.
  */
 export const TICKS_PER_SECOND = 20;
-/** Tiles per second. Everyone walks like this until the classes arrive in M3. */
-export const PLAYER_SPEED = 6;
-/** Tiles per second on level 1. Levels only make characters faster. */
-export const CLASS_SPEED = {
-  warrior: 6,
-  welldigger: 5.8,
-  archer: 6.4,
-  shade: 6.8,
-  mage: 6.1,
-  herbalist: 6.2,
-};
 
 export interface Vector {
   x: number;
@@ -45,9 +34,9 @@ export function isBlocked(map: TileMap, x: number, y: number) {
 /**
  * Moves a character by one tick and stops it at walls. Each axis moves separately, so walking
  * into a wall at an angle slides along it. A step is always shorter than a tile, so it cannot
- * jump over a wall.
+ * jump over a wall. The speed is in tiles per second.
  */
-export function walk(map: TileMap, from: Vector, direction: Vector, speed = PLAYER_SPEED): Vector {
+export function walk(map: TileMap, from: Vector, direction: Vector, speed: number): Vector {
   // Shortened to length 1, so that walking diagonally is not faster.
   const length = Math.max(1, Math.sqrt(direction.x ** 2 + direction.y ** 2));
   const distance = speed / TICKS_PER_SECOND / length;

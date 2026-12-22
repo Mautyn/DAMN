@@ -8,6 +8,7 @@ import {
   type Shot,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
+import { shotsPerTick } from '../../server/src/combat.js';
 import { World } from '../../server/src/world.js';
 import { createInterpolation } from './interpolation.js';
 import { createProjectiles, createTrigger } from './projectiles.js';
@@ -26,28 +27,29 @@ const shot: Shot = {
 
 test('holding the button fires at the rate of the weapon, whatever the frame rate', () => {
   for (const frame of [1 / 30, 1 / 60, 1 / 144]) {
-    const trigger = createTrigger(2.2);
+    const trigger = createTrigger();
     let shots = 0;
-    for (let time = 0; time < 9.9; time += frame) shots += Number(trigger(frame, true));
+    for (let time = 0; time < 9.9; time += frame) shots += Number(trigger(frame, true, 2.2));
     expect(shots).toBe(22);
   }
 });
 
 test('clicking quickly does not fire faster, and a pause saves no shots', () => {
-  const trigger = createTrigger(1);
-  expect(trigger(FRAME, true)).toBe(true);
-  expect(trigger(FRAME, false)).toBe(false);
-  expect(trigger(FRAME, true)).toBe(false);
-  expect(trigger(60, true)).toBe(true);
-  expect(trigger(0.5, true)).toBe(false);
+  const trigger = createTrigger();
+  expect(trigger(FRAME, true, 1)).toBe(true);
+  expect(trigger(FRAME, false, 1)).toBe(false);
+  expect(trigger(FRAME, true, 1)).toBe(false);
+  expect(trigger(60, true, 1)).toBe(true);
+  expect(trigger(0.5, true, 1)).toBe(false);
 });
 
 test('the server fires every shot of a client that holds the button', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   const watcher = { ...player, showsProjectiles: true };
   player.weapon = { ...PICKAXE, rate: 2.2 };
-  const trigger = createTrigger(player.weapon.rate);
+  const trigger = createTrigger();
+  const rate = shotsPerTick(player) * TICKS_PER_SECOND;
   // Shots arrive with up to 40 ms of jitter.
   const arrivals: number[] = [];
   let sent = 0;
@@ -55,7 +57,7 @@ test('the server fires every shot of a client that holds the button', () => {
   let ticks = 0;
   for (let frame = 0; frame < 60 * 60; frame++) {
     const now = frame * FRAME;
-    if (now < 59 && trigger(FRAME, true)) arrivals.push(now + ((sent++ * 7) % 5) * 0.01);
+    if (now < 59 && trigger(FRAME, true, rate)) arrivals.push(now + ((sent++ * 7) % 5) * 0.01);
     while (arrivals[0] !== undefined && arrivals[0] <= now) {
       arrivals.shift();
       instance.queueShot(player, 0);
@@ -100,8 +102,8 @@ test('projectiles of players stop at monsters and those of monsters at players',
 
 test('the shot of another player starts at the character, which is drawn in the past', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
-  const { player: watcher } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { player: watcher } = world.join(newProgress(), 'warrior');
   Object.assign(player, { x: 25, y: 30 });
   watcher.showsProjectiles = true;
   const interpolation = createInterpolation();
@@ -127,7 +129,7 @@ test('the shot of another player starts at the character, which is drawn in the 
 
 test('the client and the server start a shot at the same point', () => {
   const world = new World();
-  const { instance, player } = world.join(newProgress());
+  const { instance, player } = world.join(newProgress(), 'warrior');
   const [predicted] = volley(PICKAXE, player, 1);
   instance.queueShot(player, 1);
   world.tick();

@@ -4,9 +4,11 @@ import {
   Kind,
   MONSTERS,
   PICKAXE,
+  statsOf,
   TICKS_PER_SECOND,
   volley,
   walk,
+  type ClassId,
   type EntityState,
   type Progress,
   type ServerMessage,
@@ -16,9 +18,18 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
+import {
+  damageOf,
+  heal,
+  hurt,
+  playerStats,
+  regenerate,
+  rewardKill,
+  shotsPerTick,
+} from './combat.js';
 import { Grid } from './grid.js';
 import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
-import { act, createMonster, provoke, type Monster } from './monsters.js';
+import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
 export const INSTANCE_CAPACITY = 60;
@@ -35,6 +46,8 @@ export const RESPAWN_TICKS = 5 * TICKS_PER_SECOND;
 
 export interface Player extends EntityState {
   kind: typeof Kind.player;
+  class: ClassId;
+  hp: number;
   /** Directions of the steps still to be taken, oldest first. */
   queue: Vector[];
   /** How many steps time allows right now. Each tick adds one, so nobody can walk faster. */
@@ -57,6 +70,7 @@ export interface Player extends EntityState {
 interface Projectile {
   shooter: Player | Monster;
   flight: Flight;
+  /** Before the defence of whoever it hits. */
   damage: number;
   /** How far it has flown. */
   distance: number;
@@ -79,7 +93,7 @@ export class Instance {
   constructor(
     private readonly nextId: () => number,
     readonly map: TileMap = createMeadow(),
-    monsters: Vector[] = MEADOW_MONSTERS,
+    monsters: Spawn[] = MEADOW_MONSTERS,
   ) {
     for (const home of monsters)
       this.monsters.add(createMonster(this.nextId(), Kind.drowner, MONSTERS[Kind.drowner], home));
@@ -107,7 +121,9 @@ export class Instance {
     this.moveProjectiles();
     for (const player of this.players) {
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
-      const perTick = player.weapon.rate / TICKS_PER_SECOND;
+      regenerate(player);
+      const { speed } = playerStats(player);
+      const perTick = shotsPerTick(player);
       player.charge = Math.min(1 + MAX_SAVED_STEPS * perTick, player.charge + perTick);
       this.shoot(player);
       // One step per tick looks smooth to others. One more may wait, which hides uneven arrival,
@@ -115,7 +131,7 @@ export class Instance {
       do {
         const direction = player.queue.shift();
         if (!direction) break;
-        Object.assign(player, walk(this.map, player, direction));
+        Object.assign(player, walk(this.map, player, direction, speed));
         player.allowance--;
         player.steps++;
         this.shoot(player);
@@ -139,7 +155,7 @@ export class Instance {
   }
 
   private fire(shooter: Player | Monster, fired: Volley, angle: number) {
-    const { damage } = fired;
+    const damage = damageOf(shooter, fired);
     for (const shot of volley(fired, shooter, angle)) {
       const flight = new Flight(this.map, shot);
       this.projectiles.add({ shooter, flight, damage, distance: 0, hit: new Set() });
@@ -169,21 +185,40 @@ export class Instance {
         .sort((a, b) => a.distance - b.distance);
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
         hit.add(target);
-        // Players have no HP until M3, so a projectile only stops at them.
-        if (target.kind === Kind.player) continue;
-        provoke(target, shooter);
-        this.damage(target, damage);
+        const isDead = hurt(target, damage);
+        if (target.kind === Kind.player) {
+          if (isDead) this.revive(target);
+        } else {
+          provoke(target, shooter);
+          if (isDead) this.kill(target);
+        }
       }
       if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
         this.projectiles.delete(projectile);
     }
   }
 
-  private damage(monster: Monster, damage: number) {
-    monster.hp = Math.max(0, monster.hp - damage);
-    monster.health = monster.hp / monster.maxHp;
-    if (monster.hp > 0) return;
+  /** Somewhere around the starting point. */
+  startingPoint(): Vector {
+    const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
+    return { x: this.map.width / 2 + scatter(), y: this.map.height / 2 + scatter() };
+  }
+
+  /** Brings a dead player back at the starting point. Death costs nothing yet. */
+  private revive(player: Player) {
+    Object.assign(player, this.startingPoint());
+    heal(player);
+    // Meant for the place of death.
+    player.steps += player.queue.length;
+    player.queue = [];
+    player.shots = [];
+    for (const monster of this.monsters) if (monster.target === player) monster.target = null;
+  }
+
+  private kill(monster: Monster) {
     this.monsters.delete(monster);
+    for (const player of this.players)
+      if (monster.attackers.has(player)) rewardKill(player, monster);
     this.respawns.push({ tick: this.ticks + RESPAWN_TICKS, monster });
   }
 
@@ -195,8 +230,19 @@ export class Instance {
   }
 
   snapshot(player: Player): Snapshot {
-    const { steps, x, y } = player;
-    return { t: 'snapshot', tick: this.ticks, steps, x, y, entities: this.near(player) };
+    const { steps, x, y, progress } = player;
+    return {
+      t: 'snapshot',
+      tick: this.ticks,
+      steps,
+      x,
+      y,
+      level: progress.level,
+      xp: progress.xp,
+      hp: Math.ceil(player.hp),
+      maxHp: playerStats(player).hp,
+      entities: this.near(player),
+    };
   }
 
   /** The shots of the last tick a player should be told about. */
@@ -221,15 +267,15 @@ export class World {
   private readonly nextId = () => ++this.lastId;
 
   /** Puts a new player in the first instance with a free place, or in a new one. */
-  join(progress: Progress) {
+  join(progress: Progress, classId: ClassId) {
     let instance = [...this.instances].find(({ players }) => players.size < INSTANCE_CAPACITY);
     if (!instance) this.instances.add((instance = new Instance(this.nextId)));
-    const scatter = () => (Math.random() * 2 - 1) * SPAWN_SPREAD;
     const player: Player = {
       id: this.nextId(),
       kind: Kind.player,
-      x: instance.map.width / 2 + scatter(),
-      y: instance.map.height / 2 + scatter(),
+      class: classId,
+      hp: statsOf(classId, progress.level).hp,
+      ...instance.startingPoint(),
       queue: [],
       allowance: 0,
       steps: 0,

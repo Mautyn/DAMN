@@ -10,6 +10,7 @@ import { listenToAim } from './mouse.js';
 import { createSettings } from './settings.js';
 import { createSettingsWindow } from './settingsWindow.js';
 import { createStartScene } from './startScene.js';
+import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
 const status = document.querySelector<HTMLElement>('#status');
@@ -28,6 +29,8 @@ try {
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);
+  const vitals = createVitals();
+  document.body.append(vitals.root);
   const direction = listenToMovement(() => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, world.root);
@@ -75,6 +78,7 @@ try {
     onWorld(message) {
       world.receive(message);
       sounds.receive(message);
+      vitals.receive(message);
       start.root.visible = false;
       menu.hidden = true;
     },

@@ -10,7 +10,8 @@ const db = {
   async query(sql: string, params?: unknown[]) {
     if (release) await new Promise<void>((done) => release?.push(done));
     if (failing) throw new Error('No database');
-    if (sql.startsWith('SELECT')) return { rows: params?.[1] === 1 ? [{ ...row }] : [] };
+    if (sql.startsWith('SELECT'))
+      return { rows: params?.[1] === 1 ? [{ class: 'mage', ...row }] : [] };
     const [, level, xp, points, luck] = params as number[];
     row = { level, xp, points, luck } as typeof row;
     return { rows: [] };
@@ -48,7 +49,7 @@ test('a failed save is repeated, and the character cannot be loaded before that'
   await store.save(5, withXp(3));
   await expect(store.load(1, 5)).rejects.toThrow('not saved yet');
   failing = false;
-  expect(await store.load(1, 5)).toEqual(withXp(3));
+  expect(await store.load(1, 5)).toEqual({ class: 'mage', progress: withXp(3) });
 
   failing = true;
   await store.save(5, withXp(4));
@@ -59,6 +60,6 @@ test('a failed save is repeated, and the character cannot be loaded before that'
 
 test('only the account of the character loads it', async () => {
   const store = createProgressStore(db);
-  expect(await store.load(1, 5)).toEqual(newProgress());
+  expect(await store.load(1, 5)).toEqual({ class: 'mage', progress: newProgress() });
   expect(await store.load(2, 5)).toBeNull();
 });

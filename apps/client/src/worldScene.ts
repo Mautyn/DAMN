@@ -1,10 +1,14 @@
 import {
+  CLASSES,
+  fireRate,
   Kind,
   Look,
   middleOf,
   PICKAXE,
+  statsOf,
   TileMap,
   volley,
+  type ClassId,
   type EntityState,
   type Flight,
   type MonsterKind,
@@ -88,7 +92,10 @@ export function createWorldScene(
   /** Starts with the first snapshot, which says where the player is. */
   let prediction: ReturnType<typeof createPrediction> | null = null;
   let projectiles = createProjectiles(map);
-  const trigger = createTrigger(PICKAXE.rate);
+  const trigger = createTrigger();
+  /** What the player's own speed and fire rate depend on. */
+  let hero: { class: ClassId; level: number } = { class: CLASSES[0].id, level: 1 };
+  const stats = () => statsOf(hero.class, hero.level);
   let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
@@ -97,6 +104,7 @@ export function createWorldScene(
 
   function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
     self = message.self;
+    hero = { class: message.class, level: 1 };
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
@@ -107,9 +115,10 @@ export function createWorldScene(
   }
 
   function receive(snapshot: Snapshot) {
+    hero.level = snapshot.level;
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
-    else prediction = createPrediction(map, snapshot);
+    else prediction = createPrediction(map, snapshot, () => stats().speed);
   }
 
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
@@ -250,7 +259,7 @@ export function createWorldScene(
           actors.delete(id);
         }
 
-      if (trigger(seconds, aim.held)) {
+      if (trigger(seconds, aim.held, fireRate(PICKAXE.rate, stats().dexterity))) {
         const angle = angleTo(aim, position);
         const actor = actors.get(self);
         if (actor) actor.attack = { time, angle };
