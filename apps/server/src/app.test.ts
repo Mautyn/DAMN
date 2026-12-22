@@ -22,6 +22,7 @@ import { WebSocket } from 'ws';
 import { createApp } from './app.js';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
+import { OUTLANDS_SIZE } from './outlands.js';
 
 let app: ReturnType<typeof createApp>;
 let port: number;
@@ -265,12 +266,13 @@ test('a modified client flooding the server with steps gets no farther than the 
   const flood = setInterval(() => {
     for (let i = 0; i < 100; i++) cheater.ws.send(down);
   }, 5);
-  // The well stands 5 tiles below the centre of the map, where players start.
-  await expect.poll(() => cheater.last('snapshot')?.y, { timeout: 4000 }).toBeCloseTo(37);
+  // The well stands 5 tiles below the starting point, which is the centre of the map.
+  const well = OUTLANDS_SIZE / 2 + 5;
+  await expect.poll(() => cheater.last('snapshot')?.y, { timeout: 4000 }).toBeCloseTo(well);
   const { tick = 0 } = cheater.last('snapshot') ?? {};
   await expect.poll(() => cheater.last('snapshot')?.tick).toBeGreaterThan(tick + 10);
   clearInterval(flood);
-  expect(cheater.last('snapshot')?.y).toBeCloseTo(37);
+  expect(cheater.last('snapshot')?.y).toBeCloseTo(well);
 });
 
 test('someone who has not joined the game gets no snapshots', async () => {

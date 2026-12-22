@@ -1,0 +1,157 @@
+import { Tile, TileMap, zoneAt, type ZoneName } from '@damn/shared';
+import type { Spawn } from './monsters.js';
+import { createNoise, createRandom } from './random.js';
+
+export const OUTLANDS_SIZE = 512;
+/** The starting point, on both axes. */
+const CENTRE = OUTLANDS_SIZE / 2;
+/** Every copy of the Outlands has the same map, so a place is the same place in each of them. */
+const SEED = 22;
+/** How far the ground of a zone reaches into the next one, in tiles. */
+const RAGGEDNESS = 5;
+/** Nothing but the well stands this close to the starting point, in tiles. */
+const CLEARING = 14;
+/** Tiles of thorns around the whole map. */
+const HEDGE = 3;
+
+interface Landscape {
+  ground: Tile;
+  /** What stands in the open. Repeated tiles are more common. */
+  scattered: Tile[];
+  /** The part of the open tiles that something stands on. */
+  scatteredShare: number;
+  /** What stands close together in thickets. */
+  thicket: Tile[];
+  thicketShare: number;
+  /** The part of the zone covered by thickets, roughly. */
+  thickets: number;
+}
+
+const LANDSCAPES: Record<ZoneName, Landscape> = {
+  Meadows: {
+    ground: Tile.grass,
+    scattered: [Tile.tree, Tile.grave, Tile.fence],
+    scatteredShare: 0.02,
+    thicket: [Tile.grave, Tile.grave, Tile.fence, Tile.tree],
+    thicketShare: 0.14,
+    thickets: 0.15,
+  },
+  Deepwood: {
+    ground: Tile.deepwood,
+    scattered: [Tile.spruce, Tile.spruce, Tile.stump, Tile.mushrooms],
+    scatteredShare: 0.035,
+    thicket: [Tile.spruce],
+    thicketShare: 0.45,
+    thickets: 0.35,
+  },
+  Mire: {
+    ground: Tile.mire,
+    scattered: [Tile.willow, Tile.reeds, Tile.reeds, Tile.sunkenSkull],
+    scatteredShare: 0.03,
+    thicket: [Tile.willow, Tile.reeds, Tile.reeds],
+    thicketShare: 0.16,
+    thickets: 0.25,
+  },
+  Cinderlands: {
+    ground: Tile.cinderlands,
+    scattered: [Tile.burntTree, Tile.burntTree, Tile.cinders],
+    scatteredShare: 0.025,
+    // What is left of the villages.
+    thicket: [Tile.chimney, Tile.cinders, Tile.cinders],
+    thicketShare: 0.12,
+    thickets: 0.2,
+  },
+  Blacklands: {
+    ground: Tile.blacklands,
+    scattered: [Tile.obelisk, Tile.ribs, Tile.thorns],
+    scatteredShare: 0.02,
+    thicket: [Tile.thorns],
+    thicketShare: 0.4,
+    thickets: 0.2,
+  },
+};
+
+/** Stand in for the monsters of all zones, which come next. */
+export const OUTLANDS_MONSTERS: Spawn[] = [
+  { x: CENTRE + 13, y: CENTRE + 5, level: 1 },
+  { x: CENTRE + 11, y: CENTRE + 10, level: 1 },
+  { x: CENTRE - 13, y: CENTRE + 6, level: 3 },
+];
+
+/** Tiles from the starting point to the middle of a tile. */
+const distanceOf = (x: number, y: number) => Math.hypot(x + 0.5 - CENTRE, y + 0.5 - CENTRE);
+
+/** Generates the open world. From every walkable tile there is a way to all the others. */
+export function generateOutlands(seed: number) {
+  const random = createRandom(seed);
+  const pick = (tiles: Tile[]) => tiles[Math.floor(random() * tiles.length)] as Tile;
+  const borders = createNoise(random, OUTLANDS_SIZE, 10);
+  const thickets = createNoise(random, OUTLANDS_SIZE, 9);
+  const ponds = createNoise(random, OUTLANDS_SIZE, 8);
+  const landscapeAt = (x: number, y: number) => {
+    const shift = (borders(x, y) * 2 - 1) * RAGGEDNESS;
+    return LANDSCAPES[zoneAt(distanceOf(x, y) + shift).name];
+  };
+
+  const map = new TileMap(OUTLANDS_SIZE, OUTLANDS_SIZE);
+  map.fill(Tile.thorns, 0, 0, OUTLANDS_SIZE, OUTLANDS_SIZE);
+  for (let y = HEDGE; y < OUTLANDS_SIZE - HEDGE; y++)
+    for (let x = HEDGE; x < OUTLANDS_SIZE - HEDGE; x++) {
+      const landscape = landscapeAt(x, y);
+      const { ground, scattered, scatteredShare, thicket, thicketShare } = landscape;
+      const inThicket = thickets(x, y) > 0.5 + (0.5 - landscape.thickets) * 0.7;
+      let tile = ground;
+      if (distanceOf(x, y) < CLEARING) tile = ground;
+      else if (ground === Tile.mire && ponds(x, y) > 0.66) tile = Tile.bog;
+      else if (random() < (inThicket ? thicketShare : scatteredShare))
+        tile = pick(inThicket ? thicket : scattered);
+      map.fill(tile, x, y);
+    }
+
+  // The well back to town, below the starting point.
+  map.fill(Tile.cobble, CENTRE - 4, CENTRE + 4, 8, 7);
+  // All 3 × 3 tiles, or the roof would hide whoever stands behind it.
+  map.fill(Tile.footprint, CENTRE - 1, CENTRE + 5, 3, 3);
+  map.fill(Tile.well, CENTRE, CENTRE + 7);
+
+  // Places nobody can get to become part of the thicket around them.
+  const reached = reachable(map);
+  for (let y = 0; y < OUTLANDS_SIZE; y++)
+    for (let x = 0; x < OUTLANDS_SIZE; x++)
+      if (!map.isSolid(x, y) && !reached[y * OUTLANDS_SIZE + x])
+        map.fill(pick(landscapeAt(x, y).thicket), x, y);
+  return map;
+}
+
+/** Marks with 1 every tile a character can walk to from the starting point. */
+export function reachable(map: TileMap) {
+  const reached = new Uint8Array(map.width * map.height);
+  const start = CENTRE * map.width + CENTRE;
+  reached[start] = 1;
+  const queue = [start];
+  for (const tile of queue) {
+    const x = tile % map.width;
+    const y = (tile - x) / map.width;
+    for (const [nx, ny] of [
+      [x + 1, y],
+      [x - 1, y],
+      [x, y + 1],
+      [x, y - 1],
+    ] as const) {
+      const next = ny * map.width + nx;
+      if (map.isSolid(nx, ny) || reached[next]) continue;
+      reached[next] = 1;
+      queue.push(next);
+    }
+  }
+  return reached;
+}
+
+/** Generated for the first copy and then reused. */
+let generated: TileMap | null = null;
+
+/** The map for a new copy of the Outlands. */
+export function createOutlands() {
+  generated ??= generateOutlands(SEED);
+  return new TileMap(OUTLANDS_SIZE, OUTLANDS_SIZE, generated.tiles.slice());
+}

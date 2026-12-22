@@ -19,17 +19,84 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.lamp]: { name: 'objects/lamp-post/idle', fps: 3 },
   [Tile.grave]: { name: 'objects/grave/idle' },
   [Tile.fence]: { name: 'objects/fence/idle' },
+  [Tile.spruce]: { name: 'objects/spruce/idle' },
+  [Tile.stump]: { name: 'objects/stump/idle' },
+  [Tile.mushrooms]: { name: 'objects/mushrooms/idle' },
+  [Tile.willow]: { name: 'objects/willow/idle' },
+  [Tile.reeds]: { name: 'objects/reeds/idle' },
+  [Tile.sunkenSkull]: { name: 'objects/sunken-skull/idle' },
+  [Tile.burntTree]: { name: 'objects/burnt-tree/idle' },
+  [Tile.chimney]: { name: 'objects/chimney/idle' },
+  [Tile.cinders]: { name: 'objects/cinders/idle' },
+  [Tile.obelisk]: { name: 'objects/obelisk/idle' },
+  [Tile.ribs]: { name: 'objects/ribs/idle' },
+  [Tile.thorns]: { name: 'objects/thorns/idle' },
 };
-/** Tiles with grass under whatever stands on them. The others have cobble. */
-const ON_GRASS = new Set<Tile>([
-  Tile.grass,
-  Tile.grassFootprint,
-  Tile.tree,
-  Tile.cottage,
-  Tile.ruin,
-  Tile.grave,
-  Tile.fence,
-]);
+/** Trees wider than a tile. */
+const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
+
+interface Ground {
+  base: AnimationName;
+  /** Overlaps the neighbouring tiles of every ground further down in `GROUNDS`. */
+  edge?: AnimationName;
+  /** Whether the last variant of the base is a rare one, such as bones. */
+  rare: boolean;
+  /** What stands on it. */
+  under: Tile[];
+}
+const COBBLE: Ground = { base: 'tiles/cobble/base', rare: false, under: [] };
+const GROUNDS: Ground[] = [
+  {
+    base: 'tiles/grass/base',
+    edge: 'tiles/grass-edge/edge',
+    rare: true,
+    under: [
+      Tile.grass,
+      Tile.grassFootprint,
+      Tile.tree,
+      Tile.cottage,
+      Tile.ruin,
+      Tile.grave,
+      Tile.fence,
+    ],
+  },
+  {
+    base: 'tiles/deepwood/base',
+    edge: 'tiles/deepwood-edge/edge',
+    rare: true,
+    under: [Tile.deepwood, Tile.spruce, Tile.stump, Tile.mushrooms],
+  },
+  {
+    base: 'tiles/mire/base',
+    edge: 'tiles/mire-edge/edge',
+    rare: true,
+    under: [Tile.mire, Tile.willow, Tile.reeds, Tile.sunkenSkull],
+  },
+  {
+    base: 'tiles/cinderlands/base',
+    edge: 'tiles/cinderlands-edge/edge',
+    rare: true,
+    under: [Tile.cinderlands, Tile.burntTree, Tile.chimney, Tile.cinders],
+  },
+  {
+    base: 'tiles/blacklands/base',
+    edge: 'tiles/blacklands-edge/edge',
+    rare: true,
+    under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
+  },
+  { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
+  COBBLE,
+];
+const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
+/** Everything not listed above stands on cobble. */
+const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
+/** In the order of the frames of an edge: north, east, south, west. */
+const NEIGHBOURS = [
+  [0, -1],
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+] as const;
 
 /** Draws the part of the map that is on the screen, so that the size of the map does not matter. */
 export function createTileLayer(
@@ -49,28 +116,24 @@ export function createTileLayer(
 
   /** Deep in the forest only every fourth tree is drawn. All of them would be a tangle. */
   function isLeftOut(x: number, y: number) {
-    const isTree = (dx: number, dy: number) => map.at(x + dx, y + dy) === Tile.tree;
-    const deep = isTree(0, 0) && isTree(1, 0) && isTree(-1, 0) && isTree(0, 1) && isTree(0, -1);
+    const tile = map.at(x, y);
+    if (!TREES.has(tile) || NEIGHBOURS.some(([dx, dy]) => map.at(x + dx, y + dy) !== tile))
+      return false;
     // Every other row, shifted so that the trees do not stand in columns.
-    return deep && (y % 2 !== 0 || (x + y / 2) % 2 !== 0);
+    return y % 2 !== 0 || (x + y / 2) % 2 !== 0;
   }
 
   function drawTile(x: number, y: number) {
     const tile = map.at(x, y);
     const noise = hash(x, y);
-    const isGrass = (tx: number, ty: number) => ON_GRASS.has(map.at(tx, ty));
+    const own = groundOf(tile);
 
-    const sprites: Sprite[] = [];
-    if (isGrass(x, y)) {
-      // Bones (the last variant) should be rare.
-      sprites.push(add(ground, 'tiles/grass/base', noise % 41 === 0 ? 3 : noise % 3));
-    } else {
-      sprites.push(add(ground, 'tiles/cobble/base', noise));
-      if (isGrass(x, y - 1)) sprites.push(add(ground, 'tiles/grass-edge/edge', 0));
-      if (isGrass(x + 1, y)) sprites.push(add(ground, 'tiles/grass-edge/edge', 1));
-      if (isGrass(x, y + 1)) sprites.push(add(ground, 'tiles/grass-edge/edge', 2));
-      if (isGrass(x - 1, y)) sprites.push(add(ground, 'tiles/grass-edge/edge', 3));
-    }
+    const sprites = [add(ground, own.base, own.rare ? (noise % 41 === 0 ? 3 : noise % 3) : noise)];
+    NEIGHBOURS.forEach(([dx, dy], side) => {
+      const other = groundOf(map.at(x + dx, y + dy));
+      if (other.edge && GROUNDS.indexOf(other) < GROUNDS.indexOf(own))
+        sprites.push(add(ground, other.edge, side));
+    });
     for (const sprite of sprites) sprite.position.set(x * TILE, y * TILE);
 
     const standsHere = OBJECTS[tile];

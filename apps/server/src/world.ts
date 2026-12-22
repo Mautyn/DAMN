@@ -30,8 +30,8 @@ import {
   shotsPerTick,
 } from './combat.js';
 import { Grid } from './grid.js';
-import { createMeadow, MEADOW_MONSTERS } from './meadow.js';
 import { act, createMonster, provoke, type Monster, type Spawn } from './monsters.js';
+import { createOutlands, OUTLANDS_MONSTERS } from './outlands.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions } from './travel.js';
 
@@ -98,8 +98,8 @@ export class Instance {
 
   constructor(
     private readonly nextId: () => number,
-    readonly map: TileMap = createMeadow(),
-    monsters: Spawn[] = MEADOW_MONSTERS,
+    readonly map: TileMap = createOutlands(),
+    monsters: Spawn[] = OUTLANDS_MONSTERS,
     readonly location: Location = Location.outlands,
   ) {
     for (const home of monsters)

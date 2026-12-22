@@ -6,13 +6,13 @@ import { INSTANCE_CAPACITY, World } from './world.js';
 const join = (location: Location) => new World(location).join(newProgress(), 'mage');
 const up = { x: 0, y: -1 };
 
-test('the wells of the town and the test meadow are within reach', () => {
+test('the wells of the town and the Outlands are within reach', () => {
   const { instance: town, player } = join(Location.town);
   Object.assign(player, { x: 24.5, y: 17.4 });
   expect(portalNear(town, player)).toBe(Location.outlands);
 
   const { instance: outlands, player: other } = join(Location.outlands);
-  Object.assign(other, { x: 32.5, y: 40.4 });
+  Object.assign(other, { x: 256.5, y: 264.4 });
   expect(portalNear(outlands, other)).toBe(Location.town);
 });
 
