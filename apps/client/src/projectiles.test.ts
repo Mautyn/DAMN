@@ -1,0 +1,105 @@
+import { PICKAXE, TICKS_PER_SECOND, TileMap, volley, type Shot } from '@damn/shared';
+import { expect, test } from 'vitest';
+import { World } from '../../server/src/world.js';
+import { createInterpolation } from './interpolation.js';
+import { createProjectiles, createTrigger } from './projectiles.js';
+
+const FRAME = 1 / 60;
+const shot: Shot = { look: 0, x: 5, y: 5, angle: 0, speed: 12, range: 6, piercing: false };
+
+test('holding the button fires at the rate of the weapon, whatever the frame rate', () => {
+  for (const frame of [1 / 30, 1 / 60, 1 / 144]) {
+    const trigger = createTrigger(2.2);
+    let shots = 0;
+    for (let time = 0; time < 9.9; time += frame) shots += Number(trigger(frame, true));
+    expect(shots).toBe(22);
+  }
+});
+
+test('clicking quickly does not fire faster, and a pause saves no shots', () => {
+  const trigger = createTrigger(1);
+  expect(trigger(FRAME, true)).toBe(true);
+  expect(trigger(FRAME, false)).toBe(false);
+  expect(trigger(FRAME, true)).toBe(false);
+  expect(trigger(60, true)).toBe(true);
+  expect(trigger(0.5, true)).toBe(false);
+});
+
+test('the server fires every shot of a client that holds the button', () => {
+  const world = new World();
+  const { instance, player } = world.join();
+  const watcher = { ...player, showsProjectiles: true };
+  player.weapon = { ...PICKAXE, rate: 2.2 };
+  const trigger = createTrigger(player.weapon.rate);
+  // Shots arrive with up to 40 ms of jitter.
+  const arrivals: number[] = [];
+  let sent = 0;
+  let fired = 0;
+  let ticks = 0;
+  for (let frame = 0; frame < 60 * 60; frame++) {
+    const now = frame * FRAME;
+    if (now < 59 && trigger(FRAME, true)) arrivals.push(now + ((sent++ * 7) % 5) * 0.01);
+    while (arrivals[0] !== undefined && arrivals[0] <= now) {
+      arrivals.shift();
+      instance.queueShot(player, 0);
+    }
+    for (; ticks / TICKS_PER_SECOND <= now; ticks++) {
+      world.tick();
+      fired += instance.firedNear(watcher).length;
+    }
+  }
+  expect(sent).toBeGreaterThan(125);
+  expect(fired).toBe(sent);
+});
+
+test('replays a flight and removes it at the end', () => {
+  const projectiles = createProjectiles(new TileMap(20, 20));
+  projectiles.add(shot);
+  expect(projectiles.update(0.25, [])[0]?.position).toEqual({ x: 8, y: 5 });
+  expect(projectiles.update(0.3, [])).toEqual([]);
+  expect(projectiles.update(FRAME, [])).toEqual([]);
+});
+
+test('only a projectile that does not pierce stops at a target', () => {
+  const projectiles = createProjectiles(new TileMap(20, 20));
+  projectiles.add(shot);
+  projectiles.add({ ...shot, piercing: true });
+  const visible = projectiles.update(0.25, [{ x: 7, y: 5 }]);
+  expect(visible.map(({ flight }) => flight.shot.piercing)).toEqual([true]);
+});
+
+test('the shot of another player starts at the character, which is drawn in the past', () => {
+  const world = new World();
+  const { instance, player } = world.join();
+  const { player: watcher } = world.join();
+  Object.assign(player, { x: 25, y: 30 });
+  watcher.showsProjectiles = true;
+  const interpolation = createInterpolation();
+  const projectiles = createProjectiles(instance.map);
+
+  let first: number | undefined;
+  for (let frame = 0; frame < 60 && first === undefined; frame++) {
+    if (frame % 3 === 0) {
+      instance.queueStep(player, { x: 1, y: 0 });
+      if (frame === 30) instance.queueShot(player, 0);
+      world.tick();
+      interpolation.receive(structuredClone(instance.snapshot(watcher)));
+      for (const { shot, tick } of instance.firedNear(watcher))
+        projectiles.add(shot, interpolation.secondsSince(tick));
+    }
+    const drawn = interpolation.update(FRAME).find(({ id }) => id === player.id);
+    const [projectile] = projectiles.update(FRAME, []);
+    if (projectile && drawn) first = projectile.position.x - drawn.x;
+  }
+  expect(first).toBeGreaterThanOrEqual(-0.1);
+  expect(first).toBeLessThan(0.3);
+});
+
+test('the client and the server start a shot at the same point', () => {
+  const world = new World();
+  const { instance, player } = world.join();
+  const [predicted] = volley(PICKAXE, player, 1);
+  instance.queueShot(player, 1);
+  world.tick();
+  expect([...instance.projectiles][0]?.flight.shot).toEqual(predicted);
+});

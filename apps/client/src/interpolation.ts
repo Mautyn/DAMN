@@ -35,6 +35,9 @@ export function createInterpolation() {
       if (used > 0) frames = frames.slice(used);
     },
 
+    /** How long ago a server tick was, at the moment being drawn. Below zero it is yet to come. */
+    secondsSince: (tick: number) => (clock - tick) / TICKS_PER_SECOND,
+
     /** Advances by a frame and returns everything to draw. */
     update(seconds: number): MovingEntity[] {
       clock += seconds * TICKS_PER_SECOND;
@@ -43,11 +46,12 @@ export function createInterpolation() {
       const next = frames.find((frame) => frame.tick > clock) ?? last;
       const before = frames.findLast((frame) => frame.tick <= clock) ?? next;
       const progress = next === before ? 1 : (clock - before.tick) / (next.tick - before.tick);
-      return [...next.entities.values()].map(({ id, x, y }) => {
+      return [...next.entities.values()].map((entity) => {
+        const { id, x, y } = entity;
         const from = before.entities.get(id) ?? { x, y };
         const dx = x - from.x;
         const dy = y - from.y;
-        return { id, x: from.x + dx * progress, y: from.y + dy * progress, dx, dy };
+        return { ...entity, x: from.x + dx * progress, y: from.y + dy * progress, dx, dy };
       });
     },
   };

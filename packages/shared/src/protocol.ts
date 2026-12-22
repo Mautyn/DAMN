@@ -1,3 +1,5 @@
+import type { Look, Shot } from './projectile.js';
+
 /**
  * Binary protocol between the client and the server. Every WebSocket message is one frame:
  * a type byte followed by big-endian fields. The layouts of `hello` and `outdated` must never
@@ -5,17 +7,21 @@
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
 
-/** Positions travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
+/** Positions, ranges and speeds travel as 1/64 of a tile, so maps can be up to 1024 tiles wide. */
 const POSITION_STEPS = 64;
 const DIRECTION_STEPS = 127;
-const ENTITY_BYTES = 8;
+/** Angles travel as 1/65536 of a turn. */
+const ANGLE_STEPS = 65_536;
+const HEALTH_STEPS = 255;
+const ENTITY_BYTES = 10;
 const ENTERED_BYTES = 8;
 const SNAPSHOT_BYTES = 24;
+const FIRED_BYTES = 16;
 
 /** What the player wants to do. The server decides what happens. */
 export type ClientMessage =
@@ -26,13 +32,23 @@ export type ClientMessage =
    * Walk for one tick in this direction. Each axis is -1 to 1, y points down. Sent 20 times per
    * second while walking and not at all while standing.
    */
-  | { t: 'move'; x: number; y: number };
+  | { t: 'move'; x: number; y: number }
+  /** Shoot in this direction, in radians, from where the `move` messages so far lead. */
+  | { t: 'shoot'; angle: number }
+  /** Whether to send this player the projectiles of other players. Off until asked for. */
+  | { t: 'showProjectiles'; show: boolean };
+
+export const Kind = { player: 0, drowner: 1 } as const;
+export type Kind = (typeof Kind)[keyof typeof Kind];
 
 /** An object in an instance. The position is the point under its feet, in tiles. */
 export interface EntityState {
   id: number;
+  kind: Kind;
   x: number;
   y: number;
+  /** The part of the full HP that is left, 0 to 1. Always 1 for players. */
+  health: number;
 }
 
 /** The state after one server tick. */
@@ -53,10 +69,16 @@ export type ServerMessage =
   | { t: 'online'; count: number }
   /** The player is now in this instance and controls the entity `self`. See `TileMap`. */
   | { t: 'entered'; self: number; width: number; height: number; tiles: Uint8Array }
+  /**
+   * Someone else's projectile started flying at this tick. The client replays the flight and only
+   * the server knows what it hits. The player's own projectiles are never sent.
+   */
+  | { t: 'fired'; tick: number; shot: Shot }
   | Snapshot;
 
-const CLIENT = { hello: 1, join: 2, move: 3 } as const;
-const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4 } as const;
+const CLIENT = { hello: 1, join: 2, move: 3, shoot: 4, showProjectiles: 5 } as const;
+const CLIENT_PAYLOAD = { hello: 2, join: 0, move: 2, shoot: 2, showProjectiles: 1 } as const;
+const SERVER = { outdated: 1, online: 2, entered: 3, snapshot: 4, fired: 5 } as const;
 
 function frame(type: number, payloadBytes = 0) {
   const view = new DataView(new ArrayBuffer(1 + payloadBytes));
@@ -64,15 +86,21 @@ function frame(type: number, payloadBytes = 0) {
   return view;
 }
 
+/** Any angle to a whole number of steps within one turn. */
+const packAngle = (angle: number) => Math.round((angle / (2 * Math.PI)) * ANGLE_STEPS) & 0xffff;
+const unpackAngle = (steps: number) => (steps / ANGLE_STEPS) * 2 * Math.PI;
+
 const viewOf = (data: Uint8Array) => new DataView(data.buffer, data.byteOffset, data.byteLength);
 
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
-  const view = frame(CLIENT[message.t], message.t === 'join' ? 0 : 2);
+  const view = frame(CLIENT[message.t], CLIENT_PAYLOAD[message.t]);
   if (message.t === 'hello') view.setUint16(1, message.version);
   if (message.t === 'move') {
     view.setInt8(1, Math.round(message.x * DIRECTION_STEPS));
     view.setInt8(2, Math.round(message.y * DIRECTION_STEPS));
   }
+  if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
+  if (message.t === 'showProjectiles') view.setUint8(1, Number(message.show));
   return new Uint8Array(view.buffer);
 }
 
@@ -88,6 +116,10 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
     // An int8 reaches -128, which our encoder never produces.
     return x < -1 || y < -1 ? null : { t: 'move', x, y };
   }
+  if (type === CLIENT.shoot && data.length === 3)
+    return { t: 'shoot', angle: unpackAngle(view.getUint16(1)) };
+  if (type === CLIENT.showProjectiles && data.length === 2 && view.getUint8(1) <= 1)
+    return { t: 'showProjectiles', show: view.getUint8(1) === 1 };
   return null;
 }
 
@@ -109,17 +141,33 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(7, message.height);
       new Uint8Array(view.buffer).set(message.tiles, 1 + ENTERED_BYTES);
       break;
+    case 'fired': {
+      const { look, piercing, x, y, angle, speed, range } = message.shot;
+      view = frame(type, FIRED_BYTES);
+      view.setUint32(1, message.tick);
+      view.setUint8(5, look);
+      view.setUint8(6, Number(piercing));
+      view.setUint16(7, Math.round(x * POSITION_STEPS));
+      view.setUint16(9, Math.round(y * POSITION_STEPS));
+      view.setUint16(11, packAngle(angle));
+      view.setUint16(13, Math.round(speed * POSITION_STEPS));
+      view.setUint16(15, Math.round(range * POSITION_STEPS));
+      break;
+    }
     case 'snapshot':
       view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
       view.setUint32(1, message.tick);
       view.setUint32(5, message.steps);
       view.setFloat64(9, message.x);
       view.setFloat64(17, message.y);
-      message.entities.forEach(({ id, x, y }, i) => {
+      message.entities.forEach(({ id, kind, x, y, health }, i) => {
         const at = 1 + SNAPSHOT_BYTES + i * ENTITY_BYTES;
         view.setUint32(at, id);
         view.setUint16(at + 4, Math.round(x * POSITION_STEPS));
         view.setUint16(at + 6, Math.round(y * POSITION_STEPS));
+        view.setUint8(at + 8, kind);
+        // Rounded up, so that only the dead have none.
+        view.setUint8(at + 9, Math.ceil(health * HEALTH_STEPS));
       });
   }
   return new Uint8Array(view.buffer);
@@ -142,6 +190,20 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         height: view.getUint16(7),
         tiles: data.slice(1 + ENTERED_BYTES),
       };
+    case SERVER.fired:
+      return {
+        t: 'fired',
+        tick: view.getUint32(1),
+        shot: {
+          look: view.getUint8(5) as Look,
+          piercing: view.getUint8(6) === 1,
+          x: view.getUint16(7) / POSITION_STEPS,
+          y: view.getUint16(9) / POSITION_STEPS,
+          angle: unpackAngle(view.getUint16(11)),
+          speed: view.getUint16(13) / POSITION_STEPS,
+          range: view.getUint16(15) / POSITION_STEPS,
+        },
+      };
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
       for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES)
@@ -149,6 +211,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           id: view.getUint32(at),
           x: view.getUint16(at + 4) / POSITION_STEPS,
           y: view.getUint16(at + 6) / POSITION_STEPS,
+          kind: view.getUint8(at + 8) as Kind,
+          health: view.getUint8(at + 9) / HEALTH_STEPS,
         });
       return {
         t: 'snapshot',

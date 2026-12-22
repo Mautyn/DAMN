@@ -13,7 +13,7 @@ export type ConnectionState =
   | { kind: 'online'; count: number }
   | { kind: 'loggedOut' }
   | { kind: 'outdated' };
-export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' }>;
+export type WorldMessage = Extract<ServerMessage, { t: 'entered' | 'snapshot' | 'fired' }>;
 
 interface Handlers {
   onState: (state: ConnectionState) => void;
@@ -27,7 +27,7 @@ export function connect({ onState, onWorld }: Handlers) {
   let attempt = 0;
   let ws: WebSocket;
   let playing = false;
-  /** The server knows this player's character, so it accepts movement. */
+  /** The server knows this player's character, so it accepts actions. */
   let entered = false;
 
   const send = (message: ClientMessage) => {
@@ -55,6 +55,7 @@ export function connect({ onState, onWorld }: Handlers) {
           entered = true;
           return onWorld(message);
         case 'snapshot':
+        case 'fired':
           return onWorld(message);
       }
     };
@@ -85,6 +86,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Walks for one tick. */
     step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
+    },
+    /** Shoots from where the steps so far lead. */
+    shoot(angle: number) {
+      if (entered) send({ t: 'shoot', angle });
     },
   };
 }
