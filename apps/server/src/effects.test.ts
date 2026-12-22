@@ -147,7 +147,7 @@ test('arrows rain on the target spot, slowing monsters while they last', () => {
   expect(monster.pace).toBeCloseTo(0.6);
   expect(monster.hp).toBe(10_000);
   run(toTicks(2));
-  const hit = reduceDamage(playerDamage(45, 0, statsOf('archer', 1).attack), 0.8);
+  const hit = reduceDamage(playerDamage(35, 0, statsOf('archer', 1).attack), 0.8);
   expect(10_000 - monster.hp).toBeCloseTo(2 * hit);
   expect(monster.pace).toBe(1);
   expect(monster.target).toBe(archer);
@@ -170,9 +170,9 @@ test('the tome explodes at once and then burns', () => {
   const { attack } = statsOf('mage', 1);
   const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), 0.8);
   use(mage);
-  expect(10_000 - monster.hp).toBeCloseTo(damage(70));
+  expect(10_000 - monster.hp).toBeCloseTo(damage(45));
   run(toTicks(2));
-  expect(10_000 - monster.hp).toBeCloseTo(damage(70) + 2 * damage(15));
+  expect(10_000 - monster.hp).toBeCloseTo(damage(45) + 2 * damage(12));
 });
 
 test('killing with an item gives XP', () => {

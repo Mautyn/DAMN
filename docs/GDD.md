@@ -78,9 +78,9 @@ Details, all ⚑ until the balance tests:
 - **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, and 22% to damage, like that of weapons.
 - **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up, the stronger one wins.
 - **Lantern:** draws all monsters within 8 tiles, except those on their way home.
-- **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 45.
+- **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 35.
 - **Cloak:** an attack ends it. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
-- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 70, and the ground then burns once per second with a base of 15.
+- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12.
 - **Censer:** restores 30% of full HP over the whole duration.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
 - Class items do not work in town. Death and going to another place end the effect.

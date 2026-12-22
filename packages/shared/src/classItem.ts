@@ -53,7 +53,7 @@ export const CLASS_ITEMS = {
     range: 9,
     slow: 0.4,
     /** Of each hit, one per second. */
-    damage: 45,
+    damage: 35,
   },
   shade: {
     name: 'Cloak',
@@ -72,9 +72,9 @@ export const CLASS_ITEMS = {
     cooldown: 1,
     radius: 2,
     range: 8,
-    explosion: 70,
+    explosion: 45,
     /** Of each hit of the burning ground, one per second. */
-    damage: 15,
+    damage: 12,
   },
   herbalist: {
     name: 'Censer',
