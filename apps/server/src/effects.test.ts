@@ -335,7 +335,7 @@ test('going to another place ends the effect, but not the cooldown', () => {
   instance.queueItem(player, player);
   world.tick();
   instance.effectsNear(player);
-  const town = world.travel(instance, player, Location.town);
+  const town = world.travel(instance, player, { to: Location.town });
   world.tick();
   expect(find(town.effectsNear(player), 'status')).toEqual({
     t: 'status',

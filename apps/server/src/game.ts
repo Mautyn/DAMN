@@ -8,6 +8,7 @@ import {
   encodeServerMessage,
   Location,
   PROTOCOL_VERSION,
+  type PortalState,
   type ServerMessage,
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -18,7 +19,7 @@ import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import { drink } from './potions.js';
 import type { ProgressStore } from './progress.js';
-import { portalNear, startTeleport } from './travel.js';
+import { passageNear, startTeleport, type Passage } from './travel.js';
 import { World, type Instance, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -57,6 +58,8 @@ interface Connection {
   arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
   known: { items?: Carried; drops?: readonly Drop[] };
+  /** The portals its client knows, to notice changes. */
+  portals: PortalState[];
   /** Whether its client may still show a party or an invitation that is over by now. */
   knowsParty: boolean;
 }
@@ -196,6 +199,7 @@ export function createGame(
   /** Tells a client where its character is now. */
   function sendEntered(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
     connection.arrived = false;
+    connection.portals = [];
     const { location, map } = instance;
     const { width, height, tiles } = map;
     send(ws, {
@@ -218,7 +222,7 @@ export function createGame(
   }
 
   /** Moves a character to another location, also while its player is disconnected. */
-  function travel(playing: Playing, to: Location) {
+  function travel(playing: Playing, to: Passage) {
     const from = playing.instance;
     world.parties.dropInvitations(playing.player);
     playing.instance = world.travel(from, playing.player, to);
@@ -294,8 +298,8 @@ export function createGame(
         startTeleport(instance, player);
         break;
       case 'interact': {
-        const to = portalNear(instance, player);
-        if (to !== null) travel(playing, to);
+        const passage = passageNear(instance, player);
+        if (passage && !passage.portal?.isFull) travel(playing, passage);
         break;
       }
       case 'invite':
@@ -329,6 +333,18 @@ export function createGame(
     }
   }
 
+  /** Tells a player about the open portals nearby, if anything changed. */
+  function sendPortals(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const portals = instance
+      .portalsNear(player)
+      .map(({ id, x, y, to, isFull }) => ({ id, x, y, to, isFull }));
+    const isKnown = ({ id, isFull }: PortalState, i: number) =>
+      connection.portals[i]?.id === id && connection.portals[i].isFull === isFull;
+    if (portals.length === connection.portals.length && portals.every(isKnown)) return;
+    send(ws, { t: 'portals', portals });
+    connection.portals = portals;
+  }
+
   wss.on('connection', (ws, req) => {
     const session = sessions.get(req) ?? null;
     const connection: Connection = {
@@ -339,6 +355,7 @@ export function createGame(
       playing: null,
       arrived: false,
       known: {},
+      portals: [],
       knowsParty: true,
     };
     connections.set(ws, connection);
@@ -365,7 +382,7 @@ export function createGame(
     ticks++;
     world.tick();
     for (const playing of games.values()) {
-      if (playing.player.teleport === 0) travel(playing, Location.town);
+      if (playing.player.teleport === 0) travel(playing, { to: Location.town });
       if (!playing.player.mustSave) continue;
       playing.player.mustSave = false;
       void save(playing);
@@ -375,6 +392,7 @@ export function createGame(
       if (!playing || ws.bufferedAmount >= MAX_BUFFERED_BYTES) continue;
       sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
+      sendPortals(ws, connection, playing);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);

@@ -14,6 +14,9 @@ const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
   [Location.vault]: 'town',
+  [Location.crypt]: 'dungeon',
+  [Location.nest]: 'dungeon',
+  [Location.bottom]: 'dungeon',
 };
 
 /** Finds out from the server's messages what there is to hear. */

@@ -77,7 +77,14 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, verified with bots in M8.
 
-`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 2700 monsters by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 2700 monsters by the levels and kinds in `zone.ts`. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+
+### Dungeons
+
+- Which dungeons exist, their zones, levels and bosses is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.
+- `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 4 × 4 grid of cells, a room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
+- The rooms are drawn with letters in `apps/server/src/rooms.ts`. The ground and the scenery that fill them are a table in `dungeon.ts`.
+- A spawn with `isBoss` opens the way out where it dies.
 
 ### Parties
 
@@ -92,6 +99,8 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - Where wells lead, how close a player must stand and how long the teleport charges is in `packages/shared/src/travel.ts`. The client uses the same code for the prompt next to a well, and `apps/server/src/travel.ts` checks every request again.
 - The client asks with `interact` or `teleport`. The player object moves to the other instance as it is, so nothing about the character is lost, and the server sends `entered` again with the new map.
 - The client answers every `entered` with `arrived`. Until then the server ignores its actions, because they were meant for the previous place.
+- A well that opens during play is a `Portal` in `apps/server/src/world.ts`. The client hears about those near the player in `portals`, sent only when something changes. The first player who enters one creates the dungeon behind it, and the others follow to the same copy.
+- `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
 - Every snapshot says how much of the teleport is left. It goes on when the connection breaks, and death stops it.
 
 A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. Its darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, windows and wells.

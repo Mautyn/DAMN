@@ -1,6 +1,6 @@
 import { Location, newProgress, TELEPORT_TICKS } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { portalNear, startTeleport } from './travel.js';
+import { passageNear, startTeleport } from './travel.js';
 import { INSTANCE_CAPACITY, World } from './world.js';
 
 const join = (location: Location) => new World(location).join(newProgress(), 'mage');
@@ -9,19 +9,19 @@ const up = { x: 0, y: -1 };
 test('the wells of the town and the Outlands are within reach', () => {
   const { instance: town, player } = join(Location.town);
   Object.assign(player, { x: 24.5, y: 17.4 });
-  expect(portalNear(town, player)).toBe(Location.outlands);
+  expect(passageNear(town, player)).toEqual({ to: Location.outlands });
 
   const { instance: outlands, player: other } = join(Location.outlands);
   Object.assign(other, { x: 256.5, y: 264.4 });
-  expect(portalNear(outlands, other)).toBe(Location.town);
+  expect(passageNear(outlands, other)).toEqual({ to: Location.town });
 });
 
 test('a player reaches the well with the steps still waiting', () => {
   const { instance, player } = join(Location.town);
   Object.assign(player, { x: 24.5, y: 18.5 });
-  expect(portalNear(instance, player)).toBeNull();
+  expect(passageNear(instance, player)).toBeNull();
   for (let i = 0; i < 3; i++) instance.queueStep(player, up);
-  expect(portalNear(instance, player)).toBe(Location.outlands);
+  expect(passageNear(instance, player)).toEqual({ to: Location.outlands });
 });
 
 test('the teleport charges for its full time and cannot be restarted', () => {
@@ -47,7 +47,7 @@ test('a journey leaves waiting actions behind and does not heal outside of town'
   const { instance, player } = world.join(newProgress(), 'mage');
   player.hp = 5;
   instance.queueStep(player, up);
-  const outlands = world.travel(instance, player, Location.outlands);
+  const outlands = world.travel(instance, player, { to: Location.outlands });
   expect(player).toMatchObject({ hp: 5, queue: [], shots: [], teleport: null, mustSave: true });
   expect([...world.instances]).toEqual([outlands]);
   expect([...outlands.players]).toEqual([player]);
@@ -58,12 +58,12 @@ test('a traveller meets others, or gets a new copy when the first is full', () =
   const { instance } = world.join(newProgress(), 'mage');
   const travel = () => {
     const joined = world.join(newProgress(), 'mage');
-    const town = world.travel(joined.instance, joined.player, Location.town);
+    const town = world.travel(joined.instance, joined.player, { to: Location.town });
     return { town, player: joined.player };
   };
   const { town, player } = travel();
   for (let i = 1; i < INSTANCE_CAPACITY; i++) expect(travel().town).toBe(town);
   const second = travel();
   expect(second.town).not.toBe(town);
-  expect(world.travel(town, player, Location.outlands)).toBe(instance);
+  expect(world.travel(town, player, { to: Location.outlands })).toBe(instance);
 });
