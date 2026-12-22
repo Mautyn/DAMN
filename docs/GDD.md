@@ -43,6 +43,19 @@ Keys can be changed in the settings. A mobile version is outside the first relea
 | **Mage** | area damage | staff | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
 | **Herbalist** | support | wand | 8 | 16 | 1.5 | heals allies, weaker attack |
 
+### Class looks ⚑
+
+Each class is recognised by its head shape and one main colour, even at the smallest scale. Body width shows the role: only the tank is wide.
+
+| Class | Head | Main colour | Body width (px) |
+|---|---|---|---|
+| **Warrior** | steel helmet, red plume | red | 10 |
+| **Welldigger** | brass helmet, beard | brass and navy | 14 |
+| **Archer** | pointed hood | green | 10 |
+| **Shade** | deep hood, glowing eyes | grey with a blue scarf | 8 |
+| **Mage** | tall bent hat, white beard | purple | 10 |
+| **Herbalist** | flower wreath, blond hair | linen with red trim | 8 |
+
 ### Class items
 
 Each class has its own slot for an active item. It works for a set time and then recharges. A better tier strengthens the effect but does not shorten the cooldown. There is no mana ⚑.
@@ -224,6 +237,20 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 Deleting a character requires typing its name. The interface is in English.
 
+### Layout ⚑
+
+The mockups are drawn at 384 × 216, which is the game's view on a 1920 × 1080 screen.
+
+- **HUD:** the middle of the screen stays empty. The party is in the top left, the minimap with the zone and monster level in the top right. One bar at the bottom holds the class item with its cooldown, HP, XP and equipment. Teleport to town is next to it.
+- **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
+- **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
+- **Item description** shows the difference from the equipped item: green is better, red is worse.
+
+| | |
+|---|---|
+| ![HUD](images/ui-hud.png) | ![Character select](images/ui-select.png) |
+| ![Character creation](images/ui-create.png) | ![Inventory](images/ui-inventory.png) |
+
 ## 13. Art style and sound
 
 - One dark, muted 32-colour palette for the whole game and UI.
@@ -232,6 +259,7 @@ Deleting a character requires typing its name. The interface is in English.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
 - Tiles and characters 16 × 16, elites 24 × 24, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored).
