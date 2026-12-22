@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { decodeServerMessage, type EntityState } from '../packages/shared/src/protocol.js';
+import { signIn } from './account.js';
 
-/** Opens the game, clicks Play and tracks what the server tells this browser. */
+/** Logs in with a new account, clicks Play and tracks what the server tells this browser. */
 async function play(page: Page) {
   const seen = { self: 0, entities: [] as EntityState[] };
   page.on('websocket', (ws) =>
@@ -11,6 +12,7 @@ async function play(page: Page) {
       if (message.t === 'snapshot') seen.entities = message.entities;
     }),
   );
+  await signIn(page.context());
   await page.goto('/');
   await page.getByRole('button', { name: 'Play' }).click();
   await expect.poll(() => seen.entities.length).toBeGreaterThan(0);
