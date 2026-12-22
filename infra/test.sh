@@ -36,6 +36,10 @@ echo '== Good version'
 "$dir/deploy.sh" "$registry/damn:good"
 check_health
 
+echo '== Migrations ran'
+(cd "$dir" && IMAGE=x docker compose exec -T db psql -U damn -d damn -tAc \
+  'select name from schema_migrations') | grep '^001-'
+
 echo '== WebSocket through Caddy'
 status=$(curl -ks --http1.1 --max-time 3 -o /dev/null -w '%{http_code}' "$site/ws" \
   -H 'Connection: Upgrade' -H 'Upgrade: websocket' \

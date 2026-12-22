@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
+import { migrateOnStart } from './db/migrate.js';
 
 const port = Number(process.env.PORT ?? 3000);
 const app = createApp({
@@ -8,6 +9,8 @@ const app = createApp({
   version: process.env.APP_VERSION ?? 'dev',
 });
 
+// A server that cannot migrate must not start, so that the deployment rolls back.
+await migrateOnStart();
 app.server.listen(port, () => console.log(`Server running at http://localhost:${port}`));
 
 let stopping = false;

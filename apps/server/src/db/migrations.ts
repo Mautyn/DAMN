@@ -1,0 +1,115 @@
+export interface Migration {
+  name: string;
+  sql: string;
+}
+
+/**
+ * Applied in order, each one exactly once. Never edit a migration that has been merged: add a new
+ * one. A failed deployment restores the previous image but not the previous schema, so a migration
+ * must leave the database usable by the version before it (add first, remove in a later release).
+ */
+export const migrations: readonly Migration[] = [
+  {
+    name: '001-accounts-characters-items',
+    sql: `
+      CREATE TABLE accounts (
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        email text NOT NULL,
+        nickname text NOT NULL,
+        password_hash text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE UNIQUE INDEX accounts_email_key ON accounts (lower(email));
+      CREATE UNIQUE INDEX accounts_nickname_key ON accounts (lower(nickname));
+
+      -- Only a hash of the login token is stored, so a leaked database gives no sessions away.
+      CREATE TABLE sessions (
+        token_hash bytea PRIMARY KEY,
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX sessions_account_id_idx ON sessions (account_id);
+
+      CREATE TABLE characters (
+        id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        slot smallint NOT NULL CHECK (slot BETWEEN 1 AND 3),
+        class text NOT NULL CHECK (
+          class IN ('warrior', 'welldigger', 'archer', 'shade', 'mage', 'herbalist')
+        ),
+        level smallint NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 20),
+        xp integer NOT NULL DEFAULT 0 CHECK (xp >= 0),
+        points double precision NOT NULL DEFAULT 0 CHECK (points >= 0),
+        -- The multiplier on drop chances, in percent: 100 is 1.0.
+        luck smallint NOT NULL DEFAULT 100 CHECK (luck BETWEEN 50 AND 100),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (account_id, slot),
+        -- The target of the foreign key that keeps an item and its character on one account.
+        UNIQUE (id, account_id)
+      );
+
+      -- One row per item with one place, so an item cannot be in two places at once.
+      -- Slots: equipped 0-3 (weapon, class item, armour, ring), backpack 0-7, storage 0-23.
+      CREATE TABLE items (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        definition text NOT NULL,
+        account_id integer NOT NULL REFERENCES accounts ON DELETE CASCADE,
+        -- NULL in storage, which all characters of the account share.
+        character_id integer,
+        place text NOT NULL,
+        slot smallint NOT NULL,
+        FOREIGN KEY (character_id, account_id)
+          REFERENCES characters (id, account_id) ON DELETE CASCADE,
+        CONSTRAINT items_place_check CHECK (
+          (place = 'equipped' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 3) OR
+          (place = 'backpack' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 7) OR
+          (place = 'storage' AND character_id IS NULL AND slot BETWEEN 0 AND 23)
+        ),
+        -- One item per slot. Deferrable, so that one UPDATE can swap two items.
+        CONSTRAINT items_one_per_slot
+          UNIQUE NULLS NOT DISTINCT (account_id, character_id, place, slot) DEFERRABLE
+      );
+
+      -- History for finding duplicated items. No foreign keys: it outlives what it describes.
+      CREATE TABLE item_log (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        item_id uuid NOT NULL,
+        definition text NOT NULL,
+        action text NOT NULL CHECK (action IN ('create', 'move', 'delete')),
+        -- Where the item is afterwards, or was before it was deleted.
+        account_id integer NOT NULL,
+        character_id integer,
+        place text NOT NULL,
+        slot smallint NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX item_log_item_id_idx ON item_log (item_id);
+
+      -- Written by the database, so that no code path can forget it.
+      CREATE FUNCTION log_item() RETURNS trigger LANGUAGE plpgsql AS $$
+      DECLARE
+        item items := CASE WHEN TG_OP = 'DELETE' THEN OLD ELSE NEW END;
+      BEGIN
+        IF TG_OP = 'UPDATE' AND NEW IS NOT DISTINCT FROM OLD THEN
+          RETURN NULL;
+        END IF;
+        INSERT INTO item_log
+          (item_id, definition, action, account_id, character_id, place, slot)
+        VALUES (
+          item.id,
+          item.definition,
+          CASE TG_OP WHEN 'INSERT' THEN 'create' WHEN 'UPDATE' THEN 'move' ELSE 'delete' END,
+          item.account_id,
+          item.character_id,
+          item.place,
+          item.slot
+        );
+        RETURN NULL;
+      END
+      $$;
+      CREATE TRIGGER items_log AFTER INSERT OR UPDATE OR DELETE ON items
+        FOR EACH ROW EXECUTE FUNCTION log_item();
+    `,
+  },
+];

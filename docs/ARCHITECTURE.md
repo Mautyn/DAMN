@@ -9,7 +9,7 @@
 | Rendering | PixiJS + Vite | fast drawing of thousands of sprites through WebGL |
 | Server | Node.js, WebSocket (`ws`) | persistent connection, our own game loop |
 | Database | PostgreSQL | accounts, characters, items and ranking in transactions |
-| Tests | Vitest, Playwright | logic and full flows in a browser |
+| Tests | Vitest, Playwright, PGlite | logic, the database schema and full flows in a browser |
 | Deployment | Docker Compose + Caddy on a VPS | automatic HTTPS, simple operation |
 
 The game needs a process that runs all the time and WebSockets, so **ordinary web hosting (PHP, static) is not enough**.
@@ -47,10 +47,14 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `accounts`: email, nickname, password hash
 - `sessions`: login tokens
 - `characters`: account, slot 1–3, class, level, XP, points, luck
-- `items`: unique ID, definition, owner, place (equipped, backpack, storage)
+- `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `item_log`: history of drops and transfers, for detecting duplicates
 
-A database constraint enforces that each item is in one place, and transfers are transactions. A character is saved every 30 s and on changing location, death, gaining an item and leaving. An account can have one active game session.
+An item is one row with one place, and database constraints allow one item per slot, so an item cannot be in two places. Transfers are transactions. A trigger writes `item_log`.
+
+The server applies pending migrations (`apps/server/src/db/migrations.ts`) in one transaction before it starts listening, so a failed one stops the deployment. A rollback restores the previous image but not the previous schema: each migration must leave the database usable by the version before it.
+
+A character is saved every 30 s and on changing location, death, gaining an item and leaving. An account can have one active game session.
 
 ## Security and personal data
 
