@@ -6,8 +6,9 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // The tests share one server, so they would see each other's players.
   workers: 1,
-  // CI has no graphics card, and its slowest machines need twice as long as the others to draw.
-  timeout: 60_000,
+  // CI has no graphics card, and its slowest machines need up to three times as long as the
+  // others to draw: 59 s have been seen for a test.
+  timeout: 100_000,
   expect: { timeout: 15_000 },
   use: {
     baseURL: 'http://localhost:3100',
