@@ -24,6 +24,7 @@ import {
   volley,
   weaponOf,
   wellAt,
+  xpBetween,
   type ClassId,
   type EntityState,
   type Equipment,
@@ -62,6 +63,7 @@ import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
 import { createView, TILE } from './view.js';
+import { createXpGains } from './xpGains.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
 const PANEL_WIDTH = 88;
@@ -189,8 +191,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   let itemAsked = -Infinity;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
-  /** The level in the last snapshot of this place. Unknown until the first one. */
-  let level = Infinity;
+  /** The level and XP in the last snapshot of this place. Unknown until the first one. */
+  let progress: { level: number; xp: number } | null = null;
   /** The HP in the last snapshot of this place. */
   let life = { hp: 0, maxHp: 0 };
 
@@ -226,7 +228,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     prediction = null;
     effects.clear();
     levelUp.clear();
-    level = Infinity;
+    xpGains.clear();
+    progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
     itemReady = 0;
@@ -234,8 +237,14 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   }
 
   function receive(snapshot: Snapshot) {
-    if (snapshot.level > level) levelUp.start();
-    hero.level = level = snapshot.level;
+    const { level, xp } = snapshot;
+    if (progress) {
+      if (level > progress.level) levelUp.start();
+      const gained = xpBetween(progress, snapshot);
+      if (gained > 0) xpGains.add(gained);
+    }
+    progress = { level, xp };
+    hero.level = level;
     mana = snapshot.mana;
     const { hp, maxHp } = snapshot;
     // Taking off a ring lowers both, which does not hurt.
@@ -262,6 +271,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const effects = createEffects(frames, marks, blows, view);
   const debris = createDebris(marks, view);
   const levelUp = createLevelUp(frames, marks, celebration, view);
+  const xpGains = createXpGains(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -575,6 +585,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       const drawn = new Map([me, ...others].map((entity) => [entity.id, entity]));
       effects.update(seconds, (player) => drawn.get(player));
       levelUp.update(seconds, position);
+      xpGains.update(seconds, position, levelUp.isOn());
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)

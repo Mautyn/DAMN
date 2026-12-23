@@ -10,6 +10,7 @@ import {
   playerDamage,
   reduceDamage,
   rewardShare,
+  xpBetween,
   xpToNext,
 } from './formulas.js';
 import type { MonsterRank } from './monster.js';
@@ -106,4 +107,18 @@ test('levelling stops at the highest level', () => {
   expect(progress).toMatchObject({ level: MAX_LEVEL, xp: 0 });
   expect(gainXp(progress, 1_000_000)).toBe(0);
   expect(progress).toMatchObject({ level: MAX_LEVEL, xp: 0 });
+});
+
+test('the XP gained is known from the progress before and after', () => {
+  const before = { ...newProgress(), level: 3, xp: 20 };
+  for (const xp of [0, 35, xpToNext(3), xpToNext(3) + xpToNext(4) + 7]) {
+    const after = { ...before };
+    gainXp(after, xp);
+    expect(xpBetween(before, after)).toBe(xp);
+  }
+  const last = { ...before, level: MAX_LEVEL - 1 };
+  const after = { ...last };
+  gainXp(after, 1_000_000);
+  expect(xpBetween(last, after)).toBe(xpToNext(MAX_LEVEL - 1) - 20);
+  expect(xpBetween(after, after)).toBe(0);
 });

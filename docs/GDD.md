@@ -194,6 +194,7 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
 - A new level restores full HP and mana ⚑
 - A new level is celebrated around the character for about a second: a gold ring on the ground, rising sparks and the words "Level up!". Only the player sees their own ⚑
+- The XP of every kill rises above the character for about a second, such as "+15 XP". Kills shortly after each other stand in a column, the newest at the bottom, and those of the same moment are added up. Only the player sees their own, and on the maximum level there is nothing to show ⚑
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|

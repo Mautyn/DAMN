@@ -96,3 +96,16 @@ export function gainXp(progress: Progress, xp: number) {
   if (progress.level >= MAX_LEVEL) progress.xp = 0;
   return progress.level - before;
 }
+
+/**
+ * The XP gained between two moments. What did not fit in the highest level is not known, so the
+ * step to it counts only as much as was missing.
+ */
+export function xpBetween(
+  before: Pick<Progress, 'level' | 'xp'>,
+  after: Pick<Progress, 'level' | 'xp'>,
+) {
+  let gained = after.xp - before.xp;
+  for (let level = before.level; level < after.level; level++) gained += xpToNext(level);
+  return gained;
+}
