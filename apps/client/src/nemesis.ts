@@ -17,7 +17,7 @@ export function describeRevenge({ name, stake: { points, luck } }: Nemesis) {
 
 /** Reminds the player of the nemesis on coming to the Outlands, and celebrates revenge. */
 export function createNemesisNotice(play: (name: EffectName) => void) {
-  const root = el('p');
+  const root = el('p', 'notice');
   root.id = 'nemesis';
   root.hidden = true;
   root.ariaLive = 'polite';

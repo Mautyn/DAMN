@@ -18,6 +18,7 @@ const COLOURS = {
   outline: '#08070c',
   obstacle: '#191621',
   well: '#78b6ba',
+  overflow: '#9863b3',
   chest: '#e0ae3e',
   wall: '#77758a',
   egg: '#b8452e',
@@ -40,6 +41,7 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.flood]: '#40748c',
   [Tile.shaft]: COLOURS.obstacle,
   [Tile.waking]: '#5b3479',
+  [Tile.spill]: '#5b3479',
   [Tile.lane]: '#420f1a',
   [Tile.road]: '#adaebb',
   [Tile.well]: COLOURS.well,
@@ -128,7 +130,10 @@ function chestsOf({ tiles, width }: { tiles: Uint8Array; width: number }) {
   return found;
 }
 
-/** The map around the player, with markers for the party, the nemesis and the closed chests of lairs. */
+/**
+ * The map around the player, with markers for the party, the nemesis, a well that overflows and the
+ * closed chests of lairs.
+ */
 export function createMinimap(exploration: Exploration) {
   const canvas = el('canvas', 'minimap');
   canvas.role = 'img';
@@ -142,6 +147,8 @@ export function createMinimap(exploration: Exploration) {
   /** The tiles of the chests in lairs, and of those that are open. */
   let chests: Vector[] = [];
   let openChests: Vector[] = [];
+  /** The well that overflows. On the edge, if it is far, to show the way to it. */
+  let overflow: Vector | null = null;
   /** What is shown, because this is called on every frame. */
   let shown = '';
 
@@ -205,6 +212,7 @@ export function createMinimap(exploration: Exploration) {
         );
         party = [];
         location = message.location;
+        overflow = null;
         chests = chestsOf(message);
         openChests = [];
         shown = '';
@@ -215,6 +223,7 @@ export function createMinimap(exploration: Exploration) {
       }
       if (message.t === 'chests') openChests = message.open;
       if (message.t === 'nemesis') nemesis = message.own;
+      if (message.t === 'overflow') overflow = message.well;
       if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
     },
     /**
@@ -229,6 +238,7 @@ export function createMinimap(exploration: Exploration) {
         nemesis && location === Location.outlands
           ? markerAt(nemesis, centre, canvas.height, 2)
           : null;
+      const well = overflow && markerAt(overflow, centre, canvas.height);
       const left = middle.x - Math.floor(centre.x);
       const top = middle.y - Math.floor(centre.y);
       // Only those that fit, or there would be a crowd on the edge.
@@ -237,7 +247,7 @@ export function createMinimap(exploration: Exploration) {
         .map(({ x, y }) => ({ x: x + left, y: y + top }))
         .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < canvas.height - 1);
       // As many steps as the pointer has.
-      const next = JSON.stringify([left, top, markers, crown, closed, Math.round(angle * 8)]);
+      const next = JSON.stringify([left, top, markers, crown, well, closed, Math.round(angle * 8)]);
       if (next === shown) return;
       shown = next;
       target.fillStyle = exploration.isKnown(0, 0) ? COLOURS.obstacle : COLOURS.outline;
@@ -246,6 +256,7 @@ export function createMinimap(exploration: Exploration) {
       target.fillStyle = COLOURS.chest;
       for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);
       if (crown) drawCrown(crown);
+      if (well) drawMarker(well, COLOURS.overflow);
       for (const marker of markers) drawMarker(marker, COLOURS.party);
       drawMarker(middle, COLOURS.self);
       if (angle !== 0) drawPointer(middle, angle);

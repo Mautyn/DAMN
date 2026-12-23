@@ -97,6 +97,8 @@ export class Bot {
   act() {
     const { instance, player, skill } = this;
     this.age++;
+    // Between two waves of a well it catches its breath.
+    if (instance.monsters.size === 0) return;
     const decides = this.age % ticks(skill.decision) === 0;
     if (decides || !instance.monsters.has(this.monster)) this.turnTo(this.chooseMonster());
     const { monster } = this;

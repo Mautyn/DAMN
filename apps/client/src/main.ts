@@ -28,6 +28,7 @@ import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createNemesisNotice } from './nemesis.js';
+import { createOverflowNotice } from './overflowNotice.js';
 import { createParty } from './party.js';
 import { createPlace } from './place.js';
 import { createQuests } from './quests.js';
@@ -83,6 +84,7 @@ try {
   const descent = createDescent();
   const secrets = createSecrets((name) => audio.play(name));
   const nemesis = createNemesisNotice((name) => audio.play(name));
+  const overflow = createOverflowNotice();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
@@ -127,7 +129,8 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root, secrets.root, nemesis.root, coins.root, descent.root);
+  const notices = el('div', 'notices', secrets.root, nemesis.root, overflow.root);
+  document.body.append(travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(quests.dialog, quests.notice);
@@ -242,6 +245,7 @@ try {
       descent.receive(message);
       secrets.receive(message);
       nemesis.receive(message);
+      overflow.receive(message);
       minimap.receive(message);
       party.receive(message);
       quests.receive(message);

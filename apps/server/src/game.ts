@@ -14,6 +14,7 @@ import {
   type CrownedState,
   type Elixirs,
   type Nemesis,
+  type OverflowState,
   type PortalState,
   type ServerMessage,
   type Vector,
@@ -93,6 +94,8 @@ interface Connection {
   chests: readonly Vector[];
   /** What its client knows about the levels of a dungeon, as text to notice changes. */
   descent: string;
+  /** The well that overflows its client knows of. */
+  overflow: OverflowState | null;
   /** The last change of the map its client knows. */
   changes: number;
   /** Whether its client may still show a party or an invitation that is over by now. */
@@ -294,6 +297,7 @@ export function createGame(
     connection.portals = [];
     connection.chests = NO_CHESTS;
     connection.descent = '';
+    connection.overflow = null;
     connection.changes = instance.changes.last;
     const { location, map } = instance;
     const { width, height, tiles } = map;
@@ -498,6 +502,14 @@ export function createGame(
     if (descent) send(ws, { t: 'descent', ...descent });
   }
 
+  /** Tells a player about the nearest well that overflows, if anything changed. */
+  function sendOverflow(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const well = instance.overflowNear(player);
+    if (connection.overflow === well) return;
+    connection.overflow = well;
+    send(ws, { t: 'overflow', well });
+  }
+
   /** Tells a player which tiles have changed, if any. */
   function sendTiles(ws: WebSocket, connection: Connection, { changes }: Instance) {
     if (connection.changes === changes.last) return;
@@ -520,6 +532,7 @@ export function createGame(
       portals: [],
       chests: NO_CHESTS,
       descent: '',
+      overflow: null,
       changes: 0,
       knowsParty: true,
     };
@@ -569,6 +582,7 @@ export function createGame(
       sendNemesis(ws, connection, playing);
       sendChests(ws, connection, playing.instance);
       sendTiles(ws, connection, playing.instance);
+      sendOverflow(ws, connection, playing);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       const struck = playing.instance.struckBy(playing.player);
       if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });

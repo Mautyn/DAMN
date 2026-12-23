@@ -32,7 +32,8 @@ test.each(Object.entries(MONSTERS))('the data of monster %s makes sense', (_kind
 
 test('every miniboss has phases, and each of them leaves pauses to breathe', () => {
   const minibosses = Object.values(MONSTERS).filter(({ rank }) => rank === 'miniboss');
-  expect(minibosses).toHaveLength(ZONES.length);
+  // One in the lairs of each zone and one in the wells that overflow.
+  expect(minibosses).toHaveLength(ZONES.length + 1);
   for (const { phases = [] } of minibosses) {
     expect(phases.length).toBeGreaterThan(0);
     for (const { pattern } of phases)

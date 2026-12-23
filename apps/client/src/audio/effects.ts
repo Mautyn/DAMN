@@ -15,9 +15,11 @@ type CommonEffect =
   | 'explosion'
   | 'slam'
   | 'blink'
-  | 'drink'
   | 'jingle'
-  | 'escape';
+  | 'escape'
+  | 'rumble'
+  | 'gush'
+  | 'drink';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -116,6 +118,32 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.3,
     limit: 2,
+  },
+  // The earth before a well overflows, and the water that brings somebody out of it.
+  rumble: {
+    notes: [
+      {
+        wave: 'triangle',
+        frequency: 48,
+        slideTo: 70,
+        at: 0,
+        seconds: 2.4,
+        volume: 1.2,
+        tremble: 9,
+      },
+      { wave: 'noise', frequency: 260, slideTo: 700, at: 0, seconds: 2.4, volume: 0.8, tremble: 7 },
+    ],
+    peak: 0.45,
+    limit: 1,
+  },
+  gush: {
+    notes: [
+      { wave: 'triangle', frequency: 70, slideTo: 210, at: 0, seconds: 0.5, volume: 1.1 },
+      { wave: 'noise', frequency: 900, slideTo: 6500, at: 0, seconds: 0.5, volume: 0.9 },
+      { wave: 'noise', frequency: 5000, slideTo: 700, at: 0.45, seconds: 0.7, volume: 0.6 },
+    ],
+    peak: 0.42,
+    limit: 1,
   },
   drink: {
     notes: [330, 415, 554].map((frequency, i) => ({

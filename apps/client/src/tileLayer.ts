@@ -19,6 +19,7 @@ interface Standing {
 const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.tree]: { name: 'objects/dead-tree/idle' },
   [Tile.well]: { name: 'objects/well/idle', fps: 5 },
+  [Tile.overflowingWell]: { name: 'objects/overflowing-well/idle', fps: 8 },
   [Tile.cottage]: { name: 'objects/cottage/idle' },
   [Tile.ruin]: { name: 'objects/ruin/idle' },
   [Tile.vault]: { name: 'objects/vault/idle', fps: 5 },
@@ -153,6 +154,11 @@ const GROUNDS: Ground[] = [
     edge: 'tiles/blacklands-edge/edge',
     rare: true,
     under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
+  },
+  {
+    base: 'tiles/spill/base',
+    rare: false,
+    under: [Tile.spill, Tile.spillFootprint, Tile.overflowingWell],
   },
   { base: 'tiles/road/base', rare: false, under: [Tile.road] },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
@@ -392,9 +398,11 @@ export function createTileLayer(
   }
 
   return {
-    redraw,
-    /** Shows tiles that somebody has just seen, and the fronts of the walls next to them. */
-    reveal(tiles: Vector[]) {
+    /**
+     * Shows tiles that have changed or that somebody has just seen, and those next to them, because
+     * the fronts of walls and the edges of the ground depend on their neighbours.
+     */
+    redrawAround(tiles: Vector[]) {
       const around = tiles.flatMap(({ x, y }) => [
         { x, y },
         ...NEIGHBOURS.map(([dx, dy]) => ({ x: x + dx, y: y + dy })),

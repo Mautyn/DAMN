@@ -189,18 +189,21 @@ body:has(> .side-panel:not([hidden])) > #status {
   width: calc(60 * var(--px));
 }
 
-/* High above the player, because it says what happens elsewhere. */
-#secrets,
-#nemesis {
+/* High above the player, because they say what happens elsewhere. */
+.notices {
   position: fixed;
   inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
-  margin: auto;
-  width: max-content;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--px));
+  align-items: center;
+  pointer-events: none;
+}
+.notice {
+  max-width: calc(200 * var(--px));
   padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: var(--color-0);
   color: var(--color-q);
-  pointer-events: none;
-  max-width: calc(200 * var(--px));
   text-align: center;
 }
 

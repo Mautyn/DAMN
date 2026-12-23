@@ -147,6 +147,13 @@ The town, vault, Moot Hall, Outlands and dungeons are separate instances in one 
 - The chest is a tile of the map. The message `chests` lists the open ones and is sent only when that changes. The loot consists of ordinary drops.
 - `phases` of a species in `monster.ts` are its other patterns by the HP left. `turn` and `fixed` of an attack make spirals and crosses. Bosses can use the same.
 
+### Wells that overflow
+
+- `apps/server/src/overflow.ts` has everything: when and where a well opens, its waves, who takes part and how the ground gets back to what it was. An `Instance` has them only after `allowOverflows()`, which `World` calls for the Outlands, so other places and the simulator stay as they are.
+- Each player counts down to the next well in `calm`, also across copies of the Outlands. It is not saved.
+- The well, the water and the chest are changed tiles, see `Changes`. The message `overflow` says where the nearest well is and in which stage. From it come the notice, the mark on the minimap and the sounds.
+- Its monsters have `overflow` in their `Spawn` and do not come back. The waves of each zone are the table `WAVES`. `againstWell` in `tools/sim/src/battles.ts` plays them.
+
 ### Dungeons
 
 - Which dungeons exist, their zones, levels, monsters and bosses, and which monster opens each of them, is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.

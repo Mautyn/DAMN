@@ -9,6 +9,7 @@ import type { Vector } from './movement.js';
 import type { CrownedState, Nemesis } from './nemesis.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
+import type { OverflowStage, OverflowState } from './overflow.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import { FEATS, type Feat } from './classItem.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
@@ -49,6 +50,7 @@ const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 21;
 const WAVE_BYTES = 4;
+const OVERFLOW_BYTES = 5;
 /** In place of the number of a special when an effect has none. */
 const NO_SPECIAL = 255;
 /** In place of a curse when a way down has none. */
@@ -222,6 +224,8 @@ export const Kind = {
   'iron-duck': 107,
   mimic: 108,
   'deathless-king': 109,
+  /** The miniboss of the wells that overflow. */
+  studnik: 120,
   firebird: 53,
   chernobog: 54,
   treasurer: 121,
@@ -395,6 +399,11 @@ export type ServerMessage =
   | { t: 'chests'; open: Vector[] }
   /** Tiles that have changed since `entered`, such as the gate of an arena or a flooded floor. */
   | { t: 'tiles'; tiles: TileChange[] }
+  /**
+   * The nearest well that overflows, or null without one. Sent when it reaches another stage, and
+   * when the player comes near or goes away.
+   */
+  | { t: 'overflow'; well: OverflowState | null }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** A wave spreads from here right now, see `WAVE`. */
@@ -497,6 +506,7 @@ const SERVER = {
   strikes: 18,
   feat: 20,
   coins: 31,
+  overflow: 40,
   streak: 32,
   descent: 43,
   nemesis: 41,
@@ -805,6 +815,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'overflow': {
+      const { well } = message;
+      view = frame(type, well ? OVERFLOW_BYTES : 0);
+      if (!well) break;
+      view.setUint16(1, packPosition(well.x));
+      view.setUint16(3, packPosition(well.y));
+      view.setUint8(5, well.stage);
+      break;
+    }
     case 'struck':
       view = frame(type, message.monsters.length * 4);
       message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
@@ -1062,6 +1081,12 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         x: view.getUint16(1) / POSITION_STEPS,
         y: view.getUint16(3) / POSITION_STEPS,
       };
+    case SERVER.overflow: {
+      if (data.length === 1) return { t: 'overflow', well: null };
+      const x = view.getUint16(1) / POSITION_STEPS;
+      const y = view.getUint16(3) / POSITION_STEPS;
+      return { t: 'overflow', well: { x, y, stage: view.getUint8(5) as OverflowStage } };
+    }
     case SERVER.strikes: {
       const from = new Reader(view);
       return {
