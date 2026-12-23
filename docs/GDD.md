@@ -186,7 +186,7 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 | Fights won | 13 | 70 | 341 | 944 | 1801 | 2973 |
 | Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | over 8 h |
 
-The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
+The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
 ## 6. Monsters
 
@@ -409,6 +409,12 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 | Mire | mire, bog (water) | willow, reeds, sunken skull | kikimora, wisp, toad | vodyanoy, the lord of the swamp |
 | Cinderlands | cinderlands | burnt tree, chimney, cinders | striga, noon witch, ember skull | zmey, a dragon |
 | Blacklands | blacklands | obelisk, ribs, thorns | great bies, great mora, great likho | Koshchei the Deathless |
+
+**Roads:** on the old paved roads players walk at 200% of their speed. Monsters and shots stay as fast as anywhere else.
+
+- Four roads leave the starting point diagonally. Each forks at the outer border of the Deepwood, so eight reach 60 tiles into the Blacklands ⚑. They wind, are at least 5 tiles wide and show as light lines on the minimap ⚑.
+- The way from the starting point to the Blacklands takes 32 to 39 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
+- No single monster lives on a road, and lairs are at least 8 tiles away from it ⚑. Those who live beside it still notice whoever passes, but cannot keep up.
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
 
@@ -810,4 +816,5 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.
-- Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf yelps, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. The leader of a group and a mighty monster are deeper than the regular monster they resemble and minions are higher ⚑.
+- A bow sounds like one: the limbs snap back, the string hums and the arrow leaves. Everything else that flies only cuts through the air ⚑.
+- Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf snarls, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. Voices are low and hoarse, never a clean whistle. The leader of a group and a mighty monster are deeper than the regular monster they resemble and minions are higher ⚑.

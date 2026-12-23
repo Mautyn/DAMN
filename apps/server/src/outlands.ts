@@ -12,6 +12,7 @@ import {
 import { build, isIn, planLairs, type Lair } from './lairs.js';
 import type { Spawn } from './monsters.js';
 import { createNoise, createRandom } from './random.js';
+import { pave, planRoads } from './roads.js';
 import { isClear } from './route.js';
 
 export const OUTLANDS_SIZE = 1024;
@@ -147,6 +148,9 @@ export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
       map.fill(tile, x, y);
     }
 
+  // Before the well and the lairs, which nothing may cut through.
+  pave(map, planRoads(CENTRE, seed + 3, lairs));
+
   // The well back to town, below the starting point.
   map.fill(Tile.cobble, CENTRE - 4, CENTRE + 4, 8, 7);
   // All 3 × 3 tiles, or the roof would hide whoever stands behind it.
@@ -258,8 +262,9 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const visitor = neighbours[Math.floor(randomKind() * neighbours.length)] ?? regular;
       const level = min + Math.floor(randomKind() * (max - min + 1));
       if (isEmpty) continue;
-      // Nor among plants, which would hide whoever lives there.
-      const isTaken = map.isSolid(x, y) || PLANTS.has(map.at(x, y));
+      const tile = map.at(x, y);
+      // Nor among plants, which would hide whoever lives there, nor in the way of those in a hurry.
+      const isTaken = map.isSolid(x, y) || PLANTS.has(tile) || tile === Tile.road;
       if (distance < MONSTER_FREE || isTaken) continue;
       // With room for the minions of a group.
       if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;

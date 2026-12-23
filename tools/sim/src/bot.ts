@@ -5,7 +5,7 @@ import {
   isInSight,
   middleOf,
   TICKS_PER_SECOND,
-  walk,
+  stride,
   type ClassId,
   type Vector,
 } from '@damn/shared';
@@ -217,7 +217,7 @@ export class Bot {
       /** Where this leads, tick by tick. */
       const path: Vector[] = [];
       for (let at: Vector = player; path.length < foresight; path.push(at))
-        at = walk(map, at, direction, speed);
+        at = stride(map, at, direction, speed);
       const end = path[ticks(FORESIGHT / 2) - 1] ?? player;
       const cost =
         10 * threats.filter((threat) => willHit(threat, path)).length +

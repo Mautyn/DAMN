@@ -15,6 +15,7 @@ import {
 import { expect, test } from 'vitest';
 import { isIn, LAIRS, planLairs } from './lairs.js';
 import { createOutlands, generateOutlands, OUTLANDS_SIZE, reachable } from './outlands.js';
+import { planRoads } from './roads.js';
 
 const CENTRE = OUTLANDS_SIZE / 2;
 const { map, monsters: everyone, lairs } = createOutlands();
@@ -53,7 +54,7 @@ test.each(ZONES.map(({ name, from }, i) => ({ name, from, ground: GROUNDS[i] as 
 );
 
 test('nothing stands around the starting point but the well', () => {
-  const allowed = new Set<Tile>([Tile.grass, Tile.cobble, Tile.footprint, Tile.well]);
+  const allowed = new Set<Tile>([Tile.grass, Tile.cobble, Tile.road, Tile.footprint, Tile.well]);
   expect([...count(0, 13).keys()].filter((tile) => !allowed.has(tile))).toEqual([]);
 });
 
@@ -208,6 +209,31 @@ test('every zone has its lairs, which do not touch and have only their own monst
       if (other !== lair) expect(corners.some((corner) => isIn(other, corner, 2))).toBe(false);
     expect(monsters.some((monster) => isIn(lair, monster))).toBe(false);
   }
+});
+
+test('eight roads lead from the starting point to the farthest zone, clear of lairs and monsters', () => {
+  const roads = planRoads(CENTRE, 25, lairs);
+  expect(roads).toHaveLength(8);
+  const farthest = ZONES.at(-1)?.from ?? 0;
+  for (const road of roads) {
+    // Without a gap from one end to the other, wide enough to stay on it.
+    for (const { x, y } of road.filter((at) => Math.hypot(at.x - CENTRE, at.y - CENTRE) > 14))
+      for (const [dx, dy] of [
+        [0, 0],
+        [2, 0],
+        [-2, 0],
+        [0, 2],
+        [0, -2],
+      ] as const)
+        expect(map.at(Math.floor(x) + dx, Math.floor(y) + dy)).toBe(Tile.road);
+    const end = road.at(-1) as Vector;
+    expect(Math.hypot(end.x - CENTRE, end.y - CENTRE)).toBeGreaterThan(farthest + 50);
+    expect(lairs.some((lair) => road.some((at) => isIn(lair, at, 8)))).toBe(false);
+  }
+  const waiting = monsters.filter(
+    ({ x, y, group }) => group === undefined && map.at(Math.floor(x), Math.floor(y)) === Tile.road,
+  );
+  expect(waiting).toEqual([]);
 });
 
 test('new players meet weak monsters before the guards of a lair', () => {

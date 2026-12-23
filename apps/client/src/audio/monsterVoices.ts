@@ -1,5 +1,5 @@
 import type { MonsterName } from '@damn/shared';
-import type { Note, Wave } from './synth.js';
+import { SAMPLE_RATE, type Note, type Wave } from './synth.js';
 
 /** What a monster sounds like. Being hurt is heard all the time, so it is short. */
 export interface Voice {
@@ -29,28 +29,62 @@ const series = (wave: Wave, frequencies: number[], step: number, volume: number,
     slide(wave, frequency, frequency * bend, step * 1.5, volume, { at: i * step, decay: step }),
   );
 
+/** Shapes of a throat: narrow ones croak and moan, wide ones bark and roar. */
+const NARROW = [260, 640, 1500];
+const HOLLOW = [310, 560, 1300];
+const WIDE = [420, 850, 1700];
+const SHARP = [680, 1200, 2100];
+
+/** What comes out of a throat. Even a small monster rattles rather than sings. */
+const growl = (
+  throat: number[],
+  frequency: number,
+  slideTo: number,
+  seconds: number,
+  volume: number,
+  more: Partial<Note> = {},
+) => slide('growl', frequency, slideTo, seconds, volume, { resonances: throat, ...more });
+/** Breath without a voice. */
+const breath = (throat: number[], seconds: number, volume: number, more: Partial<Note> = {}) =>
+  slide('noise', SAMPLE_RATE, SAMPLE_RATE, seconds, volume, { resonances: throat, ...more });
+/** Short growls one after another, like barks, sobs or laughter. */
+const barks = (throat: number[], frequencies: number[], step: number, volume: number, bend = 0.8) =>
+  frequencies.map((frequency, i) =>
+    growl(throat, frequency, frequency * bend, step * 1.3, volume, { at: i * step, decay: step }),
+  );
+
 // What the bodies are made of
-const flesh = (volume = 0.7) => slide('noise', 1800, 500, 0.09, volume, { decay: 0.03 });
-const thud = (seconds = 0.25, volume = 1) => slide('triangle', 130, 38, seconds, volume);
+const flesh = (volume = 0.7) => breath([520, 240], 0.09, volume, { decay: 0.03, opening: 0.5 });
+const thud = (seconds = 0.25, volume = 1) => slide('triangle', 110, 34, seconds, volume);
 const splash = (seconds = 0.12, volume = 0.6) =>
-  slide('noise', 4500, 900, seconds, volume, { decay: seconds / 2 });
+  breath([1100, 480], seconds, volume, { decay: seconds / 2, opening: 0.4 });
 /** Rising blips. */
-const bubbles = (frequencies: number[], step = 0.07, volume = 0.9) =>
+const bubbles = (frequencies: number[], step = 0.07, volume = 0.7) =>
   series('triangle', frequencies, step, volume, 1.7);
 /** Dry clicks, like bones that fall on each other. */
-const rattle = (frequencies: number[], step = 0.05, volume = 0.8) =>
-  series('pulse', frequencies, step, volume, 0.8).map((note) => ({ ...note, decay: 0.015 }));
+const rattle = (frequencies: number[], step = 0.05, volume = 1) =>
+  series('noise', frequencies, step, volume).map((note, i) => ({
+    ...note,
+    frequency: SAMPLE_RATE,
+    slideTo: SAMPLE_RATE,
+    resonances: [frequencies[i] as number, (frequencies[i] as number) * 2.3],
+    decay: 0.014,
+  }));
 /** Hollow knocks. */
 const knock = (frequencies: number[], step = 0.07, volume = 1.2) =>
   series('triangle', frequencies, step, volume, 0.75).map((note) => ({ ...note, decay: 0.03 }));
 const rustle = (seconds: number, volume = 0.6) =>
-  slide('noise', 11_000, 6000, seconds, volume, { decay: seconds / 2, tremble: 24 });
+  breath([1500, 800], seconds, volume, { decay: seconds / 2, tremble: 24, opening: 0.6 });
 const crackle = (seconds: number, volume = 0.7) =>
-  slide('noise', 6000, 1500, seconds, volume, { decay: seconds / 2, tremble: 38 });
+  slide('noise', 2600, 700, seconds, volume, {
+    resonances: [900, 420],
+    decay: seconds / 2,
+    tremble: 38,
+  });
 /** The parts do not fit together, which is what makes it metal. */
 const clang = (frequency: number, seconds: number, volume = 0.5) =>
   [1, 1.41, 2.76].map((ratio) =>
-    slide('pulse', frequency * ratio, frequency * ratio, seconds, volume / ratio, {
+    slide('triangle', frequency * ratio, frequency * ratio, seconds, volume / ratio, {
       decay: seconds / 3,
     }),
   );
@@ -62,6 +96,7 @@ function resize({ hurt, death, ...rest }: Voice, size: number): Voice {
       ...note,
       frequency: note.frequency / size,
       slideTo: (note.slideTo ?? note.frequency) / size,
+      ...(note.resonances && { resonances: note.resonances.map((value) => value / size) }),
       at: note.at * stretch,
       seconds: note.seconds * stretch,
       ...(note.decay && { decay: note.decay * stretch }),
@@ -75,94 +110,86 @@ const LESSER = 0.68;
 
 /** Moans from an empty throat. */
 const ghoul: Voice = {
-  hurt: [flesh(), slide('square', 150, 105, 0.2, 0.7, { tremble: 30 })],
+  hurt: [flesh(), growl(HOLLOW, 92, 64, 0.24, 1, { tremble: 15 })],
   death: [
     flesh(),
-    slide('square', 165, 58, 0.6, 0.7, { tremble: 22 }),
-    ...after(0.5, thud(0.22), flesh(0.5)),
+    growl(HOLLOW, 100, 42, 0.7, 1, { opening: 0.6 }),
+    ...after(0.55, thud(0.22), flesh(0.5)),
   ],
 };
-/** Yelps, and whines when it dies. */
+/** Snarls, and whines hoarsely when it dies. */
 const wolf: Voice = {
   hurt: [
     flesh(0.5),
-    slide('pulse', 520, 880, 0.06, 0.7),
-    ...after(0.05, slide('pulse', 880, 390, 0.12, 0.7)),
+    growl(WIDE, 105, 150, 0.08, 0.9, { opening: 1.4 }),
+    ...after(0.06, growl(WIDE, 150, 78, 0.18, 1, { opening: 0.7 })),
   ],
   death: [
     flesh(0.5),
-    slide('pulse', 480, 940, 0.09, 0.7),
-    ...after(0.08, slide('pulse', 940, 260, 0.5, 0.7, { decay: 0.35 })),
-    ...after(0.5, thud(0.18, 0.7)),
+    growl(WIDE, 100, 190, 0.14, 1, { opening: 1.4 }),
+    ...after(0.12, growl(WIDE, 190, 62, 0.55, 1, { decay: 0.4, opening: 0.55 })),
+    ...after(0.55, thud(0.18, 0.7)),
   ],
 };
 /** Croaks, and bursts when it dies. */
 const toad: Voice = {
-  hurt: [flesh(0.4), slide('pulse', 170, 240, 0.18, 1, { tremble: 34 })],
+  hurt: [flesh(0.4), growl(NARROW, 74, 96, 0.22, 1, { tremble: 26, opening: 1.3 })],
   death: [
-    slide('pulse', 210, 120, 0.4, 1, { tremble: 26 }),
-    ...after(0.36, splash(0.3, 0.9), ...bubbles([260, 340, 220], 0.08)),
+    growl(NARROW, 90, 52, 0.45, 1, { tremble: 20 }),
+    ...after(0.4, splash(0.3, 0.9), ...bubbles([180, 240, 150], 0.08)),
   ],
 };
 /** Bone that crackles, and goes out with a hiss. */
 const emberSkull: Voice = {
-  volume: 1.4,
-  hurt: [...rattle([1250, 950]), crackle(0.18)],
+  volume: 1.2,
+  hurt: [...rattle([820, 620]), crackle(0.2)],
   death: [
-    ...rattle([1400, 1150, 900, 700], 0.07),
-    slide('triangle', 420, 90, 0.4, 0.7),
-    ...after(0.2, slide('noise', 10_000, 2500, 0.55, 0.7, { decay: 0.2 })),
+    ...rattle([900, 760, 600, 470], 0.07),
+    growl(HOLLOW, 120, 45, 0.45, 0.7),
+    ...after(0.2, breath([1500, 700], 0.6, 0.7, { decay: 0.22, opening: 0.4 })),
   ],
 };
 /** A devil that grunts and bleats like a goat. */
 const bies: Voice = {
-  hurt: [flesh(0.5), slide('square', 230, 165, 0.2, 0.8, { tremble: 19 })],
+  hurt: [flesh(0.5), growl(WIDE, 100, 76, 0.24, 1, { tremble: 17, opening: 0.8 })],
   death: [
-    slide('square', 310, 250, 0.3, 0.7, { tremble: 15 }),
-    ...after(0.28, slide('square', 240, 62, 0.5, 0.9, { tremble: 24 }), crackle(0.4, 0.5)),
+    growl(WIDE, 132, 112, 0.3, 0.9, { tremble: 14 }),
+    ...after(0.28, growl(WIDE, 112, 40, 0.6, 1, { tremble: 19, opening: 0.5 }), crackle(0.4, 0.5)),
   ],
 };
-/** Shrieks on two notes that grate on each other. */
+/** Screeches hoarsely on two notes that grate on each other. */
 const striga: Voice = {
-  hurt: [flesh(0.4), slide('pulse', 1050, 760, 0.16, 0.6), slide('pulse', 1125, 800, 0.16, 0.4)],
+  hurt: [
+    flesh(0.4),
+    growl(SHARP, 215, 140, 0.22, 0.8, { opening: 0.75 }),
+    growl(SHARP, 168, 118, 0.22, 0.6, { opening: 0.75 }),
+  ],
   death: [
-    slide('pulse', 820, 1350, 0.14, 0.6),
-    slide('pulse', 870, 1440, 0.14, 0.4),
+    growl(SHARP, 160, 250, 0.16, 0.8, { opening: 1.25 }),
+    growl(SHARP, 128, 196, 0.16, 0.6, { opening: 1.25 }),
     ...after(
-      0.13,
-      slide('pulse', 1350, 280, 0.6, 0.6, { tremble: 17 }),
-      slide('pulse', 1440, 296, 0.6, 0.4),
+      0.14,
+      growl(SHARP, 250, 70, 0.7, 0.8, { opening: 0.45 }),
+      growl(SHARP, 196, 58, 0.7, 0.6, { tremble: 17, opening: 0.45 }),
     ),
   ],
 };
 /** Whispers behind its mask, which cracks in the end. */
 const mora: Voice = {
-  hurt: [
-    slide('triangle', 520, 370, 0.2, 1, { tremble: 16 }),
-    slide('triangle', 551, 392, 0.2, 0.8, { tremble: 16 }),
-  ],
+  hurt: [breath(HOLLOW, 0.25, 1, { tremble: 14, opening: 1.4 }), growl(HOLLOW, 118, 86, 0.25, 0.6)],
   death: [
-    slide('triangle', 390, 780, 0.45, 1, { tremble: 11 }),
-    slide('triangle', 413, 827, 0.45, 0.8, { tremble: 11 }),
-    ...after(
-      0.43,
-      slide('noise', 9000, 3000, 0.1, 1, { decay: 0.03 }),
-      ...rattle([2100, 1700, 1400]),
-    ),
-    ...after(0.45, slide('triangle', 600, 150, 0.4, 0.8, { tremble: 11 })),
+    breath(HOLLOW, 0.5, 1, { tremble: 11, opening: 1.7 }),
+    growl(HOLLOW, 90, 150, 0.45, 0.7, { opening: 1.4 }),
+    ...after(0.43, breath([1300, 600], 0.1, 1, { decay: 0.03 }), ...rattle([1100, 900, 720])),
+    ...after(0.47, growl(HOLLOW, 140, 48, 0.45, 0.9, { opening: 0.6 })),
   ],
 };
 /** Sobs. */
 const likho: Voice = {
-  volume: 0.6,
-  hurt: [
-    flesh(0.3),
-    slide('square', 340, 270, 0.09, 0.7),
-    ...after(0.1, slide('square', 300, 220, 0.12, 0.7)),
-  ],
+  hurt: [flesh(0.3), ...barks(HOLLOW, [128, 108], 0.12, 1)],
   death: [
-    ...series('square', [330, 350, 320], 0.13, 0.7, 0.8),
-    ...after(0.4, slide('square', 370, 95, 0.6, 0.8, { tremble: 8 })),
+    ...barks(HOLLOW, [125, 134, 120], 0.14, 1),
+    ...after(0.43, growl(HOLLOW, 140, 46, 0.65, 1, { tremble: 8, opening: 0.7 })),
   ],
 };
 
@@ -171,11 +198,11 @@ export const VOICES: Record<MonsterName, Voice> = {
   // Meadows
   /** Gurgles with its lungs full of water. */
   drowner: {
-    hurt: [splash(), slide('square', 190, 130, 0.17, 0.5, { tremble: 26 }), ...bubbles([310, 420])],
+    hurt: [splash(), growl(NARROW, 88, 62, 0.22, 1, { tremble: 24 }), ...bubbles([190, 260])],
     death: [
       splash(0.25),
-      slide('square', 210, 75, 0.5, 0.5, { tremble: 18 }),
-      ...after(0.2, ...bubbles([420, 330, 380, 250, 200], 0.09)),
+      growl(NARROW, 96, 40, 0.65, 1, { tremble: 17, opening: 0.7 }),
+      ...after(0.2, ...bubbles([260, 200, 240, 160, 130], 0.1)),
     ],
   },
   ghoul,
@@ -183,40 +210,34 @@ export const VOICES: Record<MonsterName, Voice> = {
   'lesser-ghoul': resize(ghoul, LESSER),
   /** Caws. */
   raven: {
-    hurt: [
-      slide('pulse', 780, 560, 0.13, 0.8, { tremble: 48 }),
-      slide('noise', 7000, 4000, 0.1, 0.4),
-    ],
+    volume: 0.8,
+    hurt: [growl(SHARP, 185, 140, 0.17, 1, { opening: 0.8 }), breath(SHARP, 0.12, 0.3)],
     death: [
-      slide('pulse', 860, 620, 0.13, 0.8, { tremble: 48 }),
-      ...after(0.16, slide('pulse', 740, 300, 0.32, 0.8, { tremble: 40 })),
+      growl(SHARP, 195, 150, 0.15, 1, { opening: 0.8 }),
+      ...after(0.18, growl(SHARP, 170, 72, 0.36, 1, { opening: 0.55 })),
       // The wings flap for the last time.
-      ...after(0.12, ...series('noise', [5000, 4200, 3400, 2600], 0.08, 0.6)),
+      ...after(0.16, flesh(0.6), ...after(0.1, flesh(0.5)), ...after(0.2, flesh(0.4))),
     ],
   },
   /** Has no voice, only straw and a pole that breaks. */
   scarecrow: {
-    hurt: [rustle(0.18, 0.9), ...knock([360])],
+    hurt: [rustle(0.2, 0.9), ...knock([240])],
     death: [
       rustle(0.7, 0.9),
-      ...knock([420, 310, 240], 0.09),
-      ...after(
-        0.3,
-        slide('noise', 2600, 700, 0.12, 1, { decay: 0.03 }),
-        ...knock([170, 130], 0.12),
-      ),
+      ...knock([280, 220, 170], 0.09),
+      ...after(0.3, breath([700, 1400], 0.12, 1, { decay: 0.03 }), ...knock([130, 95], 0.12)),
     ],
   },
   /** Hisses through its fangs, and turns into bats and dust. */
   upir: {
     hurt: [
-      slide('noise', 9000, 5000, 0.18, 0.6, { decay: 0.08 }),
-      slide('square', 310, 220, 0.18, 0.7),
+      breath([1400, 800], 0.22, 0.5, { decay: 0.1, opening: 0.7 }),
+      growl(WIDE, 112, 80, 0.24, 1),
     ],
     death: [
-      slide('square', 420, 110, 0.7, 0.7, { tremble: 9 }),
-      slide('noise', 9000, 2500, 0.9, 0.5, { decay: 0.4 }),
-      ...after(0.45, ...series('pulse', [1500, 1900, 1650, 2200, 1800, 2500], 0.08, 0.35, 1.2)),
+      growl(WIDE, 125, 44, 0.8, 1, { tremble: 9, opening: 0.6 }),
+      breath([1400, 800], 0.9, 0.5, { decay: 0.4, opening: 0.4 }),
+      ...after(0.45, ...barks(SHARP, [260, 300, 270, 320, 280], 0.09, 0.4, 1.2)),
     ],
   },
 
@@ -224,75 +245,86 @@ export const VOICES: Record<MonsterName, Voice> = {
   wolf,
   'great-wolf': resize(wolf, GREAT),
   'lesser-wolf': resize(wolf, LESSER),
-  /** Squeaks like a wet mushroom, and bursts into spores. */
+  /** Belches like a wet mushroom, and bursts into spores. */
   toadstool: {
-    hurt: [slide('triangle', 620, 1150, 0.09, 1), slide('noise', 3000, 1500, 0.05, 0.5)],
+    hurt: [
+      slide('triangle', 190, 330, 0.11, 0.7),
+      growl(NARROW, 110, 170, 0.13, 0.8, { opening: 1.5 }),
+    ],
     death: [
-      slide('triangle', 700, 1500, 0.12, 1),
+      growl(NARROW, 110, 210, 0.16, 1, { opening: 1.6 }),
       ...after(
-        0.12,
-        slide('triangle', 300, 70, 0.14, 1.2),
-        slide('noise', 5000, 9000, 0.5, 0.8, { decay: 0.16 }),
+        0.15,
+        slide('triangle', 190, 50, 0.16, 1.2),
+        breath([900, 1700], 0.5, 0.8, { decay: 0.16, opening: 1.4 }),
       ),
     ],
   },
   /** A stump: knocks and creaks, and falls like a tree. */
   leshy: {
-    hurt: [...knock([330, 250]), slide('square', 95, 125, 0.18, 0.4, { tremble: 42 })],
+    hurt: [...knock([240, 180]), growl(WIDE, 44, 62, 0.24, 0.9)],
     death: [
-      slide('square', 85, 150, 0.4, 0.5, { tremble: 32 }),
-      ...after(
-        0.36,
-        slide('noise', 3500, 900, 0.12, 1, { decay: 0.04 }),
-        ...knock([380, 280, 200]),
-      ),
-      ...after(0.55, thud(0.3, 1.2), rustle(0.35)),
+      growl(WIDE, 38, 72, 0.45, 1, { opening: 1.3 }),
+      ...after(0.4, breath([800, 1500], 0.12, 1, { decay: 0.04 }), ...knock([280, 210, 150])),
+      ...after(0.6, thud(0.3, 1.2), rustle(0.35)),
     ],
   },
   /** Bellows like a stag from under its leaves. */
   borovoy: {
-    hurt: [...knock([520, 400], 0.05, 0.8), slide('square', 140, 185, 0.2, 0.7), rustle(0.15, 0.5)],
+    hurt: [
+      ...knock([340, 260], 0.05, 0.8),
+      growl(HOLLOW, 78, 104, 0.24, 1, { opening: 1.2 }),
+      rustle(0.15, 0.4),
+    ],
     death: [
-      slide('square', 150, 260, 0.25, 0.8),
-      ...after(0.23, slide('square', 260, 70, 0.7, 0.8, { tremble: 11 })),
-      ...after(0.7, ...knock([520, 400, 300], 0.08), rustle(0.5, 0.8), thud(0.3)),
+      growl(HOLLOW, 80, 135, 0.28, 1, { opening: 1.4 }),
+      ...after(0.26, growl(HOLLOW, 135, 42, 0.75, 1, { tremble: 10, opening: 0.6 })),
+      ...after(0.75, ...knock([340, 260, 200], 0.08), rustle(0.5, 0.7), thud(0.3)),
     ],
   },
   /** Growls, and howls one last time. */
   werewolf: {
-    hurt: [flesh(), slide('square', 125, 82, 0.24, 1, { tremble: 36 })],
+    hurt: [flesh(), growl(WIDE, 78, 52, 0.28, 1, { opening: 0.75 })],
     death: [
-      slide('square', 110, 80, 0.3, 0.8, { tremble: 34 }),
+      growl(WIDE, 72, 56, 0.32, 1),
       ...after(
-        0.25,
-        slide('pulse', 210, 440, 0.3, 0.8),
-        slide('pulse', 440, 420, 0.4, 0.8, { at: 0.28 }),
-        slide('pulse', 420, 130, 0.5, 0.8, { at: 0.66 }),
+        0.28,
+        growl(HOLLOW, 95, 185, 0.3, 0.9, { opening: 1.3 }),
+        growl(HOLLOW, 185, 172, 0.42, 0.9, { at: 0.28 }),
+        growl(HOLLOW, 172, 52, 0.55, 0.9, { at: 0.68, opening: 0.6 }),
       ),
-      ...after(1.3, thud(0.35, 1.2)),
+      ...after(1.35, thud(0.35, 1.2)),
     ],
   },
 
   // Mire
-  /** Clucks like a hen. */
+  /** Clucks like a hen with a sore throat. */
   kikimora: {
-    hurt: [slide('pulse', 620, 480, 0.05, 0.8), ...after(0.06, slide('pulse', 560, 900, 0.1, 0.8))],
+    hurt: [
+      growl(SHARP, 170, 130, 0.07, 1),
+      ...after(0.08, growl(SHARP, 140, 205, 0.13, 1, { opening: 1.2 })),
+    ],
     death: [
-      ...series('pulse', [640, 600, 660], 0.08, 0.8, 0.75),
-      ...after(0.25, slide('pulse', 640, 1100, 0.1, 0.8)),
-      ...after(0.34, slide('pulse', 1100, 330, 0.3, 0.8, { tremble: 21 }), rustle(0.3, 0.5)),
+      ...barks(SHARP, [170, 155, 175], 0.09, 1),
+      ...after(0.28, growl(SHARP, 165, 240, 0.12, 1, { opening: 1.2 })),
+      ...after(
+        0.38,
+        growl(SHARP, 240, 75, 0.36, 1, { tremble: 19, opening: 0.55 }),
+        rustle(0.3, 0.4),
+      ),
     ],
   },
-  /** A cold flame that rings like glass, and is blown out. */
+  /** A cold flame that hums like thick glass, and is blown out. */
   wisp: {
     hurt: [
-      slide('triangle', 1250, 1480, 0.2, 1, { decay: 0.09 }),
-      slide('triangle', 1870, 2200, 0.2, 0.5, { decay: 0.06 }),
+      slide('triangle', 520, 600, 0.22, 1, { decay: 0.1 }),
+      slide('triangle', 780, 890, 0.22, 0.4, { decay: 0.07 }),
+      breath(HOLLOW, 0.2, 0.4, { decay: 0.08 }),
     ],
     death: [
-      slide('triangle', 1600, 420, 0.65, 1, { tremble: 13 }),
-      slide('triangle', 2400, 630, 0.65, 0.5, { tremble: 13 }),
-      slide('noise', 4000, 10_000, 0.4, 0.3, { decay: 0.2 }),
+      slide('triangle', 640, 170, 0.7, 0.8, { tremble: 13 }),
+      slide('triangle', 960, 250, 0.7, 0.3, { tremble: 13 }),
+      breath(HOLLOW, 0.6, 0.8, { decay: 0.3, opening: 1.8 }),
     ],
   },
   toad,
@@ -300,20 +332,20 @@ export const VOICES: Record<MonsterName, Voice> = {
   'lesser-toad': resize(toad, LESSER),
   /** Bubbles deep in its belly. */
   vodyanoy: {
-    hurt: [splash(), slide('square', 105, 75, 0.22, 0.7, { tremble: 20 }), ...bubbles([190, 250])],
+    hurt: [splash(), growl(NARROW, 60, 45, 0.27, 1, { tremble: 18 }), ...bubbles([130, 175])],
     death: [
-      slide('square', 125, 48, 0.8, 0.8, { tremble: 14 }),
-      ...bubbles([240, 190, 270, 160, 210, 130], 0.12),
-      ...after(0.7, splash(0.5, 1), thud(0.3)),
+      growl(NARROW, 68, 30, 0.9, 1, { tremble: 13, opening: 0.7 }),
+      ...bubbles([170, 130, 190, 115, 150, 95], 0.12),
+      ...after(0.75, splash(0.5, 1), thud(0.3)),
     ],
   },
   /** Cackles even when it hurts. */
   'bog-hag': {
-    hurt: series('pulse', [560, 470], 0.09, 0.8, 0.8),
+    hurt: barks(WIDE, [165, 135], 0.11, 1),
     death: [
-      ...series('pulse', [520, 580, 640, 720, 800], 0.1, 0.8, 0.8),
-      ...after(0.5, slide('pulse', 900, 160, 0.7, 0.8, { tremble: 16 })),
-      ...after(0.9, splash(0.4), ...bubbles([300, 240, 190], 0.1)),
+      ...barks(WIDE, [140, 152, 166, 182, 198], 0.11, 1),
+      ...after(0.55, growl(WIDE, 205, 50, 0.75, 1, { tremble: 15, opening: 0.55 })),
+      ...after(0.95, splash(0.4), ...bubbles([200, 160, 125], 0.1)),
     ],
   },
 
@@ -321,15 +353,12 @@ export const VOICES: Record<MonsterName, Voice> = {
   striga,
   /** Sighs like hot wind, and drops the sickle. */
   'noon-witch': {
-    hurt: [
-      slide('triangle', 760, 560, 0.2, 1, { tremble: 12 }),
-      slide('noise', 7000, 3500, 0.18, 0.35),
-    ],
+    hurt: [breath(WIDE, 0.24, 0.8, { opening: 0.7 }), growl(WIDE, 150, 108, 0.24, 0.6)],
     death: [
-      slide('triangle', 700, 980, 0.18, 1),
-      ...after(0.16, slide('triangle', 980, 260, 0.6, 1, { tremble: 9 })),
-      slide('noise', 3000, 8000, 0.7, 0.35),
-      ...after(0.6, ...clang(1500, 0.3, 0.6)),
+      growl(WIDE, 130, 175, 0.2, 0.8, { opening: 1.3 }),
+      ...after(0.18, growl(WIDE, 175, 58, 0.65, 0.8, { tremble: 9, opening: 0.6 })),
+      breath(WIDE, 0.8, 0.7, { opening: 0.6 }),
+      ...after(0.62, ...clang(680, 0.3, 0.5)),
     ],
   },
   'ember-skull': emberSkull,
@@ -337,25 +366,22 @@ export const VOICES: Record<MonsterName, Voice> = {
   'lesser-ember-skull': resize(emberSkull, LESSER),
   /** Roars and spits fire. */
   zmey: {
-    hurt: [
-      slide('square', 175, 110, 0.24, 0.9, { tremble: 28 }),
-      slide('noise', 3500, 1200, 0.2, 0.7),
-    ],
+    hurt: [growl(WIDE, 84, 56, 0.28, 1, { opening: 0.7 }), crackle(0.24, 0.6)],
     death: [
-      slide('square', 130, 240, 0.2, 0.9, { tremble: 28 }),
-      ...after(0.18, slide('square', 240, 50, 0.9, 0.9, { tremble: 21 }), crackle(0.9, 1)),
-      ...after(0.95, thud(0.35, 1.4)),
+      growl(WIDE, 70, 118, 0.22, 1, { opening: 1.4 }),
+      ...after(0.2, growl(WIDE, 118, 32, 0.95, 1, { opening: 0.45 }), crackle(0.9, 0.8)),
+      ...after(1, thud(0.35, 1.4)),
     ],
   },
   /** An anvil with a grunt. */
   'ash-smith': {
-    hurt: [...clang(620, 0.22), slide('square', 120, 85, 0.18, 0.7, { tremble: 24 })],
+    hurt: [...clang(390, 0.24, 0.6), growl(HOLLOW, 72, 52, 0.22, 1)],
     death: [
-      slide('square', 140, 45, 0.9, 0.8, { tremble: 18 }),
-      crackle(0.8),
+      growl(HOLLOW, 80, 32, 0.9, 1, { tremble: 16, opening: 0.7 }),
+      crackle(0.8, 0.5),
       // The hammer falls, and bounces once.
-      ...after(0.75, thud(0.3, 1.2), ...clang(520, 0.6, 0.8)),
-      ...after(1, ...clang(560, 0.4, 0.4)),
+      ...after(0.75, thud(0.3, 1.2), ...clang(340, 0.6, 0.8)),
+      ...after(1, ...clang(365, 0.4, 0.4)),
     ],
   },
 
@@ -368,24 +394,23 @@ export const VOICES: Record<MonsterName, Voice> = {
   'great-likho': resize(likho, GREAT),
   /** Bones, and the crown that rolls away. */
   koshchei: {
-    hurt: [...rattle([1050, 820, 930], 0.045), slide('square', 95, 75, 0.17, 0.6)],
+    hurt: [...rattle([700, 540, 620], 0.045), growl(HOLLOW, 58, 46, 0.22, 0.9)],
     death: [
-      slide('square', 125, 55, 0.6, 0.7, { tremble: 13 }),
-      ...after(0.3, ...rattle([1200, 950, 1100, 800, 900, 650, 500], 0.065, 1)),
-      ...after(0.75, ...clang(1250, 0.45, 0.5)),
-      ...after(0.95, ...clang(1400, 0.35, 0.3)),
+      growl(HOLLOW, 74, 36, 0.7, 1, { tremble: 12 }),
+      ...after(0.3, ...rattle([800, 640, 740, 540, 600, 440, 340], 0.065, 1.1)),
+      ...after(0.75, ...clang(620, 0.45, 0.5)),
+      ...after(0.95, ...clang(690, 0.35, 0.3)),
     ],
   },
   /** Bones that echo in an empty shrine. */
   'bone-priest': {
-    volume: 1.2,
-    hurt: [...rattle([700, 540]), ...knock([260], 0.12, 1)],
+    hurt: [...rattle([480, 370]), ...knock([190], 0.12, 1), growl(NARROW, 66, 54, 0.2, 0.5)],
     death: [
       // A chant that falls apart.
-      slide('triangle', 147, 139, 0.6, 1),
-      slide('triangle', 220, 208, 0.6, 0.8),
-      ...after(0.55, slide('triangle', 139, 44, 0.8, 1.2, { tremble: 10 })),
-      ...after(0.6, ...rattle([900, 700, 820, 600, 680, 480, 400, 330], 0.085, 0.9)),
+      growl(NARROW, 73, 69, 0.6, 0.9),
+      slide('triangle', 110, 104, 0.6, 0.7),
+      ...after(0.55, growl(NARROW, 69, 30, 0.8, 1, { tremble: 10, opening: 0.7 })),
+      ...after(0.6, ...rattle([620, 480, 560, 410, 470, 330, 280, 230], 0.085, 1)),
     ],
   },
 
@@ -394,33 +419,32 @@ export const VOICES: Record<MonsterName, Voice> = {
   'drowner-king': {
     hurt: [
       splash(0.16),
-      slide('square', 88, 62, 0.26, 0.9, { tremble: 22 }),
-      ...bubbles([150, 210], 0.08),
+      growl([240, 560, 1300], 50, 36, 0.3, 1, { tremble: 20 }),
+      ...bubbles([105, 145], 0.08),
     ],
     death: [
-      slide('square', 110, 72, 0.6, 0.9, { tremble: 17 }),
-      ...after(0.55, slide('square', 98, 33, 1.1, 0.9, { tremble: 12 })),
-      ...after(0.3, ...bubbles([210, 160, 240, 140, 190, 120, 160, 100], 0.15)),
-      ...after(1.3, thud(0.5, 1.6), splash(0.8, 1.1), ...clang(310, 0.8, 0.7)),
+      growl([240, 560, 1300], 60, 42, 0.6, 1, { opening: 1.4 }),
+      ...after(0.55, growl([340, 780, 1800], 54, 24, 1.1, 1, { tremble: 11, opening: 0.5 })),
+      ...after(0.3, ...bubbles([150, 115, 170, 100, 135, 85, 115, 75], 0.15, 0.6)),
+      ...after(1.3, thud(0.5, 1.6), splash(0.8, 1.1), ...clang(210, 0.8, 0.7)),
     ],
   },
-  /** The shriek of the strigas from a far bigger throat. */
+  /** The screech of the strigas from a far bigger throat. */
   'striga-mother': {
     hurt: resize(striga, GREAT).hurt,
     death: [
-      slide('pulse', 540, 1050, 0.3, 0.7),
-      slide('pulse', 573, 1120, 0.3, 0.5),
+      growl(WIDE, 90, 170, 0.32, 0.9, { opening: 1.4 }),
+      growl(WIDE, 70, 130, 0.32, 0.7, { opening: 1.4 }),
       ...after(
-        0.28,
-        slide('pulse', 1050, 880, 0.5, 0.7, { tremble: 19 }),
-        slide('pulse', 1120, 930, 0.5, 0.5, { tremble: 19 }),
+        0.3,
+        growl(SHARP, 170, 145, 0.5, 0.9),
+        growl(SHARP, 130, 112, 0.5, 0.7, { tremble: 17 }),
       ),
       ...after(
-        0.76,
-        slide('pulse', 880, 95, 1, 0.7, { tremble: 13 }),
-        slide('pulse', 930, 101, 1, 0.5),
+        0.78,
+        growl(SHARP, 145, 34, 1, 0.9, { opening: 0.4 }),
+        growl(SHARP, 112, 28, 1, 0.7, { tremble: 13, opening: 0.4 }),
       ),
-      ...after(0.9, ...series('noise', [3600, 3200, 2800, 2400, 2000], 0.13, 0.7)),
       ...after(1.6, thud(0.4, 1.4)),
     ],
   },
@@ -428,15 +452,15 @@ export const VOICES: Record<MonsterName, Voice> = {
   /** A devil in a ring of stone, which falls apart. */
   'well-bies': {
     hurt: [
-      ...knock([210, 160], 0.06, 1),
-      slide('square', 92, 64, 0.26, 0.9, { tremble: 24 }),
+      ...knock([160, 120], 0.06, 1),
+      growl([300, 680, 1400], 56, 40, 0.3, 1, { tremble: 18 }),
       flesh(0.5),
     ],
     death: [
-      slide('square', 100, 165, 0.35, 0.9, { tremble: 26 }),
-      ...after(0.33, slide('square', 165, 30, 1.4, 1, { tremble: 15 })),
-      ...after(0.6, ...knock([260, 200, 230, 160, 180, 130, 110], 0.14, 1.3)),
-      ...after(0.6, slide('noise', 2200, 350, 1.4, 0.9, { decay: 0.7 })),
+      growl([300, 680, 1400], 58, 92, 0.38, 1, { opening: 1.5 }),
+      ...after(0.36, growl([450, 1000, 2000], 92, 22, 1.4, 1, { opening: 0.4 })),
+      ...after(0.6, ...knock([200, 155, 175, 120, 140, 100, 85], 0.14, 1.2)),
+      ...after(0.6, breath([420, 200], 1.4, 0.9, { decay: 0.7, opening: 0.5 })),
       ...after(1.6, thud(0.5, 1.8)),
     ],
   },

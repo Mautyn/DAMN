@@ -5,7 +5,7 @@ import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from
 type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
-  'shoot' | 'loot' | 'levelUp' | 'death' | 'travel' | 'item' | 'explosion' | 'drink';
+  'shoot' | 'bow' | 'loot' | 'levelUp' | 'death' | 'travel' | 'item' | 'explosion' | 'drink';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -43,15 +43,58 @@ const MONSTER_EFFECTS = Object.fromEntries(
   ]),
 ) as Record<MonsterEffect, Effect>;
 
+/** Hisses at every frequency alike, for resonances to choose from. */
+const AIR = { wave: 'noise', frequency: SAMPLE_RATE } as const;
+
 /** The effects heard all the time are short and quiet, the rare ones may stand out. */
 export const EFFECTS: Record<EffectName, Effect> = {
   ...MONSTER_EFFECTS,
   shoot: {
     notes: [
-      { wave: 'noise', frequency: 3000, slideTo: 9000, at: 0, seconds: 0.12, volume: 0.6 },
-      { wave: 'triangle', frequency: 420, slideTo: 150, at: 0, seconds: 0.1, volume: 0.8 },
+      // The air it cuts through.
+      { ...AIR, resonances: [500, 1000], opening: 1.5, at: 0, seconds: 0.14, volume: 0.8 },
+      { wave: 'triangle', frequency: 210, slideTo: 80, at: 0, seconds: 0.1, volume: 0.7 },
     ],
     peak: 0.22,
+    limit: 4,
+  },
+  bow: {
+    notes: [
+      // The limbs snap back,
+      {
+        wave: 'triangle',
+        frequency: 150,
+        slideTo: 65,
+        at: 0,
+        seconds: 0.09,
+        volume: 1,
+        decay: 0.04,
+      },
+      { ...AIR, resonances: [1300, 600], at: 0, seconds: 0.03, volume: 0.9, decay: 0.01 },
+      // the string hums,
+      {
+        wave: 'pulse',
+        frequency: 118,
+        slideTo: 104,
+        resonances: [360, 720, 1400],
+        opening: 0.6,
+        at: 0.004,
+        seconds: 0.26,
+        volume: 0.9,
+        decay: 0.06,
+      },
+      // and the arrow leaves.
+      {
+        ...AIR,
+        resonances: [1500, 800],
+        opening: 0.4,
+        at: 0.02,
+        seconds: 0.2,
+        volume: 0.45,
+        decay: 0.09,
+      },
+    ],
+    peak: 0.3,
     limit: 4,
   },
   item: {

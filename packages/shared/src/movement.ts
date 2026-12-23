@@ -1,4 +1,4 @@
-import type { TileMap } from './map.js';
+import { Tile, type TileMap } from './map.js';
 
 /**
  * Walking happens in steps of one server tick. The client predicts its own steps with this very
@@ -15,6 +15,8 @@ export interface Vector {
 /** The part of a character that collides: a box standing on the point under its feet. */
 const HALF_WIDTH = 0.3;
 const HEIGHT = 0.4;
+/** How many times faster players walk on a road. A whole number, see `stride`. */
+export const ROAD_PACE = 2;
 /** Touching a wall is not overlapping it, also after rounding errors. */
 const EPSILON = 1e-6;
 
@@ -53,4 +55,19 @@ export function walk(map: TileMap, from: Vector, direction: Vector, speed: numbe
   else y += dy;
 
   return { x, y };
+}
+
+/** How many times faster than elsewhere a player walks from this point. */
+export const paceAt = (map: TileMap, { x, y }: Vector) =>
+  map.at(Math.floor(x), Math.floor(y)) === Tile.road ? ROAD_PACE : 1;
+
+/**
+ * Moves a player by one tick, faster if it starts on a road. The faster step is a few ordinary
+ * ones, because a single long one could jump over a wall. Monsters only ever `walk`.
+ */
+export function stride(map: TileMap, from: Vector, direction: Vector, speed: number): Vector {
+  const pace = paceAt(map, from);
+  let at = from;
+  for (let i = 0; i < pace; i++) at = walk(map, at, direction, speed);
+  return at;
 }
