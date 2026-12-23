@@ -20,6 +20,8 @@ const COLOURS = {
 const GROUND: Partial<Record<Tile, string>> = {
   [Tile.grass]: '#324a35',
   [Tile.flowers]: '#324a35',
+  [Tile.path]: '#4a2b26',
+  [Tile.pond]: '#264763',
   [Tile.cobble]: '#4b4859',
   [Tile.cat]: '#4b4859',
   [Tile.deepwood]: '#20342a',

@@ -6,16 +6,21 @@ import { hash } from './hash.js';
  * that there is something under its paws, so it fails when a new picture needs another place.
  */
 export const PERCHES: Partial<Record<Tile, { x: number; height: number }>> = {
-  [Tile.bench]: { x: 0, height: 5 },
-  [Tile.rankingBoard]: { x: 13, height: 27 },
-  [Tile.stallFood]: { x: -6, height: 38 },
-  [Tile.stallMagic]: { x: 6, height: 38 },
-  [Tile.stallCloth]: { x: -6, height: 38 },
-  [Tile.stallFruit]: { x: 6, height: 38 },
-  [Tile.cottage]: { x: -4, height: 38 },
-  [Tile.cart]: { x: 0, height: 21 },
-  [Tile.crate]: { x: 0, height: 14 },
-  [Tile.barrel]: { x: 0, height: 16 },
+  [Tile.bench]: { x: 0, height: 9 },
+  [Tile.rankingBoard]: { x: 13, height: 44 },
+  [Tile.stallFood]: { x: -4, height: 46 },
+  [Tile.stallMagic]: { x: 0, height: 42 },
+  [Tile.stallCloth]: { x: -8, height: 45 },
+  [Tile.stallFruit]: { x: 4, height: 47 },
+  [Tile.cottage]: { x: -4, height: 48 },
+  [Tile.tallCottage]: { x: 0, height: 60 },
+  [Tile.longCottage]: { x: 0, height: 48 },
+  [Tile.hut]: { x: 0, height: 36 },
+  [Tile.cart]: { x: -3, height: 30 },
+  [Tile.haystack]: { x: 0, height: 26 },
+  [Tile.woodpile]: { x: -2, height: 22 },
+  [Tile.crate]: { x: 0, height: 17 },
+  [Tile.barrel]: { x: 0, height: 19 },
 };
 /** It sits on the ground by these. */
 const PLACES = new Set<Tile>([Tile.cat, Tile.lamp]);

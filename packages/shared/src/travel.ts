@@ -41,7 +41,7 @@ const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
 /** The tiles an object takes, around its bottom middle tile. */
 const SIZES = {
   [Tile.well]: { left: 1, right: 1, above: 2 },
-  [Tile.vault]: { left: 2, right: 2, above: 3 },
+  [Tile.vault]: { left: 3, right: 3, above: 4 },
   [Tile.chest]: { left: 1, right: 1, above: 1 },
   [Tile.rankingBoard]: { left: 1, right: 1, above: 1 },
 } as Partial<Record<Tile, { left: number; right: number; above: number }>>;

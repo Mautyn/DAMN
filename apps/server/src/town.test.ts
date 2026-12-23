@@ -7,7 +7,7 @@ import { World } from './world.js';
 /** The ground around the objects that take more than one tile. */
 const LARGE = new Map<Tile, Tile>([
   [Tile.well, Tile.footprint],
-  [Tile.vault, Tile.footprint],
+  [Tile.vault, Tile.grassFootprint],
   [Tile.rankingBoard, Tile.footprint],
   [Tile.cottage, Tile.grassFootprint],
   [Tile.ruin, Tile.grassFootprint],
@@ -19,6 +19,19 @@ const LARGE = new Map<Tile, Tile>([
   [Tile.stallFruit, Tile.footprint],
   [Tile.flowerbed, Tile.footprint],
   [Tile.cart, Tile.grassFootprint],
+  [Tile.tallCottage, Tile.grassFootprint],
+  [Tile.longCottage, Tile.grassFootprint],
+  [Tile.hut, Tile.grassFootprint],
+  [Tile.windmill, Tile.grassFootprint],
+  [Tile.hearthRuin, Tile.grassFootprint],
+  [Tile.fallenLog, Tile.grassFootprint],
+  [Tile.haystack, Tile.grassFootprint],
+  [Tile.woodpile, Tile.grassFootprint],
+  [Tile.beehives, Tile.grassFootprint],
+  [Tile.laundry, Tile.grassFootprint],
+  [Tile.garden, Tile.grassFootprint],
+  [Tile.trough, Tile.grassFootprint],
+  [Tile.boat, Tile.grassFootprint],
 ]);
 const FOOTPRINTS = new Set<Tile>([Tile.footprint, Tile.grassFootprint]);
 
@@ -41,7 +54,8 @@ test('nobody can stand behind a large object, where it would hide them', () => {
       expected.fill(tile, x, y);
     }
   // Players can stand next to its trunk, but not behind its crown.
-  for (const { x, y } of find(Tile.linden)) expected.fill(Tile.grassFootprint, x - 1, y - 2, 3, 2);
+  for (const tree of [Tile.linden, Tile.oak, Tile.birch, Tile.pine])
+    for (const { x, y } of find(tree)) expected.fill(Tile.grassFootprint, x - 1, y - 2, 3, 2);
   const large = (of: TileMap) =>
     ([...of.tiles] as Tile[]).map((tile) => (FOOTPRINTS.has(tile) || LARGE.has(tile) ? tile : 0));
   expect(large(map)).toEqual(large(expected));
@@ -76,6 +90,16 @@ test.each([
   expect(others).toEqual([]);
   if (!object) throw new Error('It is missing');
   expect(nextWaypoint(map, spawn, { x: object.x + 0.5, y: object.y + 1.5 })).not.toBeNull();
+});
+
+test('players can walk up to every house', () => {
+  const doors = [Tile.cottage, Tile.tallCottage, Tile.longCottage, Tile.hut, Tile.windmill];
+  for (const tile of doors) {
+    const found = find(tile);
+    expect(found.length).toBeGreaterThan(0);
+    for (const { x, y } of found)
+      expect(nextWaypoint(map, spawn, { x: x + 0.5, y: y + 1.5 }), `${x}, ${y}`).not.toBeNull();
+  }
 });
 
 test('players enter a town without monsters', () => {

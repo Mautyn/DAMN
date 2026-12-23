@@ -3,7 +3,7 @@ import { signInToPlay } from './account.js';
 import { enter, watch } from './game.js';
 
 /** The middle of the board. Its prompt appears up to 2.4 tiles to either side. */
-const BOARD_X = 31.5;
+const BOARD_X = 42.5;
 
 /** Holds a key until the condition holds. */
 async function walk(page: Page, key: string, until: () => Promise<boolean> | boolean) {
@@ -27,9 +27,9 @@ for (const [width, height] of [
 
     const me = () => seen.players.find(({ id }) => id === seen.self);
     const board = page.getByRole('dialog', { name: 'Ranking' });
-    // Between the well and the lamps, above the stalls, and up to the board.
-    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
-    await walk(page, 'KeyD', () => (me()?.x ?? 0) > 31);
+    // Between the well and the lamps, and up to the board.
+    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 25.8);
+    await walk(page, 'KeyD', () => (me()?.x ?? 0) > 41);
     // A slow page lets go of the key late, even as far as the next lamp, so the player goes back in
     // steps, each after the one before has ended.
     await expect(async () => {

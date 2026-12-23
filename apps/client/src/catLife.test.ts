@@ -60,12 +60,19 @@ test('a map without its home has no cat', () => {
   expect(createCatLife(new TileMap(5, 5))).toBeNull();
 });
 
+/** The pictures that are not named like their tiles. */
+const PICTURES: Record<string, string> = {
+  tallCottage: 'cottage-tall',
+  longCottage: 'cottage-long',
+  hut: 'cottage-hut',
+};
+
 test('it lies on something on every perch', () => {
   /** Half of the width of its body. */
   const REACH = 6;
   for (const [tile, { x, height }] of Object.entries(PERCHES)) {
     const name = Object.entries(Tile).find(([, id]) => id === Number(tile))?.[0] ?? '';
-    const id = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    const id = PICTURES[name] ?? name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
     const file = new URL(`../../../packages/art/sprites/objects/${id}.sprite`, import.meta.url);
     const sprite = parseSprite(`objects/${id}`, readFileSync(file, 'utf8'));
     for (const [frame, rows] of sprite.frames) {

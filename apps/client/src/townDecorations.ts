@@ -12,7 +12,7 @@ const GARLANDS: { dx: number; dy: number; name: AnimationName; fps?: number; fli
   { dx: 6, dy: -1, name: 'objects/garland-pennants/idle', flip: true },
 ];
 /** Pixels from the ground to the hook of a lamp. */
-const HOOK = 30;
+const HOOK = 35;
 /** Pixels from the bottom of the well up to the middle of the rings around it. */
 const WELL_MIDDLE = 14;
 

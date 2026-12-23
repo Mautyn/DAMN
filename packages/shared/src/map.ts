@@ -104,6 +104,32 @@ export const Tile = {
   vaultShelf: 67,
   armourStand: 68,
   goldHeap: 69,
+
+  // More of Wellrim. 70 to 79 belong to the vault.
+  /** A trodden path. */
+  path: 80,
+  /** Water too deep to walk through. */
+  pond: 81,
+  tallCottage: 82,
+  longCottage: 83,
+  hut: 84,
+  windmill: 85,
+  hearthRuin: 86,
+  birch: 87,
+  oak: 88,
+  pine: 89,
+  bush: 90,
+  boulder: 91,
+  fallenLog: 92,
+  haystack: 93,
+  woodpile: 94,
+  idol: 95,
+  beehives: 96,
+  laundry: 97,
+  garden: 98,
+  scarecrow: 99,
+  trough: 100,
+  boat: 101,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -131,6 +157,7 @@ const WALKABLE = new Set<Tile>([
   Tile.shaft,
   Tile.waking,
   Tile.road,
+  Tile.path,
 ]);
 
 /**
@@ -139,7 +166,7 @@ const WALKABLE = new Set<Tile>([
  */
 const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.well, [3, 3]],
-  [Tile.vault, [5, 4]],
+  [Tile.vault, [7, 5]],
   [Tile.chest, [3, 2]],
   [Tile.rankingBoard, [3, 2]],
   [Tile.cottage, [3, 3]],
@@ -155,6 +182,22 @@ const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.linden, [3, 3]],
   [Tile.vaultShelf, [3, 1]],
   [Tile.goldHeap, [3, 1]],
+  [Tile.tallCottage, [3, 4]],
+  [Tile.longCottage, [5, 4]],
+  [Tile.hut, [3, 3]],
+  [Tile.windmill, [5, 5]],
+  [Tile.hearthRuin, [3, 3]],
+  [Tile.birch, [3, 3]],
+  [Tile.oak, [3, 3]],
+  [Tile.pine, [3, 3]],
+  [Tile.fallenLog, [3, 1]],
+  [Tile.haystack, [3, 2]],
+  [Tile.woodpile, [3, 1]],
+  [Tile.beehives, [3, 1]],
+  [Tile.laundry, [3, 1]],
+  [Tile.garden, [3, 2]],
+  [Tile.trough, [3, 1]],
+  [Tile.boat, [3, 1]],
 ]);
 const ONE_TILE = [1, 1] as const;
 

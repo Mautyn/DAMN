@@ -399,9 +399,12 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 ### Wellrim (town)
 
 - A safe zone: no monsters and no shooting. Entering heals to full.
-- Players see each other. The town has the well to the Outlands, the storage building and the ranking board. All three stand in front of the place where players enter ⚑.
-- It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
-- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
+- Players see each other. The town has the well to the Outlands, the barrow with the vault and the ranking board. All three stand in front of the place where players enter ⚑.
+- It is a clearing in a dead forest on a 67 × 56 tile map. Neither the clearing nor the cobbled square has straight edges. Around the Great Well the town is balanced, with the barrow and the board on its sides and pairs of lamps and benches, but it is never a mirror image, and it gets looser farther out. Trodden paths wander off the square to the houses ⚑.
+- Every house is different: whitewashed cottages with thatched roofs, narrow timbered houses, a long log house with a porch, the turf-covered hut of a herbalist, an inn with a gabled wing, an open smithy and a windmill whose sails turn. Burnt ruins and an old graveyard stand at the edge ⚑.
+- Between them grow birches, oaks, lindens, pines and bushes, and there are boulders, fallen logs, haystacks, beehives, gardens, washing on lines, a wooden idol of an old god and a pond with a pier. Most kinds of trees, here and in the Outlands, have a few pictures ⚑.
+- A night market fills the square: four stalls of different shapes, garlands of lights and pennants between the lamps and rings of stones around the Great Well. All of it is decoration for now, so nothing can be bought ⚑.
+- Everything in the town is drawn like the Great Well, which is also the upper limit of detail: single stones, shingles and planks in calm rows of one main colour, light from the upper left, shadows under the eaves and a little moss. A building has one ornament that says what it is ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
@@ -413,7 +416,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 ### Vault
 
-A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
+A separate location reached from town through an old barrow, a mossy mound with standing stones. Its round door is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small treasury with the chest on steps, a rug from it to a well back to town, shelves, old armour and heaps of gold in the light of braziers. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.

@@ -1,0 +1,46 @@
+# A haystack with a fork.
+size 38 42
+
+frame idle-0
+......................................
+......................................
+...................00..........0.0.0..
+..................0880........0000000.
+..................0880........0404040.
+.................008800.......0404040.
+................00000000......0344430.
+...............00qqqqqq00......00400..
+..............00qqqqqqq00......00a00..
+..............00qqqqqqqq00.....00900..
+.............00qqqqqqqqqq00....00900..
+............00aaaqaqqqaqq00.....000000
+...........00qa99a9aaa9qqa00.....00990
+..........00aaaaq9q999qaa9900....00990
+..........00a99aqqqqqaq99q8900...00990
+.........00qaqqaqqqqqaqqqqp900..009900
+........00qqaqqaqqqqqaqqqqp9p00.009900
+........00qqaqqaqqqqqaqqqqp9p00.009900
+.......008888888888qqaqqqqp9pp00009900
+.......00qqqaqqaqqq8888888888800009900
+......00qqqqaqqaaqaqqaaqqqp9pp00009900
+......00aaaa9qq99a9aaa9qqap9p98009900.
+......009999aaaaq9q999qaa99898p009900.
+.....00aqqqqa99aqaqqqqq99q8p8pp009900.
+.....00aqqqqaaqaqaqqqqqqaqpppppp09900.
+....00qaqqqqaaqaqaqqqqqqaqpppppp09900.
+....00qaqqqqaaqaqaqqqqqqaqppppp09900..
+...0088888888888888qqqqqaqppppp09900..
+...00qqaqqqqaaqaqaq88888888888809900..
+...00aqaqqqqaaqaaaaqqqaqaqpppp909900..
+...009q9aaaa9aq99a9aaa9qaap9p9809900..
+...00qaq9999qaaqq9q999qaa99898099000..
+...00q9qqqqqq99qqqqqqaq99q8p89099000..
+...00qqqqqqqqqqqqqqqqaqqqqppp9099000..
+..00qqqqqqqqqqqqqqqqqaqqqqppp9099000..
+..00qqqqqqqqqqqqqqqqqaqqppppp90990p00.
+..00qqqqqqqqqqqqqqqqqappppppp90990o00.
+..00ppppppppppppppppp9ppppppp0990oo00.
+..000000000000000000000000000099000000
+.00000000000000000000000000000990000qa
+0qa0...0qa0..............0qa00000...00
+.00.....00................00..........

@@ -19,9 +19,9 @@ import type { Command, Options, Ready, Report } from './messages.js';
 
 /** In the town, away from its wells and from each other. One for each dungeon. */
 const DOORS: [Location, Vector][] = [
-  [Location.crypt, { x: 20, y: 22.5 }],
-  [Location.nest, { x: 24.5, y: 25 }],
-  [Location.bottom, { x: 29, y: 22.5 }],
+  [Location.crypt, { x: 27.5, y: 29.5 }],
+  [Location.nest, { x: 33.5, y: 33 }],
+  [Location.bottom, { x: 39.5, y: 29.5 }],
 ];
 /** Fights take place at least this far from the starting point: in the two hardest zones. */
 const FAR = 300;
