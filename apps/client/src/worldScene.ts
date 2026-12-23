@@ -56,6 +56,7 @@ import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
 import type { Aim } from './mouse.js';
 import { createNicknames } from './nicknames.js';
+import { createParticles } from './particles.js';
 import { createPortals } from './portals.js';
 import { createPrediction } from './prediction.js';
 import {
@@ -161,6 +162,14 @@ export function createWorldScene(
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Strikes of class items on monsters, for a moment. */
   const blows = camera.addChildAt(new Container(), camera.getChildIndex(threats));
+  /** Blocks that fly for a moment, on the ground and above everyone but the threats. */
+  const particles = createParticles(
+    {
+      ground: marks.addChild(new Container()),
+      air: camera.addChildAt(new Container(), camera.getChildIndex(threats)),
+    },
+    view,
+  );
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
   /** Only in the safe places. */
@@ -239,6 +248,7 @@ export function createWorldScene(
     for (const { root } of actors.values()) root.destroy({ children: true });
     actors.clear();
     debris.clear();
+    particles.clear();
     prediction = null;
     effects.clear();
     levelUp.clear();
@@ -622,6 +632,7 @@ export function createWorldScene(
       const flying = projectiles.update(seconds, [me, ...others], drawImpact);
       drawProjectiles(flying, time);
       debris.update(seconds);
+      particles.update(seconds);
       drops.draw(view);
       portals.draw(view, time);
 
