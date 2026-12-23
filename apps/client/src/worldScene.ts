@@ -50,6 +50,7 @@ import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
+import { createFightParticles, type Body } from './fightParticles.js';
 import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
@@ -57,6 +58,7 @@ import { LOOKS, rotationOf } from './looks.js';
 import type { Aim } from './mouse.js';
 import { createNicknames } from './nicknames.js';
 import { createParticles } from './particles.js';
+import { createPictureColours } from './pictureColours.js';
 import { createPortals } from './portals.js';
 import { createPrediction } from './prediction.js';
 import {
@@ -80,6 +82,8 @@ const MIDDLE = -middleOf({ x: 0, y: 0 }).y;
 const HANDS = MIDDLE + 0.3;
 /** Tiles between two blocks of the trail of a projectile. */
 const TRAIL_GAP = 0.6;
+/** How long after gaining XP a monster that disappears is taken for the one that gave it. */
+const XP_SECONDS = 0.5;
 /** How visible the trails and splinters of others are. */
 const OTHERS_ALPHA = 0.5;
 /** How long the attack animation lasts. */
@@ -96,6 +100,7 @@ const monsterFrames = (kind: MonsterKind, animation: 'idle' | 'walk' | 'attack')
 
 type Facing = 'up' | 'down' | 'side';
 interface Actor {
+  kind: Kind;
   root: Container;
   sprite: Sprite;
   /** The point on the ground under the middle of its body, in tiles. */
@@ -170,6 +175,8 @@ export function createWorldScene(
     },
     view,
   );
+  const fight = createFightParticles(particles);
+  const coloursOf = createPictureColours();
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
   /** Only in the safe places. */
@@ -214,6 +221,8 @@ export function createWorldScene(
   let lastTime = 0;
   /** The level and XP in the last snapshot of this place. Unknown until the first one. */
   let progress: { level: number; xp: number } | null = null;
+  /** When the player last gained XP. */
+  let xpGained = -Infinity;
   /** The HP in the last snapshot of this place. */
   let life = { hp: 0, maxHp: 0 };
 
@@ -249,6 +258,8 @@ export function createWorldScene(
     actors.clear();
     debris.clear();
     particles.clear();
+    fight.clear();
+    xpGained = -Infinity;
     prediction = null;
     effects.clear();
     levelUp.clear();
@@ -263,9 +274,15 @@ export function createWorldScene(
   function receive(snapshot: Snapshot) {
     const { level, xp } = snapshot;
     if (progress) {
-      if (level > progress.level) levelUp.start();
+      if (level > progress.level) {
+        levelUp.start();
+        fight.levelUp(snapshot);
+      }
       const gained = xpBetween(progress, snapshot);
-      if (gained > 0) xpGains.add(gained);
+      if (gained > 0) {
+        xpGains.add(gained);
+        xpGained = lastTime;
+      }
     }
     progress = { level, xp };
     hero.level = level;
@@ -284,6 +301,25 @@ export function createWorldScene(
     const shown = actors.get(id)?.flash;
     const kind = id === self ? PLAYER_FLASH : MONSTER_FLASH;
     if (shown) shown.time = flashStart(kind, shown.time, lastTime);
+  }
+
+  /** What the particles of a hit or a death need to know about someone. */
+  function bodyOf({ sprite: { texture }, at, feet }: Actor): Body {
+    return {
+      at,
+      height: texture.height / TILE / 2 - feet,
+      size: texture.width / TILE,
+      colours: coloursOf(texture),
+    };
+  }
+
+  /** The player has hurt this monster. */
+  function strike(id: number) {
+    flash(id);
+    const actor = actors.get(id);
+    const from = prediction?.position();
+    if (!actor?.root.visible || !from) return;
+    fight.hit(id, bodyOf(actor), Math.atan2(actor.at.y - from.y, actor.at.x - from.x));
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
@@ -305,6 +341,7 @@ export function createWorldScene(
     cover.anchor.set(0.5, 1);
     cover.tint = (kind === Kind.player ? PLAYER_FLASH : MONSTER_FLASH).colour;
     const actor = {
+      kind,
       root,
       sprite,
       at: { x: 0, y: 0 },
@@ -421,7 +458,7 @@ export function createWorldScene(
       }
       if (trail && distance - drawn.trail >= TRAIL_GAP) {
         drawn.trail = distance;
-        debris.trail(below(position), HANDS, trail, alphaOf(flight));
+        fight.trail(below(position), HANDS, trail, alphaOf(flight));
       }
       const { sprite } = drawn;
       sprite.rotation = rotationOf(look, heading + view.angle(), time);
@@ -440,15 +477,15 @@ export function createWorldScene(
 
   function drawImpact({ flight, position, heading }: Impact) {
     const { splinters } = LOOKS[flight.shot.look];
-    debris.splinter(below(position), HANDS, heading + view.angle(), splinters, alphaOf(flight));
+    fight.splinters(below(position), HANDS, heading, splinters, alphaOf(flight));
   }
 
   /**
    * Whether a monster that is not there any more has died. Farther away it may only be out of
    * sight.
    */
-  function hasDied({ health, at }: Actor, player: Vector) {
-    return health && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
+  function hasDied({ kind, at }: Actor, player: Vector) {
+    return kind !== Kind.player && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
   }
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
@@ -499,7 +536,8 @@ export function createWorldScene(
           hero.elixirs = message.elixirs;
           return;
         case 'drops':
-          return drops.receive(message.drops);
+          drops.receive(message.drops);
+          return fight.receive(drops.bags());
         case 'portals':
           return portals.receive(message.portals);
         case 'chests':
@@ -515,7 +553,7 @@ export function createWorldScene(
         case 'strikes':
           return effects.strike(message.special, message.spots);
         case 'struck':
-          return message.monsters.forEach(flash);
+          return message.monsters.forEach(strike);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
           itemReady = lastTime + message.cooldown / TICKS_PER_SECOND;
@@ -587,8 +625,12 @@ export function createWorldScene(
       for (const [id, actor] of actors)
         if (!visible.has(id)) {
           const { root, sprite, at, feet } = actor;
-          if (hasDied(actor, position))
+          // What happens in the dark stays there.
+          if (root.visible && hasDied(actor, position)) {
             debris.shatter(sprite.texture, at, feet, sprite.scale.x < 0);
+            const isMine = time - xpGained < XP_SECONDS;
+            fight.death(id, bodyOf(actor), isMine ? () => prediction?.position() : undefined);
+          }
           root.destroy({ children: true });
           actors.delete(id);
         }
@@ -601,7 +643,12 @@ export function createWorldScene(
         const actor = actors.get(self);
         if (actor) actor.attack = { time, angle };
         actions.shoot(angle);
-        for (const shot of volley(weapon, prediction.position(), angle)) projectiles.add(shot);
+        const shots = volley(weapon, prediction.position(), angle);
+        for (const shot of shots) projectiles.add(shot);
+        const [first] = shots;
+        // From the feet of the picture, a step in front of it.
+        const front = { x: position.x + Math.cos(angle) / 2, y: position.y + Math.sin(angle) / 2 };
+        if (first) fight.launch(front, HANDS, angle, LOOKS[first.look].splinters);
       }
 
       const canUseItem =
@@ -632,6 +679,7 @@ export function createWorldScene(
       const flying = projectiles.update(seconds, [me, ...others], drawImpact);
       drawProjectiles(flying, time);
       debris.update(seconds);
+      fight.update(seconds, position);
       particles.update(seconds);
       drops.draw(view);
       portals.draw(view, time);

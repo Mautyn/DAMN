@@ -35,6 +35,7 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
         sprite.zIndex = view.depth(at) - 0.01;
       }
     },
+    bags: () => bags,
     /** The nearest bag within reach. It stays the same object until something changes. */
     nearest({ x, y }: Vector) {
       const distance = ({ at }: Bag) => Math.hypot(at.x - x, at.y - y);
