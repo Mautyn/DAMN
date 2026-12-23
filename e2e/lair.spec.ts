@@ -11,7 +11,7 @@ test('the chest of a lair says why it is closed until it opens', async ({ page }
   // The way to a lair is long and its miniboss strong, so this test brings chests to the player.
   // Players appear up to a tile away from the starting point, and here they stand on one of these.
   // The server does not know about them, so walking to one would lead through it.
-  const chests = [255, 256].flatMap((x) => [255, 256].map((y) => ({ x, y })));
+  const chests = [511, 512].flatMap((x) => [511, 512].map((y) => ({ x, y })));
   let socket: WebSocketRoute | undefined;
   await page.routeWebSocket('**/ws', (ws) => {
     socket = ws;

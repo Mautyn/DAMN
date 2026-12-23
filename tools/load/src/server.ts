@@ -6,7 +6,7 @@ import { CLASSES, isDungeon, Kind, Location, MAX_LEVEL, type Vector } from '@dam
 import { createApp } from '../../../apps/server/src/app.js';
 import { playerStats } from '../../../apps/server/src/combat.js';
 import { openDatabase } from '../../../apps/server/src/db/open.js';
-import { createOutlands } from '../../../apps/server/src/outlands.js';
+import { createOutlands, OUTLANDS_SIZE } from '../../../apps/server/src/outlands.js';
 import type { Instance, Player } from '../../../apps/server/src/world.js';
 import { usualItems } from '../../sim/src/fight.js';
 import type { Command, Options, Ready, Report } from './messages.js';
@@ -24,7 +24,7 @@ const DOORS: [Location, Vector][] = [
   [Location.bottom, { x: 32, y: 22 }],
 ];
 /** Fights take place at least this far from the starting point: in the two hardest zones. */
-const FAR = 150;
+const FAR = 300;
 
 const [options] = process.argv.slice(2).map((text) => JSON.parse(text) as Options);
 if (!options) throw new Error('Missing options');
@@ -56,7 +56,10 @@ const app = createApp({
 const CROWD = 15;
 
 /** The places where there is somebody to fight. */
-const homes = createOutlands().monsters.filter(({ x, y }) => Math.hypot(x - 256, y - 256) >= FAR);
+const CENTRE = OUTLANDS_SIZE / 2;
+const homes = createOutlands().monsters.filter(
+  ({ x, y }) => Math.hypot(x - CENTRE, y - CENTRE) >= FAR,
+);
 const anyHome = () => homes[Math.floor(Math.random() * homes.length)] as Vector;
 const crowd = anyHome();
 /** How far from the middle of the crowd nobody dies, in tiles. */

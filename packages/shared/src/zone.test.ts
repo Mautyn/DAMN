@@ -5,7 +5,7 @@ import { MAX_LEVEL } from './stats.js';
 import { levelsIn, MONSTER_FREE, monsterLevelsAt, neighboursOf, ZONES } from './zone.js';
 
 test('monsters get stronger slowly, and more levels live side by side farther away', () => {
-  const levels = Array.from({ length: 400 }, (_, distance) => monsterLevelsAt(distance));
+  const levels = Array.from({ length: 800 }, (_, distance) => monsterLevelsAt(distance));
   for (const key of ['min', 'max'] as const) {
     const values = levels.map((range) => range[key]);
     expect(values).toEqual(values.toSorted((a, b) => a - b));
@@ -14,9 +14,9 @@ test('monsters get stronger slowly, and more levels live side by side farther aw
   for (let level = 1; level <= MAX_LEVEL; level++)
     expect(levels.some(({ min, max }) => min <= level && level <= max)).toBe(true);
   expect(monsterLevelsAt(MONSTER_FREE)).toEqual({ min: 1, max: 1 });
-  expect(monsterLevelsAt(60).max - monsterLevelsAt(60).min).toBeGreaterThanOrEqual(4);
-  expect(monsterLevelsAt(200).max - monsterLevelsAt(200).min).toBeGreaterThanOrEqual(8);
-  expect(monsterLevelsAt(350)).toEqual({ min: 40, max: MAX_LEVEL });
+  expect(monsterLevelsAt(120).max - monsterLevelsAt(120).min).toBeGreaterThanOrEqual(4);
+  expect(monsterLevelsAt(400).max - monsterLevelsAt(400).min).toBeGreaterThanOrEqual(8);
+  expect(monsterLevelsAt(700)).toEqual({ min: 40, max: MAX_LEVEL });
 });
 
 test('neighbouring zones share levels and monsters', () => {
@@ -28,7 +28,7 @@ test('neighbouring zones share levels and monsters', () => {
   });
 });
 
-test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 400 })))(
+test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 800 })))(
   '$name has its levels, its elite and its group',
   (zone) => {
     const { from, end, monsters, elite, group } = zone;

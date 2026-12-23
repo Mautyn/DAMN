@@ -12,7 +12,7 @@ test('the wells of the town and the Outlands are within reach', () => {
   expect(passageNear(town, player)).toEqual({ to: Location.outlands });
 
   const { instance: outlands, player: other } = join(Location.outlands);
-  Object.assign(other, { x: 256.5, y: 264.4 });
+  Object.assign(other, { x: 512.5, y: 520.4 });
   expect(passageNear(outlands, other)).toEqual({ to: Location.town });
 });
 

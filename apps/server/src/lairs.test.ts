@@ -129,5 +129,5 @@ test('a cleared lair stays cleared after a visit to town, until the world is for
 });
 
 test('every copy of the world has its lairs in the same places', () => {
-  expect(planLairs(256, 5)).toEqual(planLairs(256, 5));
+  expect(planLairs(512, 5)).toEqual(planLairs(512, 5));
 });

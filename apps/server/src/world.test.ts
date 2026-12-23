@@ -115,12 +115,12 @@ test('time saved while standing allows only a short jump', () => {
 test('the well stops a player, however many steps are sent', () => {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
-  Object.assign(player, { x: 256.5, y: 260 });
+  Object.assign(player, { x: 512.5, y: 516 });
   for (let i = 0; i < 100; i++) {
     for (let j = 0; j < 20; j++) instance.queueStep(player, { x: 0, y: 1 });
     world.tick();
   }
-  expect(player.y).toBeCloseTo(261);
+  expect(player.y).toBeCloseTo(517);
 });
 
 const MONSTER_HP = monsterHp(MONSTERS[Kind.drowner].hp, 1);
