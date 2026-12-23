@@ -1,6 +1,6 @@
 /**
- * The whole game uses only these 32 colours. In .sprite files a colour is one character:
- * 0–9, a–v, and a dot means transparent.
+ * The whole game uses only these 38 colours: 30 muted ones, and 8 that only threats may use. In
+ * .sprite files a colour is one character, and a dot means transparent.
  */
 export const PALETTE = {
   '0': '#08070c', // outline
@@ -33,12 +33,21 @@ export const PALETTE = {
   r: '#311b48', // dark purple
   s: '#5b3479', // purple
   t: '#9863b3', // lilac
-  u: '#ff2e6e', // RESERVED: monster projectile
-  v: '#ffe6ee', // RESERVED: monster projectile core
+  // RESERVED: the core of every monster projectile, and the colours of the ring around it
+  v: '#fff3ea', // core
+  u: '#ff2e6e', // blood: teeth, claws, horns
+  w: '#58f03c', // poison: slime, thorns, evil eyes
+  x: '#2fb4ff', // water
+  y: '#ff7d12', // fire
+  z: '#c458ff', // nightmares: needles, feathers, spores
+  A: '#ffd92e', // bones, blades and the sun
+  B: '#2ff0c8', // ghosts
 } as const;
 
 /** Only monster projectiles may use these, so threats are always visible. */
-export const RESERVED = 'uv';
+export const RESERVED_CORE = 'v';
+export const RESERVED_RINGS = 'uwxyzAB';
+export const RESERVED = RESERVED_CORE + RESERVED_RINGS;
 export const RESERVED_DIR = 'monster-projectiles/';
 
 /** Allowed sizes by directory. */

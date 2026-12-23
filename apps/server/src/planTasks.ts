@@ -398,6 +398,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'art-style',
     status: 'done',
     title: 'Pixel art and font',
-    text: 'One dark palette of 32 colours, with every picture drawn for this game.',
+    text: 'One dark palette, with every picture drawn for this game.',
   },
 ];

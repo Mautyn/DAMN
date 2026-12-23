@@ -1,0 +1,11 @@
+# An open beak, drawn facing right.
+size 10 7
+
+frame fly-0
+.0000.....
+0AAAA000..
+0AvvvvAA0.
+.0000vvvA0
+0AvvvvAA0.
+0AAAA000..
+.0000.....
