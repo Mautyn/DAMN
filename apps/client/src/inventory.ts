@@ -1,23 +1,27 @@
 import {
   ALL_POSITIONS,
   BACKPACK_SLOTS,
+  canDrink,
+  carriableOf,
   CLASS_ITEMS,
   CLASSES,
   classOf,
   equipmentOf,
   fits,
   ITEM_KINDS,
-  ITEMS,
   isEquipped,
   isStored,
   POSITIONS,
   TICKS_PER_SECOND,
+  type Carriable,
   type ClassId,
+  type Elixir,
+  type Elixirs,
   type Item,
 } from '@damn/shared';
 import type { Bag } from './bags.js';
 import type { WorldMessage } from './connection.js';
-import { canMove, describeItem, shapeOf, slotContent } from './itemInfo.js';
+import { canMove, describeElixir, describeItem, shapeOf, slotContent } from './itemInfo.js';
 import { createButton, createIcon, createItemWindow, createSlot, el } from './ui/components.js';
 
 /** What the player asks the server for. */
@@ -26,6 +30,7 @@ interface Actions {
   drop: (position: number) => void;
   /** Takes what lies on the ground, by the ID of the drop. */
   pickUp: (drop: number) => void;
+  drink: (position: number) => void;
 }
 
 const CLASS_ITEM = ITEM_KINDS.indexOf('classItem');
@@ -42,7 +47,8 @@ const EMPTY = ['No weapon', 'No class item', 'No armour', 'No ring'];
  */
 export function createInventory(actions: Actions, itemKeyName: () => string) {
   let classId: ClassId = CLASSES[0].id;
-  let items: (Item | null)[] = Array.from({ length: ALL_POSITIONS }, () => null);
+  let elixirs: Elixirs = {};
+  let items: (Carriable | null)[] = Array.from({ length: ALL_POSITIONS }, () => null);
   /** The bag on the ground. Its items have the positions from `ALL_POSITIONS` on. */
   let bag: Bag | null = null;
   let selected: number | null = null;
@@ -136,10 +142,15 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     return button;
   }
 
-  function createDescription(position: number, item: Item) {
+  function drinkButton(position: number, { stat }: Elixir) {
+    const button = createButton('Drink', () => request(() => actions.drink(position)), 'primary');
+    button.disabled = !canDrink(classId, elixirs, stat);
+    return button;
+  }
+
+  function createDescription(position: number, item: Carriable) {
     const worn = isEquipped(position);
     const stored = isStored(position);
-    const place = ITEM_KINDS.indexOf(item.kind);
     const moveTo = (label: string, target: number, className = '') => {
       const button = createButton(
         label,
@@ -149,17 +160,21 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       button.disabled = target < 0 || !fits(item, target, classId);
       return button;
     };
+    const equipButton = ({ kind }: Item) =>
+      moveTo(worn ? 'Unequip' : 'Equip', worn ? freeSlot() : ITEM_KINDS.indexOf(kind), 'primary');
     const buttons = isInBag(position)
       ? [createTakeButton(position)]
       : stored
         ? [moveTo('Take', freeSlot(), 'primary')]
         : [
-            moveTo(worn ? 'Unequip' : 'Equip', worn ? freeSlot() : place, 'primary'),
+            item.kind === 'elixir' ? drinkButton(position, item) : equipButton(item),
             // The chest takes the place of dropping, so that both fit side by side.
             chest.hidden
               ? createButton('Drop', () => request(() => actions.drop(position)))
               : moveTo('Store', freeSlot(true)),
           ];
+    if (item.kind === 'elixir')
+      return createItemWindow(describeElixir(item, classId, elixirs), buttons);
     // It may be loot for another class, or left in the chest by another character.
     const usable = (item.class ?? classId) === classId;
     const compared = { compare: !worn && usable, equipment: equipmentOf(items) };
@@ -176,7 +191,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     for (const { root } of [...slots, ...bagSlots]) root.classList.remove('target', 'dragged');
   }
 
-  function startDrag(from: number, item: Item) {
+  function startDrag(from: number, item: Carriable) {
     const picture = el('div', 'drag-picture', createIcon(slotContent(item).icon));
     document.body.append(picture);
     slots.forEach(({ root }, to) => root.classList.toggle('target', accepts(from, to)));
@@ -306,6 +321,10 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         ends = now + (message.active / TICKS_PER_SECOND) * 1000;
         ready = now + (message.cooldown / TICKS_PER_SECOND) * 1000;
       }
+      if (message.t === 'elixirs') {
+        elixirs = message.elixirs;
+        show();
+      }
       if (message.t === 'snapshot') mana = message.mana;
       // Snapshots come 20 times per second, so they also serve as a clock.
       showReadiness();
@@ -313,7 +332,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       waiting = false;
       const before = items;
       items = before.map(() => null);
-      for (const { position, item } of message.items) items[position] = ITEMS.get(item) ?? null;
+      for (const { position, item } of message.items) items[position] = carriableOf(item) ?? null;
       // Something else is there now.
       if (selected !== null && items[selected] !== before[selected]) selected = null;
       if (drag && items[drag.from] !== before[drag.from]) endDrag();

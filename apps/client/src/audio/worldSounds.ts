@@ -45,6 +45,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let drops: Set<number> | null = null;
   /** How many items the player carries. Unknown until the first list. */
   let items = Infinity;
+  /** How many elixirs the player has drunk. Unknown until the first list. */
+  let elixirs = Infinity;
   /** How many potions of each kind the player carries. Unknown until the first snapshot. */
   let potions: [number, number] | null = null;
 
@@ -94,6 +96,12 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
             const { volume, pan } = placementOf(at);
             audio.play(`bag-${rarity}`, { volume: Math.max(MIN_LOOT_VOLUME, volume), pan });
           }
+          return;
+        }
+        case 'elixirs': {
+          const drunk = Object.values(message.elixirs).reduce((sum, count) => sum + count, 0);
+          if (drunk > elixirs) audio.play('drink');
+          elixirs = drunk;
           return;
         }
         case 'chests': {

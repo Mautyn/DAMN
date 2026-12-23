@@ -3,6 +3,7 @@ export * from './character.js';
 export * from './classItem.js';
 export * from './death.js';
 export * from './dungeon.js';
+export * from './elixir.js';
 export * from './formulas.js';
 export * from './item.js';
 export * from './itemModels.js';

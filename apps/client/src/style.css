@@ -118,7 +118,16 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 .left-window.character {
-  width: calc(112 * var(--px));
+  width: calc(128 * var(--px));
+}
+
+/* Next to each stat, how many elixirs of it the character has drunk. */
+.character .stats {
+  grid-template-columns: 1fr max-content calc(34 * var(--px));
+}
+
+.character .stats > .wide {
+  grid-column: span 2;
 }
 
 /* The health of a boss takes the place of the name of the location. */

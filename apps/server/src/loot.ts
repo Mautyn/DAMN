@@ -1,5 +1,7 @@
 import {
   CLASSES,
+  ELIXIR_STATS,
+  ELIXIRS,
   ITEM_KINDS,
   itemsFor,
   partsOf,
@@ -7,13 +9,16 @@ import {
   POTION_KINDS,
   POTIONS,
   TICKS_PER_SECOND,
+  type Carriable,
   type ClassId,
+  type Elixir,
   type Item,
   type ItemKind,
   type MonsterRank,
   type SetId,
   type Potion,
   type Vector,
+  type ZoneName,
 } from '@damn/shared';
 
 /** What monsters leave behind and how it lies on the ground. See docs/GDD.md. */
@@ -27,17 +32,21 @@ interface Chances {
   best: boolean;
   /** Of a potion, on top of the items. */
   potion: number;
+  /** Of an elixir, on top of everything else, in the farthest zone. See `ELIXIR_ZONES`. */
+  elixir: number;
 }
 
 export const LOOT: Record<MonsterRank, Chances> = {
-  regular: { basic: 0.15, rare: 0, best: false, potion: 0.08 },
-  elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6 },
+  regular: { basic: 0.15, rare: 0, best: false, potion: 0.08, elixir: 0.01 },
+  elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6, elixir: 0.1 },
   /** The items of a miniboss are for each of the `CHEST_ROLLS`. */
-  miniboss: { basic: 1, rare: 0.05, best: true, potion: 1 },
-  boss: { basic: 1, rare: 0.2, best: true, potion: 1 },
-  leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4 },
-  minion: { basic: 0.04, rare: 0, best: false, potion: 0.06 },
+  miniboss: { basic: 1, rare: 0.05, best: true, potion: 1, elixir: 0.35 },
+  boss: { basic: 1, rare: 0.2, best: true, potion: 1, elixir: 0.5 },
+  leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4, elixir: 0.05 },
+  minion: { basic: 0.04, rare: 0, best: false, potion: 0.06, elixir: 0.003 },
 };
+/** The zones where elixirs drop, also in their dungeons, and the part of the chances that holds there. */
+export const ELIXIR_ZONES: Partial<Record<ZoneName, number>> = { Cinderlands: 0.5, Blacklands: 1 };
 /** How many times the loot of a miniboss is rolled for each player. */
 export const CHEST_ROLLS = 2;
 /** Of one part of the set of a boss. Luck lowers it too. */
@@ -104,13 +113,23 @@ export function rollPotion(rank: MonsterRank, random: () => number = Math.random
   return POTIONS[POTION_KINDS[Math.floor(random() * POTION_KINDS.length)] ?? 'health'];
 }
 
-/** An item or a potion on the ground, which only its owner can see and pick up. */
+/** Rolls the elixir one player gets for a monster. All are equally likely, and luck does not matter. */
+export function rollElixir(
+  rank: MonsterRank,
+  zone: ZoneName,
+  random: () => number = Math.random,
+): Elixir | null {
+  if (random() >= LOOT[rank].elixir * (ELIXIR_ZONES[zone] ?? 0)) return null;
+  return ELIXIRS[ELIXIR_STATS[Math.floor(random() * ELIXIR_STATS.length)] ?? 'hp'];
+}
+
+/** An item, an elixir or a potion on the ground, which only its owner can see and pick up. */
 export interface Drop extends Vector {
   /** Within the instance. */
   id: number;
   /** The ID of this copy of the item in the database, also before it gets there. */
   itemId: string;
-  item: Item | Potion;
+  item: Carriable | Potion;
   /** The tick at which it disappears. */
   expires: number;
 }
@@ -130,7 +149,7 @@ interface Owner extends Vector {
 export function addDrop(
   owner: Owner,
   { x, y }: Vector,
-  item: Item | Potion,
+  item: Carriable | Potion,
   id: number,
   tick: number,
   itemId: string = crypto.randomUUID(),

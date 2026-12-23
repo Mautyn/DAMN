@@ -1,6 +1,7 @@
 import {
   CLASSES,
   DUNGEONS,
+  ELIXIRS,
   ITEM_KINDS,
   itemFor,
   ITEMS,
@@ -11,6 +12,7 @@ import {
   POTIONS,
   type Item,
   type MonsterRank,
+  type ZoneName,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
 import {
@@ -23,6 +25,7 @@ import {
   OTHER_CLASS_CHANCE,
   reachableDrop,
   rollLoot,
+  rollElixir,
   rollPotion,
   type Drop,
   COLLECTOR_CHANCE,
@@ -107,6 +110,25 @@ test.each([
   expectShare(potions.length, chance);
   const health = potions.filter((potion) => potion === POTIONS.health).length;
   expectShare(health, 0.5, potions.length);
+});
+
+test.each([
+  ['regular', 0.01],
+  ['leader', 0.05],
+  ['minion', 0.003],
+  ['elite', 0.1],
+  ['miniboss', 0.35],
+  ['boss', 0.5],
+] as const)('elixirs of a %s monster drop only in the two farthest zones', (rank, chance) => {
+  const random = seeded(23);
+  const count = (zone: ZoneName) =>
+    Array.from({ length: ROLLS }, () => rollElixir(rank, zone, random)).filter(Boolean);
+  const best = count('Blacklands');
+  expectShare(best.length, chance);
+  expectShare(count('Cinderlands').length, chance / 2);
+  for (const zone of ['Meadows', 'Deepwood', 'Mire'] as const) expect(count(zone)).toEqual([]);
+  for (const elixir of Object.values(ELIXIRS))
+    expectShare(best.filter((found) => found === elixir).length, 1 / 6, best.length);
 });
 
 test('bad luck halves the chance of rare items and leaves basic ones alone', () => {

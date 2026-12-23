@@ -1,19 +1,27 @@
 import {
   armourDefence,
+  canDrink,
   CLASS_ITEMS,
   classOf,
+  ELIXIR_LIMITS,
   fits,
   itemFor,
+  MAX_LEVEL,
   partsWorn,
   playerDamage,
   powerOf,
   ringHealth,
   SETS,
+  statLimits,
   weaponOf,
+  type Carriable,
   type ClassId,
+  type Elixir,
+  type Elixirs,
   type Equipment,
   type Item,
   type ItemKind,
+  type Stats,
 } from '@damn/shared';
 import type { AnimationName } from './atlas.js';
 import type { ItemDescription, SlotContent } from './ui/components.js';
@@ -28,11 +36,12 @@ const PICTURES: Record<ItemKind, string> = {
 const NEUTRAL_ATTACK = 25;
 
 /** What a slot shows. A test checks that every picture exists. */
-export const slotContent = ({ name, kind, type, rarity }: Item): SlotContent => ({
-  name,
-  rarity,
-  icon: `ui/${PICTURES[kind]}/${type}` as AnimationName,
-});
+export function slotContent(item: Carriable): SlotContent {
+  const { name } = item;
+  if (item.kind === 'elixir') return { name, rarity: 'rare', icon: `ui/elixirs/${item.stat}` };
+  const icon = `ui/${PICTURES[item.kind]}/${item.type}` as AnimationName;
+  return { name, rarity: item.rarity, icon };
+}
 
 /** The picture of the simplest item of a kind, whose silhouette marks its empty slot. */
 export const shapeOf = (kind: ItemKind, classId: ClassId) =>
@@ -40,7 +49,7 @@ export const shapeOf = (kind: ItemKind, classId: ClassId) =>
 
 /** Whether the item in one position can go to another, where it changes places with what is there. */
 export function canMove(
-  items: readonly (Item | null)[],
+  items: readonly (Carriable | null)[],
   from: number,
   to: number,
   classId: ClassId,
@@ -109,5 +118,36 @@ export function describeItem(
     })),
     effects,
     set: describeSet(item, equipment),
+  };
+}
+
+/** A stat as the player sees it. Only speed is so small that its fraction matters. */
+export const formatStat = (stat: keyof Stats, value: number) =>
+  stat === 'speed' ? value.toFixed(2) : String(Math.round(value));
+
+/** The limits of a stat of a class, in words. */
+export function describeLimits(classId: ClassId, stat: keyof Stats) {
+  const { base, full } = statLimits(classId);
+  return `Limit on level ${MAX_LEVEL}: ${formatStat(stat, base[stat])}, with elixirs ${formatStat(stat, full[stat])}`;
+}
+
+/** Describes an elixir for a character that has already drunk these. */
+export function describeElixir(
+  elixir: Elixir,
+  classId: ClassId,
+  elixirs: Elixirs,
+): ItemDescription {
+  const { stat, amount } = elixir;
+  return {
+    ...slotContent(elixir),
+    stats: [],
+    effects: [
+      `+${amount} ${stat === 'hp' ? 'health' : stat} forever`,
+      `Drunk ${elixirs[stat] ?? 0} of ${ELIXIR_LIMITS[classId][stat]}`,
+      describeLimits(classId, stat),
+      ...(canDrink(classId, elixirs, stat)
+        ? []
+        : [`The ${classOf(classId).name} cannot drink more of these.`]),
+    ],
   };
 }

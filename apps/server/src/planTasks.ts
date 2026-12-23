@@ -257,6 +257,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Weapons, armour, rings and class items for levels 1 to 50.',
   },
   {
+    id: 'elixirs',
+    status: 'done',
+    title: 'Elixirs that raise stats forever',
+    text: 'They drop in the Cinderlands and the Blacklands. Each class can drink 40 of them, with a limit for every stat.',
+  },
+  {
     id: 'projectile-looks',
     status: 'done',
     title: 'Looks and motions of projectiles',

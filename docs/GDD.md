@@ -112,7 +112,53 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 | Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
 | Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.2→6.6 | 10→29 |
 
+The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
+
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
+
+### Elixirs ⚑
+
+An elixir gives the character who drinks it a permanent point in one stat. It does not disappear on death. All numbers are starting values:
+
+| Elixir of | Health | Mana | Attack | Defence | Speed | Dexterity |
+|---|---|---|---|---|---|---|
+| One gives | +10 | +5 | +1 | +1 | +0.05 | +1 |
+
+**Limits:** every class can drink 40 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
+
+| Class | Health | Mana | Attack | Defence | Speed | Dexterity |
+|---|---|---|---|---|---|---|
+| Warrior | 10 | 4 | 10 | 7 | 3 | 6 |
+| Welldigger | 12 | 4 | 5 | 12 | 3 | 4 |
+| Archer | 5 | 5 | 8 | 4 | 6 | 12 |
+| Shade | 5 | 4 | 8 | 4 | 8 | 11 |
+| Mage | 4 | 10 | 12 | 3 | 4 | 7 |
+| Herbalist | 8 | 12 | 6 | 5 | 4 | 5 |
+
+| Class | HP | MP | ATK | DEF | SPD | DEX |
+|---|---|---|---|---|---|---|
+| Warrior | 1600 | 180 | 94 | 81 | 6.55 | 35 |
+| Welldigger | 1515 | 180 | 74 | 86 | 6.35 | 27 |
+| Archer | 846 | 205 | 92 | 29 | 7.3 | 47 |
+| Shade | 1100 | 200 | 89 | 62 | 7.8 | 52 |
+| Mage | 669 | 290 | 116 | 20 | 6.7 | 41 |
+| Herbalist | 871 | 300 | 86 | 30 | 6.8 | 34 |
+
+**Where they drop:** only in the two farthest zones, the Cinderlands and the Blacklands, including their lairs and dungeons. Every participant gets a roll of their own, all six are equally likely, and luck does not matter.
+
+| Monster | Blacklands | Cinderlands |
+|---|---|---|
+| Regular | 1% | 0.5% |
+| Minion | 0.3% | 0.15% |
+| Leader of a group | 5% | 2.5% |
+| Elite | 10% | 5% |
+| Miniboss | 35% | 17.5% |
+| Boss | 50% | 25% |
+
+- An elixir lies in a bag, where it counts as rare, is picked up like an item and takes a slot of the backpack. It can also wait in the chest of the vault for another character of the account.
+- Its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
+- The character window shows next to each stat how many elixirs of it were drunk and how many there can be, and under the mouse both limits of the stat.
+- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any.
 
 ### Formulas
 
@@ -480,7 +526,7 @@ Chances apply to each player separately.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
-- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the chosen one, or else the first, and needs a free slot in the backpack. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
+- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the chosen one, or else the first, and needs a free slot in the backpack. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
 
 ### Models ⚑
 

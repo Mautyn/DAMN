@@ -1,7 +1,16 @@
-import { itemFor, ITEMS, partsOf, POTION_KINDS, POTIONS, type Equipment } from '@damn/shared';
+import {
+  ELIXIR_LIMITS,
+  ELIXIRS,
+  itemFor,
+  ITEMS,
+  partsOf,
+  POTION_KINDS,
+  POTIONS,
+  type Equipment,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import atlas from './generated/atlas.json';
-import { canMove, describeItem, shapeOf, slotContent } from './itemInfo.js';
+import { canMove, describeElixir, describeItem, shapeOf, slotContent } from './itemInfo.js';
 
 test('every item has a picture', () => {
   for (const item of ITEMS.values())
@@ -20,6 +29,24 @@ test('every potion has a picture on the panel and on the ground, and an ID of it
     expect(atlas.animations).toHaveProperty([`objects/potions/${kind}`]);
     expect(ITEMS.has(POTIONS[kind].id)).toBe(false);
   }
+});
+
+test('every elixir has a picture', () => {
+  for (const elixir of Object.values(ELIXIRS)) {
+    expect(atlas.animations).toHaveProperty([slotContent(elixir).icon]);
+  }
+});
+
+test('an elixir tells what it gives and how many more the character can drink', () => {
+  const limit = ELIXIR_LIMITS.mage.attack;
+  expect(describeElixir(ELIXIRS.attack, 'mage', { attack: 2 }).effects).toEqual([
+    '+1 attack forever',
+    `Drunk 2 of ${limit}`,
+    `Limit on level 50: 104, with elixirs ${104 + limit}`,
+  ]);
+  expect(describeElixir(ELIXIRS.attack, 'mage', { attack: limit }).effects).toContain(
+    'The Mage cannot drink more of these.',
+  );
 });
 
 test('a weapon is compared with the equipped one', () => {
