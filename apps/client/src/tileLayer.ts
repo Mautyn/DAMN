@@ -65,6 +65,12 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
   [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
   [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
+  [Tile.vaultLadder]: { name: 'objects/vault-ladder/idle', fps: 4 },
+  [Tile.weaponRack]: { name: 'objects/weapon-rack/idle' },
+  [Tile.vaultDesk]: { name: 'objects/vault-desk/idle', fps: 5 },
+  [Tile.sacks]: { name: 'objects/sacks/idle' },
+  [Tile.goldPile]: { name: 'objects/gold-pile/idle', fps: 2 },
+  [Tile.urn]: { name: 'objects/urn/idle' },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
