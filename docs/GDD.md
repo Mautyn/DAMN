@@ -128,27 +128,39 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 |---|---|---|---|---|---|---|
 | One gives | +10 | +5 | +1 | +1 | +0.05 | +1 |
 
-**Limits:** every class can drink 40 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
+**Limits:** every class can drink 100 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
 
 | Class | Health | Mana | Attack | Defence | Speed | Dexterity |
 |---|---|---|---|---|---|---|
-| Warrior | 10 | 4 | 10 | 7 | 3 | 6 |
-| Welldigger | 12 | 4 | 5 | 12 | 3 | 4 |
-| Archer | 5 | 5 | 8 | 4 | 6 | 12 |
-| Shade | 5 | 4 | 8 | 4 | 8 | 11 |
-| Mage | 4 | 10 | 12 | 3 | 4 | 7 |
-| Herbalist | 8 | 12 | 6 | 5 | 4 | 5 |
+| Warrior | 25 | 10 | 25 | 17 | 7 | 16 |
+| Welldigger | 35 | 12 | 15 | 20 | 8 | 10 |
+| Archer | 14 | 14 | 20 | 12 | 14 | 26 |
+| Shade | 14 | 12 | 20 | 12 | 16 | 26 |
+| Mage | 14 | 22 | 26 | 10 | 12 | 16 |
+| Herbalist | 22 | 26 | 16 | 12 | 12 | 12 |
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1600 | 180 | 94 | 81 | 6.55 | 35 |
-| Welldigger | 1515 | 180 | 74 | 86 | 6.35 | 27 |
-| Archer | 846 | 205 | 92 | 29 | 7.3 | 47 |
-| Shade | 1100 | 200 | 89 | 62 | 7.8 | 52 |
-| Mage | 669 | 290 | 116 | 20 | 6.7 | 41 |
-| Herbalist | 871 | 300 | 86 | 30 | 6.8 | 34 |
+| Warrior | 1750 | 210 | 109 | 91 | 6.75 | 45 |
+| Welldigger | 1745 | 220 | 84 | 94 | 6.6 | 33 |
+| Archer | 936 | 250 | 104 | 37 | 7.7 | 61 |
+| Shade | 1190 | 240 | 101 | 70 | 8.2 | 67 |
+| Mage | 769 | 350 | 130 | 27 | 7.1 | 50 |
+| Herbalist | 1011 | 370 | 96 | 37 | 7.2 | 41 |
 
-**Where they drop:** only in the two farthest zones, the Cinderlands and the Blacklands, including their lairs and dungeons. Every participant gets a roll of their own, all six are equally likely, and luck does not matter.
+**Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
+
+| Difficulty | Who | Always one of | Chance of a second one |
+|---|---|---|---|
+| Easy | Upir, Werewolf, Drowner King | speed, dexterity | – |
+| Hard | Bog Hag, Ash Smith, Striga Mother | attack, defence | 25% |
+| Deadly | Bone Priest, Bies of the Well | health, mana | 40% |
+
+Both stats are equally likely, for the second elixir too. So a deadly boss leaves a single one of health or of mana in 60% of kills, two of health in 10%, two of mana in 10% and one of each in 20%.
+
+**Other monsters** leave them only in the two farthest zones, the Cinderlands and the Blacklands, including their lairs and dungeons. All six are equally likely there.
+
+Every participant gets a roll of their own, and luck does not matter.
 
 | Monster | Blacklands | Cinderlands |
 |---|---|---|
@@ -157,13 +169,11 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 | Minion | 0.3% | 0.15% |
 | Leader of a group | 5% | 2.5% |
 | Elite | 10% | 5% |
-| Miniboss | 35% | 17.5% |
-| Boss | 50% | 25% |
 
 - An elixir lies in a bag, where it counts as rare, is picked up like an item and takes a slot of the backpack. It can also wait in the chest of the vault for another character of the account.
 - Once chosen, its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
 - The character window shows next to each stat how many elixirs of it were drunk and how many there can be, and under the mouse both limits of the stat.
-- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any.
+- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any. Tried separately on level 50, 20 fights for each class: a character with all 100 elixirs beats the Bies of the Well alone in 85–100% of fights, in 44 to 144 s, and still loses more than its full HP on the way, so it lives on potions. Without elixirs the Warrior and the Archer never win alone, and the Mage wins 10%.
 
 ### Formulas
 
@@ -466,7 +476,7 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 - The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 6 to 9 times the HP of a regular monster and gives 8 to 12 times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
 - In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 8 to 75 s, and the Herbalist in up to 95 s.
-- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
+- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top, and a guaranteed elixir, see [Elixirs](#elixirs-). Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
 
@@ -757,7 +767,7 @@ Every rare class item, and every class item that is part of a set, does somethin
 ### Bosses and shared rules
 
 - **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
-- **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
+- **Guaranteed boss reward:** a basic item of the dungeon's top tier, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
 

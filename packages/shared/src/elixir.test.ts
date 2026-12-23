@@ -4,10 +4,10 @@ import { canDrink, ELIXIR_LIMITS, ELIXIR_STATS, ELIXIRS } from './elixir.js';
 import { carriableOf, equippedStats, itemFor, ITEMS } from './item.js';
 import { CLASS_STATS, MAX_LEVEL, statLimits, statsOf } from './stats.js';
 
-test('every class can drink 40 elixirs, and at least one of each', () => {
+test('every class can drink 100 elixirs, and at least one of each', () => {
   for (const { id } of CLASSES) {
     const limits = Object.values(ELIXIR_LIMITS[id]);
-    expect(limits.reduce((sum, limit) => sum + limit, 0)).toBe(40);
+    expect(limits.reduce((sum, limit) => sum + limit, 0)).toBe(100);
     expect(Math.min(...limits)).toBeGreaterThan(0);
   }
 });
@@ -31,8 +31,8 @@ test('the base limit is that of the highest level, and elixirs raise it up to th
       expect(base[stat]).toBeCloseTo(CLASS_STATS[id][stat][1]);
       const { amount } = ELIXIRS[stat];
       expect(full[stat]).toBeCloseTo(base[stat] + ELIXIR_LIMITS[id][stat] * amount);
-      // Worth the effort, but no substitute for equipment.
-      expect(full[stat] / base[stat]).toBeLessThan(1.4);
+      // Worth the effort, but no substitute for levels.
+      expect(full[stat] / base[stat]).toBeLessThan(1.9);
     }
   }
 });

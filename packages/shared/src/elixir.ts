@@ -39,14 +39,14 @@ export const ELIXIR_STATS = Object.keys(ELIXIRS) as (keyof Stats)[];
 /** How many elixirs of each stat a character has drunk. None when missing. */
 export type Elixirs = Readonly<Partial<Record<keyof Stats, number>>>;
 
-/** How many of each a character can drink. Every class has 40, most of them for what it is good at. */
+/** How many of each a character can drink. Every class has 100, most of them for what it is good at. */
 export const ELIXIR_LIMITS: Record<ClassId, Record<keyof Stats, number>> = {
-  warrior: { hp: 10, mana: 4, attack: 10, defence: 7, speed: 3, dexterity: 6 },
-  welldigger: { hp: 12, mana: 4, attack: 5, defence: 12, speed: 3, dexterity: 4 },
-  archer: { hp: 5, mana: 5, attack: 8, defence: 4, speed: 6, dexterity: 12 },
-  shade: { hp: 5, mana: 4, attack: 8, defence: 4, speed: 8, dexterity: 11 },
-  mage: { hp: 4, mana: 10, attack: 12, defence: 3, speed: 4, dexterity: 7 },
-  herbalist: { hp: 8, mana: 12, attack: 6, defence: 5, speed: 4, dexterity: 5 },
+  warrior: { hp: 25, mana: 10, attack: 25, defence: 17, speed: 7, dexterity: 16 },
+  welldigger: { hp: 35, mana: 12, attack: 15, defence: 20, speed: 8, dexterity: 10 },
+  archer: { hp: 14, mana: 14, attack: 20, defence: 12, speed: 14, dexterity: 26 },
+  shade: { hp: 14, mana: 12, attack: 20, defence: 12, speed: 16, dexterity: 26 },
+  mage: { hp: 14, mana: 22, attack: 26, defence: 10, speed: 12, dexterity: 16 },
+  herbalist: { hp: 22, mana: 26, attack: 16, defence: 12, speed: 12, dexterity: 12 },
 };
 
 /** Whether a character that has drunk these can drink one more of this stat. */
