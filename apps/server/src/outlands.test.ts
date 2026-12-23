@@ -220,10 +220,10 @@ test('eight roads lead from the starting point to the farthest zone, clear of la
     for (const { x, y } of road.filter((at) => Math.hypot(at.x - CENTRE, at.y - CENTRE) > 14))
       for (const [dx, dy] of [
         [0, 0],
-        [2, 0],
-        [-2, 0],
-        [0, 2],
-        [0, -2],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
       ] as const)
         expect(map.at(Math.floor(x) + dx, Math.floor(y) + dy)).toBe(Tile.road);
     const end = road.at(-1) as Vector;

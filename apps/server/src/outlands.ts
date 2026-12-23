@@ -148,8 +148,9 @@ export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
       map.fill(tile, x, y);
     }
 
+  const groundAt = (x: number, y: number) => landscapeAt(x, y).ground;
   // Before the well and the lairs, which nothing may cut through.
-  pave(map, planRoads(CENTRE, seed + 3, lairs));
+  pave(map, planRoads(CENTRE, seed + 3, lairs), seed + 4, groundAt);
 
   // The well back to town, below the starting point.
   map.fill(Tile.cobble, CENTRE - 4, CENTRE + 4, 8, 7);
@@ -157,7 +158,6 @@ export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
   map.fill(Tile.footprint, CENTRE - 1, CENTRE + 5, 3, 3);
   map.fill(Tile.well, CENTRE, CENTRE + 7);
 
-  const groundAt = (x: number, y: number) => landscapeAt(x, y).ground;
   for (const lair of lairs) build(map, lair, groundAt);
   const open = reachable(map, { x: CENTRE, y: CENTRE });
   for (const lair of lairs) clearWay(map, lair, open, groundAt);

@@ -374,7 +374,8 @@ Members of a group shoot like the regular monster they resemble. Each species ha
 - A safe zone: no monsters and no shooting. Entering heals to full.
 - Players see each other. The town has the well to the Outlands, the storage building and the ranking board. All three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
-- A night market fills the square: four stalls with their sellers, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
+- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
+- Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. The player can walk and shoot meanwhile, and only death stops it ⚑.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
@@ -413,10 +414,10 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 | Cinderlands | cinderlands | burnt tree, chimney, cinders | striga, noon witch, ember skull | zmey, a dragon |
 | Blacklands | blacklands | obelisk, ribs, thorns | great bies, great mora, great likho | Koshchei the Deathless |
 
-**Roads:** on the old paved roads players walk at 200% of their speed. Monsters and shots stay as fast as anywhere else.
+**Roads:** on the old paved roads players walk at 150% of their speed. Monsters and shots stay as fast as anywhere else.
 
-- Four roads leave the starting point diagonally. Each forks at the outer border of the Deepwood, so eight reach 60 tiles into the Blacklands ⚑. They wind, are at least 5 tiles wide and show as light lines on the minimap ⚑.
-- The way from the starting point to the Blacklands takes 32 to 39 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
+- Four roads leave the starting point diagonally. Each forks at the outer border of the Deepwood, so eight reach 60 tiles into the Blacklands ⚑. They wind unevenly, are from 3 to about 11 tiles wide with ragged edges, and have overgrown patches away from their middle. On the minimap they are light lines ⚑.
+- The way from the starting point to the Blacklands takes 42 to 57 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
 - No single monster lives on a road, and lairs are at least 8 tiles away from it ⚑. Those who live beside it still notice whoever passes, but cannot keep up.
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
