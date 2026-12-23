@@ -7,6 +7,15 @@ set -euo pipefail
 domain=${1:-well-damn.pl}
 [ "$(id -u)" = 0 ] || { echo 'Run it as root.' >&2; exit 1; }
 
+# With 1 GB everything fits only just, and a deployment needs more for a moment.
+if [ "$(awk '/^MemTotal/ { print $2 }' /proc/meminfo)" -lt 2000000 ] && [ ! -e /swapfile ]; then
+  fallocate -l 2G /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile > /dev/null
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 command -v docker > /dev/null || curl -fsSL https://get.docker.com | sh
 
 # The docker group is as good as root, so the key below must be protected accordingly.
