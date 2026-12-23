@@ -1,4 +1,5 @@
 import type { MonsterKind } from './monster.js';
+import type { Nemesis } from './nemesis.js';
 import type { DailyQuests } from './quest.js';
 
 /** Character slots and classes, see docs/GDD.md. */
@@ -50,7 +51,10 @@ export type ClassId = (typeof CLASSES)[number]['id'];
 export const classOf = (id: ClassId) => CLASSES.find((entry) => entry.id === id) ?? CLASSES[0];
 
 /** What the list of characters tells about each of them. */
-export interface Character extends Omit<Progress, 'healthPotions' | 'manaPotions' | 'quests'> {
+export interface Character extends Omit<
+  Progress,
+  'healthPotions' | 'manaPotions' | 'quests' | 'nemesis'
+> {
   id: number;
   /** 1 to `CHARACTER_SLOTS`. */
   slot: number;
@@ -76,6 +80,8 @@ export interface Progress {
   bosses: readonly MonsterKind[];
   /** The name of the place where it was last saved, or null before that. Only for showing. */
   lastPlace: string | null;
+  /** The monster that waits for its revenge, if any. Replaced on every change. */
+  nemesis: Nemesis | null;
   /** The missions of the last day it played. */
   quests: DailyQuests;
   /**
@@ -96,6 +102,7 @@ export const newProgress = (): Progress => ({
   deaths: 0,
   bosses: [],
   lastPlace: null,
+  nemesis: null,
   quests: { day: '', list: [] },
   coins: 0,
 });

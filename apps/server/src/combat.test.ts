@@ -138,11 +138,14 @@ test('a dead player does nothing until the move to town, and keeps the level', (
   const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
-  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90, deaths: 1 });
+  const { nemesis } = player.progress;
+  const progress = { xp: 30, points: 45, luck: 90, deaths: 1, nemesis };
+  expect(player.progress).toEqual({ ...newProgress(), ...progress });
   expect(player.death).toEqual({
     killer: { kind: Kind.drowner, level: 1 },
     lost: { points: 5, luck: 10 },
     left: { points: 45, luck: 90 },
+    nemesis: { name: nemesis?.name, kills: 1 },
   });
   run(1);
   expect(fight.monster.target).toBeNull();

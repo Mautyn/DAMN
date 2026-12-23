@@ -16,6 +16,7 @@ import {
   monsterDamage,
   monsterDefence,
   monsterXp,
+  nemesisDamage,
   playerDamage,
   powerOf,
   reduceDamage,
@@ -57,7 +58,8 @@ export const damageBy = (player: Player, base: number, tier: number) =>
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
     ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
-    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon);
+    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon) *
+      (shooter.crown ? nemesisDamage(shooter.crown.kills) : 1);
 
 /** How long a player counts as fighting after the last hit on either side. */
 export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;

@@ -190,7 +190,8 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 /* High above the player, because it says what happens elsewhere. */
-#secrets {
+#secrets,
+#nemesis {
   position: fixed;
   inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
   margin: auto;
@@ -199,6 +200,8 @@ body:has(> .side-panel:not([hidden])) > #status {
   background: var(--color-0);
   color: var(--color-q);
   pointer-events: none;
+  max-width: calc(200 * var(--px));
+  text-align: center;
 }
 
 /* In the corner that the panel leaves free. */

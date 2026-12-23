@@ -41,7 +41,10 @@ interface Chances {
   elixir: number;
 }
 
-export const LOOT: Record<MonsterRank, Chances> = {
+/** A nemesis leaves its own for the one who takes revenge, and for others those of its rank. */
+export type LootSource = MonsterRank | 'nemesis';
+
+export const LOOT: Record<LootSource, Chances> = {
   regular: { basic: 0.15, rare: 0, best: false, potion: 0.08, elixir: 0.01 },
   elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6, elixir: 0.1 },
   /** The items of a miniboss are for each of the `CHEST_ROLLS`. */
@@ -50,6 +53,7 @@ export const LOOT: Record<MonsterRank, Chances> = {
   leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4, elixir: 0.05 },
   mighty: { basic: 0.25, rare: 0.005, best: false, potion: 0.16, elixir: 0.02 },
   minion: { basic: 0.04, rare: 0, best: false, potion: 0.06, elixir: 0.003 },
+  nemesis: { basic: 1, rare: 0.15, best: true, potion: 1, elixir: 0 },
 };
 /** The zones where elixirs drop, also in their dungeons, and the part of the chances that holds there. */
 export const ELIXIR_ZONES: Partial<Record<ZoneName, number>> = { Cinderlands: 0.5, Blacklands: 1 };
@@ -85,7 +89,7 @@ export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.r
  * like in `Progress`. `riches` multiplies the chances of rare items and parts of sets.
  */
 export function rollLoot(
-  monster: { rank: MonsterRank; level: number; set?: SetId; riches?: number },
+  monster: { rank: LootSource; level: number; set?: SetId; riches?: number },
   player: { class: ClassId; luck: number },
   random: () => number = Math.random,
 ): Item[] {
@@ -125,7 +129,7 @@ export function rollLoot(
 }
 
 /** Rolls the potion one player gets for a monster. Both kinds are equally likely. */
-export function rollPotion(rank: MonsterRank, random: () => number = Math.random): Potion | null {
+export function rollPotion(rank: LootSource, random: () => number = Math.random): Potion | null {
   if (random() >= LOOT[rank].potion) return null;
   return POTIONS[POTION_KINDS[Math.floor(random() * POTION_KINDS.length)] ?? 'health'];
 }

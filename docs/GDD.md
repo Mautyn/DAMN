@@ -995,6 +995,19 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 - **Death screen:** opens in town and shows who killed the character, what it lost and what is left. The character is already safe, so it can stay open. A key held at the moment of death does not close it.
 - **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
 
+### Nemesis
+
+The monster that kills a player becomes its nemesis: it gets a name such as “Gorzyn the Grim” and a crown, and waits in the Outlands for revenge ⚑. Death should start a story and not only cost something.
+
+- It lives where it lived before. A killer from a dungeon follows the player out and waits by the place where the well stood, because the dungeon itself closes ⚑.
+- Regular monsters, elites and all members of groups can become one. Bosses and minibosses cannot, because they have places of their own, and neither can deep water. Such a death leaves the old nemesis as it is.
+- It has 4 times the HP of its kind, or twice if it is an elite or the leader of a group, and deals 30% more damage. Every further kill of the same player adds 15% to that HP and 10 percentage points to the damage, up to 5 kills ⚑. In the simulator, with the faster fights, ordinary monsters then last about as long as an elite. Its level stays the same.
+- **Revenge** gives back all the points and luck that its kills have cost, never more. It also leaves an item of the best tier the monster can drop, a potion, and a rare item with a chance of 15%, which luck lowers as usual ⚑. Others who help get the usual loot of its rank.
+- Only the player’s own hit counts as revenge. If others kill it without that, it is back after 3 minutes.
+- A character has one nemesis at a time. A new killer takes its place, and what the old one had taken is lost for good ⚑.
+- It is saved with the character and waits however long it takes. It is in the world only while its player is in the same copy of the Outlands. Everyone there sees its crown and name, the player’s own in gold.
+- The death screen introduces it, a crown on the minimap shows the way, on its edge when it is far, and a line on the screen reminds of it on coming to the Outlands.
+
 ## 10. Ranking
 
 Points belong to a character. The board is shared by everyone and shows the character’s name, class, level and points, and the player’s own position. It lists the best 20 ⚑ and is at most a minute behind. It opens at the board in town, and anywhere with its button or the B key ⚑.

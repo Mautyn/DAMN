@@ -241,4 +241,9 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '013-nemesis',
+    // The monster that waits for the revenge of the character, see `Nemesis`.
+    sql: `ALTER TABLE characters ADD COLUMN nemesis jsonb`,
+  },
 ];

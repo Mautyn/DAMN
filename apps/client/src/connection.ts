@@ -41,6 +41,7 @@ export type WorldMessage = Extract<
       | 'quests'
       | 'coins'
       | 'streak'
+      | 'nemesis'
       | 'drops'
       | 'portals'
       | 'descent'
@@ -118,6 +119,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'quests':
         case 'coins':
         case 'streak':
+        case 'nemesis':
         case 'drops':
         case 'portals':
         case 'descent':

@@ -76,8 +76,32 @@ test.each<ServerMessage>([
     killer: { kind: 36, level: 15 },
     lost: { points: 12.34, luck: 10 },
     left: { points: 111.06, luck: 90 },
+    nemesis: { name: 'Gorzyn the Grim', kills: 300 },
   },
-  { t: 'died', killer: null, lost: { points: 0, luck: 0 }, left: { points: 0, luck: 50 } },
+  {
+    t: 'died',
+    killer: null,
+    lost: { points: 0, luck: 0 },
+    left: { points: 0, luck: 50 },
+    nemesis: null,
+  },
+  { t: 'nemesis', own: null, near: [] },
+  {
+    t: 'nemesis',
+    own: {
+      name: 'Gorzyn the Grim',
+      kind: 21,
+      level: 12,
+      x: 511.5,
+      y: 7.25,
+      kills: 300,
+      stake: { points: 12.34, luck: 3000 },
+    },
+    near: [
+      { id: 70_000, name: 'Gorzyn the Grim', isOwn: true },
+      { id: 4_000_000_000, name: 'Kosma the Cruel', isOwn: false },
+    ],
+  },
   {
     t: 'entered',
     self: 70_000,
