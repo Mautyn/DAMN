@@ -130,6 +130,7 @@ const GROUNDS: Ground[] = [
     rare: true,
     under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
   },
+  { base: 'tiles/road/base', rare: false, under: [Tile.road] },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
   { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },

@@ -1,4 +1,4 @@
-import { TICKS_PER_SECOND, walk, type Snapshot, type TileMap, type Vector } from '@damn/shared';
+import { TICKS_PER_SECOND, stride, type Snapshot, type TileMap, type Vector } from '@damn/shared';
 
 const STEP_SECONDS = 1 / TICKS_PER_SECOND;
 /** A longer pause, such as a hidden tab, is not walked off afterwards. */
@@ -37,7 +37,7 @@ export function createPrediction(
     receive({ steps, x, y }: Snapshot) {
       pending.splice(0, steps - acknowledged);
       acknowledged = steps;
-      const position = pending.reduce((from, step) => walk(map, from, step, speed()), { x, y });
+      const position = pending.reduce((from, step) => stride(map, from, step, speed()), { x, y });
       const dx = current.x - position.x;
       const dy = current.y - position.y;
       if (dx === 0 && dy === 0) return;
@@ -55,7 +55,7 @@ export function createPrediction(
       while (walking && elapsed >= STEP_SECONDS && pending.length < MAX_PENDING_STEPS) {
         elapsed -= STEP_SECONDS;
         previous = current;
-        current = walk(map, current, direction, speed());
+        current = stride(map, current, direction, speed());
         pending.push(direction);
         send(direction);
       }
