@@ -24,7 +24,7 @@ canvas {
   text-align: center;
 }
 
-/* Beside the well, which moves to the left half of the screen, and below the logo. */
+/* Beside the Bies and below the logo. loginLayout.ts has the same numbers. */
 #login {
   position: fixed;
   inset: calc(52 * var(--px)) calc(6 * var(--px)) calc(4 * var(--px)) auto;

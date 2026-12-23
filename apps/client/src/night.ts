@@ -3,8 +3,11 @@ import { Texture } from 'pixi.js';
 const COLOUR = [8, 7, 12] as const;
 const STEPS = 6;
 /** How much wider than high the light on the ground is, because the ground is seen at an angle. */
-const FLATTENING = 1.3;
+export const FLATTENING = 1.3;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** What a value between two steps has to exceed at this pixel to take the higher one, 0 to 1. */
+export const threshold = (x: number, y: number) => ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
 
 /** In art pixels. Up to `radius` it is fully lit and `fade` pixels farther it is night. */
 export interface Light {
@@ -51,8 +54,7 @@ export function createNight(width: number, height: number, max: number, lights: 
   for (let i = 0; i < pixels.length; i++) {
     const x = i % width;
     const y = (i - x) / width;
-    const threshold = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
-    const step = Math.min(STEPS, Math.floor((depth[i] ?? 0) * STEPS + threshold));
+    const step = Math.min(STEPS, Math.floor((depth[i] ?? 0) * STEPS + threshold(x, y)));
     pixels[i] = shades[step] ?? 0;
   }
   context.putImageData(image, 0, 0);
