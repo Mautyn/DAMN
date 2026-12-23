@@ -75,16 +75,37 @@ export const Tile = {
   shaft: 47,
   /** The ground around a mouth that something is about to burst out of. Harmless. */
   waking: 48,
+
+  // The market of Wellrim. Its barrels are the ones of the lairs.
+  inn: 49,
+  innSign: 50,
+  smithy: 51,
+  smithySign: 52,
+  stallFood: 53,
+  stallMagic: 54,
+  stallCloth: 55,
+  stallFruit: 56,
+  /** Unlike other trees it has a footprint, because its crown would hide whoever is behind it. */
+  linden: 57,
+  flowerbed: 58,
+  bench: 59,
+  cart: 60,
+  crate: 61,
+  signpost: 62,
+  flowers: 63,
+  cat: 64,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
 /**
- * Ground and low plants that can be walked through. Everything else is an object that stands in the
+ * Ground, low plants and a cat that can be walked through. Everything else is an object that stands in the
  * way, given by its bottom middle tile.
  */
 const WALKABLE = new Set<Tile>([
   Tile.mushrooms,
   Tile.reeds,
+  Tile.flowers,
+  Tile.cat,
   Tile.grass,
   Tile.cobble,
   Tile.deepwood,

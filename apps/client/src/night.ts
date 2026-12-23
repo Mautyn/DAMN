@@ -15,6 +15,42 @@ export interface Light {
 }
 
 /**
+ * One colour, dithered between nothing and `max`, 0 to 1. `strengthAt` is asked about every pixel
+ * and says how much of it to use, 0 to 1.
+ */
+function dither(
+  width: number,
+  height: number,
+  [r, g, b]: readonly [number, number, number],
+  max: number,
+  strengthAt: (x: number, y: number) => number,
+) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Canvas 2D is not available');
+  const image = context.createImageData(width, height);
+  const pixels = new Uint32Array(image.data.buffer);
+  const shades = Array.from({ length: STEPS + 1 }, (_, step) => {
+    // Through bytes, because the order of bytes in a number depends on the processor.
+    const rgba = Uint8Array.of(r, g, b, (step / STEPS) * max * 255);
+    return new Uint32Array(rgba.buffer)[0] ?? 0;
+  });
+  for (let i = 0; i < pixels.length; i++) {
+    const x = i % width;
+    const y = (i - x) / width;
+    const threshold = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
+    const step = Math.min(STEPS, Math.floor(strengthAt(x, y) * STEPS + threshold));
+    pixels[i] = shades[step] ?? 0;
+  }
+  context.putImageData(image, 0, 0);
+  const texture = Texture.from(canvas, true);
+  texture.source.scaleMode = 'nearest';
+  return texture;
+}
+
+/**
  * Darkness around the lights, one texture pixel per art pixel. It falls off in dithered steps, so
  * that it stays pixel art. `max` is how much it covers farthest from the lights, 0 to 1.
  */
@@ -35,28 +71,20 @@ export function createNight(width: number, height: number, max: number, lights: 
       }
   }
 
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Canvas 2D is not available');
-  const image = context.createImageData(width, height);
-  const pixels = new Uint32Array(image.data.buffer);
-  const [r, g, b] = COLOUR;
-  const shades = Array.from({ length: STEPS + 1 }, (_, step) => {
-    // Through bytes, because the order of bytes in a number depends on the processor.
-    const rgba = Uint8Array.of(r, g, b, (step / STEPS) * max * 255);
-    return new Uint32Array(rgba.buffer)[0] ?? 0;
+  return dither(width, height, COLOUR, max, (x, y) => depth[y * width + x] ?? 0);
+}
+
+/** Coloured light on the ground, strongest up to `radius` and gone `fade` pixels farther. */
+export function createGlow(
+  colour: readonly [number, number, number],
+  max: number,
+  radius: number,
+  fade: number,
+) {
+  const reach = radius + fade;
+  const height = 2 * Math.ceil(reach / FLATTENING);
+  return dither(2 * reach, height, colour, max, (x, y) => {
+    const distance = Math.hypot(x + 0.5 - reach, (y + 0.5 - height / 2) * FLATTENING);
+    return Math.max(0, Math.min(1, 1 - (distance - radius) / fade));
   });
-  for (let i = 0; i < pixels.length; i++) {
-    const x = i % width;
-    const y = (i - x) / width;
-    const threshold = ((BAYER[(y % 4) * 4 + (x % 4)] ?? 0) + 0.5) / 16;
-    const step = Math.min(STEPS, Math.floor((depth[i] ?? 0) * STEPS + threshold));
-    pixels[i] = shades[step] ?? 0;
-  }
-  context.putImageData(image, 0, 0);
-  const texture = Texture.from(canvas, true);
-  texture.source.scaleMode = 'nearest';
-  return texture;
 }

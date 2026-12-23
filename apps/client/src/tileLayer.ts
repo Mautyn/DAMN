@@ -5,11 +5,19 @@ import { hash } from './startScene.js';
 
 /** Pixels per tile. */
 export const TILE = 16;
-/** Tiles drawn past the edge of the screen, because the vault is 4 tiles high. */
-const MARGIN = 4;
+/** Tiles drawn past the edge of the screen, because the inn is more than 5 tiles high. */
+const MARGIN = 6;
 
-/** What stands on a tile. The bottom middle of the picture is the bottom middle of the tile. */
-const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
+/** The bottom middle of the picture is the bottom middle of the tile. */
+interface Standing {
+  name: AnimationName;
+  /** Without it the object does not move. */
+  fps?: number;
+  /** Whether the frames are not an animation, but pictures to pick from. */
+  variants?: boolean;
+}
+/** What stands on a tile. */
+const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.tree]: { name: 'objects/dead-tree/idle' },
   [Tile.well]: { name: 'objects/well/idle', fps: 5 },
   [Tile.cottage]: { name: 'objects/cottage/idle' },
@@ -38,10 +46,26 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.barrel]: { name: 'objects/barrel/idle' },
   [Tile.anvil]: { name: 'objects/anvil/idle' },
   [Tile.lairChest]: { name: 'objects/lair-chest/closed' },
+  [Tile.inn]: { name: 'objects/inn/idle' },
+  [Tile.innSign]: { name: 'objects/inn-sign/idle' },
+  [Tile.smithy]: { name: 'objects/smithy/idle', fps: 4 },
+  [Tile.smithySign]: { name: 'objects/smithy-sign/idle' },
+  [Tile.stallFood]: { name: 'objects/stall-food/idle', fps: 2 },
+  [Tile.stallMagic]: { name: 'objects/stall-magic/idle', fps: 2 },
+  [Tile.stallCloth]: { name: 'objects/stall-cloth/idle', fps: 2 },
+  [Tile.stallFruit]: { name: 'objects/stall-fruit/idle', fps: 2 },
+  [Tile.linden]: { name: 'objects/linden/idle' },
+  [Tile.flowerbed]: { name: 'objects/flowerbed/idle' },
+  [Tile.bench]: { name: 'objects/bench/idle' },
+  [Tile.cart]: { name: 'objects/cart/idle' },
+  [Tile.crate]: { name: 'objects/crate/idle' },
+  [Tile.signpost]: { name: 'objects/signpost/idle' },
+  [Tile.flowers]: { name: 'objects/flowers/idle', variants: true },
+  [Tile.cat]: { name: 'objects/cat/idle', fps: 1 },
 };
-const OPEN_CHEST = { name: 'objects/lair-chest/open', fps: 3 } as const;
-/** Low plants that characters walk through, so they are drawn beneath whoever stands in them. */
-const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds]);
+const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
+/** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
+const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds, Tile.flowers, Tile.cat]);
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
 
@@ -72,6 +96,14 @@ const GROUNDS: Ground[] = [
       Tile.ruin,
       Tile.grave,
       Tile.fence,
+      Tile.inn,
+      Tile.innSign,
+      Tile.smithy,
+      Tile.smithySign,
+      Tile.linden,
+      Tile.cart,
+      Tile.signpost,
+      Tile.flowers,
     ],
   },
   {
@@ -117,7 +149,7 @@ const WALLS: Partial<Record<Tile, { top: AnimationName; front: AnimationName }>>
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
 /** These stand on the same floor as whatever is in front of them. */
-const ON_ANY_FLOOR = new Set<Tile>([Tile.pillar, Tile.lairChest]);
+const ON_ANY_FLOOR = new Set<Tile>([Tile.pillar, Tile.lairChest, Tile.barrel]);
 /** In the order of the frames of an edge: north, east, south, west. */
 const NEIGHBOURS = [
   [0, -1],
@@ -178,8 +210,8 @@ export function createTileLayer(
 
     const standsHere = openChests.has(`${x},${y}`) ? OPEN_CHEST : OBJECTS[tile];
     if (standsHere && !isLeftOut(x, y)) {
-      const { name, fps } = standsHere;
-      const object = add(standing, name);
+      const { name, fps, variants } = standsHere;
+      const object = add(standing, name, variants ? noise : 0);
       object.anchor.set(0.5, 1);
       object.position.set((x + 0.5) * TILE, (y + 1) * TILE);
       // Feet inside the tile are below its top edge, so they are drawn over a low plant.
