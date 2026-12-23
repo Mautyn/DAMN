@@ -4,6 +4,7 @@ import {
   TICKS_PER_SECOND,
   Tile,
   type Snapshot,
+  type TileMap,
   type Vector,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
@@ -27,7 +28,12 @@ function createLink<T>(delay: () => number, deliver: (message: T) => void) {
 }
 
 /** A walker and a watcher on a real server world, behind a simulated network. */
-function simulate(seconds: number, input: (time: number) => Vector, delay: () => number) {
+function simulate(
+  seconds: number,
+  input: (time: number) => Vector,
+  delay: () => number,
+  prepare: (map: TileMap) => void = () => {},
+) {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');
   const { player: watcher } = world.join(newProgress(), 'warrior');
@@ -36,6 +42,7 @@ function simulate(seconds: number, input: (time: number) => Vector, delay: () =>
   instance.map.tiles.fill(Tile.grass);
   instance.map.fill(Tile.tree, 16, 20, 1, 27);
   instance.map.fill(Tile.tree, 16, 20, 32);
+  prepare(instance.map);
   Object.assign(player, { x: 20, y: 30 });
   Object.assign(watcher, { x: 32, y: 32 });
 
@@ -86,6 +93,19 @@ function unevenLatency() {
 test('own movement at 100 ms latency starts at once and is perfectly even', () => {
   const { own } = simulate(3, () => ({ x: 1, y: 0 }), unevenLatency());
   for (const speed of speeds(own)) expect(speed).toBeCloseTo(1, 5);
+});
+
+test('own movement needs no correction on the way onto a road and along it', () => {
+  const { own, player } = simulate(
+    3,
+    (time) => ({ x: time < 2 ? 1 : 0, y: 0 }),
+    unevenLatency(),
+    (map) => map.fill(Tile.road, 24, 28, 40, 5),
+  );
+  const seen = speeds(own.slice(0, 115));
+  for (const speed of seen.slice(0, 30)) expect(speed).toBeCloseTo(1, 5);
+  for (const speed of seen.slice(-50)) expect(speed).toBeCloseTo(2, 5);
+  expect(own.at(-1)).toEqual({ x: player.x, y: player.y });
 });
 
 test('others see even movement at 100 ms latency', () => {

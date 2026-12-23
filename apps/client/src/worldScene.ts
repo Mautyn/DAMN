@@ -1,4 +1,5 @@
 import {
+  paceAt,
   CLASS_ITEMS,
   CLASSES,
   equipmentOf,
@@ -250,7 +251,13 @@ export function createWorldScene(
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
-  function animatePlayer(actor: Actor, classId: ClassId, dx: number, dy: number, time: number) {
+  function animatePlayer(
+    actor: Actor,
+    classId: ClassId,
+    position: Vector,
+    { x: dx, y: dy }: Vector,
+    time: number,
+  ) {
     const walking = dx !== 0 || dy !== 0;
     const { attack } = actor;
     const attacking = time - attack.time < ATTACK_SECONDS;
@@ -263,7 +270,8 @@ export function createWorldScene(
     if (sideways) actor.sprite.scale.x = Math.sign(x);
 
     const list = frames(`characters/${classId}/${walking ? 'walk' : 'idle'}-${actor.facing}`);
-    const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    const pace = walking ? 8 * paceAt(map, position) : 2;
+    const frame = list[Math.floor(time * pace) % list.length] as Texture;
     return attackFrame(actor, `characters/${classId}/attack-${actor.facing}`, time) ?? frame;
   }
 
@@ -273,7 +281,7 @@ export function createWorldScene(
     if (!actor) actors.set(id, (actor = createActor(kind)));
     actor.sprite.texture =
       kind === Kind.player
-        ? animatePlayer(actor, classId, dx, dy, time)
+        ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     if (actor.health) {

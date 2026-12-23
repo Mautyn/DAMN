@@ -155,6 +155,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
+    id: 'fast-roads',
+    status: 'done',
+    title: 'Roads that make you twice as fast',
+    text: 'Eight old roads lead from the starting point to the Blacklands. On them you walk at 200% speed, so the way there takes under 40 s.',
+  },
+  {
     id: 'plan-board',
     status: 'done',
     title: 'This board',

@@ -4,7 +4,7 @@ import {
   newProgress,
   TICKS_PER_SECOND,
   Tile,
-  walk,
+  stride,
   type ClassId,
   type DungeonLocation,
   type Vector,
@@ -90,7 +90,7 @@ export function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
       // A little more than the server checks, to stay clear of everything.
       for (const { flight, from, to } of parts[i - 1] ?? [])
         if (flight.hit(at, from, to, 0.6) !== null) cost += 20 - i;
-      at = walk(instance.map, at, direction, speed);
+      at = stride(instance.map, at, direction, speed);
     }
     cost += 10 * tilesToSafety(instance.map, at);
     const away = Math.hypot(at.x - spot.x, at.y - 1 - spot.y);
