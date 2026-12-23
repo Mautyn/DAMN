@@ -15,12 +15,12 @@ export function createProgressStore(db: Db) {
   async function write(character: number) {
     for (let next; (next = unsaved.get(character));) {
       const { level, xp, points, luck, healthPotions, manaPotions } = next;
-      const { deaths, bosses, lastPlace } = next;
+      const { deaths, bosses, lastPlace, quests, coins } = next;
       try {
         await db.query(
           `UPDATE characters SET level = $2, xp = $3, points = $4, luck = $5,
              health_potions = $6, mana_potions = $7, deaths = $8, bosses = $9::integer[],
-             last_place = $10 WHERE id = $1`,
+             last_place = $10, quests = $11::jsonb, coins = $12 WHERE id = $1`,
           [
             character,
             level,
@@ -32,6 +32,8 @@ export function createProgressStore(db: Db) {
             deaths,
             bosses,
             lastPlace,
+            JSON.stringify(quests),
+            coins,
           ],
         );
       } catch (error) {
@@ -76,7 +78,7 @@ export function createProgressStore(db: Db) {
       const { rows } = await db.query(
         `SELECT name, class, level, xp, points, luck,
            health_potions AS "healthPotions", mana_potions AS "manaPotions",
-           deaths, bosses, last_place AS "lastPlace"
+           deaths, bosses, last_place AS "lastPlace", quests, coins
          FROM characters WHERE id = $1 AND account_id = $2`,
         [character, accountId],
       );
@@ -86,6 +88,17 @@ export function createProgressStore(db: Db) {
       // Levels may have become cheaper since the XP was saved.
       gainXp(progress, 0);
       return { name, class: classId, progress };
+    },
+
+    /** The coins of an account without those of this character, which are in its progress. */
+    async loadOtherCoins(accountId: number, character: number): Promise<number> {
+      const { rows } = await db.query(
+        `SELECT (coins + (SELECT coalesce(sum(coins), 0) FROM characters
+                          WHERE account_id = $1 AND id <> $2))::integer AS coins
+         FROM accounts WHERE id = $1`,
+        [accountId, character],
+      );
+      return (rows as { coins: number }[])[0]?.coins ?? 0;
     },
   };
 }

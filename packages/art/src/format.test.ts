@@ -18,7 +18,14 @@ test('a trim marks pixels of a frame', () => {
   expect(s.frames.get('b-0')).toEqual(['00', '00']);
 });
 
+test('parts mark what a weapon is made of', () => {
+  const s = parseSprite('ui/x', 'size 2 2\nframe a-0\n01\n.2\nparts a-0\n0: .b\n1: .g');
+  expect(s.parts.get('a-0')).toEqual(['.b', '.g']);
+  expect(s.trims.size).toBe(0);
+});
+
 test.each([
+  ['ui/x', 'size 2 1\nframe a-0\n00\nparts a-0\n0: b1', 'may contain only'],
   ['ui/x', 'size 2 1\nframe a-0\n0.\ntrim a-0\n0: 11', 'only painted pixels'],
   ['ui/x', 'size 2 1\nframe a-0\n00\ntrim a-0\n0: 14', 'may contain only'],
   ['ui/x', 'size 2 1\nframe a-0\n00\ntrim a-0\n0: 1', '1 characters instead of 2'],

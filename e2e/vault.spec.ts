@@ -66,9 +66,10 @@ for (const [width, height] of [
     await page.screenshot({ path: info.outputPath('vault.png') });
     await page.keyboard.press('KeyG');
     await expect(chest).toBeVisible();
-    // Walking away closes it, and the well leads back to town.
+    // Walking away closes it, and the hatch leads back to town.
     await walk(page, 'KeyS', seenText('G: Wellrim'));
     await expect(chest).toBeHidden();
+    await page.screenshot({ path: info.outputPath('hatch.png') });
 
     // Ctrl and a click move an item to the chest and back at once.
     await walk(page, 'KeyW', seenText('G: Open the chest'));

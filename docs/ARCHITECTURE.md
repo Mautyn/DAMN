@@ -37,7 +37,7 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - The character select is drawn by Pixi (`campScene.ts`) with texts and buttons in HTML above it (`characters.ts`). Both take their places from `campLayout.ts`, which fits the camp to the screen.
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
-- The picture of an item in each tier is made by `pnpm art` as well. A `trim` in the `.sprite` file marks the pixels that change, and `packages/art/src/tiers.ts` has the colours and makes the frames `sword-1-0` to `sword-15-0`, only for tiers that exist. A new model with more than one tier needs a trim; a test checks that all its tiers differ by at least 3 pixels.
+- The picture of an item in each tier is made by `pnpm art` as well. A `trim` in the `.sprite` file marks the pixels that change, and `packages/art/src/tiers.ts` has the colours and makes the frames `sword-1-0` to `sword-15-0`, only for tiers that exist. Weapons have `parts` instead, which mark the blade, the fittings, the grip and the string. `packages/art/src/weapons.ts` lists the material of every tier, paints the parts in its colours and adds what belongs to it, such as spikes, drops or a glow. A new model with more than one tier needs a trim or, if it is a weapon, parts; a test checks that all its tiers differ by at least 3 pixels, and those of a weapon by at least 40% of its pixels.
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`.
 - The scene behind the login form is composed for 480 × 270 art pixels. `loginLayout.ts` fits it to the screen, `loginBackdrop.ts` paints what does not move once per resize, with `Picture`, and `loginScene.ts` moves the rest in a loop of 4 s.
 - `characterWindow.ts` computes the stats with the same `equippedStats` as the server. Dragging items is in `inventory.ts` and sends the same `moveItem` and `dropItem` as the buttons.
@@ -130,7 +130,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
+The town, vault, Moot Hall, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under half a second when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 6300 monsters, some of them in groups and the mighty ones each on its own, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
@@ -171,6 +171,13 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - A direction to walk in is rounded on its way to the server, so the client predicts its steps with the rounded one, see `sentDirection`.
 - The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
 
+### Daily missions
+
+- The missions, their goals and what each grade pays are tables in `packages/shared/src/quest.ts`. A new mission is one more entry in `QUESTS`. `questsFor` picks three by the day and the level, with a hash instead of chance, so everyone of that level gets the same ones.
+- The state is `player.progress.quests`, so it is saved with the XP, and a reward together with the note that it has been collected. In the database it is the column `quests` of `characters`, as JSON.
+- `apps/server/src/quests.ts` gives new missions when the day changes, counts kills and pays. A new kind of reward is added in `claimQuest` and in `createReward` of `apps/client/src/quests.ts`.
+- The client gets all missions in `quests` after every change and asks for a reward with `claimQuest`, which works only next to the reeve.
+
 ### Travelling
 
 - Where wells lead, how close a player must stand and how long the teleport charges is in `packages/shared/src/travel.ts`. The client uses the same code for the prompt next to a well, and `apps/server/src/travel.ts` checks every request again.
@@ -180,14 +187,14 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
 - Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
-A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
+A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` and `hallDecorations.ts` do the same for what lies on the floor and hangs on the walls of the vault and the Moot Hall. The former also draws the slanted walls of the vault, which tiles cannot have. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
 ## Data
 
-- `accounts`: email and when it was confirmed, nickname, password hash, role
+- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins that deleted characters have left
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -211,8 +218,9 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ### Saving progress
 
-- The level, XP, points, luck, potions, deaths and defeated bosses of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- The level, XP, points, luck, potions, deaths, defeated bosses and daily missions of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
+- Coins belong to the account, but each character keeps its own part in `player.progress.coins`: what it has earned minus what it has spent. So they are saved together with what they are a reward for, and two characters of an account never overwrite each other's number. The balance is the sum, `coinsOf` in `apps/server/src/coins.ts`, and `grantCoins` there is the only way to get more. The part of the other characters is a copy in `player.otherCoins`, read when the player enters. The client gets the balance in the message `coins`.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
 - Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.
@@ -230,7 +238,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 - An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it, unless the first one is fighting.
 - When a connection breaks without a goodbye, the character stays in the world for 30 s, where monsters can still attack it. A player who comes back in that time continues from the same place. Closing or refreshing the page and logging out take the character out at once, but in a fight it stays for the same 30 s.
-- So several characters of an account can be in the world for a moment, but only one is played. The others cannot touch their items, and read the shared chest again when their player comes back to them.
+- So several characters of an account can be in the world for a moment, but only one is played. The others cannot touch their items, and read the shared chest and coins again when their player comes back to them.
 - In the game the client hears from the server 20 times per second, so after 5 s of silence it opens a new connection instead of waiting for the browser to notice. It enters the game again by itself, also after a restart of the server, but then at the starting point.
 
 ## Security and personal data

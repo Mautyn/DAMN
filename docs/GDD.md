@@ -399,10 +399,11 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 ### Wellrim (town)
 
 - A safe zone: no monsters and no shooting. Entering heals to full.
-- Players see each other. The town has the well to the Outlands, the storage building and the ranking board. All three stand in front of the place where players enter ⚑.
+- Players see each other. The town has the well to the Outlands, the storage building, the ranking board and the [Moot Hall](#moot-hall-and-daily-missions-). The first three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
+- **Groats** ⚑ are the coins of the game. All characters of an account share them, and neither death nor deleting a character takes any away. The top right corner shows how many there are in town and in the vault, where nobody fights. Nothing gives or takes groats yet: that is still to be decided.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
@@ -415,8 +416,28 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
 
-- The vault is a small treasury with the chest on steps, a rug from it to a well back to town, shelves, old armour and heaps of gold in the light of braziers. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
+- The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
+
+### Moot Hall and daily missions ⚑
+
+A big timber house at the edge of the square, with a separate location inside, like the vault. It is as safe as the town. Behind his desk sits the **reeve** of Wellrim, an old man with a ledger, who gives out missions. The interaction key next to him opens the window with them. The mat in front of the door leads back to town.
+
+- Every character gets three missions a day: an easy, a medium and a hard one. They start by themselves, so nobody has to visit the reeve first.
+- New ones come at midnight UTC. What was not finished or not collected by then is gone.
+- Missions fit the level the character had when it got them. Characters of a similar level get the same ones, so a party can do them together.
+- Every monster counts for each participant, by the same rule as XP. A short notice says when a mission is done. The reward waits with the reeve.
+- What exists now are missions to kill monsters: of one kind, of one zone (its dungeons count too) or bosses. There are seven for each zone, all in `packages/shared/src/quest.ts`.
+
+**The rewards and the requirements are not agreed yet.** These are placeholders to try the missions with:
+
+| Mission | Example on level 20 | XP, of what the next level takes | Potions |
+|---|---|---|---|
+| Easy | 12 kikimoras | 10% | 1 health |
+| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana |
+| Hard | 4 vodyanoys | 25% | 2 health, 2 mana |
+
+Potions that do not fit lie next to the player.
 
 ### Outlands (open world)
 
@@ -538,7 +559,7 @@ Rules of every fight with a boss, all ⚑:
 
 #### Drowner King ⚑
 
-A king whom the vodyanoy drowned and keeps as his greatest treasure, with a gold crown, a beard of weeds, an anchor and the tridents of his master, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -552,7 +573,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-The mother of all strigas, a pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, the purple wings and the feet of an owl, and long claws, 56 × 56 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -566,7 +587,7 @@ The mother of all strigas, a pale undead with a wild red mane, purple wings and 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -609,7 +630,9 @@ Chances apply to each player separately.
 - **Luck** lowers only the chance of rare items.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
-- **Look:** ⚑ every tier of a model looks a little different, also when its effect is the same. A small trim, such as a guard, a belt or the setting of a stone, takes the colour of the tier: iron, green, steel, ivory, blue, purple, pale blue, silver, red, amber, black, lilac, fire, gold and green again. From tier 6 and from tier 11 more of the item is trimmed. The shape stays, so a model is still easy to recognise.
+- **Look:** ⚑ every tier of a model looks different, also when its effect is the same. The shape stays, so a model is still easy to recognise.
+  - **Weapons** are made of another material in every tier, blade, guard and grip alike: chipped rust, iron, riveted green bronze, steel with gold, ivory with gold studs, blue with shining runes, purple with green eyes, pale blue among stars, silver with a navy edge, dripping blood, amber in golden light, cracked black, starry purple, fire, gold with rubies and ghost light. From tier 6 spikes grow out of the blade, and from tier 11 there are more of them and the weapon glows.
+  - **Other items** only have a small trim. It covers a belt or the setting of a stone, for example, and takes the colour of the tier: iron, green, steel, ivory, blue, purple, pale blue, silver, red, amber, black, lilac, fire, gold and green again. From tier 6 and from tier 11 more of the item is trimmed.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
 - **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the one under the mouse, or else the chosen one or the first, and needs a free slot in the backpack. Without one, an item can still change places with one in the backpack or a worn one, which then lies in the same bag. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
 
@@ -834,7 +857,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login, registration and a new password in place of a forgotten one.
 2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck, and groats in town.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles.
@@ -871,8 +894,9 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 56 × 56. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
+- **Bosses of dungeons** are only a step richer: rounded shapes in three or four shades of a material, but still few and large parts, with no ornaments on them ⚑.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
@@ -885,7 +909,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
-- Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
+- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.

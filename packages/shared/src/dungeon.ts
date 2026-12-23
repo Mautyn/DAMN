@@ -5,7 +5,7 @@ import type { ZoneName } from './zone.js';
 
 export type DungeonLocation = Exclude<
   Location,
-  typeof Location.town | typeof Location.outlands | typeof Location.vault
+  typeof Location.town | typeof Location.outlands | typeof Location.vault | typeof Location.mootHall
 >;
 
 export interface Dungeon {

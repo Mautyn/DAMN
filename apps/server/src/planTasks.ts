@@ -136,6 +136,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
+    id: 'daily-missions',
+    status: 'started',
+    title: 'Moot Hall with daily missions',
+    text: 'A house in town where the reeve gives three missions a day, from easy to hard, and pays for them. What they pay and ask for is still being decided.',
+  },
+  {
     id: 'easier-start',
     status: 'started',
     title: 'A gentler way into the Outlands',
