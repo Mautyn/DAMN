@@ -278,7 +278,7 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'elixirs',
     status: 'done',
     title: 'Elixirs that raise stats forever',
-    text: 'They drop in the Cinderlands and the Blacklands. Each class can drink 40 of them, with a limit for every stat.',
+    text: 'Every boss and miniboss leaves one or two, and the harder it is, the rarer the stat. Each class can drink 100 of them, with a limit for every stat.',
   },
   {
     id: 'projectile-looks',

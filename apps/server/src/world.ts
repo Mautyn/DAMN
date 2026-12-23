@@ -61,6 +61,7 @@ import {
   addDrop,
   CHEST_ROLLS,
   expireDrops,
+  rollBossElixirs,
   rollElixir,
   rollLoot,
   rollPotion,
@@ -453,7 +454,7 @@ export class Instance {
   private kill(monster: Monster) {
     this.monsters.delete(monster);
     monster.group.delete(monster);
-    const { rank, set } = monster.species;
+    const { rank, set, difficulty } = monster.species;
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
     const zone = this.zoneOf(monster);
@@ -464,6 +465,7 @@ export class Instance {
       const items: Carriable[] = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
+      if (difficulty) items.push(...rollBossElixirs(difficulty));
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
       const potion = rollPotion(rank);
