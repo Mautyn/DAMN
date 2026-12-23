@@ -55,6 +55,7 @@ try {
     {
       move: (from, to) => connection.moveItem(from, to),
       drop: (position) => connection.dropItem(position),
+      pickUp: (drop) => connection.pickUp(drop),
       drink: (position) => connection.drinkElixir(position),
     },
     () => nameOf(settings.get().keys.item),
@@ -102,20 +103,19 @@ try {
     bossBar.root,
     vitals.root,
     inventory.root,
+    inventory.bag,
     el('nav', 'shortcuts', ...shortcuts.map(({ button }) => button)),
   );
   panel.hidden = true;
+  // First what the windows may cover.
+  document.body.append(travel.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
-  document.body.append(travel.root, party.invitations, party.dialog, ranking.dialog, death.dialog);
+  document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(account.dialog);
-  /** What the key for interacting does now. An item comes before a well and the chest. */
+  /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
-    const drop = world.reachableDrop();
-    if (drop && !inventory.isFull())
-      return {
-        label: inventory.nameOnGround(drop.item),
-        run: () => inventory.request(() => connection.pickUp(drop.id)),
-      };
+    const isByBag = !inventory.bag.hidden;
+    if (isByBag && !inventory.isFull()) return { label: 'Take', run: inventory.takeFromBag };
     const passage = world.passage();
     if (passage) {
       const name = LOCATION_NAMES[passage.to];
@@ -127,7 +127,7 @@ try {
         ? { label: 'Close', run: inventory.closeChest }
         : { label: 'Open the chest', run: openChest };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
-    if (drop) return { label: 'Your backpack is full', run: null };
+    if (isByBag) return { label: 'Your backpack is full', run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
@@ -150,6 +150,7 @@ try {
     world.update(lastTime / 1000, input, actions);
     // Walking away from the chest closes it.
     if (inventory.isChestOpen() && !world.atChest()) inventory.closeChest();
+    inventory.showBag(world.bag());
     const now = interaction();
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));

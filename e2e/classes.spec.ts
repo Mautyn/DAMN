@@ -76,6 +76,9 @@ for (const { id: classId, name } of CLASSES)
     /** Presses or releases a key. */
     const walk = async (key: string, wanted: boolean) =>
       wanted ? page.keyboard.down(key) : page.keyboard.up(key);
+    const stop = async () => {
+      for (const key of ['KeyD', 'KeyA', 'KeyS', 'KeyW']) await walk(key, false);
+    };
     let photographed = false;
     /** When the player last hurt its target or got closer to it. */
     let progress = { health: target.health, away: distance(target), at: Date.now() };
@@ -99,6 +102,12 @@ for (const { id: classId, name } of CLASSES)
           await walk('KeyA', right < -0.5);
           await walk('KeyS', down > 0.5);
           await walk('KeyW', down < -0.5);
+          // Only as far as it takes on a road, about 10 tiles per second. A slow machine would
+          // otherwise steer the player past the monster again and again.
+          if (away < 7) {
+            await page.waitForTimeout(aside ? 100 : Math.max(0, away - 1) * 100);
+            await stop();
+          }
           if (target.health < 1 && !photographed) {
             photographed = true;
             await page.screenshot({ path: info.outputPath(`${classId}.png`) });
@@ -110,7 +119,7 @@ for (const { id: classId, name } of CLASSES)
       )
       .toBeGreaterThan(0);
     await page.mouse.up();
-    for (const key of ['KeyD', 'KeyA', 'KeyS', 'KeyW']) await walk(key, false);
+    await stop();
     expect(seen.shots).toBeGreaterThan(0);
     await expect(page.locator('#vitals').getByText('Lv 1', { exact: true })).toBeVisible();
     const experience = page.getByRole('progressbar', { name: 'Experience' });

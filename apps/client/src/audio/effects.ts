@@ -1,11 +1,19 @@
-import type { MonsterName } from '@damn/shared';
+import type { MonsterName, Rarity } from '@damn/shared';
 import { VOICES } from './monsterVoices.js';
 import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
 
 type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
-  'shoot' | 'loot' | 'levelUp' | 'death' | 'travel' | 'item' | 'explosion' | 'drink';
+  | 'shoot'
+  | 'loot'
+  | `bag-${Rarity}`
+  | 'levelUp'
+  | 'death'
+  | 'travel'
+  | 'item'
+  | 'explosion'
+  | 'drink';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -42,6 +50,15 @@ const MONSTER_EFFECTS = Object.fromEntries(
     [`${name}-death`, { notes: death, peak: 0.42 * volume, limit: 4, crowd: 'death' }],
   ]),
 ) as Record<MonsterEffect, Effect>;
+
+/** A full sack hits the ground. */
+const THUD: Note[] = [
+  { wave: 'triangle', frequency: 150, slideTo: 55, at: 0, seconds: 0.14, volume: 1.2 },
+  { wave: 'noise', frequency: 2200, slideTo: 500, at: 0, seconds: 0.16, volume: 0.5, decay: 0.05 },
+];
+/** What rings inside it, just after the thud. */
+const ring = (names: string, step: number, seconds: number, volume: number) =>
+  tune(names, step, seconds).map((note) => ({ ...note, at: note.at + 0.1, volume }));
 
 /** The effects heard all the time are short and quiet, the rare ones may stand out. */
 export const EFFECTS: Record<EffectName, Effect> = {
@@ -83,6 +100,18 @@ export const EFFECTS: Record<EffectName, Effect> = {
     limit: 1,
   },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  // The rarer, the longer and the brighter, so that nobody has to look.
+  'bag-basic': { notes: THUD, peak: 0.3, limit: 3 },
+  'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 0.5)], peak: 0.4, limit: 2 },
+  'bag-collector': {
+    notes: [
+      ...THUD,
+      ...ring('D4 A4 D5 F#5 A5 D6', 0.09, 1.2, 0.5),
+      { wave: 'triangle', frequency: 147, at: 0.1, seconds: 1.6, volume: 0.6, decay: 0.7 },
+    ],
+    peak: 0.5,
+    limit: 1,
+  },
   levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.45, limit: 1 },
   travel: {
     notes: [

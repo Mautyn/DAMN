@@ -40,13 +40,17 @@ for (const [width, height] of [
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Drop' }).click();
     await expect(backpack.getByRole('button', pickaxe)).toHaveCount(0);
-    const prompt = page.getByText('E: Worn Pickaxe');
+    // Next to the bag there is no name, only what to press. What is inside is in the panel.
+    const prompt = page.getByText('E: Take');
+    const bag = page.getByRole('group', { name: 'Bag' });
     await expect(prompt).toBeVisible();
+    await expect(bag.getByRole('button', pickaxe)).toBeVisible();
     await page.screenshot({ path: info.outputPath('drop.png') });
 
     // Too far to reach it, and back. Down, because a lamp may stand in the way on the sides.
     await page.keyboard.down('KeyS');
     await expect(prompt).toBeHidden();
+    await expect(bag).toBeHidden();
     await page.keyboard.up('KeyS');
     await page.keyboard.down('KeyW');
     await expect(prompt).toBeVisible();
@@ -88,4 +92,44 @@ for (const [width, height] of [
     await enter(page, seen, 'Hero');
     await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
     await expect(backpack.getByRole('button', { name: 'Empty backpack slot' })).toHaveCount(8);
+  });
+
+for (const [width, height] of [
+  [1280, 720],
+  [640, 400],
+] as const)
+  test(`one can choose from a bag with several items in ${width} × ${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    const seen = watch(page);
+    await signInToPlay(page.context());
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+
+    const equipment = page.getByRole('group', { name: 'Equipment' });
+    const backpack = page.getByRole('group', { name: 'Backpack' });
+    const bag = page.getByRole('group', { name: 'Bag' });
+    const item = page.getByRole('article');
+    const pickaxe = { name: 'Worn Pickaxe' };
+    // Whatever is dropped on one spot shares a bag.
+    const lantern = { name: 'Worn Lantern' };
+    for (const thing of [pickaxe, lantern]) {
+      await equipment.getByRole('button', thing).click();
+      await item.getByRole('button', { name: 'Drop' }).click();
+      await expect(bag.getByRole('button', thing)).toBeVisible();
+    }
+    await expect(bag.getByRole('button')).toHaveCount(2);
+    await bag.getByRole('button', lantern).click();
+    await expect(item.getByRole('heading', lantern)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('bag.png') });
+    // The panel has room for a whole row.
+    const row = await bag.boundingBox();
+    expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(height);
+    await item.getByRole('button', { name: 'Take' }).click();
+    await expect(backpack.getByRole('button', lantern)).toBeVisible();
+    await expect(bag.getByRole('button')).toHaveCount(1);
+    await bag.getByRole('button', pickaxe).dragTo(backpack.getByRole('button').last());
+    await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
+    await expect(bag).toBeHidden();
   });
