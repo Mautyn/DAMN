@@ -198,6 +198,22 @@ body:has(> .side-panel:not([hidden])) > #status {
   pointer-events: none;
 }
 
+/* In the corner that the panel leaves free. */
+.coins {
+  position: fixed;
+  inset: calc(3 * var(--px)) calc(91 * var(--px)) auto auto;
+  display: flex;
+  gap: calc(2 * var(--px));
+  align-items: center;
+  padding: calc(1 * var(--px)) calc(3 * var(--px));
+  background: var(--color-0);
+  color: var(--text-title);
+}
+
+.coins[hidden] {
+  display: none;
+}
+
 /* In the corner of the screens that have no such button of their own. */
 #settings {
   position: fixed;
@@ -382,4 +398,63 @@ dialog.window.settings {
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: calc(4 * var(--px));
+}
+
+/* Wide enough for a mission in three lines. */
+dialog.window.quests {
+  width: calc(284 * var(--px));
+}
+
+.quests > p {
+  text-align: center;
+}
+
+/* On the left the name, what to do and how far it is. On the right the reward. */
+.quests section {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: calc(6 * var(--px));
+  align-items: center;
+}
+
+.quests .list {
+  display: grid;
+  gap: calc(4 * var(--px));
+}
+
+.quests section > button {
+  grid-area: 2 / 2 / span 2;
+}
+
+.quests section > .bar {
+  align-self: end;
+}
+
+.quests section:not(.faint) h3 {
+  color: var(--text-title);
+}
+
+.quests .reward {
+  display: flex;
+  gap: calc(6 * var(--px));
+  justify-content: end;
+}
+
+.quests .reward > .row {
+  gap: calc(1 * var(--px));
+  align-items: center;
+}
+
+/* Above the bottom edge, where nothing else is. */
+.quest-notice {
+  position: fixed;
+  inset: auto calc(88 * var(--px)) calc(8 * var(--px)) 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(200 * var(--px));
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+  color: var(--text-title);
+  text-align: center;
+  pointer-events: none;
 }

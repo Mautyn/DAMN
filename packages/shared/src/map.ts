@@ -129,6 +129,26 @@ export const Tile = {
   paintedEgg: 91,
   /** Someone has touched it. */
   hatchingEgg: 92,
+  /** The way back to town. */
+  vaultHatch: 70,
+  weaponRack: 71,
+  sacks: 72,
+  goldPile: 73,
+  /** Floor that a slanted wall of the vault runs across, so nobody can stand on it. */
+  vaultEdge: 74,
+
+  /** The house in town with the daily missions, and what is inside. */
+  mootHall: 130,
+  hallWall: 131,
+  /** In front of the door back to town. */
+  doormat: 132,
+  /** The man who gives the missions, behind his desk. */
+  reeve: 133,
+  hearth: 134,
+  hallTable: 135,
+  stool: 136,
+  /** Like `footprint`, but with planks around the object. */
+  planksFootprint: 137,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -141,6 +161,7 @@ const WALKABLE = new Set<Tile>([
   Tile.reeds,
   Tile.flowers,
   Tile.cat,
+  Tile.doormat,
   Tile.grass,
   Tile.cobble,
   Tile.deepwood,
@@ -184,6 +205,11 @@ const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.linden, [3, 3]],
   [Tile.vaultShelf, [3, 1]],
   [Tile.goldHeap, [3, 1]],
+  [Tile.weaponRack, [3, 1]],
+  [Tile.mootHall, [7, 5]],
+  [Tile.reeve, [3, 2]],
+  [Tile.hearth, [3, 1]],
+  [Tile.hallTable, [5, 2]],
 ]);
 const ONE_TILE = [1, 1] as const;
 

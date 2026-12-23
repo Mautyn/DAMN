@@ -1,0 +1,22 @@
+# The mat in front of the door of the Moot Hall. Lies flat on the floor.
+size 26 18
+
+frame idle-0
+..........................
+00000000000000000000000000
+0pnpnpnpnpnpnpnpnpnpnpnpn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmqmmmmmqmmmmmqmmmmn0
+0nmmmmqpqmmmqpqmmmqpqmmmn0
+0nmmmqp0pqmqp0pqmqp0pqmmn0
+0nmmmmqpqmmmqpqmmmqpqmmmn0
+0nmmmmmqmmmmmqmmmmmqmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0nmmmmmmmmmmmmmmmmmmmmmmn0
+0pnpnpnpnpnpnpnpnpnpnpnpn0
+00000000000000000000000000
+..........................

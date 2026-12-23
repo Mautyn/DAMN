@@ -8,6 +8,7 @@ export const LOCATION_NAMES: Record<Location, string> = {
   [Location.town]: 'Wellrim',
   [Location.outlands]: 'Outlands',
   [Location.vault]: 'Vault',
+  [Location.mootHall]: 'Moot Hall',
   [Location.crypt]: 'Sunken Crypt',
   [Location.nest]: 'Striga’s Nest',
   [Location.bottom]: 'Bottom of the Well',
@@ -38,15 +39,17 @@ export const PORTAL_TICKS = 60 * TICKS_PER_SECOND;
 
 /**
  * Where the wells on the map of each location lead. The door of the vault is a well set in a wall,
- * and dungeons have none.
+ * the way out of it is a hatch, the Moot Hall has ordinary doors, and dungeons have none.
  */
 const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
   [Location.town]: [
     [Tile.well, Location.outlands],
     [Tile.vault, Location.vault],
+    [Tile.mootHall, Location.mootHall],
   ],
   [Location.outlands]: [[Tile.well, Location.town]],
-  [Location.vault]: [[Tile.well, Location.town]],
+  [Location.vault]: [[Tile.vaultHatch, Location.town]],
+  [Location.mootHall]: [[Tile.doormat, Location.town]],
 };
 
 /** The tiles an object takes, around its bottom middle tile. */
@@ -55,6 +58,7 @@ const SIZES = {
   [Tile.vault]: { left: 2, right: 2, above: 3 },
   [Tile.chest]: { left: 1, right: 1, above: 1 },
   [Tile.rankingBoard]: { left: 1, right: 1, above: 1 },
+  [Tile.reeve]: { left: 1, right: 1, above: 1 },
 } as Partial<Record<Tile, { left: number; right: number; above: number }>>;
 /** From the edge of an object to the point under the player's feet, in tiles. */
 const REACH = 1;
@@ -71,8 +75,11 @@ export interface PortalState extends Vector {
 
 const outside = (value: number, min: number, max: number) => Math.max(min - value, value - max, 0);
 
-/** The tile of an object of this kind that a player standing on this point can use, or null. */
-function objectAt(map: TileMap, object: Tile, { x, y }: Vector): Vector | null {
+/**
+ * The tile of an object of this kind that a player standing on this point can use, and how far its
+ * edge is, or null.
+ */
+function objectAt(map: TileMap, object: Tile, { x, y }: Vector) {
   const { left, right, above } = SIZES[object] ?? { left: 0, right: 0, above: 0 };
   // Every tile whose object could be that close.
   const fromX = Math.floor(x - REACH - right) - 1;
@@ -84,7 +91,8 @@ function objectAt(map: TileMap, object: Tile, { x, y }: Vector): Vector | null {
       if (map.at(tx, ty) !== object) continue;
       const dx = outside(x, tx - left, tx + 1 + right);
       const dy = outside(y, ty - above, ty + 1);
-      if (dx ** 2 + dy ** 2 <= REACH ** 2) return { x: tx, y: ty };
+      const away = Math.hypot(dx, dy);
+      if (away <= REACH) return { x: tx, y: ty, away };
     }
   return null;
 }
@@ -102,14 +110,20 @@ export function portalAt<T extends PortalState>(portals: Iterable<T>, { x, y }: 
   return found;
 }
 
-/** Where a player standing on this point can go, by the wells of the map, or null without one. */
+/** Where the nearest well of the map within reach of this point leads, or null without one. */
 export function wellAt(map: TileMap, location: Location, position: Vector): Location | null {
-  return WELLS[location]?.find(([object]) => objectAt(map, object, position))?.[1] ?? null;
+  const near = (WELLS[location] ?? []).flatMap(([object, to]) => {
+    const found = objectAt(map, object, position);
+    return found ? [{ to, away: found.away }] : [];
+  });
+  return near.toSorted((a, b) => a.away - b.away)[0]?.to ?? null;
 }
 
 /** The tile of the chest of a lair next to a player standing on this point, or null. */
-export const lairChestAt = (map: TileMap, position: Vector) =>
-  objectAt(map, Tile.lairChest, position);
+export function lairChestAt(map: TileMap, position: Vector): Vector | null {
+  const chest = objectAt(map, Tile.lairChest, position);
+  return chest && { x: chest.x, y: chest.y };
+}
 
 /** The tile of an object that opens a secret next to a player standing on this point, or null. */
 export function touchableAt(map: TileMap, location: Location, position: Vector): Vector | null {
@@ -124,6 +138,10 @@ export const isByCrack = (map: TileMap, position: Vector) =>
 /** Whether a player standing on this point can open the chest of the vault. */
 export const isByChest = (map: TileMap, position: Vector) =>
   objectAt(map, Tile.chest, position) !== null;
+
+/** Whether a player standing on this point can talk to the reeve about the daily missions. */
+export const isByReeve = (map: TileMap, position: Vector) =>
+  objectAt(map, Tile.reeve, position) !== null;
 
 /** Whether a player standing on this point can read the ranking board. */
 export const isByBoard = (map: TileMap, position: Vector) =>

@@ -25,6 +25,7 @@ const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
   [Location.vault]: 'town',
+  [Location.mootHall]: 'town',
   [Location.crypt]: 'dungeon',
   [Location.nest]: 'dungeon',
   [Location.bottom]: 'dungeon',

@@ -8,7 +8,15 @@ export interface Sprite {
   frames: Map<string, string[]>;
   /** Marks on frames, see `tiers.ts`. A mark is a digit, anything else is a dot. */
   trims: Map<string, string[]>;
+  /** What the pixels of weapons belong to, see `weapons.ts`. A mark is a letter or a dot. */
+  parts: Map<string, string[]>;
 }
+
+const MARKS = {
+  trim: { allowed: /^[.123]+$/, list: '"1", "2", "3"' },
+  parts: { allowed: /^[.bfgs]+$/, list: '"b", "f", "g", "s"' },
+};
+const isMarks = (word = ''): word is keyof typeof MARKS => word in MARKS;
 
 /**
  * Format:
@@ -20,13 +28,16 @@ export interface Sprite {
  *   13: ..00..                   replaces row 13 (counted from 0)
  *   trim idle-0                  marks what changes with the tier of an item, see `tiers.ts`
  *   13: ..12..                   pixels coloured from the first, second or third step on
+ *   parts idle-0                 marks what a weapon is made of, see `weapons.ts`
+ *   13: ..bg..                   blade, fitting, grip or string
  */
 export function parseSprite(id: string, text: string): Sprite {
   let width = 0;
   let height = 0;
   const frames = new Map<string, string[]>();
   const trims = new Map<string, string[]>();
-  let trim: { rows: string[]; frame: string[] } | null = null;
+  const parts = new Map<string, string[]>();
+  let trim: { kind: keyof typeof MARKS; rows: string[]; frame: string[] } | null = null;
   let current: { name: string; rows: string[]; copied: boolean } | null = null;
 
   const fail = (line: number, message: string): never => {
@@ -77,15 +88,17 @@ export function parseSprite(id: string, text: string): Sprite {
       trim = null;
       return;
     }
-    const trimmed = /^trim (\S+)$/.exec(line);
+    const trimmed = /^(trim|parts) (\S+)$/.exec(line);
     if (trimmed) {
       finish(n);
-      const [, name = ''] = trimmed;
+      const [, kind, name = ''] = trimmed;
+      if (!isMarks(kind)) return;
+      const known = kind === 'trim' ? trims : parts;
       const source = frames.get(name);
       if (!source) return fail(n, `no frame ${name}`);
-      if (trims.has(name)) fail(n, `trim ${name} already exists`);
-      trim = { rows: source.map((row) => '.'.repeat(row.length)), frame: source };
-      trims.set(name, trim.rows);
+      if (known.has(name)) fail(n, `${kind} ${name} already exists`);
+      trim = { kind, rows: source.map((row) => '.'.repeat(row.length)), frame: source };
+      known.set(name, trim.rows);
       return;
     }
     if (!current) return fail(n, 'row before the first frame');
@@ -96,11 +109,12 @@ export function parseSprite(id: string, text: string): Sprite {
       if (row >= current.rows.length) fail(n, `there is no row ${row}`);
       if (trim) {
         const marks = patch[2] ?? '';
-        if (!/^[.123]+$/.test(marks)) fail(n, 'a trim may contain only "1", "2", "3" and "."');
+        const { allowed, list } = MARKS[trim.kind];
+        if (!allowed.test(marks)) fail(n, `${trim.kind} may contain only ${list} and "."`);
         if (marks.length !== width)
           fail(n, `row has ${marks.length} characters instead of ${width}`);
         if ([...marks].some((mark, x) => mark !== '.' && trim?.frame[row]?.[x] === '.'))
-          fail(n, 'a trim may mark only painted pixels');
+          fail(n, `${trim.kind} may mark only painted pixels`);
         trim.rows[row] = marks;
         return;
       }
@@ -108,12 +122,12 @@ export function parseSprite(id: string, text: string): Sprite {
       return;
     }
     if (current.copied || trim)
-      fail(n, 'in a copied frame or a trim give the row number, e.g. "13: ...."');
+      fail(n, 'in a copied frame, a trim or parts give the row number, e.g. "13: ...."');
     current.rows.push(checkRow(line, n));
   });
   finish(lines.length);
   if (!frames.size) fail(lines.length, 'no frames');
-  return { id, width, height, frames, trims };
+  return { id, width, height, frames, trims, parts };
 }
 
 export interface Placement {

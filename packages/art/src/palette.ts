@@ -44,6 +44,12 @@ export const PALETTE = {
   B: '#2ff0c8', // ghosts
 } as const;
 
+/** How bright a colour looks, from 0 to 255. */
+export const brightness = (colour: string) => {
+  const rgb = parseInt(PALETTE[colour as keyof typeof PALETTE].slice(1), 16);
+  return 0.3 * (rgb >> 16) + 0.59 * ((rgb >> 8) & 0xff) + 0.11 * (rgb & 0xff);
+};
+
 /** Only monster projectiles may use these, so threats are always visible. */
 export const RESERVED_CORE = 'v';
 export const RESERVED_RINGS = 'uwxyzAB';

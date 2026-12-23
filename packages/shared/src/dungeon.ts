@@ -6,7 +6,7 @@ import type { ZoneName } from './zone.js';
 
 export type DungeonLocation = Exclude<
   Location,
-  typeof Location.town | typeof Location.outlands | typeof Location.vault
+  typeof Location.town | typeof Location.outlands | typeof Location.vault | typeof Location.mootHall
 >;
 
 /** What players have to do before the room of a secret boss opens. */
