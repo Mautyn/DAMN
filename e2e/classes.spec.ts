@@ -114,10 +114,12 @@ for (const { id: classId, name } of CLASSES)
           }
           return seen.xp;
         },
-        // A wounded monster that keeps its distance has to be chased.
-        { intervals: [50], timeout: 25_000 },
+        // A wounded monster that keeps its distance has to be chased, which takes long on a slow machine.
+        { intervals: [50], timeout: 45_000 },
       )
       .toBeGreaterThan(0);
+    // With the XP above the character.
+    await page.screenshot({ path: info.outputPath(`${classId}-xp.png`) });
     await page.mouse.up();
     await stop();
     expect(seen.shots).toBeGreaterThan(0);

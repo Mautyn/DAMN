@@ -1,12 +1,38 @@
 import { Location } from './location.js';
+import { Tile } from './map.js';
 import type { MonsterKind } from './monster.js';
 import { Kind } from './protocol.js';
 import type { ZoneName } from './zone.js';
 
 export type DungeonLocation = Exclude<
   Location,
-  typeof Location.town | typeof Location.outlands | typeof Location.vault
+  typeof Location.town | typeof Location.outlands | typeof Location.vault | typeof Location.mootHall
 >;
+
+/** What players have to do before the room of a secret boss opens. */
+export type SecretCondition =
+  /** Touch objects that stand in different rooms, off the way to the boss as far as possible. */
+  | {
+      by: 'touch';
+      object: Tile;
+      /** What each becomes. */
+      touched: Tile;
+      count: number;
+      /** What the key for interacting does next to one. */
+      action: string;
+      /** Said when someone has touched one, before how many of them are done. */
+      progress: string;
+    }
+  /** Kill every elite of the dungeon. There is one at the end of some of the branches. */
+  | { by: 'elites' };
+
+/** A second boss, whom nobody has to find. It waits in a room behind a cracked wall. */
+export interface Secret {
+  boss: MonsterKind;
+  condition: SecretCondition;
+  /** Shown next to the cracked wall. It suggests what to do and does not tell. */
+  hint: string;
+}
 
 export interface Dungeon {
   /** Where in the Outlands its wells open. */
@@ -22,6 +48,8 @@ export interface Dungeon {
   elite: MonsterKind;
   /** Guards the way back. */
   boss: MonsterKind;
+  /** Only in the harder dungeons. Works in any of them, given a `secretArena` on the server. */
+  secret?: Secret;
 }
 
 /** See docs/GDD.md. */
@@ -45,6 +73,18 @@ export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
     monsters: [Kind.bat, Kind.strix, Kind.thrall],
     elite: Kind['elder-striga'],
     boss: Kind['striga-mother'],
+    secret: {
+      boss: Kind.firebird,
+      condition: {
+        by: 'touch',
+        object: Tile.paintedEgg,
+        touched: Tile.hatchingEgg,
+        count: 3,
+        action: 'Warm the painted egg',
+        progress: 'The egg trembles',
+      },
+      hint: 'It is warm. Not all eggs here belong to strigas',
+    },
   },
   [Location.bottom]: {
     zone: 'Blacklands',
@@ -54,11 +94,20 @@ export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
     monsters: [Kind.imp, Kind.hellhound, Kind['cursed-digger']],
     elite: Kind['chained-bies'],
     boss: Kind['well-bies'],
+    secret: {
+      boss: Kind.chernobog,
+      condition: { by: 'elites' },
+      hint: 'Chains hold it from the other side',
+    },
   },
 };
 
-/** Every boss there is. */
+/** Every boss that players are told about. */
 export const BOSSES: readonly MonsterKind[] = Object.values(DUNGEONS).map(({ boss }) => boss);
+
+/** What is hidden in a location, if anything. */
+export const secretOf = (location: Location): Secret | undefined =>
+  isDungeon(location) ? DUNGEONS[location].secret : undefined;
 
 /** How many players fit in one dungeon. */
 export const DUNGEON_CAPACITY = 8;

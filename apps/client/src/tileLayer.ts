@@ -64,6 +64,17 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
   [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
   [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
+  [Tile.paintedEgg]: { name: 'objects/painted-egg/idle', fps: 2 },
+  [Tile.hatchingEgg]: { name: 'objects/painted-egg/hatching', fps: 6 },
+  [Tile.vaultHatch]: { name: 'objects/vault-hatch/idle', fps: 3 },
+  [Tile.weaponRack]: { name: 'objects/weapon-rack/idle' },
+  [Tile.sacks]: { name: 'objects/sacks/idle' },
+  [Tile.goldPile]: { name: 'objects/gold-pile/idle', fps: 2 },
+  [Tile.mootHall]: { name: 'objects/moot-hall/idle', fps: 3 },
+  [Tile.reeve]: { name: 'objects/reeve/idle', fps: 2 },
+  [Tile.hearth]: { name: 'objects/hearth/idle', fps: 7 },
+  [Tile.hallTable]: { name: 'objects/hall-table/idle', fps: 3 },
+  [Tile.stool]: { name: 'objects/stool/idle' },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -106,6 +117,7 @@ const GROUNDS: Ground[] = [
       Tile.cart,
       Tile.signpost,
       Tile.flowers,
+      Tile.mootHall,
     ],
   },
   {
@@ -138,31 +150,53 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
   { base: 'tiles/waking/base', rare: false, under: [Tile.waking] },
-  { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
+  {
+    base: 'tiles/planks/base',
+    rare: false,
+    under: [
+      Tile.planks,
+      Tile.planksFootprint,
+      Tile.barrel,
+      Tile.doormat,
+      Tile.reeve,
+      Tile.hearth,
+      Tile.hallTable,
+      Tile.stool,
+    ],
+  },
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
 interface Wall {
   top: AnimationName;
-  front: AnimationName;
+  front?: AnimationName;
   /** The upper half of the front, if it is two tiles high. */
   upper?: AnimationName;
 }
 /** Each is drawn from above, with an upright front on every side that faces the player. */
 const WALLS: Partial<Record<Tile, Wall>> = {
-  [Tile.vaultWall]: {
-    top: 'tiles/vault-wall/top',
-    front: 'tiles/vault-wall/front',
-    upper: 'tiles/vault-wall/upper',
+  // Its fronts are slanted, see `vaultDecorations.ts`.
+  [Tile.vaultWall]: { top: 'tiles/vault-wall/top' },
+  [Tile.hallWall]: {
+    top: 'tiles/hall-wall/top',
+    front: 'tiles/hall-wall/front',
+    upper: 'tiles/hall-wall/upper',
   },
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
+  [Tile.crackedWall]: { top: 'tiles/cracked-wall/top', front: 'tiles/cracked-wall/front' },
   [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
   [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
 };
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
 /** These stand on the same floor as whatever is in front of them. */
-const ON_ANY_FLOOR = new Set<Tile>([Tile.pillar, Tile.lairChest, Tile.barrel]);
+const ON_ANY_FLOOR = new Set<Tile>([
+  Tile.pillar,
+  Tile.lairChest,
+  Tile.barrel,
+  Tile.paintedEgg,
+  Tile.hatchingEgg,
+]);
 /** In the order of the frames of an edge: north, east, south, west. */
 const NEIGHBOURS = [
   [0, -1],
@@ -212,6 +246,8 @@ export function createTileLayer(
   /** Sorted, for the fronts of walls. */
   walls: Container,
   standing: Container,
+  /** Whether anybody has seen this tile. The others stay dark. */
+  isKnown: (x: number, y: number) => boolean = () => true,
 ) {
   const drawn = new Map<string, Sprite[]>();
   const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
@@ -244,9 +280,12 @@ export function createTileLayer(
 
   /** The fronts of a wall. Only those that face the player are visible. */
   function drawFronts(x: number, y: number, { front, upper }: Wall, noise: number) {
-    const tile = map.at(x, y);
+    if (!front) return [];
     const names = upper ? [front, upper] : [front];
-    return NEIGHBOURS.filter(([dx, dy]) => map.at(x + dx, y + dy) !== tile).flatMap(([dx, dy]) => {
+    // Not between two walls, and not where it would give away that there is something behind.
+    const isOpen = ([dx, dy]: readonly [number, number]) =>
+      !WALLS[map.at(x + dx, y + dy)] && isKnown(x + dx, y + dy);
+    return NEIGHBOURS.filter(isOpen).flatMap(([dx, dy]) => {
       // The end of this edge of the tile that is on the left when seen from outside.
       const left = { x: x + (1 + dx - dy) / 2, y: y + (1 + dy + dx) / 2 };
       return names.map((name, level) => {
@@ -258,7 +297,8 @@ export function createTileLayer(
     });
   }
 
-  function drawTile(x: number, y: number) {
+  function drawTile(x: number, y: number): Sprite[] {
+    if (!isKnown(x, y)) return [];
     const tile = map.at(x, y);
     const noise = hash(x, y);
     const own = groundOf(
@@ -306,27 +346,43 @@ export function createTileLayer(
     drawn.delete(key);
   }
 
-  /** Draws a tile again, if it is on the screen. */
-  function redraw({ x, y }: Vector) {
-    const key = `${x},${y}`;
-    const sprites = drawn.get(key);
-    if (!sprites) return;
-    erase(key, sprites);
-    drawn.set(key, drawTile(x, y));
-    ground.updateCacheTexture();
+  /** Draws those of these tiles again that are on the screen. */
+  function redraw(tiles: Vector[]) {
+    let changes = false;
+    for (const { x, y } of tiles) {
+      const key = `${x},${y}`;
+      const sprites = drawn.get(key);
+      if (!sprites) continue;
+      erase(key, sprites);
+      drawn.set(key, drawTile(x, y));
+      changes = true;
+    }
+    if (changes) ground.updateCacheTexture();
   }
 
   return {
     redraw,
+    /** Shows tiles that somebody has just seen, and the fronts of the walls next to them. */
+    reveal(tiles: Vector[]) {
+      const around = tiles.flatMap(({ x, y }) => [
+        { x, y },
+        ...NEIGHBOURS.map(([dx, dy]) => ({ x: x + dx, y: y + dy })),
+      ]);
+      redraw([...new Map(around.map((tile) => [`${tile.x},${tile.y}`, tile])).values()]);
+    },
     /** Shows these chests open and all the others closed. */
     openChests(tiles: Vector[]) {
       const before = openChests;
       openChests = new Set(tiles.map(({ x, y }) => `${x},${y}`));
-      for (const key of new Set([...before, ...openChests])) {
-        if (before.has(key) === openChests.has(key)) continue;
-        const [x = 0, y = 0] = key.split(',').map(Number);
-        redraw({ x, y });
-      }
+      const changed = [...new Set([...before, ...openChests])].filter(
+        (key) => before.has(key) !== openChests.has(key),
+      );
+      redraw(
+        changed.map((key) => {
+          const [x = 0, y = 0] = key.split(',').map(Number);
+          return { x, y };
+        }),
+      );
     },
     /** The centre and the size of the screen in tiles, time in seconds. */
     update(centre: Vector, screen: { width: number; height: number }, time: number) {

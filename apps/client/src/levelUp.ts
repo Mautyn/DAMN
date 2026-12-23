@@ -1,12 +1,13 @@
 import type { Vector } from '@damn/shared';
-import { Container, Sprite, Text, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { createArea } from './effects.js';
 import { levelUpAt, LEVEL_UP_SECONDS } from './levelUpFrame.js';
 import { TILE, type View } from './view.js';
+import { createWords } from './words.js';
 
-/** From the palette: the outline and gold. */
-const COLOURS = { shadow: '#08070c', text: '#e0ae3e', ring: [0xe0, 0xae, 0x3e] as const };
+/** Gold, from the palette. */
+const COLOURS = { text: '#e0ae3e', ring: [0xe0, 0xae, 0x3e] as const };
 
 /** The short celebration around the player's own character when it gains a level. */
 export function createLevelUp(
@@ -32,26 +33,6 @@ export function createLevelUp(
     return texture;
   }
 
-  function createWords() {
-    const words = new Container();
-    for (const [fill, offset] of [
-      [COLOURS.shadow, 1],
-      [COLOURS.text, 0],
-    ] as const) {
-      const text = words.addChild(
-        new Text({
-          text: 'LEVEL UP!',
-          // The font is on whole pixels only at this size.
-          style: { fontFamily: 'Well Damn', fontSize: 12, fill },
-          resolution: 1,
-          textureStyle: { scaleMode: 'nearest' },
-        }),
-      );
-      text.position.set(offset - Math.floor(text.width / 2), offset);
-    }
-    return words;
-  }
-
   function clear() {
     shown?.ring.destroy();
     shown?.over.destroy({ children: true });
@@ -67,10 +48,19 @@ export function createLevelUp(
       // The same size of blocks as the areas of class items, see `createArea`.
       ring.scale.set(4);
       const over = layer.addChild(new Container());
-      shown = { age: 0, ring, over, sparks: [], words: over.addChild(createWords()) };
+      shown = {
+        age: 0,
+        ring,
+        over,
+        sparks: [],
+        words: over.addChild(createWords('LEVEL UP!', COLOURS.text)),
+      };
     },
 
     clear,
+
+    /** Whether the words are above the character. */
+    isOn: () => shown !== null,
 
     /** Advances by a frame. `position` is where the character's feet are, in tiles. */
     update(seconds: number, position: Vector) {

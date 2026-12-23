@@ -136,6 +136,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
+    id: 'daily-missions',
+    status: 'started',
+    title: 'Moot Hall with daily missions',
+    text: 'A house in town where the reeve gives three missions a day, from easy to hard, and pays for them. What they pay and ask for is still being decided.',
+  },
+  {
     id: 'easier-start',
     status: 'started',
     title: 'A gentler way into the Outlands',
@@ -303,6 +309,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: 'Balance simulator',
     text: 'Bots fight every monster on every level and report what is too easy or too hard.',
+  },
+  {
+    id: 'dungeon-exploration',
+    status: 'done',
+    title: 'Dungeons to explore',
+    text: 'The map stays dark until you have been there, dungeons have more branches, and the harder ones hide a secret.',
   },
   {
     id: 'dungeons',

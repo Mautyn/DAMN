@@ -9,6 +9,10 @@ import {
   hitRadius,
   isByBoard,
   isByChest,
+  isByCrack,
+  secretOf,
+  touchableAt,
+  isByReeve,
   isSafe,
   carriableOf,
   Kind,
@@ -24,6 +28,7 @@ import {
   volley,
   weaponOf,
   wellAt,
+  xpBetween,
   type ClassId,
   type EntityState,
   type Equipment,
@@ -43,7 +48,9 @@ import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
+import type { Exploration } from './exploration.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
+import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
@@ -62,6 +69,7 @@ import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
 import { createView, TILE } from './view.js';
+import { createXpGains } from './xpGains.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
 const PANEL_WIDTH = 88;
@@ -127,7 +135,10 @@ interface Actions {
 }
 
 /** The map with everyone on it. The camera follows the player's own character. */
-export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
+export function createWorldScene(
+  frames: (name: AnimationName) => Texture[],
+  exploration: Exploration,
+) {
   const root = new Container();
   root.visible = false;
   const camera = root.addChild(new Container());
@@ -152,7 +163,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const blows = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
-  /** Only in town and in the vault. */
+  /** Only in the safe places. */
   let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const shapeOf = createShapes();
@@ -163,7 +174,10 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   let self = 0;
   let location: Location = Location.town;
   let map = new TileMap(0, 0);
-  let tiles = createTileLayer(frames, map, view, ground, walls, standing);
+  const createTiles = () =>
+    createTileLayer(frames, map, view, ground, walls, standing, exploration.isKnown);
+  let tiles = createTiles();
+  exploration.onFound((found) => tiles.reveal(found));
   /** The tiles of the open chests in lairs. */
   let openChests: Vector[] = [];
   let interpolation = createInterpolation();
@@ -189,8 +203,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   let itemAsked = -Infinity;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
-  /** The level in the last snapshot of this place. Unknown until the first one. */
-  let level = Infinity;
+  /** The level and XP in the last snapshot of this place. Unknown until the first one. */
+  let progress: { level: number; xp: number } | null = null;
   /** The HP in the last snapshot of this place. */
   let life = { hp: 0, maxHp: 0 };
 
@@ -203,16 +217,18 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     openChests = [];
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
-    tiles = createTileLayer(frames, map, view, ground, walls, standing);
+    tiles = createTiles();
     decorations?.destroy();
     decorations = null;
     if (location === Location.town)
       decorations = createTownDecorations(frames, map, view, pavement, standing);
     if (location === Location.vault)
       decorations = createVaultDecorations(frames, map, view, pavement);
+    if (location === Location.mootHall)
+      decorations = createHallDecorations(frames, map, view, pavement);
     night?.destroy();
     night = null;
-    // Home and the vault are dark places with lights.
+    // Home, the vault and the Moot Hall are dark places with lights.
     if (isSafe(location)) {
       night = createTownNight(map, view);
       camera.addChildAt(night.root, camera.getChildIndex(standing) + 1);
@@ -226,7 +242,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     prediction = null;
     effects.clear();
     levelUp.clear();
-    level = Infinity;
+    xpGains.clear();
+    progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
     itemReady = 0;
@@ -234,8 +251,14 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   }
 
   function receive(snapshot: Snapshot) {
-    if (snapshot.level > level) levelUp.start();
-    hero.level = level = snapshot.level;
+    const { level, xp } = snapshot;
+    if (progress) {
+      if (level > progress.level) levelUp.start();
+      const gained = xpBetween(progress, snapshot);
+      if (gained > 0) xpGains.add(gained);
+    }
+    progress = { level, xp };
+    hero.level = level;
     mana = snapshot.mana;
     const { hp, maxHp } = snapshot;
     // Taking off a ring lowers both, which does not hurt.
@@ -262,6 +285,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const effects = createEffects(frames, marks, blows, view);
   const debris = createDebris(marks, view);
   const levelUp = createLevelUp(frames, marks, celebration, view);
+  const xpGains = createXpGains(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -363,6 +387,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
     const { feet } = actor;
+    // Players are always there to be found, but a monster in the dark would give its room away.
+    actor.root.visible = kind === Kind.player || exploration.isKnown(Math.floor(x), Math.floor(y));
     actor.at = { x, y: y - feet };
     actor.root.position.copyFrom(view.place(actor.at, { x: 0, y: feet }));
     actor.root.zIndex = view.depth(actor.at) + feet;
@@ -471,7 +497,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
           return tiles.openChests(openChests);
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
-          return message.tiles.forEach(tiles.redraw);
+          return tiles.redraw(message.tiles);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'wave':
@@ -510,6 +536,8 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
     },
     /** Whether the player stands by the ranking board in town. */
     atBoard: () => !!prediction && isByBoard(map, prediction.position()),
+    /** Whether the player stands by the reeve, who gives the daily missions. */
+    atReeve: () => !!prediction && isByReeve(map, prediction.position()),
     /** Whether the player stands by the chest of the vault. */
     atChest: () => !!prediction && isByChest(map, prediction.position()),
     /** Whether the player stands by the chest of a lair whose miniboss is alive. */
@@ -518,6 +546,15 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       const chest = lairChestAt(map, prediction.position());
       return !!chest && !openChests.some(({ x, y }) => x === chest.x && y === chest.y);
     },
+    /** What the player can do next to an object that opens a secret, or null without one. */
+    touch() {
+      const condition = secretOf(location)?.condition;
+      if (!prediction || condition?.by !== 'touch') return null;
+      return touchableAt(map, location, prediction.position()) && condition.action;
+    },
+    /** What the wall that hides a secret boss suggests to a player next to it. */
+    hint: () =>
+      prediction && isByCrack(map, prediction.position()) ? secretOf(location)?.hint : undefined,
     /** The bag on the ground that the player stands by. */
     bag: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */
@@ -528,6 +565,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
 
       const direction = towards(wanted);
       const position = prediction.update(seconds, direction, actions.step);
+      exploration.look(position);
       view.update(seconds, rotation, position);
       const middle = view.place(position);
       camera.position.set(-middle.x, -middle.y);
@@ -575,6 +613,7 @@ export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
       const drawn = new Map([me, ...others].map((entity) => [entity.id, entity]));
       effects.update(seconds, (player) => drawn.get(player));
       levelUp.update(seconds, position);
+      xpGains.update(seconds, position, levelUp.isOn());
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)

@@ -1,4 +1,4 @@
-import { isByChest, Location, newProgress, wellAt, Tile } from '@damn/shared';
+import { isByChest, Location, newProgress, sizeOf, Tile, TileMap, wellAt } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { createVault } from './vault.js';
 import { World } from './world.js';
@@ -20,7 +20,21 @@ test('the chest and the way out can be walked up to from the middle', () => {
   const walkable = (from: number, to: number) => {
     for (let y = from; y <= to; y++) expect(map.at(Math.floor(x), y)).toBe(Tile.cobble);
   };
-  walkable(5, 9);
+  walkable(5, 13);
   expect(isByChest(map, { x, y: 5.5 })).toBe(true);
-  expect(wellAt(map, Location.vault, { x, y: 9.5 })).toBe(Location.town);
+  expect(wellAt(map, Location.vault, { x, y: 13.5 })).toBe(Location.town);
+});
+
+test('nobody can stand where the picture of a large object is', () => {
+  const expected = new TileMap(map.width, map.height);
+  map.tiles.forEach((tile, i) => {
+    const [width, depth] = sizeOf(tile as Tile);
+    if (width === 1) return;
+    const x = i % map.width;
+    const y = Math.floor(i / map.width);
+    expected.fill(Tile.footprint, x - (width - 1) / 2, y - depth + 1, width, depth);
+    expected.fill(tile as Tile, x, y);
+  });
+  const isLarge = (tile: number) => tile === Tile.footprint || sizeOf(tile as Tile)[0] > 1;
+  expect(map.tiles.map((tile) => (isLarge(tile) ? tile : 0))).toEqual(expected.tiles);
 });

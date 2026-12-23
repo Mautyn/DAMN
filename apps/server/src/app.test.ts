@@ -25,6 +25,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { createApp } from './app.js';
+import { grantCoins } from './coins.js';
 import { COMBAT_TICKS } from './combat.js';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
@@ -469,7 +470,8 @@ const onlyPlayer = () => {
 };
 const saved = async (character: number) => {
   const sql = `SELECT level, xp, points, luck, health_potions AS "healthPotions",
-    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace" FROM characters WHERE id = $1`;
+    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace", coins
+    FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
 const ADVANCED = {
@@ -482,6 +484,7 @@ const ADVANCED = {
   deaths: 3,
   bosses: [Kind['drowner-king'], Kind['well-bies']],
   lastPlace: 'Meadows',
+  coins: 120,
 };
 
 test('after a server restart a character returns with its level, items and points', async () => {
@@ -493,7 +496,9 @@ test('after a server restart a character returns with its level, items and point
   );
   const before = await play(me);
   await expect.poll(() => before.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual(newProgress());
+  const { quests } = onlyPlayer().progress;
+  expect(quests.list).toHaveLength(3);
+  expect(onlyPlayer().progress).toEqual({ ...newProgress(), quests });
   Object.assign(onlyPlayer().progress, ADVANCED);
 
   await app.close();
@@ -503,7 +508,7 @@ test('after a server restart a character returns with its level, items and point
 
   const after = await play(me);
   await expect.poll(() => after.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual(ADVANCED);
+  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests });
   const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
   expect((await db.query(items, [me.character])).rows).toEqual([
     { definition: 'staff-2', place: 'equipped', slot: 0 },
@@ -534,6 +539,46 @@ test('a drunk elixir raises a stat, also after coming back', async () => {
   const after = await play(me);
   await expect.poll(() => after.last('elixirs')?.elixirs.hp).toBe(1);
   await expect.poll(() => after.last('snapshot')?.maxHp).toBe(hp + ELIXIRS.hp.amount);
+});
+
+test('coins are shared by the characters of an account and outlive a deleted one', async () => {
+  const me = await addPlayer();
+  const friend = await addCharacter(me.account, 2);
+  const first = await play(me);
+  await expect.poll(() => first.last('coins')?.coins).toBe(0);
+  grantCoins(onlyPlayer(), 30);
+  await expect.poll(() => first.last('coins')?.coins).toBe(30);
+
+  // Not saved before the change of characters.
+  const second = await play({ ...me, character: friend });
+  await expect.poll(() => second.last('coins')?.coins).toBe(30);
+  grantCoins(onlyPlayer(), 5);
+  await expect.poll(() => second.last('coins')?.coins).toBe(35);
+
+  const response = await fetch(`http://localhost:${port}/api/characters/delete`, {
+    method: 'POST',
+    headers: { cookie: me.cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ id: me.character, name: 'Oleg' }),
+  });
+  expect(response.status).toBe(204);
+  await app.close();
+  await start();
+  const after = await play({ ...me, character: friend });
+  await expect.poll(() => after.last('coins')?.coins).toBe(35);
+});
+
+test('a character left in a fight learns what another one has earned since', async () => {
+  const me = await addPlayer();
+  const first = await play(me);
+  await expect.poll(() => first.last('coins')).toBeDefined();
+  onlyPlayer().combat = 1e6;
+  const second = await play({ ...me, character: await addCharacter(me.account, 2) });
+  await expect.poll(() => second.last('coins')).toBeDefined();
+  const [, other] = [...app.world.instances].flatMap(({ players }) => [...players]);
+  if (!other) throw new Error('The second character is missing');
+  grantCoins(other, 7);
+  const back = await play(me);
+  await expect.poll(() => back.last('coins')?.coins).toBe(7);
 });
 
 test('progress is saved at intervals, after important events and on leaving', async () => {
@@ -771,7 +816,10 @@ test('a journey through the well and back keeps the connection and the character
     .toMatchObject({ location: Location.town, self });
   expect(onlyPlayer().hp).toBeGreaterThan(10);
   // Whether the arrival is saved yet decides where the character was seen last.
-  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, lastPlace: expect.any(String) as string });
+  expect(onlyPlayer().progress).toMatchObject({
+    ...ADVANCED,
+    lastPlace: expect.any(String) as string,
+  });
   expect(player.ws.readyState).toBe(WebSocket.OPEN);
 });
 

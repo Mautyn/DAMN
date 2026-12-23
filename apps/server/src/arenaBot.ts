@@ -16,6 +16,7 @@ import { carry, NOTHING } from './items.js';
 import { bestTier } from './loot.js';
 import type { Monster } from './monsters.js';
 import { createRandom } from './random.js';
+import { MAX_ROOM } from './rooms.js';
 import { World, type Player } from './world.js';
 
 /** Only for tests: a player who fights the boss of a dungeon. */
@@ -29,16 +30,23 @@ const DIRECTIONS: Vector[] = [
 ];
 
 /**
- * The arena of a dungeon with these players of its level next to the wall, and nobody else. Needs
+ * The arena of a dungeon, or its secret one, with these players of its level next to the wall, and nobody else. Needs
  * `Math.random` to be restored after the test.
  */
-export function enterArena(location: DungeonLocation, classes: ClassId[], seed = 1) {
+export function enterArena(
+  location: DungeonLocation,
+  classes: ClassId[],
+  seed = 1,
+  isSecret = false,
+) {
   vi.spyOn(Math, 'random').mockImplementation(createRandom(seed));
   const { level } = DUNGEONS[location];
   const world = new World(location);
   const joined = classes.map((id) => world.join({ ...newProgress(), level }, id));
   const { instance } = joined[0] as (typeof joined)[number];
-  const boss = [...instance.monsters].find(({ home }) => home.isBoss) as Monster;
+  if (isSecret) instance.openSecret();
+  // The secret one comes last.
+  const boss = [...instance.monsters].findLast(({ home }) => home.isBoss) as Monster;
   for (const monster of instance.monsters) if (monster !== boss) instance.monsters.delete(monster);
   const players = joined.map(({ player }) => player);
   players.forEach((player, i) => {
@@ -55,7 +63,16 @@ export function enterArena(location: DungeonLocation, classes: ClassId[], seed =
   const run = (count: number) => {
     for (let i = 0; i < count; i++) instance.tick();
   };
-  const tiles = (tile: Tile) => instance.map.tiles.filter((other) => other === tile).length;
+  /** How many of these there are in the arena, with its walls. */
+  const tiles = (tile: Tile) => {
+    const { x, y } = boss.home;
+    return Array.from({ length: MAX_ROOM.width * MAX_ROOM.height }, (_, i) =>
+      instance.map.at(
+        Math.floor(x) - (MAX_ROOM.width - 1) / 2 + (i % MAX_ROOM.width),
+        Math.floor(y) - (MAX_ROOM.height - 1) / 2 + Math.floor(i / MAX_ROOM.width),
+      ),
+    ).filter((other) => other === tile).length;
+  };
   return { world, instance, boss, players, run, tiles };
 }
 
@@ -109,8 +126,13 @@ export function playWell(player: Player, fight: ReturnType<typeof enterArena>) {
 }
 
 /** Plays a whole fight. Returns how it went. */
-export function duel(location: DungeonLocation, classes: ClassId[], seed: number) {
-  const fight = enterArena(location, classes, seed);
+export function duel(
+  location: DungeonLocation,
+  classes: ClassId[],
+  seed: number,
+  isSecret = false,
+) {
+  const fight = enterArena(location, classes, seed, isSecret);
   const { instance, boss, players } = fight;
   for (const player of players) player.hp = instance.snapshot(player).maxHp;
   let ticks = 0;

@@ -64,6 +64,8 @@ export const BOSS_ELIXIRS: Record<Difficulty, { stats: (keyof Stats)[]; second: 
 };
 /** How many times the loot of a miniboss is rolled for each player. */
 export const CHEST_ROLLS = 2;
+/** The same for a secret boss. */
+export const SECRET_ROLLS = 2;
 /** Of one part of the set of a boss. Luck lowers it too. */
 export const COLLECTOR_CHANCE = 0.05;
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */

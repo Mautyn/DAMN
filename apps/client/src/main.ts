@@ -10,17 +10,27 @@ import { createCharacterSelect } from './characters.js';
 import { createCharacterWindow } from './characterWindow.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
+import { createCoins } from './coins.js';
 import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
+import { createExploration } from './exploration.js';
 import { createInventory } from './inventory.js';
-import { listenToAction, listenToHeld, listenToMovement, listenToRotation } from './keyboard.js';
+import {
+  listenToAction,
+  listenToHeld,
+  listenToMovement,
+  listenToRotation,
+  listenToTab,
+} from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createParty } from './party.js';
 import { createPlace } from './place.js';
+import { createQuests } from './quests.js';
 import { createRanking } from './ranking.js';
+import { createSecrets } from './secrets.js';
 import { createSettings, type Action } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createTravel } from './travel.js';
@@ -43,7 +53,8 @@ try {
   const start = createLoginScene(atlas);
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
-  const world = createWorldScene(atlas);
+  const exploration = createExploration();
+  const world = createWorldScene(atlas, exploration);
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio, world.toScreen);
@@ -62,16 +73,19 @@ try {
     () => nameOf(settings.get().keys.item),
   );
   const bossBar = createBossBar();
-  const minimap = createMinimap();
+  const minimap = createMinimap(exploration);
   const place = createPlace();
+  const coins = createCoins();
   const character = createCharacterWindow();
   const travel = createTravel();
+  const secrets = createSecrets((name) => audio.play(name));
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
   const ranking = createRanking();
+  const quests = createQuests((quest) => connection.claimQuest(quest));
   const death = createDeathScreen();
   const account = createAccountWindow();
   // The chest opens in the same place.
@@ -109,9 +123,10 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root);
+  document.body.append(travel.root, coins.root, secrets.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
+  document.body.append(quests.dialog, quests.notice);
   document.body.append(account.dialog);
   /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
@@ -123,12 +138,17 @@ try {
       if (passage.isFull) return { label: `${name} is full`, run: null };
       return { label: name, run: connection.interact };
     }
+    const touch = world.touch();
+    if (touch) return { label: touch, run: connection.interact };
     if (world.atChest())
       return inventory.isChestOpen()
         ? { label: 'Close', run: inventory.closeChest }
         : { label: 'Open the chest', run: openChest };
+    if (world.atReeve()) return { label: 'Daily missions', run: quests.open };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
     if (isByBag) return { label: 'Your backpack is full', run: null };
+    const hint = world.hint();
+    if (hint) return { label: hint, run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
@@ -162,7 +182,11 @@ try {
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const isWindowOpen = () =>
-    settingsWindow.isOpen() || party.isOpen() || ranking.isOpen() || death.isOpen();
+    settingsWindow.isOpen() ||
+    party.isOpen() ||
+    ranking.isOpen() ||
+    quests.isOpen() ||
+    death.isOpen();
   const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
     ranking.play(chosen.id);
@@ -199,6 +223,7 @@ try {
                 : 'Connecting to the server…';
     },
     onWorld(message) {
+      exploration.receive(message);
       world.receive(message);
       sounds.receive(message);
       vitals.receive(message);
@@ -206,10 +231,13 @@ try {
       inventory.receive(message);
       character.receive(message);
       place.receive(message);
+      coins.receive(message);
       panel.hidden = false;
       travel.receive(message);
+      secrets.receive(message);
       minimap.receive(message);
       party.receive(message);
+      quests.receive(message);
       death.receive(message);
       start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
@@ -252,13 +280,26 @@ try {
     if (inWorld() && !isWindowOpen()) toggleCharacter();
   });
   listenToAction('party', keys, () => {
-    if (inWorld() && !settingsWindow.isOpen() && !death.isOpen() && !ranking.isOpen())
+    if (
+      inWorld() &&
+      !settingsWindow.isOpen() &&
+      !death.isOpen() &&
+      !ranking.isOpen() &&
+      !quests.isOpen()
+    )
       party.toggle();
   });
   listenToAction('ranking', keys, () => {
-    if (inWorld() && !settingsWindow.isOpen() && !death.isOpen() && !party.isOpen())
+    if (
+      inWorld() &&
+      !settingsWindow.isOpen() &&
+      !death.isOpen() &&
+      !party.isOpen() &&
+      !quests.isOpen()
+    )
       ranking.toggle();
   });
+  listenToTab(() => inWorld() && !isWindowOpen(), inventory.turnPage);
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
   // Beside the game, which would otherwise have to load again.
   menu.querySelector('#menu-plan')?.addEventListener('click', () => window.open('plan', '_blank'));

@@ -214,4 +214,31 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '010-daily-quests',
+    // The missions of the last day the character played, see `DailyQuests`.
+    sql: `ALTER TABLE characters ADD COLUMN quests jsonb NOT NULL DEFAULT '{"day": "", "list": []}'`,
+  },
+  {
+    name: '011-coins',
+    sql: `
+      -- What the character has earned minus what it has spent, so it can be below 0. The coins of an
+      -- account are the sum over its characters and what deleted ones have left in accounts.coins.
+      ALTER TABLE characters ADD COLUMN coins integer NOT NULL DEFAULT 0;
+      ALTER TABLE accounts ADD COLUMN coins integer NOT NULL DEFAULT 0;
+    `,
+  },
+  {
+    name: '012-chest-pages',
+    // Five more pages of 24 slots. The version before this one does not show what lies there, but
+    // loses nothing.
+    sql: `
+      ALTER TABLE items DROP CONSTRAINT items_place_check;
+      ALTER TABLE items ADD CONSTRAINT items_place_check CHECK (
+        (place = 'equipped' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 3) OR
+        (place = 'backpack' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 23) OR
+        (place = 'storage' AND character_id IS NULL AND slot BETWEEN 0 AND 143)
+      )
+    `,
+  },
 ];
