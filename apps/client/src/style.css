@@ -68,6 +68,21 @@ body:has(> .side-panel:not([hidden])) > #status {
   outline: var(--px) solid var(--text-title);
 }
 
+/*
+ * What lies in the bag the player stands by, in place of the buttons. More than fits can be
+ * scrolled to, and the first row always fits.
+ */
+.bag {
+  flex: 0 1 auto;
+  min-height: calc(20 * var(--px));
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.side-panel:has(> .bag:not([hidden])) > .shortcuts {
+  display: none;
+}
+
 /* What the chosen item does, next to the panel. */
 .item-description {
   position: fixed;
@@ -162,7 +177,7 @@ body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
 
 .minimap {
   width: calc(79 * var(--px));
-  height: calc(47 * var(--px));
+  height: calc(41 * var(--px));
   border: var(--px) solid var(--color-0);
 }
 

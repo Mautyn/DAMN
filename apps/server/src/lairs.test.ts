@@ -56,8 +56,9 @@ test('the chest opens when the miniboss dies, for everyone who fought and for no
   expect(instance.openChests).toEqual([lair.chest]);
   for (const { drops: all } of [{ drops: player.drops.slice(drops.length) }, ally]) {
     expect(all.length).toBeGreaterThanOrEqual(CHEST_ROLLS);
-    for (const { x, y } of all) {
-      expect(Math.abs(x - lair.chest.x - 0.5)).toBeLessThanOrEqual(2);
+    // In one bag right in front of the chest.
+    for (const { x, y } of all.filter(({ item }) => item.kind !== 'potion')) {
+      expect(x).toBe(lair.chest.x + 0.5);
       expect(Math.floor(y)).toBe(lair.chest.y + 1);
     }
   }

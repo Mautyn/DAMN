@@ -464,23 +464,10 @@ export class Instance {
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
       const potion = rollPotion(rank);
-      if (chest) {
-        // The loot of a miniboss lies side by side in front of its chest.
-        const loot = potion ? [...items, potion] : items;
-        // Closer together when there is a lot, so that all of it can be reached.
-        const gap = Math.min(1, 4 / (loot.length - 1));
-        loot.forEach((thing, i) => {
-          const x = chest.x + 0.5 + gap * (i - (loot.length - 1) / 2);
-          this.drop(player, { x, y: chest.y + 1.9 }, thing);
-        });
-        continue;
-      }
-      // Side by side, because only the nearest one can be picked up. The potion is on the other side.
-      const gap = Math.min(0.6, 1.5 / (items.length - 1));
-      items.forEach((item, i) => {
-        this.drop(player, { x: monster.x + gap * i, y: monster.y }, item);
-      });
-      if (potion) this.drop(player, { x: monster.x - 0.6, y: monster.y }, potion);
+      // The loot of a miniboss lies in front of its chest. Items on one spot share a bag.
+      const { x, y } = chest ? { x: chest.x + 0.5, y: chest.y + 1.9 } : monster;
+      for (const item of items) this.drop(player, { x, y }, item);
+      if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
     this.fight?.end(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);

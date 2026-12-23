@@ -370,7 +370,9 @@ test('the dead are moved to town with their progress, which is saved at once', a
   await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.outlands });
   Object.assign(onlyPlayer().progress, { level: 3, xp: 50, points: 100 });
   killOnlyPlayer();
-  await expect.poll(() => player.last('entered')).toMatchObject({ location: Location.town });
+  // The monster takes a while to attack. Only the location, because comparing a whole map of the
+  // Outlands over and over would hold up the server, which runs in the same process.
+  await expect.poll(() => player.last('entered')?.location, { timeout: 4000 }).toBe(Location.town);
   await expect
     .poll(() => saved(me.character))
     .toMatchObject({ level: 3, xp: 50, points: 90, luck: 90 });

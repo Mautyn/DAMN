@@ -31,10 +31,9 @@ test('every potion has a picture on the panel and on the ground, and an ID of it
   }
 });
 
-test('every elixir has a picture in the backpack and on the ground', () => {
+test('every elixir has a picture', () => {
   for (const elixir of Object.values(ELIXIRS)) {
     expect(atlas.animations).toHaveProperty([slotContent(elixir).icon]);
-    expect(atlas.animations).toHaveProperty([`objects/elixirs/${elixir.stat}`]);
   }
 });
 

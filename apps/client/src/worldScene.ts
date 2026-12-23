@@ -432,8 +432,8 @@ export function createWorldScene(
       const chest = lairChestAt(map, prediction.position());
       return !!chest && !openChests.some(({ x, y }) => x === chest.x && y === chest.y);
     },
-    /** The item on the ground that the player can pick up now. */
-    reachableDrop: () => prediction && drops.nearest(prediction.position()),
+    /** The bag on the ground that the player stands by. */
+    bag: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */
     update(time: number, { direction, aim, item }: Input, actions: Actions) {
       const seconds = time - lastTime;

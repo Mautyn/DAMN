@@ -3,7 +3,7 @@ import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
 /** In art pixels. One is one tile. */
-const SIZE = { width: 79, height: 47 };
+const SIZE = { width: 79, height: 41 };
 /** Half of a marker without its middle pixel and its outline. */
 const MARKER = 1;
 
