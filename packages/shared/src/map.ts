@@ -156,6 +156,17 @@ export const Tile = {
   stool: 136,
   /** Like `footprint`, but with planks around the object. */
   planksFootprint: 137,
+
+  // What the rites of bosses do to the floor of an arena, see `HAZARDS`.
+  /** About to burn. Harmless. */
+  embers: 160,
+  fire: 161,
+  /** Something is about to grow here. Harmless. */
+  sprouts: 162,
+  brambles: 163,
+  web: 164,
+  /** Darkness that hurts. Announced by `waking`. */
+  curse: 165,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -189,6 +200,12 @@ const WALKABLE = new Set<Tile>([
   Tile.stubble,
   Tile.dreamBoards,
   Tile.palaceFloor,
+  Tile.embers,
+  Tile.fire,
+  Tile.sprouts,
+  Tile.brambles,
+  Tile.web,
+  Tile.curse,
 ]);
 
 /**

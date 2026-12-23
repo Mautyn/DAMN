@@ -33,6 +33,8 @@ export type WorldMessage = Extract<
       | 'fired'
       | 'struck'
       | 'effects'
+      | 'rite'
+      | 'afflictions'
       | 'wave'
       | 'overflow'
       | 'strikes'
@@ -124,6 +126,8 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'streak':
         case 'nemesis':
         case 'unlocks':
+        case 'rite':
+        case 'afflictions':
         case 'drops':
         case 'portals':
         case 'descent':

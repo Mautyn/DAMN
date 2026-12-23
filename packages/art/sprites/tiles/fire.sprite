@@ -1,0 +1,56 @@
+# A burning floor. Muted, because the flames that fly must be easier to see.
+size 16 16
+
+frame base-0
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnoonnnnnnnnnnnn
+nnoonnnnnnnnnnnn
+nmoopmnnnnnnnnnn
+nmoopmnnnnnnnnnn
+nmmmmmnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnoonnnn
+nnnnnnnnnnoonnnn
+nnnnnnnnnmoopmnn
+nnnnnnnnnmoopmnn
+nnnnnnnnnmmmmmnn
+nnnnnnnnnnnnnnnn
+
+frame base-1
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnoonnnnnn
+nnnnnnnnoonnnnnn
+nnnnnnnmoopmnnnn
+nnnnnnnmoopmnnnn
+nnnnnnnmmmmmnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnoonnnnnnnnnnn
+nnnoonnnnnnnnnnn
+nnmoopmnnnnnnnnn
+nnmoopmnnnnnnnnn
+nnmmmmmnnnnnnnnn
+nnnnnnnnnnnnnnnn
+
+frame base-2
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnoonnn
+nnnnnnnnnnnoonnn
+nnnnnnnnnnmoopmn
+nnnnnnnnnnmoopmn
+nnnnnnnnnnmmmmmn
+nnnnnnnnnnnnnnnn
+nnnnnoonnnnnnnnn
+nnnnnoonnnnnnnnn
+nnnnmoopmnnnnnnn
+nnnnmoopmnnnnnnn
+nnnnmmmmmnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn
+nnnnnnnnnnnnnnnn

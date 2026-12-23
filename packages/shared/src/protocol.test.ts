@@ -229,6 +229,17 @@ test.each<ServerMessage>([
   },
   { t: 'feat', feat: 'blast', player: 70_000, x: 1.5, y: 512, spots: [] },
   { t: 'feat', feat: 'thorns', player: 4_000_000_000, x: 3, y: 0.25, spots: [{ x: 1.5, y: 7.25 }] },
+  { t: 'rite', rite: { boss: 70_000, phase: 2, isWarded: true, left: 300 } },
+  { t: 'rite', rite: { boss: 1, phase: 0, isWarded: false, left: 80 } },
+  { t: 'rite', rite: null },
+  {
+    t: 'afflictions',
+    afflictions: [
+      { id: 'chill', left: 40 },
+      { id: 'dread', left: 24 },
+    ],
+  },
+  { t: 'afflictions', afflictions: [] },
   { t: 'streak', kills: 300 },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4, fans: true },
   {
@@ -263,6 +274,7 @@ test.each<ServerMessage>([
       angle: 0,
       speed: 7,
       range: 7,
+      affliction: 'dread',
     },
   },
 ])('server message survives the wire: %o', (message) => {

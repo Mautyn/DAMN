@@ -81,6 +81,7 @@ import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
 import { createView, TILE } from './view.js';
+import { createAfflictions, createRites, GLOWS } from './rites.js';
 import { createStreak } from './streak.js';
 import { createXpGains } from './xpGains.js';
 
@@ -202,7 +203,10 @@ export function createWorldScene(
   const shapeOf = createShapes();
   /** What everyone here wears. */
   let dyes = new Map<number, Dye | null>();
-  const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
+  const projectileSprites = new Map<
+    Flight,
+    { sprite: Sprite; glow: Sprite | null; trail: number }
+  >();
   /** The projectiles of other players. */
   const foreign = new WeakSet<Flight>();
 
@@ -285,6 +289,8 @@ export function createWorldScene(
     xpGains.clear();
     streak.clear();
     farewells.clear();
+    rites.clear();
+    afflictions.clear();
     progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
@@ -355,6 +361,8 @@ export function createWorldScene(
   const xpGains = createXpGains(celebration, view);
   const streak = createStreak(celebration, view);
   const farewells = createFarewells(celebration, view);
+  const rites = createRites(celebration, view);
+  const afflictions = createAfflictions(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -473,6 +481,7 @@ export function createWorldScene(
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     if (kind === Kind.player) actor.sprite.position.y = -toPixels(effects.heightOf(id));
+    actor.sprite.tint = (id === self ? afflictions.tint() : rites.tintOf(id)) ?? 0xffffff;
     drawFlash(actor, kind, time);
     if (actor.health) {
       actor.health.bar.visible = health > 0 && health < 1;
@@ -497,30 +506,44 @@ export function createWorldScene(
       const { name, trail } = LOOKS[look];
       let drawn = projectileSprites.get(flight);
       if (!drawn) {
-        const sprite = (hostile ? threats : standing).addChild(new Sprite());
+        const layer = hostile ? threats : standing;
+        const { affliction } = flight.shot;
+        const glow = affliction ? layer.addChild(new Sprite()) : null;
+        glow?.anchor.set(0.5);
+        if (glow && affliction) glow.tint = GLOWS[affliction];
+        const sprite = layer.addChild(new Sprite());
         sprite.anchor.set(0.5);
-        projectileSprites.set(flight, (drawn = { sprite, trail: distance }));
+        projectileSprites.set(flight, (drawn = { sprite, glow, trail: distance }));
       }
       if (trail && distance - drawn.trail >= TRAIL_GAP) {
         drawn.trail = distance;
         fight.trail(below(position), HANDS, trail, alphaOf(flight));
       }
-      const { sprite } = drawn;
+      const { sprite, glow } = drawn;
       sprite.rotation = rotationOf(look, heading + view.angle(), time);
       const list = frames(name);
       sprite.texture = list[Math.floor(time * 8) % list.length] as Texture;
       sprite.position.copyFrom(view.place(below(position), { x: 0, y: -HANDS }));
       sprite.zIndex = view.depth(below(position)) - MIDDLE;
+      if (!glow) continue;
+      glow.texture = shapeOf(sprite.texture);
+      glow.rotation = sprite.rotation;
+      glow.position.copyFrom(sprite.position);
+      // It beats, so that it is not taken for another kind of projectile.
+      glow.scale.set(Math.floor(time * 6) % 2 ? 1.6 : 1.35);
+      glow.alpha = 0.5;
     }
-    for (const [flight, { sprite }] of gone) {
+    for (const [flight, { sprite, glow }] of gone) {
       sprite.destroy();
+      glow?.destroy();
       projectileSprites.delete(flight);
     }
   }
 
   const alphaOf = (flight: Flight) => (foreign.has(flight) ? OTHERS_ALPHA : 1);
 
-  function drawImpact({ flight, position, heading }: Impact) {
+  function drawImpact({ flight, position, heading, target }: Impact) {
+    if (target && !flight.shot.hostile && !foreign.has(flight)) rites.hit(target.id);
     const { splinters } = LOOKS[flight.shot.look];
     fight.splinters(below(position), HANDS, heading, splinters, alphaOf(flight));
   }
@@ -614,6 +637,10 @@ export function createWorldScene(
         }
         case 'streak':
           return streak.set(message.kills);
+        case 'rite':
+          return rites.set(message.rite);
+        case 'afflictions':
+          return afflictions.set(message.afflictions.map(({ id }) => id));
         case 'struck':
           return message.monsters.forEach(strike);
         case 'status':
@@ -743,6 +770,12 @@ export function createWorldScene(
       xpGains.update(seconds, position, levelUp.isOn());
       streak.update(seconds, position);
       farewells.update(seconds);
+      afflictions.update(position);
+      rites.update(
+        seconds,
+        (id) => drawn.get(id),
+        (id) => actors.get(id)?.sprite.height ?? TILE,
+      );
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)

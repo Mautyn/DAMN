@@ -33,7 +33,7 @@ import {
 } from '@damn/shared';
 import { grantCoins } from './coins.js';
 import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
-import { damageTakenBy, type Monster } from './monsters.js';
+import { damageTakenBy, leastHp, type Monster } from './monsters.js';
 import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -74,7 +74,8 @@ export function hurt(target: Player | Monster, damage: number) {
   const share = isPlayer
     ? damageTaken(target) * (target.curses.includes('frailty') ? FRAILTY : 1)
     : damageTakenBy(target);
-  target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
+  const least = isPlayer ? 0 : Math.min(target.hp, leastHp(target));
+  target.hp = Math.max(least, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;
   return target.hp === 0;
@@ -97,13 +98,19 @@ export function regenerate(player: Player) {
   player.mana = Math.min(mana, player.mana + (mana * manaRate) / TICKS_PER_SECOND);
 }
 
-/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
-export function drown(player: Player) {
+/**
+ * Takes away what one tick costs that takes this part of the full HP each second. Returns whether
+ * the player has none left.
+ */
+export function wither(player: Player, share: number) {
   player.combat = COMBAT_TICKS;
-  const damage = (playerStats(player).hp * FLOOD_DAMAGE) / TICKS_PER_SECOND;
+  const damage = (playerStats(player).hp * share) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;
 }
+
+/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
+export const drown = (player: Player) => wither(player, FLOOD_DAMAGE);
 
 /** Counts a hit of a player on a monster, for the bonus that heals every few hits. */
 export function countHit(player: Player) {

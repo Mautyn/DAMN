@@ -20,7 +20,9 @@ type CommonEffect =
   | 'escape'
   | 'rumble'
   | 'gush'
-  | 'drink';
+  | 'drink'
+  | 'ward'
+  | 'spent';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -144,6 +146,33 @@ export const EFFECTS: Record<EffectName, Effect> = {
       { wave: 'noise', frequency: 5000, slideTo: 700, at: 0.45, seconds: 0.7, volume: 0.6 },
     ],
     peak: 0.42,
+    limit: 1,
+  },
+  /** A low bell, when nobody can hurt a boss any more. */
+  ward: {
+    notes: [
+      { wave: 'triangle', frequency: 98, at: 0, seconds: 1.4, volume: 1.2, decay: 0.6 },
+      { wave: 'pulse', frequency: 147, slideTo: 139, at: 0, seconds: 1, volume: 0.3, decay: 0.4 },
+      { wave: 'triangle', frequency: 233, at: 0.05, seconds: 0.8, volume: 0.5, decay: 0.3 },
+    ],
+    peak: 0.45,
+    limit: 1,
+  },
+  /** Something breaks, and it is the turn of the players. */
+  spent: {
+    notes: [
+      {
+        wave: 'noise',
+        frequency: 5000,
+        slideTo: 800,
+        at: 0,
+        seconds: 0.3,
+        volume: 0.8,
+        decay: 0.1,
+      },
+      ...tune('C5 E5 G5', 0.08, 0.4).map((note) => ({ ...note, at: note.at + 0.05, volume: 0.6 })),
+    ],
+    peak: 0.4,
     limit: 1,
   },
   drink: {
