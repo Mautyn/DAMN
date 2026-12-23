@@ -415,10 +415,11 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 ### Vault
 
-A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
+A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
+- The numbers below the slots turn the pages, also while an item is held over them. **Store** puts an item on the open page, or on the first one with room when that page is full ⚑.
 
 ### Moot Hall and daily missions ⚑
 

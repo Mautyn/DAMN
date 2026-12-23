@@ -228,4 +228,17 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE accounts ADD COLUMN coins integer NOT NULL DEFAULT 0;
     `,
   },
+  {
+    name: '012-chest-pages',
+    // Five more pages of 24 slots. The version before this one does not show what lies there, but
+    // loses nothing.
+    sql: `
+      ALTER TABLE items DROP CONSTRAINT items_place_check;
+      ALTER TABLE items ADD CONSTRAINT items_place_check CHECK (
+        (place = 'equipped' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 3) OR
+        (place = 'backpack' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 23) OR
+        (place = 'storage' AND character_id IS NULL AND slot BETWEEN 0 AND 143)
+      )
+    `,
+  },
 ];

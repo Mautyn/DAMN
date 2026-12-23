@@ -80,6 +80,27 @@ for (const [width, height] of [
     await backpack.getByRole('button', pickaxe).click(quickly);
     await expect(chest.getByRole('button', pickaxe)).toBeVisible();
 
+    // The chest has more pages. An item dragged over the number of one gets there.
+    const turnTo = (number: number) => chest.getByRole('button', { name: `Chest page ${number}` });
+    await turnTo(6).click();
+    await expect(chest.getByRole('button', pickaxe)).toBeHidden();
+    await expect(chest.getByRole('button', { name: 'Empty chest slot' })).toHaveCount(24);
+    await turnTo(1).click();
+    await chest.getByRole('button', pickaxe).hover();
+    await page.mouse.down();
+    await turnTo(6).hover();
+    const last = chest.getByRole('button', { name: 'Empty chest slot' }).last();
+    await last.hover();
+    await page.mouse.up();
+    await expect(chest.getByRole('button', pickaxe)).toBeVisible();
+    await page.screenshot({ path: info.outputPath('last-page.png') });
+    // Storing puts it on the open page.
+    await chest.getByRole('button', pickaxe).click(quickly);
+    await turnTo(3).click();
+    await backpack.getByRole('button', pickaxe).click(quickly);
+    await expect(chest.getByRole('button', pickaxe)).toBeVisible();
+    await expect(turnTo(3)).toHaveAttribute('aria-pressed', 'true');
+
     await page.reload();
     await enter(page, seen, 'Friend');
     await openChest();
