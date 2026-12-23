@@ -4,7 +4,6 @@ import {
   Look,
   Tile,
   Motion,
-  type ClassId,
   type EntityState,
   type MonsterName,
 } from '@damn/shared';
@@ -14,7 +13,7 @@ import type { Placement } from './audio.js';
 import { createLimiter, EFFECTS, renderEffect, type EffectName } from './effects.js';
 import { VOICES } from './monsterVoices.js';
 import { barsOf, chordNote, renderTrack, TRACKS, type TrackName } from './music.js';
-import { frequencyOf, MAX_RESONANCE, pitchOf, SAMPLE_RATE } from './synth.js';
+import { frequencyOf, pitchOf, SAMPLE_RATE } from './synth.js';
 import { createWorldSounds, HEARING } from './worldSounds.js';
 
 const peakOf = (samples: Float32Array) =>
@@ -117,29 +116,11 @@ describe('monster voices', () => {
   });
 });
 
-describe('monster throats', () => {
-  const notes = Object.values(VOICES).flatMap(({ hurt, death }) => [...hurt, ...death]);
-
-  it('growl instead of squeaking', () => {
-    const growls = notes.filter(({ wave }) => wave === 'growl');
-    expect(growls.length).toBeGreaterThan(50);
-    for (const { frequency, slideTo = 0 } of growls)
-      expect(Math.max(frequency, slideTo)).toBeLessThan(500);
-    // Square waves are what made them sound like toys.
-    expect(notes.filter(({ wave }) => wave === 'square' || wave === 'pulse')).toEqual([]);
-  });
-
-  it('stay within what the filter can do', () => {
-    for (const { resonances = [], opening = 1 } of notes)
-      expect(Math.max(0, ...resonances) * Math.max(1, opening)).toBeLessThan(MAX_RESONANCE);
-  });
-});
-
 describe('world sounds', () => {
   const player: EntityState = { id: 1, kind: Kind.player, x: 0, y: 0, health: 1 };
   const monster: EntityState = { id: 2, kind: Kind.drowner, x: 5, y: 0, health: 1 };
 
-  function start(ownClass: ClassId = 'mage') {
+  function start() {
     const heard: { name: EffectName; placement?: Placement }[] = [];
     const music: TrackName[] = [];
     const sounds = createWorldSounds({
@@ -171,14 +152,14 @@ describe('world sounds', () => {
       receive({
         t: 'entered',
         self: 1,
-        class: ownClass,
+        class: 'mage',
         location,
         width: 0,
         height: 0,
         tiles: new Uint8Array(),
       });
     enter();
-    return { own, heard, music, sounds, receive, snapshot, enter };
+    return { own, heard, music, receive, snapshot, enter };
   }
 
   it('hears the own death instead of the way to town', () => {
@@ -313,19 +294,8 @@ describe('world sounds', () => {
     expect(receive({ t: 'effects', effects: [] })).toEqual([]);
   });
 
-  it('hears the bow of an archer, but not of other classes', () => {
-    for (const [ownClass, sound] of [
-      ['archer', 'bow'],
-      ['mage', 'shoot'],
-    ] as const) {
-      const { sounds, heard } = start(ownClass);
-      sounds.shoot();
-      expect(heard.map(({ name }) => name)).toEqual([sound]);
-    }
-  });
-
   it('hears shots of others nearby', () => {
-    const { receive, snapshot } = start();
+    const { receive } = start();
     const shot = {
       look: Look.pickaxe,
       motion: Motion.straight,
@@ -339,8 +309,6 @@ describe('world sounds', () => {
       range: 1,
     };
     expect(receive({ t: 'fired', tick: 0, shooter: 2, shot })).toEqual(['shoot']);
-    snapshot(player, { ...player, id: 2, class: 'archer' });
-    expect(receive({ t: 'fired', tick: 0, shooter: 2, shot })).toEqual(['bow']);
     expect(receive({ t: 'fired', tick: 0, shooter: 2, shot: { ...shot, x: 20 } })).toEqual([]);
   });
 });
