@@ -27,6 +27,8 @@ export interface Settings {
   music: number;
   /** 0 to 1. */
   effects: number;
+  /** 0 to 1, how fast the camera turns. See turnRate. */
+  turning: number;
   keys: Keys;
   /** The projectiles of other players. */
   projectiles: boolean;
@@ -40,6 +42,7 @@ const STORAGE_KEY = 'damn.settings';
 const defaults = (): Settings => ({
   music: 0.45,
   effects: 0.8,
+  turning: 0.5,
   keys: { ...DEFAULT_KEYS },
   projectiles: false,
 });
@@ -55,7 +58,7 @@ function parse(text: string | null): Settings {
   }
   if (typeof stored !== 'object' || !stored) return settings;
 
-  for (const name of ['music', 'effects'] as const) {
+  for (const name of ['music', 'effects', 'turning'] as const) {
     const value = stored[name];
     if (typeof value === 'number' && value >= 0 && value <= 1) settings[name] = value;
   }
@@ -74,6 +77,9 @@ function parse(text: string | null): Settings {
   }
   return settings;
 }
+
+/** Times the normal speed: a third of it at 0, the normal speed at 0.5 and three times it at 1. */
+export const turnRate = (turning: number) => 3 ** (2 * turning - 1);
 
 /** Gives the action this key. The action that had it takes the old one. */
 export function bind(keys: Keys, action: Action, code: string): Keys {
