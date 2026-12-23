@@ -687,7 +687,7 @@ Dying, or leaving a level whose boss is still alive, costs a random half of the 
 
 The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work and the reward.
 
-In the simulator every class at level 50 with basic items beats the bosses of the first one or two levels, and most lose on the third. Rare items and elixirs are what gets a player farther.
+In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest.
 
 #### Secret bosses ⚑
 
