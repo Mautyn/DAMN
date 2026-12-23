@@ -28,12 +28,16 @@ As of 2026-12-23, [the free limit](https://docs.oracle.com/en-us/iaas/Content/Fr
 
 1. Compute → Instances → Create instance.
    - Image: Canonical Ubuntu 24.04.
-   - Shape: Ampere, `VM.Standard.A1.Flex`, 2 OCPU and 4 GB. The free `VM.Standard.E2.1.Micro` is too weak.
+   - Shape: Ampere, `VM.Standard.A1.Flex`, 2 OCPU and 4 GB.
    - Networking: a new virtual cloud network with a public subnet and a public IPv4 address.
    - SSH keys: generate a pair and save the private key.
 2. In the subnet's security list add ingress rules from `0.0.0.0/0` for TCP 80, TCP 443 and UDP 443.
 
-"Out of host capacity" means that the region has no free machines at the moment: try another availability domain or try later.
+"Out of host capacity" means that the region has no free machines at the moment: try another availability domain or try later. Until then the other free shape, `VM.Standard.E2.1.Micro` (x86, 1 GB RAM), can do for about 30 players:
+
+- It is guaranteed only 1/8 of an OCPU. With a quarter of one processor thread for the server and PostgreSQL together, 95% of the ticks took at most 41 ms with 30 players, 60 ms with 60 and 109 ms with 100, and they have to fit in 50 ms. This was a simulation, not the real machine, and without Caddy.
+- The setup script adds 2 GB of swap to it.
+- Oracle counts it as idle without looking at its memory, so it is easier to lose.
 
 Oracle may reclaim a free machine if over 7 days its processor, network and memory all stay below 20%. The machine has 4 GB rather than 12 so that the game uses a larger part of its memory, but that is no guarantee.
 
