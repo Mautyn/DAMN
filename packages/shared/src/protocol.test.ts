@@ -38,6 +38,7 @@ test.each<ClientMessage>([
   { t: 'interact' },
   { t: 'teleport' },
   { t: 'pickUp', drop: 70_000 },
+  { t: 'swapDrop', drop: 70_000, position: 27 },
   { t: 'moveItem', from: 11, to: 0 },
   { t: 'dropItem', position: 11 },
   { t: 'invite', player: 70_000 },

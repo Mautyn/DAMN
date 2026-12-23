@@ -71,7 +71,7 @@ test.each([
   ['carried by nobody', 1, null, 'backpack', 0],
   ['in an unknown place', 1, 1, 'ground', 0],
   ['past the equipment slots', 1, 1, 'equipped', 4],
-  ['past the backpack', 1, 1, 'backpack', 8],
+  ['past the backpack', 1, 1, 'backpack', 24],
   ['past the storage', 1, null, 'storage', 24],
 ])('an item cannot be %s', async (_, account, character, place, slot) => {
   await expect(insert(account, character, place, slot)).rejects.toThrow('items_place_check');
