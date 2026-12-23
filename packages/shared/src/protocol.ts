@@ -75,7 +75,7 @@ export type ClientMessage =
    * that was meant for the previous place.
    */
   | { t: 'arrived' }
-  /** Go through the well next to the player. */
+  /** Go through the well next to the player, or touch what stands there, see `Secret`. */
   | { t: 'interact' }
   /** Start charging the teleport to town. */
   | { t: 'teleport' }
@@ -215,6 +215,8 @@ export const Kind = {
   'iron-duck': 107,
   mimic: 108,
   'deathless-king': 109,
+  firebird: 53,
+  chernobog: 54,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 

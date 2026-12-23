@@ -146,13 +146,16 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 ### Dungeons
 
 - Which dungeons exist, their zones, levels, monsters and bosses, and which monster opens each of them, is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.
-- `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 4 × 4 grid of cells, a room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
+- `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 5 × 5 grid of cells, branches in the cells that are left, at most one room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
 - The rooms are drawn with letters in `apps/server/src/rooms.ts`. The ground and the scenery that fill them are a table in `dungeon.ts`.
 - A spawn with `isBoss` opens the way out where it dies. Those it summons do not have it.
 - The fight with a boss is `BossFight` in `apps/server/src/arena.ts`, for every dungeon alike: the gate, the HP for a party, the water, the wells and the helpers. Its room is `arena` in the table of `dungeon.ts`. Which phases, water, wells and helpers a boss has is data in `packages/shared/src/monster.ts`, so another boss needs only a `Species` and a sprite. An attack with `charge` makes the boss run first: `monsters.ts` moves it, and `BossFight` draws the lane on the floor and hits whoever is on it.
 - The map of an instance can change during play. `Changes` remembers which tiles did, and the client gets them in `tiles`: only the new ones, or the whole map again after a reconnection. The music of a boss plays for as long as there is a gate on the map.
 - Wells are tiles of the arena, `w` in its drawing. What bursts out of them belongs to the boss, wherever it stands. A phase has either water, wells or charges, because all of them change the same floor.
 - `apps/server/src/arena.test.ts`, `nest.test.ts` and `well.test.ts` play whole fights with a player who dodges (`arenaBot.ts`), one for every class and one for a party. A change of balance that makes the boss impossible fails there.
+
+- A dungeon has a secret boss when its entry in `DUNGEONS` has a `secret` and its look in `apps/server/src/dungeon.ts` a `secretArena`. Nothing else is needed: the generator adds the room, its cracked wall and the objects to touch, and `Instance.openSecret` breaks the wall, brings the boss and starts a second `BossFight`. The condition is `touch` (objects that turn from one tile into another with `interact`) or `elites`. The client finds out from the changed tiles (`apps/client/src/secrets.ts`).
+- `apps/client/src/exploration.ts` knows which tiles of a dungeon somebody of the party has seen. The scene and the minimap leave the others dark, and monsters on them are not drawn. It works for every dungeon by itself. The server still sends the whole map, so a modified client could show it. That spoils only the player's own surprise.
 
 ### Death
 

@@ -1,6 +1,9 @@
 import {
   DUNGEON_CAPACITY,
   dungeonOpenedBy,
+  MONSTERS,
+  secretOf,
+  touchableAt,
   DUNGEONS,
   Flight,
   hitRadius,
@@ -45,7 +48,7 @@ import {
   shotsPerTick,
   speedOf,
 } from './combat.js';
-import { generateDungeon } from './dungeon.js';
+import { generateDungeon, type DungeonPlan, type SecretRoom } from './dungeon.js';
 import {
   ambush,
   createItemState,
@@ -65,6 +68,7 @@ import {
   rollElixir,
   rollLoot,
   rollPotion,
+  SECRET_ROLLS,
   type Drop,
 } from './loot.js';
 import {
@@ -216,7 +220,10 @@ export class Instance {
   private readonly lairs: Lairs;
   /** The tiles that differ from the map the players got. */
   readonly changes: Changes;
-  private readonly fight: BossFight | null = null;
+  /** One for every boss that players can get to. */
+  private readonly fights: BossFight[] = [];
+  /** What nobody has found yet. */
+  private secret: SecretRoom | null;
 
   constructor(
     private readonly nextId: () => number,
@@ -226,7 +233,7 @@ export class Instance {
     private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
     /** Lairs cleared in an earlier copy. */
     cleared?: Cleared,
-    arena?: Arena,
+    dungeon?: Pick<DungeonPlan, 'arena' | 'secret'>,
   ) {
     this.changes = new Changes(map);
     this.lairs = new Lairs(cleared);
@@ -243,14 +250,47 @@ export class Instance {
       this.monsters.add(createMonster(this.nextId(), home, group));
     }
     const boss = [...this.monsters].find(({ home }) => home.isBoss);
-    if (arena && boss)
-      this.fight = new BossFight(arena, boss, this.changes, {
+    if (dungeon && boss) this.prepareFight(dungeon.arena, boss);
+    this.secret = dungeon?.secret ?? null;
+  }
+
+  private prepareFight(arena: Arena, boss: Monster) {
+    this.fights.push(
+      new BossFight(arena, boss, this.changes, {
         players: this.players,
         monsters: this.monsters,
-        nextId,
+        nextId: this.nextId,
         kill: (player, killer) => this.die(player, killer),
         erupt: (at, attack) => this.fire(boss, attack, attack.turn ?? 0, 1, at),
-      });
+      }),
+    );
+  }
+
+  /** Touches an object next to this point that a secret needs. The last one opens it. */
+  touch(position: Vector) {
+    const condition = secretOf(this.location)?.condition;
+    const at = touchableAt(this.map, this.location, position);
+    if (condition?.by !== 'touch' || !at) return;
+    this.changes.set(at, condition.touched);
+    if (!this.map.tiles.includes(condition.object)) this.openSecret();
+  }
+
+  /** Breaks the cracked wall and brings the secret boss. Works once. */
+  openSecret() {
+    if (!this.secret) return;
+    const { arena, boss, floor } = this.secret;
+    this.secret = null;
+    for (const tile of arena.door) this.changes.set(tile, floor);
+    const monster = createMonster(this.nextId(), boss);
+    this.appear(monster);
+    // Only now, because it remembers what the door is like when it is open.
+    this.prepareFight(arena, monster);
+  }
+
+  /** Opens the secret of a dungeon where every elite had to die, if none is left. */
+  private countElites() {
+    const isLeft = [...this.monsters].some(({ species }) => species.rank === 'elite');
+    if (!isLeft && secretOf(this.location)?.condition.by === 'elites') this.openSecret();
   }
 
   /** A step also stops the teleport to town. */
@@ -327,12 +367,15 @@ export class Instance {
         players && isAnyoneHidden
           ? new Set([...players].filter((player) => !isHidden(player)))
           : players;
-      const targets = this.fight?.targets(monster, visible ?? NOBODY) ?? visible ?? NOBODY;
+      const targets = this.fights.reduce(
+        (seen, fight) => fight.targets(monster, seen),
+        visible ?? NOBODY,
+      );
       const attack = act(monster, this.map, targets);
       if (monster.target?.kind === Kind.player) (monster.target as Player).combat = COMBAT_TICKS;
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
-    this.fight?.tick();
+    for (const fight of this.fights) fight.tick();
     this.monsterGrid = null;
   }
 
@@ -406,7 +449,7 @@ export class Instance {
 
   /** The damage is before the defence of the target. */
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
-    if (this.fight?.isOutOfReach(target, attacker)) return;
+    if (this.fights.some((fight) => fight.isOutOfReach(target, attacker))) return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
       if (isDead) this.die(target, attacker.kind === Kind.player ? null : attacker);
@@ -458,15 +501,20 @@ export class Instance {
   private kill(monster: Monster) {
     this.monsters.delete(monster);
     monster.group.delete(monster);
-    const { rank, set, difficulty } = monster.species;
+    const { rank, difficulty } = monster.species;
+    const isSecret = secretOf(this.location)?.boss === monster.kind;
+    // A secret boss has no set of its own and shares that of the other boss.
+    const lord = isDungeon(this.location) && isSecret ? DUNGEONS[this.location].boss : monster.kind;
+    const { set } = MONSTERS[lord];
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
+    const rolls = chest ? CHEST_ROLLS : isSecret ? SECRET_ROLLS : 1;
     const zone = this.zoneOf(monster);
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
       const { class: classId, progress } = player;
-      const items: Carriable[] = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
+      const items: Carriable[] = Array.from({ length: rolls }, () =>
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
       if (difficulty) items.push(...rollBossElixirs(difficulty));
@@ -478,8 +526,9 @@ export class Instance {
       for (const item of items) this.drop(player, { x, y }, item);
       if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
-    this.fight?.end(monster);
+    for (const fight of this.fights) fight.end(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
+    if (rank === 'elite') this.countElites();
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
@@ -599,8 +648,8 @@ function createInstance(location: Location, nextId: () => number, cleared: () =>
     }
     default: {
       const seed = Math.floor(Math.random() * 2 ** 32);
-      const { map, monsters, start, arena } = generateDungeon(location, seed);
-      return new Instance(nextId, map, monsters, location, start, undefined, arena);
+      const plan = generateDungeon(location, seed);
+      return new Instance(nextId, plan.map, plan.monsters, location, plan.start, undefined, plan);
     }
   }
 }

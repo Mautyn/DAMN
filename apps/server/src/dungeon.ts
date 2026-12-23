@@ -1,10 +1,20 @@
-import { DUNGEONS, Location, Tile, TileMap, type DungeonLocation, type Vector } from '@damn/shared';
+import {
+  DUNGEONS,
+  Location,
+  Tile,
+  TileMap,
+  type DungeonLocation,
+  type MonsterKind,
+  type Vector,
+} from '@damn/shared';
 import type { Arena } from './arena.js';
 import type { Spawn } from './monsters.js';
 import { createRandom } from './random.js';
 import {
+  ALTAR_ARENA,
   CAVE_ARENA,
   CRYPT_ARENA,
+  EMBER_ARENA,
   ENTRANCE,
   FIELD_ARENA,
   MAX_ROOM,
@@ -16,15 +26,20 @@ import {
 } from './rooms.js';
 
 /** A dungeon is a grid of cells with at most one room in each. */
-const COLUMNS = 4;
-const ROWS = 4;
+const COLUMNS = 5;
+const ROWS = 5;
 /** Tiles between a room and the border of its cell, where the corridors turn. */
 const MARGIN = 2;
 const CELL = { width: MAX_ROOM.width + 2 * MARGIN, height: MAX_ROOM.height + 2 * MARGIN };
 /** Rooms on the way from the entrance to the boss, with both of them. */
 const WAY = { min: 6, max: 8 };
-/** Rooms off the way, each with an elite monster. */
-const SIDE_ROOMS = { min: 1, max: 2 };
+/** Ways that leave the one to the boss, and the rooms on each of them. */
+const BRANCHES = { min: 3, max: 5 };
+const BRANCH = { min: 1, max: 3 };
+/** Branches with an elite at the end. The others end with regular monsters. */
+const ELITES = { min: 2, max: 3 };
+/** Corridors that join rooms a second time, so that not every way back is the way there. */
+const LOOPS = 2;
 /** Tiles from the middle of a corridor or a door to its edge, so they are 3 tiles wide. */
 const HALF_CORRIDOR = 1;
 /** The part of the places for monsters in a room that are taken. */
@@ -38,6 +53,8 @@ interface Look {
   wall?: Tile;
   /** What stands in the rooms. Repeated tiles are more common. */
   scenery: Tile[];
+  /** The room of the secret boss, if the dungeon has one. */
+  secretArena?: string[];
 }
 const LOOKS: Record<DungeonLocation, Look> = {
   [Location.crypt]: {
@@ -49,11 +66,13 @@ const LOOKS: Record<DungeonLocation, Look> = {
     arena: NEST_ARENA,
     floor: Tile.cinderlands,
     scenery: [Tile.nest, Tile.nest, Tile.cinders, Tile.burntTree],
+    secretArena: EMBER_ARENA,
   },
   [Location.bottom]: {
     arena: WELL_ARENA,
     floor: Tile.blacklands,
     scenery: [Tile.obelisk, Tile.ribs],
+    secretArena: ALTAR_ARENA,
   },
   [Location.barn]: {
     arena: FIELD_ARENA,
@@ -128,18 +147,30 @@ interface Room {
   top: number;
 }
 
+/** The room of a secret boss. The tiles of its door are cracked walls until it opens. */
+export interface SecretRoom {
+  arena: Arena;
+  boss: Spawn;
+  /** What to put in place of the cracked walls. */
+  floor: Tile;
+}
+
 export interface DungeonPlan {
   map: TileMap;
   /** Where players enter. */
   start: Vector;
   monsters: Spawn[];
   arena: Arena;
+  secret: SecretRoom | null;
 }
 
-/** Generates a dungeon. From the entrance there is a way to every walkable tile. */
+/**
+ * Generates a dungeon. From the entrance there is a way to every walkable tile, except for the ones
+ * behind the cracked wall of the secret.
+ */
 export function generateDungeon(location: DungeonLocation, seed: number): DungeonPlan {
-  const { level, monsters: regular, elite, boss } = DUNGEONS[location];
-  const { arena: bossRoom, floor, wall = Tile.wall, scenery } = LOOKS[location];
+  const { level, monsters: regular, elite, boss, secret } = DUNGEONS[location];
+  const { arena: bossRoom, floor, wall = Tile.wall, scenery, secretArena } = LOOKS[location];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
   const between = ({ min, max }: { min: number; max: number }) =>
@@ -182,41 +213,94 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
     };
   }
 
-  const first: Cell = [between({ min: 0, max: COLUMNS - 1 }), between({ min: 0, max: ROWS - 1 })];
-  const length = between(WAY);
-  // A way this long fits from any cell of the grid. A test tries them all.
-  const way = extend([first], length);
-  if (!way) throw new Error('No way of this length fits in the grid');
+  /** Joins rooms at random. Returns null when too few branches found a place. */
+  function layOut() {
+    const first: Cell = [between({ min: 0, max: COLUMNS - 1 }), between({ min: 0, max: ROWS - 1 })];
+    const length = between(WAY);
+    // A way this long fits from any cell of the grid. A test tries them all.
+    const way = extend([first], length);
+    if (!way) throw new Error('No way of this length fits in the grid');
 
-  const rooms = way.map((cell, i) =>
-    place(cell, i === 0 ? ENTRANCE : i === way.length - 1 ? bossRoom : pick(ROOMS)),
-  );
-  const corridors = rooms.slice(1).map((room, i) => [rooms[i] as Room, room] as const);
-  const sideRooms: Room[] = [];
-  // The only door to the boss is the one at the end of the way.
-  const candidates = shuffled(rooms.slice(1, -1));
-  const wanted = between(SIDE_ROOMS);
-  for (const from of candidates) {
-    if (sideRooms.length === wanted) break;
-    const cell = neighbours(from.cell).find(
-      (next) =>
-        !isTaken(
-          next,
-          [...rooms, ...sideRooms].map((room) => room.cell),
-        ),
+    const rooms = way.map((cell, i) =>
+      place(cell, i === 0 ? ENTRANCE : i === way.length - 1 ? bossRoom : pick(ROOMS)),
     );
-    if (!cell) continue;
-    const room = place(cell, pick(ROOMS));
-    sideRooms.push(room);
-    corridors.push([from, room]);
+    const corridors: (readonly [Room, Room])[] = rooms
+      .slice(1)
+      .map((room, i) => [rooms[i] as Room, room]);
+    const lordRoom = rooms.at(-1) as Room;
+    /** Every room but those of the bosses, which have one door each. */
+    const open = rooms.slice(0, -1);
+    const taken = way.slice();
+    const freeNextTo = ({ cell }: Room) => neighbours(cell).find((next) => !isTaken(next, taken));
+    /** Puts a room next to another one and joins them. Returns null when there is no place. */
+    function attach(from: Room, drawing: string[]): Room | null {
+      const cell = freeNextTo(from);
+      if (!cell) return null;
+      const room = place(cell, drawing);
+      taken.push(cell);
+      corridors.push([from, room]);
+      return room;
+    }
+
+    // First, because there must be a place for it. Next to the entrance only as a last resort.
+    let secretRoom: Room | null = null;
+    if (secret) {
+      if (!secretArena) throw new Error('A dungeon with a secret needs a room for it');
+      for (const from of [...shuffled(open.slice(1)), ...open.slice(0, 1)])
+        if ((secretRoom ??= attach(from, secretArena))) break;
+      if (!secretRoom) return null;
+    }
+
+    const sideRooms: Room[] = [];
+    const ends: Room[] = [];
+    const wanted = between(BRANCHES);
+    for (const from of shuffled(open)) {
+      if (ends.length === wanted) break;
+      let end = from;
+      for (let left = between(BRANCH); left > 0; left--) {
+        const room = attach(end, pick(ROOMS));
+        if (!room) break;
+        sideRooms.push(room);
+        open.push(room);
+        end = room;
+      }
+      if (end !== from) ends.push(end);
+    }
+    if (ends.length < BRANCHES.min) return null;
+
+    // Two neighbouring rooms are never on the same distance from the entrance, so joining those that
+    // are one apart gives another way round and no shortcut.
+    const depths = new Map([[rooms[0] as Room, 0]]);
+    for (const [from, to] of corridors) depths.set(to, (depths.get(from) ?? 0) + 1);
+    const depthOf = (room: Room) => depths.get(room) ?? 0;
+    const pairs = open.flatMap((a) =>
+      open
+        .filter((b) => depthOf(b) === depthOf(a) + 1 && isNextTo(a.cell, b.cell))
+        .filter((b) => !corridors.some(([from, to]) => from === a && to === b))
+        .map((b) => [a, b] as const),
+    );
+    corridors.push(...shuffled(pairs).slice(0, LOOPS));
+    return { rooms, open, lordRoom, secretRoom, sideRooms, ends, corridors };
   }
+
+  // Most layouts have enough branches, so this takes a few tries at most.
+  let layout = layOut();
+  while (!layout) layout = layOut();
+  const { rooms, open, lordRoom, secretRoom, sideRooms, ends, corridors } = layout;
+
+  const guarded = new Set(ends.slice(0, between(ELITES)));
+  const touch = secret?.condition.by === 'touch' ? secret.condition : null;
+  /** Where the objects of the secret stand. */
+  const holders = new Set(
+    [...shuffled(sideRooms), ...shuffled(rooms.slice(1, -1))].slice(0, touch?.count ?? 0),
+  );
 
   const map = new TileMap(COLUMNS * CELL.width, ROWS * CELL.height);
   map.fill(wall, 0, 0, map.width, map.height);
-  const monsters: Spawn[] = [];
-  let start: Vector = { x: 0, y: 0 };
-  for (const room of [...rooms, ...sideRooms]) {
-    const places: Vector[] = [];
+
+  /** Draws a room on the map. Returns what its letters say about who is in it. */
+  function build(room: Room, lord: MonsterKind) {
+    const found: { places: Vector[]; entrance?: Vector; home?: Spawn } = { places: [] };
     room.drawing.forEach((row, dy) =>
       [...row].forEach((letter, dx) => {
         const x = room.left + dx;
@@ -226,19 +310,40 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
           map.fill(letter === 'o' ? pick(scenery) : (drawn[letter] ?? floor), x, y);
         // A body stands in the middle of the tile.
         const at = { x: x + 0.5, y: y + 0.7 };
-        if (letter === 'S') start = at;
-        if (letter === 'B') monsters.push({ ...at, kind: boss, level, isBoss: true });
-        if (letter === 'm') places.push(at);
+        if (letter === 'S') found.entrance = at;
+        if (letter === 'B') found.home = { ...at, kind: lord, level, isBoss: true };
+        if (letter === 'm') found.places.push(at);
       }),
     );
-    const isSide = sideRooms.includes(room);
-    shuffled(places).forEach((at, i) => {
-      const kind = isSide && i === 0 ? elite : pick(regular);
+    return found;
+  }
+
+  const monsters: Spawn[] = [];
+  const objects: Vector[] = [];
+  let start: Vector = { x: 0, y: 0 };
+  for (const room of [...open, lordRoom]) {
+    const { places, entrance, home } = build(room, boss);
+    if (entrance) start = entrance;
+    if (home) monsters.push(home);
+    const free = shuffled(places);
+    if (touch && holders.has(room)) {
+      const at = free.pop();
+      if (at) objects.push(at);
+    }
+    free.forEach((at, i) => {
+      const kind = guarded.has(room) && i === 0 ? elite : pick(regular);
       if (i === 0 || random() < CROWD) monsters.push({ ...at, kind, level });
     });
   }
+  const secretBoss = secret && secretRoom && build(secretRoom, secret.boss).home;
   for (const [from, to] of corridors) dig(map, floor, from, to);
-  return { map, start, monsters, arena: arenaOf(map, rooms.at(-1) as Room) };
+  // Only now, because a corridor clears the first tiles of a room.
+  if (touch) for (const { x, y } of objects) map.fill(touch.object, Math.floor(x), Math.floor(y));
+  const plan = { map, start, monsters, arena: arenaOf(map, lordRoom) };
+  if (!secretRoom || !secretBoss) return { ...plan, secret: null };
+  const arena = arenaOf(map, secretRoom);
+  for (const { x, y } of arena.door) map.fill(Tile.crackedWall, x, y);
+  return { ...plan, secret: { arena, boss: secretBoss, floor } };
 }
 
 /** The room of the boss with its door, which is wherever a corridor broke through its walls. */
@@ -255,6 +360,8 @@ function arenaOf(map: TileMap, { drawing, left, top }: Room): Arena {
 
 const isTaken = ([column, row]: Cell, cells: Cell[]) =>
   cells.some(([x, y]) => x === column && y === row);
+
+const isNextTo = (a: Cell, b: Cell) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
 
 const sizeOf = (drawing: string[]) => ({
   width: drawing[0]?.length ?? 0,

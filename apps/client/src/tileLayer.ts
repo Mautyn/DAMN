@@ -74,6 +74,8 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.roots]: { name: 'objects/roots/idle' },
   [Tile.bed]: { name: 'objects/bed/idle' },
   [Tile.goldenKnight]: { name: 'objects/golden-knight/idle' },
+  [Tile.paintedEgg]: { name: 'objects/painted-egg/idle', fps: 2 },
+  [Tile.hatchingEgg]: { name: 'objects/painted-egg/hatching', fps: 6 },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -170,6 +172,7 @@ const WALLS: Partial<Record<Tile, Wall>> = {
     upper: 'tiles/vault-wall/upper',
   },
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
+  [Tile.crackedWall]: { top: 'tiles/cracked-wall/top', front: 'tiles/cracked-wall/front' },
   [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
   [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
   [Tile.earthWall]: { top: 'tiles/earth-wall/top', front: 'tiles/earth-wall/front' },
@@ -197,6 +200,8 @@ const ON_ANY_FLOOR = new Set<Tile>([
   Tile.roots,
   Tile.bed,
   Tile.goldenKnight,
+  Tile.paintedEgg,
+  Tile.hatchingEgg,
 ]);
 /** In the order of the frames of an edge: north, east, south, west. */
 const NEIGHBOURS = [
@@ -247,6 +252,8 @@ export function createTileLayer(
   /** Sorted, for the fronts of walls. */
   walls: Container,
   standing: Container,
+  /** Whether anybody has seen this tile. The others stay dark. */
+  isKnown: (x: number, y: number) => boolean = () => true,
 ) {
   const drawn = new Map<string, Sprite[]>();
   const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
@@ -279,9 +286,11 @@ export function createTileLayer(
 
   /** The fronts of a wall. Only those that face the player are visible. */
   function drawFronts(x: number, y: number, { front, upper }: Wall, noise: number) {
-    const tile = map.at(x, y);
     const names = upper ? [front, upper] : [front];
-    return NEIGHBOURS.filter(([dx, dy]) => map.at(x + dx, y + dy) !== tile).flatMap(([dx, dy]) => {
+    // Not between two walls, and not where it would give away that there is something behind.
+    const isOpen = ([dx, dy]: readonly [number, number]) =>
+      !WALLS[map.at(x + dx, y + dy)] && isKnown(x + dx, y + dy);
+    return NEIGHBOURS.filter(isOpen).flatMap(([dx, dy]) => {
       // The end of this edge of the tile that is on the left when seen from outside.
       const left = { x: x + (1 + dx - dy) / 2, y: y + (1 + dy + dx) / 2 };
       return names.map((name, level) => {
@@ -293,7 +302,8 @@ export function createTileLayer(
     });
   }
 
-  function drawTile(x: number, y: number) {
+  function drawTile(x: number, y: number): Sprite[] {
+    if (!isKnown(x, y)) return [];
     const tile = map.at(x, y);
     const noise = hash(x, y);
     const own = groundOf(
@@ -341,27 +351,43 @@ export function createTileLayer(
     drawn.delete(key);
   }
 
-  /** Draws a tile again, if it is on the screen. */
-  function redraw({ x, y }: Vector) {
-    const key = `${x},${y}`;
-    const sprites = drawn.get(key);
-    if (!sprites) return;
-    erase(key, sprites);
-    drawn.set(key, drawTile(x, y));
-    ground.updateCacheTexture();
+  /** Draws those of these tiles again that are on the screen. */
+  function redraw(tiles: Vector[]) {
+    let changes = false;
+    for (const { x, y } of tiles) {
+      const key = `${x},${y}`;
+      const sprites = drawn.get(key);
+      if (!sprites) continue;
+      erase(key, sprites);
+      drawn.set(key, drawTile(x, y));
+      changes = true;
+    }
+    if (changes) ground.updateCacheTexture();
   }
 
   return {
     redraw,
+    /** Shows tiles that somebody has just seen, and the fronts of the walls next to them. */
+    reveal(tiles: Vector[]) {
+      const around = tiles.flatMap(({ x, y }) => [
+        { x, y },
+        ...NEIGHBOURS.map(([dx, dy]) => ({ x: x + dx, y: y + dy })),
+      ]);
+      redraw([...new Map(around.map((tile) => [`${tile.x},${tile.y}`, tile])).values()]);
+    },
     /** Shows these chests open and all the others closed. */
     openChests(tiles: Vector[]) {
       const before = openChests;
       openChests = new Set(tiles.map(({ x, y }) => `${x},${y}`));
-      for (const key of new Set([...before, ...openChests])) {
-        if (before.has(key) === openChests.has(key)) continue;
-        const [x = 0, y = 0] = key.split(',').map(Number);
-        redraw({ x, y });
-      }
+      const changed = [...new Set([...before, ...openChests])].filter(
+        (key) => before.has(key) !== openChests.has(key),
+      );
+      redraw(
+        changed.map((key) => {
+          const [x = 0, y = 0] = key.split(',').map(Number);
+          return { x, y };
+        }),
+      );
     },
     /** The centre and the size of the screen in tiles, time in seconds. */
     update(centre: Vector, screen: { width: number; height: number }, time: number) {
