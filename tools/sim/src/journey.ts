@@ -50,8 +50,8 @@ interface Encounter {
 
 /** The group that this leader belongs to. */
 function groupOf(leader: MonsterKind) {
-  const zone = ZONES.find(({ group }) => group.leader === leader);
-  if (!zone) throw new Error('Not a leader');
+  const zone = ZONES.find(({ group }) => group?.leader === leader);
+  if (!zone?.group) throw new Error('Not a leader');
   return zone.group;
 }
 

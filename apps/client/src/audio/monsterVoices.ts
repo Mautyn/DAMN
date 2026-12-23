@@ -135,6 +135,36 @@ const striga: Voice = {
     ),
   ],
 };
+/** Whispers behind its mask, which cracks in the end. */
+const mora: Voice = {
+  hurt: [
+    slide('triangle', 520, 370, 0.2, 1, { tremble: 16 }),
+    slide('triangle', 551, 392, 0.2, 0.8, { tremble: 16 }),
+  ],
+  death: [
+    slide('triangle', 390, 780, 0.45, 1, { tremble: 11 }),
+    slide('triangle', 413, 827, 0.45, 0.8, { tremble: 11 }),
+    ...after(
+      0.43,
+      slide('noise', 9000, 3000, 0.1, 1, { decay: 0.03 }),
+      ...rattle([2100, 1700, 1400]),
+    ),
+    ...after(0.45, slide('triangle', 600, 150, 0.4, 0.8, { tremble: 11 })),
+  ],
+};
+/** Sobs. */
+const likho: Voice = {
+  volume: 0.6,
+  hurt: [
+    flesh(0.3),
+    slide('square', 340, 270, 0.09, 0.7),
+    ...after(0.1, slide('square', 300, 220, 0.12, 0.7)),
+  ],
+  death: [
+    ...series('square', [330, 350, 320], 0.13, 0.7, 0.8),
+    ...after(0.4, slide('square', 370, 95, 0.6, 0.8, { tremble: 8 })),
+  ],
+};
 
 /** Every monster sounds like it looks: what it is made of, and what comes out of its mouth. */
 export const VOICES: Record<MonsterName, Voice> = {
@@ -332,37 +362,10 @@ export const VOICES: Record<MonsterName, Voice> = {
   // Blacklands
   bies,
   'great-bies': resize(bies, GREAT),
-  'lesser-bies': resize(bies, LESSER),
-  /** Whispers behind its mask, which cracks in the end. */
-  mora: {
-    hurt: [
-      slide('triangle', 520, 370, 0.2, 1, { tremble: 16 }),
-      slide('triangle', 551, 392, 0.2, 0.8, { tremble: 16 }),
-    ],
-    death: [
-      slide('triangle', 390, 780, 0.45, 1, { tremble: 11 }),
-      slide('triangle', 413, 827, 0.45, 0.8, { tremble: 11 }),
-      ...after(
-        0.43,
-        slide('noise', 9000, 3000, 0.1, 1, { decay: 0.03 }),
-        ...rattle([2100, 1700, 1400]),
-      ),
-      ...after(0.45, slide('triangle', 600, 150, 0.4, 0.8, { tremble: 11 })),
-    ],
-  },
-  /** Sobs. */
-  likho: {
-    volume: 0.6,
-    hurt: [
-      flesh(0.3),
-      slide('square', 340, 270, 0.09, 0.7),
-      ...after(0.1, slide('square', 300, 220, 0.12, 0.7)),
-    ],
-    death: [
-      ...series('square', [330, 350, 320], 0.13, 0.7, 0.8),
-      ...after(0.4, slide('square', 370, 95, 0.6, 0.8, { tremble: 8 })),
-    ],
-  },
+  mora,
+  'great-mora': resize(mora, GREAT),
+  likho,
+  'great-likho': resize(likho, GREAT),
   /** Bones, and the crown that rolls away. */
   koshchei: {
     hurt: [...rattle([1050, 820, 930], 0.045), slide('square', 95, 75, 0.17, 0.6)],

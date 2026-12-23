@@ -7,6 +7,14 @@ export interface Levels {
   max: number;
 }
 
+/** One leader and a few minions around it. */
+export interface Group {
+  leader: MonsterKind;
+  minion: MonsterKind;
+  /** How often they live where a regular monster would. */
+  share: number;
+}
+
 /** A ring of the Outlands around the starting point. */
 export interface Zone {
   name: string;
@@ -16,8 +24,12 @@ export interface Zone {
   levels: Levels;
   monsters: MonsterKind[];
   elite: MonsterKind;
-  /** One leader and a few minions around it, and how often they live where a regular one would. */
-  group: { leader: MonsterKind; minion: MonsterKind; share: number };
+  group: Group | null;
+  /**
+   * The strong ones that walk alone in the open. Where there are any, nobody else but the elite
+   * lives there: no group and no visitor, and the regular monsters stay in lairs and dungeons.
+   */
+  mighty: MonsterKind[];
 }
 
 /** From the starting point outwards, see docs/GDD.md. */
@@ -29,6 +41,7 @@ export const ZONES = [
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
     group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.12 },
+    mighty: [],
   },
   {
     name: 'Deepwood',
@@ -37,6 +50,7 @@ export const ZONES = [
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
     group: { leader: Kind['great-wolf'], minion: Kind['lesser-wolf'], share: 0.08 },
+    mighty: [],
   },
   {
     name: 'Mire',
@@ -45,6 +59,7 @@ export const ZONES = [
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
     group: { leader: Kind['great-toad'], minion: Kind['lesser-toad'], share: 0.06 },
+    mighty: [],
   },
   {
     name: 'Cinderlands',
@@ -53,6 +68,7 @@ export const ZONES = [
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
     group: { leader: Kind['great-ember-skull'], minion: Kind['lesser-ember-skull'], share: 0.06 },
+    mighty: [],
   },
   {
     name: 'Blacklands',
@@ -60,7 +76,8 @@ export const ZONES = [
     levels: { min: 27, max: 39 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
-    group: { leader: Kind['great-bies'], minion: Kind['lesser-bies'], share: 0.06 },
+    group: null,
+    mighty: [Kind['great-bies'], Kind['great-mora'], Kind['great-likho']],
   },
 ] as const satisfies Zone[];
 export type ZoneName = (typeof ZONES)[number]['name'];
@@ -95,8 +112,9 @@ export function levelsIn({ from, levels }: Zone): Levels {
 
 export const typicalLevel = ({ min, max }: Levels) => Math.floor((min + max) / 2);
 
-/** The regular monsters of the zones next to this one. */
-export function neighboursOf({ from }: Zone): MonsterKind[] {
+/** The regular monsters of the zones next to this one, which visit it. None dare to join the mighty. */
+export function neighboursOf({ from, mighty }: Zone): MonsterKind[] {
+  if (mighty.length > 0) return [];
   const i = ZONES.findIndex((zone) => zone.from === from);
   return [ZONES[i - 1], ZONES[i + 1]].flatMap((zone) => zone?.monsters ?? []);
 }

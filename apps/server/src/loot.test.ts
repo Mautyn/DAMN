@@ -64,6 +64,7 @@ test.each([
   ['boss', 1, 0.2],
   ['leader', 0.35, 0.015],
   ['minion', 0.04, 0],
+  ['mighty', 0.25, 0.005],
 ] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
   // The designed values, so that a change of the table has to be a decision.
   expect(LOOT[rank]).toMatchObject({ basic, rare });
@@ -98,6 +99,7 @@ test.each([
   ['regular', 0.08],
   ['leader', 0.4],
   ['minion', 0.06],
+  ['mighty', 0.16],
   ['miniboss', 1],
   ['elite', 0.6],
   ['boss', 1],

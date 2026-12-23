@@ -36,6 +36,7 @@ export const LOOT: Record<MonsterRank, Chances> = {
   miniboss: { basic: 1, rare: 0.05, best: true, potion: 1 },
   boss: { basic: 1, rare: 0.2, best: true, potion: 1 },
   leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4 },
+  mighty: { basic: 0.25, rare: 0.005, best: false, potion: 0.16 },
   minion: { basic: 0.04, rare: 0, best: false, potion: 0.06 },
 };
 /** How many times the loot of a miniboss is rolled for each player. */

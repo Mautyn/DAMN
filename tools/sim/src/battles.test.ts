@@ -1,8 +1,8 @@
-import { Location, ZONES } from '@damn/shared';
+import { Location, ZONES, type Group } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { againstBoss, againstGroup, againstLair } from './battles.js';
 
-const [, , , , blacklands] = ZONES;
+const groups = ZONES.flatMap(({ group }): Group[] => (group ? [group] : []));
 
 test('the same battles always end the same way', () => {
   const run = () => againstLair('archer', 'Meadows', 3);
@@ -10,7 +10,7 @@ test('the same battles always end the same way', () => {
 });
 
 test('a Warrior can beat the strongest group alone', () => {
-  expect(againstGroup('warrior', blacklands, 50, 10).won).toBeGreaterThanOrEqual(0.7);
+  expect(againstGroup('warrior', groups.at(-1) as Group, 39, 10).won).toBeGreaterThanOrEqual(0.7);
 });
 
 test.each([
