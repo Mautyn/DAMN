@@ -5,3 +5,4 @@
 - The repository is public. Never commit secrets.
 - All art is made here as `.sprite` text files in `packages/art/sprites`. Never add third-party assets.
 - Before pushing, run `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm e2e`.
+- Changes reach `main` in batches: one pull request with the label `batch` joins several finished ones. CI runs the browser tests only there, so run `pnpm e2e` yourself before handing over a single change.

@@ -1,7 +1,9 @@
 name: CI
 
 on:
+  # `labeled` starts the browser tests as soon as a pull request becomes a batch.
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
   # Publishes the demo and deploys again, for example right after setting up Pages or the server.
@@ -45,14 +47,65 @@ jobs:
         if: steps.pages.outputs.enabled == 'true'
         with: { path: apps/demo/dist }
 
-  # In two halves, because the slowest machines need over 13 minutes for all of them.
+  # The browser tests are slow, so they run once for a batch of changes: on a pull request with the
+  # label `batch`, and on `main` unless they have passed there for exactly the same files.
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: read
+    outputs:
+      # The result that the job `e2e` must have before anything is published: success or skipped.
+      e2e: ${{ steps.scope.outputs.e2e }}
+    steps:
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_BATCH: ${{ contains(github.event.pull_request.labels.*.name, 'batch') }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          has_passed() {
+            local head tree head_tree passed
+            head=$(gh api "$api/commits/$GITHUB_SHA/pulls" \
+              --jq "map(select(.merge_commit_sha == \"$GITHUB_SHA\"))[0].head.sha // empty") || return 1
+            [ -n "$head" ] || return 1
+            tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha) || return 1
+            head_tree=$(gh api "$api/git/commits/$head" --jq .tree.sha) || return 1
+            [ "$tree" = "$head_tree" ] || return 1
+            # All four parts of the job `e2e`.
+            passed=$(gh api "$api/commits/$head/check-runs?per_page=100" --jq '[.check_runs[]
+              | select(.app.slug == "github-actions" and .conclusion == "success") | .name
+              | select(startswith("e2e ("))] | unique | length') || return 1
+            [ "$passed" = 4 ]
+          }
+          e2e=success
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            [ "$IS_BATCH" = true ] || e2e=skipped
+          elif [ "$GITHUB_EVENT_NAME" = push ] && has_passed; then
+            e2e=skipped
+            echo "::notice::The browser tests have passed for the same files in the pull request."
+          fi
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+
+  # In parts that take a similar time. The screens in the biggest window need over 5 minutes on the
+  # slowest machines.
   e2e:
+    name: e2e (${{ matrix.part }})
+    if: needs.scope.outputs.e2e == 'success'
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
+      # The job `scope` counts the parts.
       matrix:
-        shard: [1, 2]
+        include:
+          - { part: 1, tests: '--grep-invert screens.spec --shard=1/2' }
+          - { part: 2, tests: '--grep-invert screens.spec --shard=2/2' }
+          - { part: 3, tests: 'screens.spec --grep 2560' }
+          - { part: 4, tests: 'screens.spec --grep-invert 2560' }
     steps:
       - uses: actions/checkout@v5
       - run: npm install -g pnpm@10.28.0
@@ -64,12 +117,12 @@ jobs:
       # game does not use, which has taken over 14 minutes.
       - run: pnpm exec playwright install chromium
       # The list shows how long each test takes, also when the job runs out of time.
-      - run: pnpm e2e --reporter=list --shard=${{ matrix.shard }}/2
+      - run: pnpm e2e --reporter=list ${{ matrix.tests }}
       - name: Keep the pictures of failed tests
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.shard }}
+          name: test-results-${{ matrix.part }}
           path: test-results
           retention-days: 7
           if-no-files-found: ignore
@@ -100,8 +153,10 @@ jobs:
       - run: infra/test.sh damn
 
   demo:
-    if: needs.test.outputs.pages == 'true'
-    needs: [test, e2e]
+    if: >-
+      !cancelled() && needs.test.result == 'success' && needs.test.outputs.pages == 'true' &&
+      needs.e2e.result == needs.scope.outputs.e2e
+    needs: [test, scope, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -115,8 +170,11 @@ jobs:
         id: publish
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [test, e2e, image]
+    if: >-
+      !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.test.result == 'success' && needs.image.result == 'success' &&
+      needs.e2e.result == needs.scope.outputs.e2e
+    needs: [test, scope, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production

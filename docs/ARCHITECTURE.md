@@ -250,7 +250,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ## Deployment to well-damn.pl
 
-1. A PR runs lint, types, tests, the build and a full trial deployment on Docker.
+1. A PR runs lint, types, tests, the build and a full trial deployment on Docker. The browser tests, which take most of the time, run only on a PR with the label `batch`, which joins several finished changes. On `main` they run too, unless they have passed on the merged PR for exactly the same files.
 2. A merge to `main` builds a Docker image for x86 and ARM and publishes it to GHCR.
 3. GitHub Actions deploys the image to the VPS over SSH and checks `/health`. If the new version does not start, the previous one is restored.
 4. Before stopping, the server saves characters and closes the connections with code 1012, so players see that it is restarting and return by themselves.
