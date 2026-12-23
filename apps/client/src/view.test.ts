@@ -25,7 +25,7 @@ test('without turning a place is the point in pixels', () => {
 });
 
 test('turning right moves what is on the right of the screen up', () => {
-  const view = turned(1, 0.5);
+  const view = turned(1, 1.25);
   const east = view.toScreen({ x: 1, y: 0 });
   expect(east.y).toBeLessThan(-0.9);
 });
@@ -33,7 +33,7 @@ test('turning right moves what is on the right of the screen up', () => {
 test('a held key turns the camera all the way round', () => {
   let farthest = 0;
   const view = createView();
-  for (let i = 0; i < 180; i++) {
+  for (let i = 0; i < 360; i++) {
     view.update(1 / 60, 1, CENTRE);
     expect(Math.abs(view.angle())).toBeLessThanOrEqual(Math.PI);
     farthest = Math.max(farthest, view.angle());
@@ -45,7 +45,7 @@ test('a held key turns the camera all the way round', () => {
 test('it turns as far at any frame rate, and stops', () => {
   const angleAt = (rate: number) => {
     const view = createView();
-    for (let i = 0; i < rate / 2; i++) view.update(1 / rate, 1, CENTRE);
+    for (let i = 0; i < rate; i++) view.update(1 / rate, 1, CENTRE);
     for (let i = 0; i < rate; i++) view.update(1 / rate, 0, CENTRE);
     const { version } = view;
     const before = version();

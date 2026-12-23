@@ -32,7 +32,7 @@ import { createPlace } from './place.js';
 import { createQuests } from './quests.js';
 import { createRanking } from './ranking.js';
 import { createSecrets } from './secrets.js';
-import { createSettings, type Action } from './settings.js';
+import { createSettings, turnRate, type Action } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
 import { createTravel } from './travel.js';
 import { createIconButton, el } from './ui/components.js';
@@ -154,7 +154,8 @@ try {
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
-  const rotation = listenToRotation(() => settings.get().keys);
+  const turn = listenToRotation(() => settings.get().keys);
+  const rotation = () => turn() * turnRate(settings.get().turning);
   const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, camp.root, world.root);
