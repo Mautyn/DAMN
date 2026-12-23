@@ -27,7 +27,7 @@ export const PORTAL_TICKS = 60 * TICKS_PER_SECOND;
 
 /**
  * Where the wells on the map of each location lead. The door of the vault is a well set in a wall,
- * the way out of it is a ladder, and dungeons have none.
+ * and dungeons have none.
  */
 const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
   [Location.town]: [
@@ -35,7 +35,7 @@ const WELLS: Partial<Record<Location, [Tile, Location][]>> = {
     [Tile.vault, Location.vault],
   ],
   [Location.outlands]: [[Tile.well, Location.town]],
-  [Location.vault]: [[Tile.vaultLadder, Location.town]],
+  [Location.vault]: [[Tile.well, Location.town]],
 };
 
 /** The tiles an object takes, around its bottom middle tile. */

@@ -415,7 +415,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
 
-- The vault is a small, uneven cellar that filled up over the years, so no two sides of it are the same ⚑: the chest on steps with a rug before it, the desk of whoever counts the gold, a rack of weapons, a shelf, sacks and heaps of gold in the light of braziers. A ladder in an alcove leads up through a lit hatch, back to town ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
+- The vault is a small treasury with the chest on steps, a rug from it to a well back to town, shelves, old armour and heaps of gold in the light of braziers. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
 
 ### Outlands (open world)
