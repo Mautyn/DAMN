@@ -3,11 +3,11 @@ import {
   MONSTER_NAMES,
   Tile,
   TileMap,
-  type ClassId,
   type EffectState,
   type EntityState,
   type Vector,
 } from '@damn/shared';
+import { bagsOf } from '../bags.js';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
@@ -19,6 +19,8 @@ import type { TrackName } from './music.js';
  */
 export const HEARING = 13;
 const MAX_PAN = 0.7;
+/** Loot is never quieter than this, however far away its monster died. */
+const MIN_LOOT_VOLUME = 0.6;
 const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
@@ -36,10 +38,11 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   /** The tiles of the open chests in lairs. */
   let chests: Vector[] = [];
   let location: Location | null = null;
-  let ownClass: ClassId | undefined;
   let map = new TileMap(0, 0);
   /** Unknown until the first snapshot. */
   let level = Infinity;
+  /** The IDs of what lies on the ground for the player. Unknown until the first list. */
+  let drops: Set<number> | null = null;
   /** How many items the player carries. Unknown until the first list. */
   let items = Infinity;
   /** How many elixirs the player has drunk. Unknown until the first list. */
@@ -53,9 +56,6 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
     pan: Math.max(-1, Math.min(1, (at.x - listener.x) / HEARING)) * MAX_PAN,
   });
 
-  /** Only archers have bows, whatever these shoot. Monsters have no class. */
-  const shotOf = (shooter?: ClassId): EffectName => (shooter === 'archer' ? 'bow' : 'shoot');
-
   /** The gate of an arena is shut for as long as the boss fights. */
   const playMusic = () => {
     if (location !== null) audio.setMusic(map.tiles.includes(Tile.gate) ? 'boss' : MUSIC[location]);
@@ -68,11 +68,11 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           known = new Map();
           effects = new Set();
           chests = [];
+          drops = null;
           level = Infinity;
           potions = null;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
-          ownClass = message.class;
           map = new TileMap(message.width, message.height, message.tiles);
           return playMusic();
         case 'died':
@@ -87,6 +87,17 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
           return;
+        case 'drops': {
+          const before = drops;
+          drops = new Set(message.drops.map(({ id }) => id));
+          // Those that already lay there before a lost connection are not news.
+          if (!before) return;
+          for (const { at, rarity } of bagsOf(message.drops.filter(({ id }) => !before.has(id)))) {
+            const { volume, pan } = placementOf(at);
+            audio.play(`bag-${rarity}`, { volume: Math.max(MIN_LOOT_VOLUME, volume), pan });
+          }
+          return;
+        }
         case 'elixirs': {
           const drunk = Object.values(message.elixirs).reduce((sum, count) => sum + count, 0);
           if (drunk > elixirs) audio.play('drink');
@@ -102,8 +113,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           return;
         }
         case 'fired':
-          if (distanceTo(message.shot) < HEARING)
-            audio.play(shotOf(known.get(message.shooter)?.class), placementOf(message.shot));
+          if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;
         case 'effects': {
           const isNew = ({ id }: EffectState) => !effects.has(id);
@@ -146,7 +156,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
     },
     /** The player's own shot, which the server does not announce. */
     shoot() {
-      audio.play(shotOf(ownClass));
+      audio.play('shoot');
     },
   };
 }

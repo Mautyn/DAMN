@@ -1,11 +1,19 @@
-import type { MonsterName } from '@damn/shared';
+import type { MonsterName, Rarity } from '@damn/shared';
 import { VOICES } from './monsterVoices.js';
 import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
 
 type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
-  'shoot' | 'bow' | 'loot' | 'levelUp' | 'death' | 'travel' | 'item' | 'explosion' | 'drink';
+  | 'shoot'
+  | 'loot'
+  | `bag-${Rarity}`
+  | 'levelUp'
+  | 'death'
+  | 'travel'
+  | 'item'
+  | 'explosion'
+  | 'drink';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -43,58 +51,24 @@ const MONSTER_EFFECTS = Object.fromEntries(
   ]),
 ) as Record<MonsterEffect, Effect>;
 
-/** Hisses at every frequency alike, for resonances to choose from. */
-const AIR = { wave: 'noise', frequency: SAMPLE_RATE } as const;
+/** A full sack hits the ground. */
+const THUD: Note[] = [
+  { wave: 'triangle', frequency: 150, slideTo: 55, at: 0, seconds: 0.14, volume: 1.2 },
+  { wave: 'noise', frequency: 2200, slideTo: 500, at: 0, seconds: 0.16, volume: 0.5, decay: 0.05 },
+];
+/** What rings inside it, just after the thud. */
+const ring = (names: string, step: number, seconds: number, volume: number) =>
+  tune(names, step, seconds).map((note) => ({ ...note, at: note.at + 0.1, volume }));
 
 /** The effects heard all the time are short and quiet, the rare ones may stand out. */
 export const EFFECTS: Record<EffectName, Effect> = {
   ...MONSTER_EFFECTS,
   shoot: {
     notes: [
-      // The air it cuts through.
-      { ...AIR, resonances: [500, 1000], opening: 1.5, at: 0, seconds: 0.14, volume: 0.8 },
-      { wave: 'triangle', frequency: 210, slideTo: 80, at: 0, seconds: 0.1, volume: 0.7 },
+      { wave: 'noise', frequency: 3000, slideTo: 9000, at: 0, seconds: 0.12, volume: 0.6 },
+      { wave: 'triangle', frequency: 420, slideTo: 150, at: 0, seconds: 0.1, volume: 0.8 },
     ],
     peak: 0.22,
-    limit: 4,
-  },
-  bow: {
-    notes: [
-      // The limbs snap back,
-      {
-        wave: 'triangle',
-        frequency: 150,
-        slideTo: 65,
-        at: 0,
-        seconds: 0.09,
-        volume: 1,
-        decay: 0.04,
-      },
-      { ...AIR, resonances: [1300, 600], at: 0, seconds: 0.03, volume: 0.9, decay: 0.01 },
-      // the string hums,
-      {
-        wave: 'pulse',
-        frequency: 118,
-        slideTo: 104,
-        resonances: [360, 720, 1400],
-        opening: 0.6,
-        at: 0.004,
-        seconds: 0.26,
-        volume: 0.9,
-        decay: 0.06,
-      },
-      // and the arrow leaves.
-      {
-        ...AIR,
-        resonances: [1500, 800],
-        opening: 0.4,
-        at: 0.02,
-        seconds: 0.2,
-        volume: 0.45,
-        decay: 0.09,
-      },
-    ],
-    peak: 0.3,
     limit: 4,
   },
   item: {
@@ -126,6 +100,18 @@ export const EFFECTS: Record<EffectName, Effect> = {
     limit: 1,
   },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  // The rarer, the longer and the brighter, so that nobody has to look.
+  'bag-basic': { notes: THUD, peak: 0.3, limit: 3 },
+  'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 0.5)], peak: 0.4, limit: 2 },
+  'bag-collector': {
+    notes: [
+      ...THUD,
+      ...ring('D4 A4 D5 F#5 A5 D6', 0.09, 1.2, 0.5),
+      { wave: 'triangle', frequency: 147, at: 0.1, seconds: 1.6, volume: 0.6, decay: 0.7 },
+    ],
+    peak: 0.5,
+    limit: 1,
+  },
   levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.45, limit: 1 },
   travel: {
     notes: [
