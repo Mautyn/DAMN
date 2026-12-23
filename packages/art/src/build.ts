@@ -6,7 +6,7 @@ import { pack, parseSprite } from './format.js';
 import { PALETTE } from './palette.js';
 import { withTiers } from './tiers.js';
 
-const ATLAS_WIDTH = 512;
+const ATLAS_WIDTH = 1024;
 const PREVIEW_SCALE = 4;
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const source = path('../sprites');

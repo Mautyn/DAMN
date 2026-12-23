@@ -19,7 +19,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 37;
+export const PROTOCOL_VERSION = 38;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -166,6 +166,58 @@ export const Kind = {
   hellhound: 50,
   'cursed-digger': 51,
   'chained-bies': 52,
+  // The dungeons from the Harvest Barn to the Deathless Treasury, see `DUNGEONS`: for each three
+  // regular monsters, an elite and a boss.
+  'straw-doll': 60,
+  'barn-rat': 61,
+  'rotten-pumpkin': 62,
+  thresher: 63,
+  'straw-king': 64,
+  'grave-worm': 65,
+  gnawer: 66,
+  'bone-hound': 67,
+  'corpse-eater': 68,
+  'grave-glutton': 69,
+  sporeling: 70,
+  puffball: 71,
+  'rot-beetle': 72,
+  'mould-knight': 73,
+  'amanita-queen': 74,
+  'root-crawler': 75,
+  'acorn-sprite': 76,
+  'bark-wolf': 77,
+  'thorn-stag': 78,
+  'elder-oak': 79,
+  'spindle-spider': 80,
+  cocoon: 81,
+  spinner: 82,
+  'web-widow': 83,
+  'great-weaver': 84,
+  'lost-soul': 85,
+  'bog-pilgrim': 86,
+  'fen-moth': 87,
+  ferryman: 88,
+  'lantern-keeper': 89,
+  'wheat-wraith': 90,
+  locust: 91,
+  'burnt-reaper': 92,
+  'dusk-witch': 93,
+  'lady-midday': 94,
+  whelp: 95,
+  salamander: 96,
+  'charred-knight': 97,
+  wyvern: 98,
+  'zmey-gorynych': 99,
+  sleepwalker: 100,
+  'night-hand': 101,
+  'dream-eater': 102,
+  'night-mare': 103,
+  'dream-mother': 104,
+  'deathless-guard': 105,
+  'grave-hare': 106,
+  'iron-duck': 107,
+  mimic: 108,
+  'deathless-king': 109,
   firebird: 53,
   chernobog: 54,
 } as const;

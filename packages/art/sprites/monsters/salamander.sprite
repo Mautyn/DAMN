@@ -1,0 +1,61 @@
+# Salamander: lives in the embers and keeps them warm. Lives only in the Dragon’s Hoard.
+size 16 16
+
+frame idle-0
+................
+................
+................
+................
+.p..p..pp..o..o.
+..p0pp0pp0oo0o..
+...0opppppon0...
+..00oooooonn00..
+.0o0oooooonn0n0.
+.000oqooooqn000.
+..0o0ooooon0n0..
+.0oo0o0000n0nn0.
+.0o00ooooon00n0.
+0oo0oo0oo0nn0nn0
+0000.000000.0000
+................
+
+frame idle-1 from idle-0
+4: ................
+5: .p..p..pp..o..o.
+6: ..p0pp0pp0oo0o..
+7: ...0opppppon0...
+8: ..00oooooonn00..
+9: .0o0oooooonn0n0.
+10: .000oqooooqn000.
+
+frame walk-0 from idle-0
+12: 0oo0oo0ooon00n0.
+13: 0000.000o0nn0nn0
+14: ........000.0000
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+12: .0o00oooo0nn0nn0
+13: 0oo0oo0o000.0000
+14: 0000.000........
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+3: .p..q..qq..q..p.
+4: ................
+5: .p..p..pp..o..o.
+6: ..p0pp0pp0oo0o..
+7: ...0opppppon0...
+8: ..00oooooonn00..
+9: .0o0oooooonn0n0.
+10: .000oqooooqn000.
+
+frame attack-1 from idle-0
+2: .q...q.pp.q...q.
+3: ..p.q..qq..q.p..
+4: .pq.pq.pp.qp.qp.
+10: ..0o00000000n0..
+11: .0oo00qqqq00nn0.
+12: .0o000pppp000n0.

@@ -272,6 +272,30 @@ const skullWall = (hole: number, pause = 1) =>
     turn: degrees(180 + hole),
   });
 
+// What the bosses of the other dungeons throw. All of it crosses their arenas.
+const REAP = { ...SICKLE, speed: 5, range: 12, damage: 9 } as const;
+const GORGE = { look: Look.bone, speed: 5, range: 11, damage: 9 } as const;
+const PUFF = { look: Look.spore, speed: 4.5, range: 11, damage: 8 } as const;
+const BOUGH = { ...THORN, speed: 5, range: 12, damage: 8 } as const;
+const THREAD = { look: Look.needle, speed: 5, range: 12, damage: 8 } as const;
+const GLOW = { look: Look.wisp, speed: 5, range: 12, damage: 8 } as const;
+const NOON = { look: Look.ray, speed: 5.5, range: 12, damage: 8 } as const;
+const BREATH = { look: Look.flame, speed: 5.5, range: 12, damage: 9 } as const;
+const DREAD = { look: Look.needle, speed: 5, range: 12, damage: 9 } as const;
+const DEATH = { look: Look.bone, speed: 5, range: 12, damage: 10 } as const;
+/** A thick ring with one hole, this many degrees to the side of the target. */
+const gapped = (missile: Partial<Attack>, hole: number, pause = 1) =>
+  fan(20, degrees(15), { ...missile, speed: 4.5, pause, turn: degrees(180 + hole) });
+/** The left head of Zmey Gorynych, the right one and then the middle one. */
+const heads = (projectiles: number, step: number, pause: number) =>
+  [-32, 32, 0].map((angle, i) =>
+    fan(projectiles, degrees(11), {
+      ...BREATH,
+      turn: degrees(angle),
+      pause: i === 2 ? pause : step,
+    }),
+  );
+
 /** The fire of the Firebird, which crosses its whole arena. */
 const BLAZE = { look: Look.flame, speed: 5, range: 12, damage: 8 } as const;
 
@@ -786,6 +810,500 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     ],
   },
 
+  // Harvest Barn, everyone whom the scarecrow keeps company
+  /** Throws a sickle, and a second one that comes back around. */
+  [Kind['straw-doll']]: {
+    ...DEFAULTS,
+    hp: 60,
+    speed: 4.6,
+    distance: 4,
+    pattern: [
+      { ...DROPLET, ...SICKLE, damage: 10, pause: 1 },
+      fan(2, 0.4, { ...SICKLE, motion: Motion.loop, speed: 6, damage: 10, pause: 1.5 }),
+    ],
+  },
+  /** Runs up, bites twice and catches its breath. */
+  [Kind['barn-rat']]: {
+    ...DEFAULTS,
+    hp: 55,
+    distance: 1.5,
+    pattern: [
+      { ...DROPLET, ...FANG, speed: 8, range: 3.5, damage: 8, pause: 0.4 },
+      { ...DROPLET, ...FANG, speed: 8, range: 3.5, damage: 8, pause: 1.3 },
+    ],
+  },
+  /** Hops about slowly and spits its light in all directions. */
+  [Kind['rotten-pumpkin']]: {
+    ...DEFAULTS,
+    hp: 85,
+    speed: 3.2,
+    distance: 3.5,
+    pattern: [
+      ring(6, { ...SPARK, speed: 4.5, damage: 10, pause: 1.6 }),
+      fan(3, 0.4, { ...FLAME, range: 6, damage: 10, pause: 1.6 }),
+    ],
+  },
+  /** Beats with its flail all around, twice, and then straight ahead. */
+  [Kind.thresher]: {
+    ...ELITE,
+    hp: 290,
+    speed: 4.2,
+    distance: 3,
+    pattern: [
+      ring(8, { ...SICKLE, motion: Motion.swirl, damage: 11, pause: 1 }),
+      ring(8, { ...SICKLE, motion: Motion.swirl, turn: degrees(22), damage: 11, pause: 1.3 }),
+      fan(5, 0.25, { ...THORN, speed: 8, damage: 11, pause: 1.6 }),
+    ],
+  },
+
+  // Ghoul Warren, the kin of the ghoul
+  /** Hardly crawls, but spits far. */
+  [Kind['grave-worm']]: {
+    ...DEFAULTS,
+    hp: 80,
+    speed: 2.6,
+    distance: 5,
+    pattern: [
+      fan(3, 0.25, { ...SLIME, range: 8, damage: 10, pause: 1.3 }),
+      { ...DROPLET, ...FANG, range: 8, damage: 12, pause: 1.3 },
+    ],
+  },
+  /** A ghoul that is still quick. */
+  [Kind.gnawer]: {
+    ...DEFAULTS,
+    hp: 60,
+    speed: 5,
+    distance: 1.5,
+    pattern: [{ ...DROPLET, ...BONE, speed: 8, range: 3.5, damage: 11, pause: 1 }],
+  },
+  /** Fetches the bones that it throws. */
+  [Kind['bone-hound']]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 3,
+    pattern: [
+      fan(2, 0.4, {
+        look: Look.bone,
+        motion: Motion.boomerang,
+        speed: 7,
+        range: 6,
+        damage: 9,
+        pause: 1.5,
+      }),
+    ],
+  },
+  /** Belches twice, and what it ate flies all around. */
+  [Kind['corpse-eater']]: {
+    ...ELITE,
+    hp: 320,
+    speed: 3.4,
+    distance: 3,
+    pattern: [
+      fan(5, 0.35, { ...SLIME, damage: 11, pause: 1.2 }),
+      fan(4, 0.35, { ...SLIME, damage: 11, pause: 1.2 }),
+      ring(10, { ...BONE, damage: 11, pause: 1.9 }),
+    ],
+  },
+
+  // Spore Hollow, the children of the toadstool
+  /** A toadstool that can run. Its spores hang behind it. */
+  [Kind.sporeling]: {
+    ...DEFAULTS,
+    hp: 55,
+    speed: 4.8,
+    distance: 3,
+    pattern: [
+      fan(3, 0.5, {
+        look: Look.spore,
+        motion: Motion.settle,
+        speed: 5,
+        range: 5,
+        damage: 10,
+        pause: 1.4,
+      }),
+    ],
+  },
+  /** Bursts, waits until it has swollen again and bursts in between. */
+  [Kind.puffball]: {
+    ...DEFAULTS,
+    hp: 80,
+    speed: 2.4,
+    distance: 4,
+    pattern: [
+      ring(8, { look: Look.spore, motion: Motion.settle, speed: 4, damage: 11, pause: 1.9 }),
+      ring(8, {
+        look: Look.spore,
+        motion: Motion.settle,
+        speed: 4,
+        damage: 11,
+        turn: degrees(22),
+        pause: 1.9,
+      }),
+    ],
+  },
+  /** Its horns close like tongs. */
+  [Kind['rot-beetle']]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 3.8,
+    distance: 2,
+    pattern: [
+      fan(2, 0.6, { ...HORN, motion: Motion.cross, range: 5, damage: 12, pause: 1.2 }),
+      { ...DROPLET, ...SLIME, damage: 11, pause: 1.2 },
+    ],
+  },
+  /** Three cuts of its sword, and then the mushroom inside shakes itself. */
+  [Kind['mould-knight']]: {
+    ...ELITE,
+    hp: 340,
+    speed: 4,
+    distance: 3,
+    pattern: [
+      fan(3, 0.3, { look: Look.claw, motion: Motion.dart, damage: 11, pause: 0.7 }),
+      fan(3, 0.3, { look: Look.claw, motion: Motion.dart, damage: 11, pause: 1.2 }),
+      ring(12, { look: Look.spore, motion: Motion.swirl, speed: 4.5, damage: 11, pause: 1.9 }),
+    ],
+  },
+
+  // Rootwood, everything that the leshy grew
+  /** Sends thorns along the ground to both sides at once. */
+  [Kind['root-crawler']]: {
+    ...DEFAULTS,
+    hp: 85,
+    speed: 3.6,
+    distance: 3,
+    pattern: [
+      fan(4, 0.4, { ...THORN, motion: Motion.cross, range: 6, damage: 10, pause: 1.5 }),
+      { ...DROPLET, ...THORN, damage: 11, pause: 0.9 },
+    ],
+  },
+  /** Keeps away and throws a handful at a time. */
+  [Kind['acorn-sprite']]: {
+    ...DEFAULTS,
+    hp: 50,
+    speed: 4.8,
+    distance: 5.5,
+    pattern: [
+      ...burst({ ...DROPLET, look: Look.beak, speed: 8, range: 8, damage: 8 }, 3, 1.5),
+      { ...DROPLET, look: Look.beak, motion: Motion.heave, range: 8, damage: 10, pause: 1 },
+    ],
+  },
+  /** Bites, and leaves splinters behind. */
+  [Kind['bark-wolf']]: {
+    ...DEFAULTS,
+    hp: 70,
+    distance: 1.5,
+    pattern: [
+      { ...DROPLET, ...FANG, speed: 9, range: 3.5, damage: 10, pause: 0.7 },
+      fan(3, 0.35, { ...THORN, range: 4.5, damage: 9, pause: 1.2 }),
+    ],
+  },
+  /** Lowers its antlers twice, and stamps until thorns come up. */
+  [Kind['thorn-stag']]: {
+    ...ELITE,
+    hp: 350,
+    speed: 4.6,
+    distance: 3.5,
+    pattern: [
+      fan(6, 0.25, { ...HORN, motion: Motion.dart, range: 8, damage: 11, pause: 1.2 }),
+      fan(5, 0.25, { ...HORN, motion: Motion.dart, range: 8, damage: 11, pause: 1.2 }),
+      ring(14, { ...THORN, motion: Motion.weave, speed: 4.5, damage: 11, pause: 1.8 }),
+    ],
+  },
+
+  // Kikimora’s Loom, the household of the kikimora
+  /** Quick needles, and a thread to both sides. */
+  [Kind['spindle-spider']]: {
+    ...DEFAULTS,
+    hp: 65,
+    distance: 3,
+    pattern: [
+      { ...NEEDLE, range: 6, damage: 10, pause: 0.7 },
+      fan(2, 0.5, { ...NEEDLE, motion: Motion.cross, speed: 7, range: 6, damage: 10, pause: 1.2 }),
+    ],
+  },
+  /** Cannot walk any farther than its thread, and struggles. */
+  [Kind.cocoon]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 2,
+    distance: 4,
+    pattern: [
+      ring(6, { look: Look.needle, speed: 4.5, damage: 11, pause: 1.3 }),
+      ring(6, { look: Look.needle, speed: 4.5, damage: 11, turn: degrees(30), pause: 1.6 }),
+    ],
+  },
+  /** Pecks like a kikimora, and her spindle comes back to her hand. */
+  [Kind.spinner]: {
+    ...DEFAULTS,
+    hp: 65,
+    speed: 4.6,
+    distance: 5,
+    pattern: [
+      fan(3, 0.2, { look: Look.beak, motion: Motion.weave, damage: 11, pause: 1.2 }),
+      { ...DROPLET, look: Look.needle, motion: Motion.boomerang, range: 7, pause: 1.4 },
+    ],
+  },
+  /** Weaves a net in the air twice, and bites through it. */
+  [Kind['web-widow']]: {
+    ...ELITE,
+    hp: 390,
+    speed: 4.4,
+    distance: 4,
+    pattern: [
+      fan(6, 0.3, { look: Look.needle, motion: Motion.cross, range: 8, damage: 10, pause: 1.1 }),
+      fan(6, 0.3, { look: Look.needle, motion: Motion.cross, range: 8, damage: 10, pause: 1.1 }),
+      ...burst({ ...DROPLET, ...FANG, speed: 9, range: 8, damage: 11 }, 2, 0.9),
+      ring(12, { look: Look.needle, motion: Motion.swirl, damage: 10, pause: 1.8 }),
+    ],
+  },
+
+  // Lantern Fen, those whom the wisps led there
+  /** Floats after the player and moans. */
+  [Kind['lost-soul']]: {
+    ...DEFAULTS,
+    hp: 60,
+    speed: 4.4,
+    distance: 4,
+    pattern: [
+      fan(2, 0.5, {
+        look: Look.wisp,
+        motion: Motion.snake,
+        speed: 5,
+        range: 8,
+        damage: 11,
+        pause: 1.2,
+      }),
+    ],
+  },
+  /** Slow, and strikes the mud with his staff. */
+  [Kind['bog-pilgrim']]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 3.6,
+    distance: 2.5,
+    pattern: [
+      fan(3, 0.4, { ...SLIME, range: 5, damage: 12, pause: 1.3 }),
+      fan(3, 0.25, { look: Look.droplet, range: 5, damage: 12, pause: 1.4 }),
+    ],
+  },
+  /** Flutters far away and shakes dust from its wings. */
+  [Kind['fen-moth']]: {
+    ...DEFAULTS,
+    hp: 50,
+    distance: 6,
+    pattern: [
+      fan(3, 0.35, { ...EYE, speed: 6, range: 8, damage: 10, pause: 1.3 }),
+      { ...DROPLET, look: Look.wisp, range: 8, damage: 10, pause: 0.8 },
+    ],
+  },
+  /** Two strokes of the pole that make waves, and then he lifts the lantern. */
+  [Kind.ferryman]: {
+    ...ELITE,
+    hp: 400,
+    speed: 3.8,
+    distance: 4,
+    pattern: [
+      fan(6, 0.3, { look: Look.bubble, motion: Motion.weave, range: 8, damage: 10, pause: 1.1 }),
+      fan(5, 0.3, { look: Look.bubble, motion: Motion.weave, range: 8, damage: 10, pause: 1.1 }),
+      ring(12, { look: Look.wisp, motion: Motion.cross, speed: 4.5, damage: 11, pause: 1.9 }),
+    ],
+  },
+
+  // Noonday Field, what grew under the eyes of the noon witch
+  /** Its ears of wheat are as sharp as sickles. */
+  [Kind['wheat-wraith']]: {
+    ...DEFAULTS,
+    hp: 70,
+    speed: 4.4,
+    distance: 4,
+    pattern: [
+      fan(4, 0.3, { ...SICKLE, motion: Motion.weave, damage: 10, pause: 1.3 }),
+      { ...NEEDLE, look: Look.ray, damage: 11, pause: 1.2 },
+    ],
+  },
+  /** Never alone for long, and never still. */
+  [Kind.locust]: {
+    ...DEFAULTS,
+    hp: 50,
+    distance: 2.5,
+    pattern: [
+      { ...DROPLET, look: Look.beak, motion: Motion.dart, range: 5, damage: 9, pause: 0.6 },
+      fan(2, 0.4, { look: Look.beak, motion: Motion.dart, range: 5, damage: 9, pause: 1 }),
+    ],
+  },
+  /** Swings his scythe slowly, and the embers fly on. */
+  [Kind['burnt-reaper']]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 4,
+    distance: 2.5,
+    pattern: [
+      fan(5, 0.3, { ...SICKLE, range: 5, damage: 12, pause: 1.3 }),
+      fan(3, 0.4, { ...SPARK, speed: 6, range: 7, damage: 10, pause: 1.3 }),
+    ],
+  },
+  /** Sickles out and back, and the last light of the day in a wheel. */
+  [Kind['dusk-witch']]: {
+    ...ELITE,
+    hp: 400,
+    speed: 4.6,
+    distance: 5,
+    pattern: [
+      fan(6, 0.35, { ...SICKLE, motion: Motion.loop, speed: 6, range: 8, damage: 10, pause: 1.2 }),
+      fan(3, 0.2, { ...NEEDLE, look: Look.ray, damage: 10, pause: 1.1 }),
+      ring(14, { look: Look.ray, motion: Motion.swirl, range: 8, damage: 10, pause: 1.9 }),
+    ],
+  },
+
+  // Dragon’s Hoard, the family and the visitors of the zmey
+  /** Learns to breathe fire, one puff at a time. */
+  [Kind.whelp]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 4,
+    pattern: [
+      { ...DROPLET, ...FLAME, damage: 11, pause: 0.7 },
+      { ...DROPLET, ...FLAME, damage: 11, pause: 0.7 },
+      fan(3, 0.3, { ...FLAME, damage: 10, pause: 1.4 }),
+    ],
+  },
+  /** Shakes the embers off its back. */
+  [Kind.salamander]: {
+    ...DEFAULTS,
+    hp: 80,
+    speed: 4,
+    distance: 2.5,
+    pattern: [
+      ring(8, { ...SPARK, damage: 10, pause: 1.3 }),
+      fan(3, 0.4, { ...FLAME, range: 5, damage: 11, pause: 1.3 }),
+    ],
+  },
+  /** Cuts twice, and raises his sword for a third blow. */
+  [Kind['charred-knight']]: {
+    ...DEFAULTS,
+    hp: 100,
+    speed: 4,
+    distance: 2,
+    pattern: [
+      fan(2, 0.4, { look: Look.claw, speed: 8, range: 4.5, damage: 11, pause: 0.7 }),
+      fan(2, 0.4, { look: Look.claw, speed: 8, range: 4.5, damage: 11, pause: 1.1 }),
+      fan(4, 0.3, { ...SPARK, speed: 7, damage: 11, pause: 1.5 }),
+    ],
+  },
+  /** Beats its wings, and breathes a wall of fire with a second one in its gaps. */
+  [Kind.wyvern]: {
+    ...ELITE,
+    hp: 420,
+    speed: 5,
+    distance: 4.5,
+    pattern: [
+      fan(6, 0.28, { ...FLAME, damage: 10, pause: 0.9 }),
+      fan(5, 0.28, { ...FLAME, damage: 10, pause: 1.3 }),
+      ring(14, { look: Look.claw, motion: Motion.swirl, range: 8, damage: 10, pause: 1.9 }),
+    ],
+  },
+
+  // House of Nightmares, whatever the great mora brings at night
+  /** Walks straight ahead with open arms. */
+  [Kind.sleepwalker]: {
+    ...DEFAULTS,
+    hp: 85,
+    speed: 3.6,
+    distance: 2.5,
+    pattern: [
+      fan(3, 0.4, { ...NEEDLE, speed: 6, range: 6, damage: 11, pause: 1.3 }),
+      fan(2, 0.5, { look: Look.skull, motion: Motion.snake, damage: 11, pause: 1.4 }),
+    ],
+  },
+  /** Five fingers that close. */
+  [Kind['night-hand']]: {
+    ...DEFAULTS,
+    hp: 80,
+    speed: 4.4,
+    distance: 2.5,
+    pattern: [
+      fan(5, 0.3, { look: Look.claw, motion: Motion.cross, range: 6, damage: 10, pause: 1.4 }),
+      { ...DROPLET, ...EYE, speed: 8, range: 6, damage: 11, pause: 0.9 },
+    ],
+  },
+  /** Looks everywhere at once. */
+  [Kind['dream-eater']]: {
+    ...DEFAULTS,
+    hp: 70,
+    speed: 4.2,
+    distance: 5,
+    pattern: [
+      fan(4, 0.3, { ...EYE, range: 8, damage: 10, pause: 1.3 }),
+      ring(8, { ...EYE, speed: 5, damage: 10, pause: 1.7 }),
+    ],
+  },
+  /** Gallops over whoever sleeps, and screams through the skull. */
+  [Kind['night-mare']]: {
+    ...ELITE,
+    hp: 430,
+    speed: 5,
+    distance: 4,
+    pattern: [
+      fan(5, 0.25, { ...NEEDLE, damage: 10, pause: 0.9 }),
+      fan(4, 0.25, { ...NEEDLE, damage: 10, pause: 1.3 }),
+      ring(14, {
+        look: Look.skull,
+        motion: Motion.boomerang,
+        speed: 6,
+        range: 8,
+        damage: 10,
+        pause: 2.2,
+      }),
+    ],
+  },
+
+  // Deathless Treasury, the servants of Koshchei and the animals that hide his death
+  /** Thrusts his spear three times. */
+  [Kind['deathless-guard']]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 4.2,
+    distance: 3,
+    pattern: [
+      ...burst({ ...DROPLET, ...TRIDENT, look: Look.bone, range: 6, damage: 9 }, 2, 0.9),
+      fan(3, 0.3, { look: Look.bone, speed: 8, range: 6, damage: 11, pause: 1.4 }),
+    ],
+  },
+  /** Leaps about, too fast for something dead. */
+  [Kind['grave-hare']]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 3,
+    pattern: [
+      fan(2, 0.3, { ...FANG, motion: Motion.dart, range: 6, damage: 9, pause: 0.7 }),
+      ring(6, { ...BONE, speed: 5.5, damage: 10, pause: 1.6 }),
+    ],
+  },
+  /** Its feathers are blades. */
+  [Kind['iron-duck']]: {
+    ...DEFAULTS,
+    hp: 75,
+    speed: 4.8,
+    distance: 5.5,
+    pattern: [
+      fan(4, 0.25, { ...FEATHER, range: 8, damage: 9, pause: 1.1 }),
+      fan(3, 0.25, { ...FEATHER, range: 8, damage: 9, pause: 1.4 }),
+    ],
+  },
+  /** Snaps shut twice, and throws its gold around. */
+  [Kind.mimic]: {
+    ...ELITE,
+    hp: 460,
+    speed: 4.4,
+    distance: 3,
+    pattern: [
+      fan(5, 0.3, { ...FANG, speed: 8, range: 6, damage: 10, pause: 0.9 }),
+      fan(6, 0.3, { ...FANG, speed: 8, range: 6, damage: 10, pause: 1.2 }),
+      ring(16, { look: Look.ray, motion: Motion.heave, speed: 6, range: 8, damage: 10, pause: 2 }),
+    ],
+  },
+
   // Minibosses, one for the lairs of each zone
   /** Crosses that turn by half a step, so the way out is always the same. */
   [Kind.upir]: {
@@ -1128,13 +1646,443 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       },
     ],
   },
+  /** Reaps in wide swings, calls his dolls and at last spins with his scythe held out. */
+  [Kind['straw-king']]: {
+    ...BOSS,
+    difficulty: 'easy',
+    name: 'Straw King',
+    radius: 1.3,
+    hp: 1200,
+    speed: 3.2,
+    distance: 4,
+    pattern: [
+      fan(7, degrees(18), { ...REAP, pause: 1 }),
+      fan(6, degrees(18), { ...REAP, pause: 1.1 }),
+      fan(5, degrees(20), { ...REAP, motion: Motion.loop, speed: 6, range: 9, pause: 1.6 }),
+      ring(12, { ...REAP, look: Look.spark, motion: Motion.swirl, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.6,
+        summons: { kind: Kind['straw-doll'], count: 2 },
+        pattern: [
+          ring(12, { ...REAP, motion: Motion.swirl, pause: 1.2 }),
+          fan(6, degrees(18), { ...REAP, pause: 1 }),
+          fan(7, degrees(18), { ...REAP, pause: 1.4 }),
+        ],
+      },
+      {
+        below: 0.3,
+        central: true,
+        stands: true,
+        pattern: [
+          ...spiral(3, 14, 14, { ...REAP, pause: 0.32 }),
+          ring(14, { ...REAP, look: Look.spark, pause: 1.6 }),
+          ...spiral(3, 14, -14, { ...REAP, pause: 0.32 }),
+          ring(14, { ...REAP, look: Look.spark, pause: 1.6 }),
+        ],
+      },
+    ],
+  },
+  /** Slow and always hungry. Throws bones, and then itself. */
+  [Kind['grave-glutton']]: {
+    ...BOSS,
+    difficulty: 'easy',
+    name: 'Grave Glutton',
+    radius: 1.4,
+    hp: 1200,
+    speed: 2.8,
+    distance: 4,
+    pattern: [
+      fan(5, degrees(20), { ...GORGE, motion: Motion.boomerang, range: 8, speed: 6, pause: 1.5 }),
+      fan(7, degrees(16), { ...GORGE, ...SLIME, pause: 1.1 }),
+      fan(6, degrees(16), { ...GORGE, ...SLIME, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.65,
+        pattern: [
+          { ...ring(12, { ...GORGE, pause: 1.5 }), charge: 14 },
+          fan(7, degrees(16), { ...GORGE, ...SLIME, pause: 1.1 }),
+          ring(12, { ...GORGE, motion: Motion.swirl, pause: 1.6 }),
+        ],
+      },
+      {
+        below: 0.3,
+        summons: { kind: Kind.gnawer, count: 2 },
+        pattern: [
+          { ...ring(12, { ...GORGE, pause: 0.8 }), charge: 14 },
+          { ...ring(12, { ...GORGE, pause: 1.8 }), charge: 14 },
+          ring(14, { ...GORGE, ...SLIME, speed: 4.5, pause: 1.2 }),
+          ring(14, { ...GORGE, ...SLIME, speed: 4.5, turn: degrees(13), pause: 1.8 }),
+        ],
+      },
+    ],
+  },
+  /** Her spores hang in the air, and then the whole floor breathes them out. */
+  [Kind['amanita-queen']]: {
+    ...BOSS,
+    difficulty: 'easy',
+    name: 'Amanita Queen',
+    radius: 1.3,
+    hp: 1350,
+    speed: 2.8,
+    distance: 5,
+    pattern: [
+      ring(10, { ...PUFF, motion: Motion.settle, range: 8, pause: 1.2 }),
+      fan(5, degrees(18), { ...PUFF, speed: 5.5, pause: 1 }),
+      fan(4, degrees(18), { ...PUFF, speed: 5.5, pause: 1.5 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        wells: { count: 2, eruption: eruption(12, Look.spore, 2) },
+        pattern: [
+          fan(7, degrees(15), { ...PUFF, motion: Motion.weave, pause: 1.1 }),
+          fan(6, degrees(15), { ...PUFF, motion: Motion.weave, pause: 1.1 }),
+          ring(14, { ...PUFF, motion: Motion.swirl, pause: 1.8 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        summons: { kind: Kind.sporeling, count: 2 },
+        wells: { count: 2, eruption: eruption(12, Look.spore, 3) },
+        pattern: [
+          ...spiral(4, 14, 12, { ...PUFF, range: 12, pause: 0.32 }),
+          gapped(PUFF, 0),
+          gapped(PUFF, 40, 1.6),
+          ...spiral(4, 14, -12, { ...PUFF, range: 12, pause: 0.32 }),
+          gapped(PUFF, 0),
+          gapped(PUFF, -40, 1.6),
+        ],
+      },
+    ],
+  },
+  /** Too old to walk much. His boughs reach every corner instead. */
+  [Kind['elder-oak']]: {
+    ...BOSS,
+    difficulty: 'hard',
+    name: 'Elder Oak',
+    radius: 1.4,
+    hp: 1350,
+    speed: 2,
+    distance: 5,
+    pattern: [
+      fan(7, degrees(17), { ...BOUGH, motion: Motion.weave, pause: 1 }),
+      fan(6, degrees(17), { ...BOUGH, motion: Motion.weave, pause: 1.2 }),
+      ...burst(fan(3, degrees(12), { ...BOUGH, look: Look.beak, speed: 7.5 }), 3, 1.1),
+      ring(12, { ...BOUGH, motion: Motion.cross, pause: 1.7 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        summons: { kind: Kind['acorn-sprite'], count: 2 },
+        pattern: [
+          ...spiral(5, 12, 11, { ...BOUGH, pause: 0.32 }),
+          fan(9, degrees(12), { ...BOUGH, look: Look.beak, speed: 6, pause: 1.5 }),
+          ...spiral(5, 12, -11, { ...BOUGH, pause: 0.32 }),
+          fan(9, degrees(12), { ...BOUGH, look: Look.beak, speed: 6, pause: 1.5 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        pattern: [
+          ring(18, { ...BOUGH, fixed: true, pause: 0.8 }),
+          ring(18, { ...BOUGH, fixed: true, turn: degrees(10), pause: 0.8 }),
+          ring(18, { ...BOUGH, fixed: true, pause: 1.2 }),
+          gapped(BOUGH, 0),
+          gapped(BOUGH, 45),
+          gapped(BOUGH, 0, 1.6),
+          ring(18, { ...BOUGH, motion: Motion.swirl, pause: 1.6 }),
+        ],
+      },
+    ],
+  },
+  /** Weaves nets of needles, and runs along her threads. */
+  [Kind['great-weaver']]: {
+    ...BOSS,
+    difficulty: 'hard',
+    name: 'Great Weaver',
+    radius: 1.3,
+    hp: 1300,
+    speed: 3.6,
+    distance: 5,
+    pattern: [
+      fan(8, degrees(16), { ...THREAD, motion: Motion.cross, pause: 1 }),
+      ...burst(fan(2, degrees(14), { ...THREAD, look: Look.beak, speed: 8 }), 3, 0.9),
+      fan(8, degrees(16), { ...THREAD, motion: Motion.cross, pause: 1 }),
+      ring(12, { ...THREAD, motion: Motion.weave, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        summons: { kind: Kind['spindle-spider'], count: 2 },
+        pattern: [
+          { ...ring(14, { ...THREAD, motion: Motion.cross, pause: 1.4 }), charge: 16 },
+          fan(9, degrees(13), { ...THREAD, pause: 0.9 }),
+          { ...ring(14, { ...THREAD, motion: Motion.cross, pause: 1.6 }), charge: 16 },
+          ring(18, { ...THREAD, look: Look.beak, speed: 4.5, pause: 1.6 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        pattern: [
+          ...spiral(6, 10, 10, { ...THREAD, speed: 4.5, pause: 0.32 }),
+          ring(20, { ...THREAD, motion: Motion.cross, speed: 4.5, pause: 1.4 }),
+          ...spiral(6, 10, -10, { ...THREAD, speed: 4.5, pause: 0.32 }),
+          ring(20, { ...THREAD, motion: Motion.cross, speed: 4.5, pause: 1.4 }),
+        ],
+      },
+    ],
+  },
+  /** Wherever his light does not reach, the fen rises. */
+  [Kind['lantern-keeper']]: {
+    ...BOSS,
+    difficulty: 'hard',
+    name: 'Lantern Keeper',
+    radius: 1.3,
+    hp: 1350,
+    speed: 3,
+    distance: 5,
+    pattern: [
+      fan(6, degrees(19), { ...GLOW, motion: Motion.snake, pause: 1.2 }),
+      ...burst(fan(3, degrees(11), { ...GLOW, look: Look.flame, speed: 7.5 }), 3, 1),
+      ring(12, { ...GLOW, motion: Motion.swirl, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        flood: { areas: ['top', 'left', 'bottom', 'right'], wet: 3.5, dry: 1.8 },
+        pattern: [
+          ...spiral(4, 14, 13, { ...GLOW, speed: 4.5, pause: 0.32 }),
+          fan(7, degrees(14), { ...GLOW, look: Look.flame, speed: 6, pause: 1.5 }),
+          ...spiral(4, 14, -13, { ...GLOW, speed: 4.5, pause: 0.32 }),
+          fan(7, degrees(14), { ...GLOW, look: Look.flame, speed: 6, pause: 1.5 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        flood: { areas: ['edge', 'middle'], wet: 3.5, dry: 1.8 },
+        summons: { kind: Kind['lost-soul'], count: 2 },
+        pattern: [
+          gapped(GLOW, 0),
+          gapped(GLOW, 40),
+          gapped(GLOW, 0, 1.5),
+          ring(16, { ...GLOW, look: Look.flame, motion: Motion.cross, pause: 1.5 }),
+          gapped(GLOW, 0),
+          gapped(GLOW, -40),
+          gapped(GLOW, 0, 1.5),
+        ],
+      },
+    ],
+  },
+  /** The arena is her sundial: rays turn around her like the shadow around its hand. */
+  [Kind['lady-midday']]: {
+    ...BOSS,
+    difficulty: 'hard',
+    name: 'Lady Midday',
+    radius: 1.3,
+    hp: 1350,
+    speed: 3.6,
+    distance: 5,
+    pattern: [
+      fan(6, degrees(20), {
+        ...NOON,
+        ...SICKLE,
+        motion: Motion.loop,
+        speed: 6,
+        range: 9,
+        pause: 1.3,
+      }),
+      ...burst(fan(3, degrees(10), { ...NOON, speed: 8 }), 3, 0.9),
+      fan(7, degrees(17), { ...NOON, pause: 1 }),
+      ring(12, { ...NOON, ...SICKLE, motion: Motion.swirl, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        pattern: [
+          ...spiral(4, 24, 8, { ...NOON, speed: 5.5, pause: 0.2 }),
+          ring(16, { ...NOON, ...SICKLE, motion: Motion.boomerang, range: 9, pause: 2 }),
+          ...spiral(4, 24, -8, { ...NOON, speed: 5.5, pause: 0.2 }),
+          ring(16, { ...NOON, ...SICKLE, motion: Motion.boomerang, range: 9, pause: 2 }),
+        ],
+      },
+      {
+        below: 0.33,
+        summons: { kind: Kind['wheat-wraith'], count: 2 },
+        pattern: [
+          fan(10, degrees(14), { ...NOON, pause: 0.8 }),
+          fan(9, degrees(14), { ...NOON, pause: 0.8 }),
+          fan(10, degrees(14), { ...NOON, pause: 1.1 }),
+          ring(18, { ...NOON, ...SICKLE, motion: Motion.swirl, pause: 1.2 }),
+          ring(18, { ...NOON, motion: Motion.cross, pause: 1.6 }),
+        ],
+      },
+    ],
+  },
+  /** Three heads that breathe one after another, and at last all at once. */
+  [Kind['zmey-gorynych']]: {
+    ...BOSS,
+    difficulty: 'deadly',
+    name: 'Zmey Gorynych',
+    radius: 1.4,
+    hp: 1450,
+    speed: 3.4,
+    distance: 5,
+    pattern: [
+      ...heads(5, 0.55, 1.3),
+      ring(12, { ...BREATH, look: Look.spark, motion: Motion.swirl, speed: 5, pause: 1.4 }),
+      ...heads(5, 0.45, 1.3),
+      { ...ring(12, { ...BREATH, look: Look.claw, speed: 5, pause: 1.6 }), charge: 18 },
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        summons: { kind: Kind.whelp, count: 2 },
+        pattern: [
+          ...spiral(3, 18, 11, { ...BREATH, pause: 0.26 }),
+          ...heads(5, 0.4, 1.4),
+          ...spiral(3, 18, -11, { ...BREATH, pause: 0.26 }),
+          { ...ring(18, { ...BREATH, look: Look.claw, speed: 5, pause: 2 }), charge: 18 },
+        ],
+      },
+      {
+        below: 0.33,
+        pattern: [
+          { ...ring(14, { ...BREATH, look: Look.claw, speed: 5, pause: 0.5 }), charge: 18 },
+          { ...ring(16, { ...BREATH, look: Look.claw, speed: 5, pause: 1.2 }), charge: 18 },
+          ...heads(5, 0.3, 1),
+          ring(18, { ...BREATH, look: Look.spark, motion: Motion.cross, speed: 4.5, pause: 1.3 }),
+          ...heads(5, 0.3, 1.4),
+        ],
+      },
+    ],
+  },
+  /** Watches with every mask, comes out of the floor, and never lets the sleeper wake. */
+  [Kind['dream-mother']]: {
+    ...BOSS,
+    difficulty: 'deadly',
+    name: 'Mother of Nightmares',
+    radius: 1.3,
+    hp: 1500,
+    speed: 3.6,
+    distance: 5,
+    pattern: [
+      ...burst(fan(4, degrees(13), { ...DREAD, motion: Motion.dart, speed: 8.5 }), 3, 0.9),
+      fan(7, degrees(19), { ...DREAD, ...EYE, speed: 5, pause: 1.2 }),
+      ring(10, { ...DREAD, look: Look.skull, motion: Motion.boomerang, range: 9, pause: 1.6 }),
+      ring(12, { ...DREAD, motion: Motion.cross, pause: 1.5 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        stands: true,
+        wells: { count: 2, leaps: true, eruption: eruption(16, Look.needle, 4) },
+        pattern: [
+          ...spiral(5, 12, 11, {
+            ...DREAD,
+            ...EYE,
+            motion: Motion.straight,
+            speed: 4.5,
+            pause: 0.3,
+          }),
+          fan(9, degrees(13), { ...DREAD, speed: 6, pause: 1 }),
+          ring(16, { ...DREAD, look: Look.skull, motion: Motion.swirl, speed: 5, pause: 1.6 }),
+        ],
+      },
+      {
+        below: 0.33,
+        central: true,
+        stands: true,
+        summons: { kind: Kind['night-hand'], count: 2 },
+        wells: { count: 2, eruption: eruption(14, Look.needle, 2) },
+        pattern: [
+          ...spiral(6, 12, 9, { ...DREAD, speed: 4.5, pause: 0.32 }),
+          gapped(DREAD, 0),
+          gapped(DREAD, 40, 1.5),
+          ...spiral(6, 12, -9, { ...DREAD, speed: 4.5, pause: 0.32 }),
+          gapped(DREAD, 0),
+          gapped(DREAD, -40, 1.5),
+        ],
+      },
+    ],
+  },
+  /** Every layer that hides his death is a phase: the hare, the duck and at last the needle. */
+  [Kind['deathless-king']]: {
+    ...BOSS,
+    difficulty: 'deadly',
+    name: 'Koshchei the Undying',
+    radius: 1.3,
+    hp: 1600,
+    speed: 3.2,
+    distance: 5,
+    pattern: [
+      ring(12, { ...DEATH, motion: Motion.cross, pause: 1.1 }),
+      ...burst(fan(3, degrees(12), { ...DEATH, look: Look.skull, speed: 8.5 }), 3, 0.9),
+      fan(7, degrees(17), { ...DEATH, speed: 6, pause: 1.1 }),
+      ring(12, { ...DEATH, look: Look.skull, motion: Motion.boomerang, range: 9, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.75,
+        summons: { kind: Kind['grave-hare'], count: 2 },
+        pattern: [
+          { ...ring(16, { ...DEATH, pause: 1.2 }), charge: 18 },
+          fan(8, degrees(14), { ...DEATH, look: Look.skull, speed: 6, pause: 0.9 }),
+          { ...ring(16, { ...DEATH, pause: 1.6 }), charge: 18 },
+          ring(18, { ...DEATH, motion: Motion.swirl, pause: 1.5 }),
+        ],
+      },
+      {
+        below: 0.5,
+        stands: true,
+        summons: { kind: Kind['iron-duck'], count: 2 },
+        wells: { count: 2, leaps: true, eruption: eruption(16, Look.wisp, 4) },
+        pattern: [
+          ...spiral(5, 12, 11, { ...DEATH, look: Look.feather, speed: 4.5, pause: 0.3 }),
+          fan(9, degrees(13), { ...DEATH, look: Look.feather, speed: 6, pause: 1.6 }),
+        ],
+      },
+      {
+        below: 0.25,
+        central: true,
+        stands: true,
+        wells: { count: 2, eruption: eruption(14, Look.wisp, 2.5) },
+        pattern: [
+          ...spiral(2, 30, 13, { ...DEATH, look: Look.needle, speed: 6, pause: 0.14 }),
+          gapped(DEATH, 0),
+          gapped(DEATH, 40, 1.5),
+          ...spiral(2, 30, -13, { ...DEATH, look: Look.needle, speed: 6, pause: 0.14 }),
+          gapped(DEATH, 0),
+          gapped(DEATH, -40, 1.5),
+        ],
+      },
+    ],
+  },
 
   // Secret bosses, see `Secret` in dungeon.ts. Harder than the boss of the same dungeon.
   /** Sweeps with its tail, dives through the arena, and at last burns in all directions. */
   [Kind.firebird]: {
     ...BOSS,
-    difficulty: 'deadly',
     name: 'Firebird',
+    difficulty: 'deadly',
     radius: 1.3,
     hp: 1500,
     speed: 3.8,
@@ -1176,8 +2124,8 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** The black god under the well: darkness with curses that come back, and wells that never sleep. */
   [Kind.chernobog]: {
     ...BOSS,
-    difficulty: 'deadly',
     name: 'Chernobog',
+    difficulty: 'deadly',
     radius: 1.3,
     hp: 1900,
     speed: 3.2,

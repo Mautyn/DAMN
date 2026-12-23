@@ -1,0 +1,74 @@
+# Floor of the House of Nightmares: crooked purple boards.
+size 16 16
+
+frame base-0
+rrr1rrrrrrrrrrrr
+rrr1rrrrrrrrrrrr
+rrr1rrrrrrrrrrrr
+1111111111111111
+rrrrrrrrr1rrrrrr
+rrrrrrrrr1rrrrrr
+rrrrrrrrr1rrrrrr
+1111111111111111
+rrrrrrrrrrrrrrr1
+rrrrrrrrrrrrrrr1
+rrrrrrrrrrrrrrr1
+1111111111111111
+rrrrr1rrrrrrrrrr
+rrrrr1rrrrrrrrrr
+rrrrr1rrrrrrrrrr
+1111111111111111
+
+frame base-1
+rrrrrrrrrrr1rrrr
+rrrrrrrrrrr1rrrr
+rrrrrrrrrrr1rrrr
+1111111111111111
+r1rrrrrrrrrrrrrr
+r1rrrrrrrrrrrrrr
+r1rrrrrrrrrrrrrr
+1111111111111111
+rrrrrrr1rrrrrrrr
+rrrrrrr1rrrrrrrr
+rrrrrrr1rrrrrrrr
+1111111111111111
+rrrrrrrrrrrrr1rr
+rrrrrrrrrrrrr1rr
+rrrrrrrrrrrrr1rr
+1111111111111111
+
+frame base-2
+rrrrrrr1rrrrrrrr
+rrrrrrr1rrrrrrrr
+rrrrrrr1rrrrrrrr
+1111111111111111
+rrrrrrrrrrrrr1rr
+rrrrrrrrrrrrr1rr
+rrrrrrrrrrrrr1rr
+1111111111111111
+rrr1rrrrrrrrrrrr
+rrr1rrrrrrrrrrrr
+rrr1rrrrrrrrrrrr
+1111111111111111
+rrrrrrrrr1rrrrrr
+rrrrrrrrr1rrrrrr
+rrrrrrrrr1rrrrrr
+1111111111111111
+
+frame base-3
+rrrrrrrrrrrrrr1r
+rrrrrrrrrrrrrr1r
+rrrrrrrrrrrrrr1r
+1111111111111111
+rrrr1rrrrrrrrrrr
+rrrr1r11rrrrrrrr
+rrrr1r1rrrrrrrrr
+1111111111111111
+rrrrrrrrrr1rrrrr
+rrrrrrrrrr1rrrrr
+rrrrrrrrrr1rrrrr
+1111111111111111
+1rrrrrrrrrrrrrrr
+1rrrrrrrrrrrrrrr
+1rrrrrrrrrrrrrrr
+1111111111111111

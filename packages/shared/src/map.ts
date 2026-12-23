@@ -104,6 +104,31 @@ export const Tile = {
   vaultShelf: 67,
   armourStand: 68,
   goldHeap: 69,
+
+  // The dungeons of each zone: floors, walls and what stands there, on any of the floors.
+  earth: 100,
+  stubble: 101,
+  dreamBoards: 102,
+  palaceFloor: 103,
+  earthWall: 104,
+  rootWall: 105,
+  palaceWall: 106,
+  hay: 107,
+  giantMushroom: 108,
+  cobweb: 109,
+  sheaf: 110,
+  dragonGold: 111,
+  candles: 112,
+  bones: 113,
+  roots: 114,
+  bed: 115,
+  goldenKnight: 116,
+  // The secrets of dungeons, see `Secret` in dungeon.ts.
+  /** Shuts the room of a secret boss, until it falls down. */
+  crackedWall: 90,
+  paintedEgg: 91,
+  /** Someone has touched it. */
+  hatchingEgg: 92,
   /** The way back to town. */
   vaultHatch: 70,
   weaponRack: 71,
@@ -124,13 +149,6 @@ export const Tile = {
   stool: 136,
   /** Like `footprint`, but with planks around the object. */
   planksFootprint: 137,
-
-  // The secrets of dungeons, see `Secret` in dungeon.ts.
-  /** Shuts the room of a secret boss, until it falls down. */
-  crackedWall: 90,
-  paintedEgg: 91,
-  /** Someone has touched it. */
-  hatchingEgg: 92,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -159,6 +177,10 @@ const WALKABLE = new Set<Tile>([
   Tile.shaft,
   Tile.waking,
   Tile.road,
+  Tile.earth,
+  Tile.stubble,
+  Tile.dreamBoards,
+  Tile.palaceFloor,
 ]);
 
 /**

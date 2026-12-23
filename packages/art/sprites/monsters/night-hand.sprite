@@ -1,0 +1,62 @@
+# Night hand: reaches out from under the bed, with an eye in its palm. Lives only in the House of Nightmares.
+size 16 16
+
+frame idle-0
+................
+......0000......
+..00.0tttt0.00..
+.0tt00tttt00ss0.
+.0ts00tsst00rs0.
+.0ts00tsst00rs0.
+.0tsstttttsrrs0.
+..0sssssssrrr0..
+..0ss000000rr0..
+..0s06611660r0..
+..0s06611660r0..
+..0sss0000rrr0..
+...0ssssssrr0...
+...0rrrrrrrr0...
+..0rrrrrrrrrr0..
+..000000000000..
+
+frame idle-1 from idle-0
+1: ................
+2: ......0000......
+3: ..00.0tttt0.00..
+4: .0tt00tttt00ss0.
+6: .0ts00tsst00rs0.
+7: .0tsstttttsrrs0.
+8: ..0sssssssrrr0..
+9: ..0ss000000rr0..
+11: ..0s06611660r0..
+12: ..0sss0000rrr0..
+
+frame walk-0 from idle-0
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+1: ................
+2: ......0000......
+3: ..00.0tttt0.00..
+4: .0tt00tttt00ss0.
+6: .0ts00tsst00rs0.
+7: .0tsstttttsrrs0.
+8: ..0ssssssssrr0..
+9: ..0ss000000rr0..
+10: ..0s0ssssss0r0..
+11: ..0s0ssssss0r0..
+12: ..0sss0000rrr0..
+
+frame attack-1 from idle-0
+2: .00..0tttt0..00.
+3: 0tt000tttt000ss0
+4: 0ts.00tsst00.sr0
+5: 0tss00tsst00ssr0
+9: ..0s006nn600r0..
+10: ..0s006nn600r0..
+11: ..0ss000000rr0..
