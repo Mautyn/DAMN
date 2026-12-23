@@ -7,8 +7,8 @@ const MAX_FRAME_SECONDS = 0.25;
 const MAX_PENDING_STEPS = 2 * TICKS_PER_SECOND;
 /** How quickly a correction fades: after this time about a third of it is left. */
 const CORRECTION_SECONDS = 0.1;
-/** Farther corrections are shown at once, in tiles. */
-const MAX_SMOOTHED_DISTANCE = 3;
+/** Farther corrections are shown at once, in tiles. A leap or a blink is shorter and looks like a dash. */
+const MAX_SMOOTHED_DISTANCE = 5;
 
 /**
  * Moves the player's own character without waiting for the server. It takes the same steps the

@@ -184,7 +184,9 @@ test.each<ServerMessage>([
       { x: 0, y: 7.25 },
     ],
   },
-  { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
+  { t: 'feat', feat: 'blast', player: 70_000, x: 1.5, y: 512, spots: [] },
+  { t: 'feat', feat: 'thorns', player: 4_000_000_000, x: 3, y: 0.25, spots: [{ x: 1.5, y: 7.25 }] },
+  { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4, fans: true },
   {
     t: 'players',
     players: [

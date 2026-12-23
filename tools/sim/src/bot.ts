@@ -118,7 +118,7 @@ export class Bot {
     if (player.mana < CLASS_ITEMS[player.class].mana) drink(player, 'mana');
     const target = this.meetingPoint();
     if (!canSee || distance(player, target) > player.weapon.range) return;
-    if (this.wantsItem()) instance.queueItem(player, target);
+    if (this.wantsItem()) instance.queueItem(player, this.spotFor(target));
     // Like the client, it aims at the moment when the weapon is ready.
     if (player.charge + shotsPerTick(player) >= 1) {
       const angle = Math.atan2(target.y - player.y, target.x - player.x);
@@ -170,6 +170,21 @@ export class Bot {
     for (let round = 0; round < 3; round++)
       target = this.expected(delay + distance(this.player, target) / this.player.weapon.speed);
     return target;
+  }
+
+  /**
+   * Where it uses its item. One that makes it jump does not take it closer to the monster than it
+   * likes to fight, because next to a boss nobody can dodge.
+   */
+  private spotFor(target: Vector): Vector {
+    const { player, skill } = this;
+    if (CLASS_ITEMS[player.class].range > 0) return target;
+    const away = distance(player, target);
+    const part = Math.max(0, away - player.weapon.range * skill.distance) / (away || 1);
+    return {
+      x: player.x + (target.x - player.x) * part,
+      y: player.y + (target.y - player.y) * part,
+    };
   }
 
   private wantsItem() {

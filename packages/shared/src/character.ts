@@ -11,37 +11,37 @@ export const CLASSES = [
     id: 'warrior',
     name: 'Warrior',
     role: 'Melee damage with a sword',
-    itemEffect: 'Faster attacks and movement',
+    itemEffect: 'Leap in, stun and fight faster',
   },
   {
     id: 'welldigger',
     name: 'Welldigger',
     role: 'A tank with a piercing pickaxe',
-    itemEffect: 'Draws monsters to you',
+    itemEffect: 'Drags monsters in, then a quake',
   },
   {
     id: 'archer',
     name: 'Archer',
     role: 'The longest range, with a bow',
-    itemEffect: 'A slowing rain of arrows',
+    itemEffect: 'A rain of arrows and triple shots',
   },
   {
     id: 'shade',
     name: 'Shade',
     role: 'A fast assassin with daggers',
-    itemEffect: 'Invisible to monsters',
+    itemEffect: 'Blink, hide, throw five daggers',
   },
   {
     id: 'mage',
     name: 'Mage',
     role: 'Area damage with a staff, but frail',
-    itemEffect: 'An explosion and fire',
+    itemEffect: 'A blast that spreads with kills',
   },
   {
     id: 'herbalist',
     name: 'Herbalist',
     role: 'Support with a wand',
-    itemEffect: 'Heals you and your allies',
+    itemEffect: 'Heals allies, thorns hurt enemies',
   },
 ] as const;
 

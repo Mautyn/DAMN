@@ -1,5 +1,6 @@
 import type { ClassId } from './character.js';
 import { TICKS_PER_SECOND } from './movement.js';
+import type { Volley } from './projectile.js';
 
 /** The class items, see docs/GDD.md. Balance changes belong in the table. */
 
@@ -20,6 +21,14 @@ interface ClassItem {
   range: number;
 }
 
+/** Attacks become a fan: this many more projectiles, each with a part of the usual damage. */
+interface Fan {
+  more: number;
+  part: number;
+  /** The angle between neighbours, in radians. */
+  spread: number;
+}
+
 /**
  * Shares are on tier 0, see `strengthen`. Damage is a base like that of a weapon, see
  * `playerDamage`.
@@ -36,6 +45,10 @@ export const CLASS_ITEMS = {
     speed: 0.15,
     /** The part of both bonuses that allies in the radius get. */
     allies: 0.5,
+    /** The user jumps this far towards the target spot, in tiles. */
+    leap: 4,
+    /** Hurts and stuns monsters where the user lands. */
+    impact: { damage: 30, radius: 2.2, stun: 0.6 },
   },
   welldigger: {
     name: 'Lantern',
@@ -46,6 +59,10 @@ export const CLASS_ITEMS = {
     range: 0,
     /** The part of the damage taken that is prevented. */
     protection: 0.3,
+    /** Drags monsters from the whole radius of the quake, by this many tiles at most. */
+    pull: 3,
+    /** Hurts monsters this many seconds after the use. */
+    quake: { damage: 30, radius: 5, delay: 0.4 },
   },
   archer: {
     name: 'Quiver',
@@ -55,8 +72,10 @@ export const CLASS_ITEMS = {
     radius: 2,
     range: 9,
     slow: 0.4,
-    /** Of each hit, one per second. */
-    damage: 35,
+    /** Of each hit, two per second. */
+    damage: 20,
+    /** The attacks of the user, for as long as the arrows of the latest use fall. */
+    fan: { more: 2, part: 0.5, spread: 0.07 },
   },
   shade: {
     name: 'Cloak',
@@ -67,6 +86,12 @@ export const CLASS_ITEMS = {
     range: 0,
     /** Added to the damage of the first attack. */
     ambush: 0.75,
+    /** The user is at the target spot at once, up to this far away, in tiles. */
+    blink: 4.5,
+    /** The first attack. */
+    fan: { more: 4, part: 0.5, spread: 0.2 },
+    /** Mana for a kill with the first attack, once for each use. */
+    refund: 15,
   },
   mage: {
     name: 'Tome',
@@ -78,6 +103,8 @@ export const CLASS_ITEMS = {
     explosion: 45,
     /** Of each hit of the burning ground, one per second. */
     damage: 12,
+    /** Whatever the item kills explodes as well, up to `most` times for each use. */
+    chain: { damage: 30, radius: 1.8, delay: 0.15, most: 12 },
   },
   herbalist: {
     name: 'Censer',
@@ -88,8 +115,27 @@ export const CLASS_ITEMS = {
     range: 0,
     /** The part of the full HP restored over the whole duration. */
     healing: 0.3,
+    /** Once per second they hurt the nearest monsters, and each gives everyone healed this share. */
+    thorns: { damage: 14, radius: 4.5, targets: 5, healing: 0.005 },
   },
 } as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
+
+/** What happens in one moment when class items work, for the clients to show. */
+export const FEATS = ['leap', 'quake', 'blink', 'blast', 'thorns'] as const;
+export type Feat = (typeof FEATS)[number];
+
+/** The attack of a class while its item turns attacks into a fan. */
+export function fanOf<T extends Volley>(classId: ClassId, weapon: T): T {
+  const item = CLASS_ITEMS[classId];
+  if (!('fan' in item)) return weapon;
+  const { more, part, spread }: Fan = item.fan;
+  return {
+    ...weapon,
+    damage: weapon.damage * part,
+    projectiles: weapon.projectiles + more,
+    spread: Math.max(weapon.spread, spread),
+  };
+}
 
 /**
  * The wave that a whole Drowned Crown adds to any class item. It starts at the user, wherever the
