@@ -1,0 +1,68 @@
+import { Tile, type TileMap } from '@damn/shared';
+import { Sprite, type Container, type Texture } from 'pixi.js';
+import type { AnimationName } from './atlas.js';
+import { TILE } from './tileLayer.js';
+
+/** What hangs between two lamps, by how far the right one is from the left one, in tiles. */
+const GARLANDS: { dx: number; dy: number; name: AnimationName; fps?: number; flip?: boolean }[] = [
+  { dx: 6, dy: 0, name: 'objects/garland-lights/idle', fps: 1.5 },
+  { dx: 6, dy: 1, name: 'objects/garland-pennants/idle' },
+  { dx: 6, dy: -1, name: 'objects/garland-pennants/idle', flip: true },
+];
+/** Pixels from the ground to the hook of a lamp. */
+const HOOK = 30;
+/** Pixels from the bottom of the well up to the middle of the rings around it. */
+const WELL_MIDDLE = 18;
+
+/**
+ * What the town has besides the objects on its tiles: rings of stones around the well, and
+ * garlands between the lamps. `ground` is beneath everyone and `standing` is sorted by depth.
+ */
+export function createTownDecorations(
+  frames: (name: AnimationName) => Texture[],
+  map: TileMap,
+  ground: Container,
+  standing: Container,
+) {
+  const sprites: Sprite[] = [];
+  const animated: { sprite: Sprite; list: Texture[]; fps: number }[] = [];
+  const add = (parent: Container, list: Texture[]) => {
+    const sprite = parent.addChild(new Sprite(list[0]));
+    sprites.push(sprite);
+    return sprite;
+  };
+
+  for (let y = 0; y < map.height; y++)
+    for (let x = 0; x < map.width; x++) {
+      if (map.at(x, y) === Tile.well) {
+        const rings = add(ground, frames('objects/well-rings/idle'));
+        rings.anchor.set(0.5);
+        rings.position.set((x + 0.5) * TILE, (y + 1) * TILE - WELL_MIDDLE);
+      }
+      if (map.at(x, y) !== Tile.lamp) continue;
+      for (const { dx, dy, name, fps, flip } of GARLANDS) {
+        if (map.at(x + dx, y + dy) !== Tile.lamp) continue;
+        const list = frames(name);
+        const garland = add(standing, list);
+        if (flip) garland.scale.x = -1;
+        garland.position.set(
+          (x + (flip ? dx : 0) + 0.5) * TILE + (flip ? 1 : 0),
+          (Math.min(y, y + dy) + 1) * TILE - HOOK,
+        );
+        // Just in front of both lamps and of what stands between them.
+        garland.zIndex = Math.max(y, y + dy) + 1.01;
+        if (fps) animated.push({ sprite: garland, list, fps });
+      }
+    }
+
+  return {
+    /** Time in seconds. */
+    update(time: number) {
+      for (const { sprite, list, fps } of animated)
+        sprite.texture = list[Math.floor(time * fps) % list.length] as Texture;
+    },
+    destroy() {
+      for (const sprite of sprites) sprite.destroy();
+    },
+  };
+}

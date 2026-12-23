@@ -11,6 +11,14 @@ const LARGE = new Map<Tile, [number, number, Tile]>([
   [Tile.rankingBoard, [3, 2, Tile.footprint]],
   [Tile.cottage, [3, 3, Tile.grassFootprint]],
   [Tile.ruin, [3, 3, Tile.grassFootprint]],
+  [Tile.inn, [7, 5, Tile.grassFootprint]],
+  [Tile.smithy, [5, 4, Tile.grassFootprint]],
+  [Tile.stallFood, [3, 3, Tile.footprint]],
+  [Tile.stallMagic, [3, 3, Tile.footprint]],
+  [Tile.stallCloth, [3, 3, Tile.footprint]],
+  [Tile.stallFruit, [3, 3, Tile.footprint]],
+  [Tile.flowerbed, [3, 1, Tile.footprint]],
+  [Tile.cart, [3, 2, Tile.grassFootprint]],
 ]);
 const FOOTPRINTS = new Set<Tile>([Tile.footprint, Tile.grassFootprint]);
 
@@ -31,15 +39,37 @@ test('nobody can stand behind a large object, where it would hide them', () => {
       expected.fill(footprint, x - (width - 1) / 2, y - height + 1, width, height);
       expected.fill(tile, x, y);
     }
+  // Players can stand next to its trunk, but not behind its crown.
+  for (const { x, y } of find(Tile.linden)) expected.fill(Tile.grassFootprint, x - 1, y - 2, 3, 2);
   const large = (of: TileMap) =>
     ([...of.tiles] as Tile[]).map((tile) => (FOOTPRINTS.has(tile) || LARGE.has(tile) ? tile : 0));
   expect(large(map)).toEqual(large(expected));
+});
+
+test('the middle of the square is free', () => {
+  for (let y = spawn.y - 3; y < spawn.y + 6; y++)
+    for (let x = Math.floor(spawn.x) - 2; x <= spawn.x + 2; x++)
+      expect(map.isSolid(x, y), `${x}, ${y}`).toBe(false);
+});
+
+test('flowers and the cat stand in nobody’s way', () => {
+  for (const tile of [Tile.flowers, Tile.cat]) {
+    const found = find(tile);
+    expect(found.length).toBeGreaterThan(0);
+    for (const { x, y } of found) expect(map.isSolid(x, y)).toBe(false);
+  }
 });
 
 test.each([
   ['well', Tile.well],
   ['vault', Tile.vault],
   ['ranking board', Tile.rankingBoard],
+  ['inn', Tile.inn],
+  ['smithy', Tile.smithy],
+  ['food stall', Tile.stallFood],
+  ['magic stall', Tile.stallMagic],
+  ['cloth stall', Tile.stallCloth],
+  ['fruit stall', Tile.stallFruit],
 ])('there is one %s and players can walk up to it', (_name, tile) => {
   const [object, ...others] = find(tile);
   expect(others).toEqual([]);

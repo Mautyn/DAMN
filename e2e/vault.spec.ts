@@ -35,8 +35,8 @@ for (const [width, height] of [
 
     /** From the start of the town through the door of the vault and up to the chest. */
     async function openChest() {
-      // Below the lamp that stands on the way.
-      await walk(page, 'KeyS', () => (me()?.y ?? 0) > 20.3);
+      // Between the well and the lamps, above the stalls.
+      await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
       await walk(page, 'KeyA', () => (me()?.x ?? Infinity) < 18.5);
       await walk(page, 'KeyW', seenText('E: Vault'));
       await page.keyboard.press('KeyE');
