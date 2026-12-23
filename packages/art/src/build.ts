@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { pack, parseSprite } from './format.js';
 import { PALETTE } from './palette.js';
+import { withTiers } from './tiers.js';
 
 const ATLAS_WIDTH = 512;
 const PREVIEW_SCALE = 4;
@@ -18,7 +19,12 @@ const sprites = readdirSync(source, { recursive: true, encoding: 'utf8' })
   .map((f) => parseSprite(f.slice(0, -'.sprite'.length), readFileSync(join(source, f), 'utf8')));
 
 const frames = sprites.flatMap((s) =>
-  [...s.frames].map(([name, rows]) => ({ key: `${s.id}/${name}`, rows, w: s.width, h: s.height })),
+  [...withTiers(s)].map(([name, rows]) => ({
+    key: `${s.id}/${name}`,
+    rows,
+    w: s.width,
+    h: s.height,
+  })),
 );
 const { placed, height } = pack(frames, ATLAS_WIDTH);
 

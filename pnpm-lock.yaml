@@ -102,6 +102,9 @@ importers:
 
   packages/art:
     devDependencies:
+      '@damn/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@types/pngjs':
         specifier: ^6.0.5
         version: 6.0.5
