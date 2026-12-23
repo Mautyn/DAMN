@@ -36,6 +36,7 @@ import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createInterpolation } from './interpolation.js';
+import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
 import type { Aim } from './mouse.js';
 import { createNicknames } from './nicknames.js';
@@ -119,6 +120,7 @@ export function createWorldScene(
   const nicknames = createNicknames(
     camera.addChildAt(new Container({ sortableChildren: true }), camera.getChildIndex(threats)),
   );
+  const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
   let night: Sprite | null = null;
   const actors = new Map<number, Actor>();
@@ -155,6 +157,8 @@ export function createWorldScene(
   let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
+  /** The level in the last snapshot of this place. Unknown until the first one. */
+  let level = Infinity;
   /** When the player was last hit, for the screen shake. */
   let hitTime = -Infinity;
 
@@ -181,13 +185,16 @@ export function createWorldScene(
     debris.clear();
     prediction = null;
     effects.clear();
+    levelUp.clear();
+    level = Infinity;
     boost = noBoost;
     itemReady = 0;
     root.visible = true;
   }
 
   function receive(snapshot: Snapshot) {
-    hero.level = snapshot.level;
+    if (snapshot.level > level) levelUp.start();
+    hero.level = level = snapshot.level;
     mana = snapshot.mana;
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
@@ -204,6 +211,7 @@ export function createWorldScene(
   const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
   const effects = createEffects(frames, marks, snap);
   const debris = createDebris(marks, snap);
+  const levelUp = createLevelUp(frames, marks, celebration, snap);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -455,6 +463,7 @@ export function createWorldScene(
       for (const other of others) draw(other, other.dx, other.dy, time);
       const drawn = new Map([me, ...others].map((entity) => [entity.id, entity]));
       effects.update(seconds, (player) => drawn.get(player));
+      levelUp.update(seconds, position);
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)
