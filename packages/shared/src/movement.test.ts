@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { Tile, TileMap } from './map.js';
-import { TICKS_PER_SECOND, walk, type Vector } from './movement.js';
+import { stride, TICKS_PER_SECOND, walk, type Vector } from './movement.js';
 
 const SPEED = 6;
 
@@ -67,4 +67,28 @@ test.each([Tile.reeds, Tile.mushrooms])('walks through the low plant %i', (plant
   const map = new TileMap(9, 9);
   map.fill(plant, 0, 4, 9);
   expect(walkFor(map, { x: 4.5, y: 2.5 }, 0, 1, 1).y).toBeCloseTo(2.5 + SPEED);
+});
+
+test('a player walks twice as fast on a road, and a monster does not', () => {
+  const map = new TileMap(64, 9);
+  map.fill(Tile.road, 0, 4, 64);
+  const right = { x: 1, y: 0 };
+  let onRoad: Vector = { x: 5, y: 4.5 };
+  let beside: Vector = { x: 5, y: 2.5 };
+  for (let i = 0; i < TICKS_PER_SECOND; i++) {
+    onRoad = stride(map, onRoad, right, SPEED);
+    beside = stride(map, beside, right, SPEED);
+  }
+  expect(onRoad.x).toBeCloseTo(5 + 2 * SPEED);
+  expect(beside.x).toBeCloseTo(5 + SPEED);
+  expect(walkFor(map, { x: 5, y: 4.5 }, 1, 0, 1).x).toBeCloseTo(5 + SPEED);
+});
+
+test('nobody jumps over a wall from a road, however fast', () => {
+  const map = new TileMap(20, 9);
+  map.fill(Tile.road, 0, 0, 20, 9);
+  map.fill(Tile.tree, 10, 0, 1, 9);
+  let at: Vector = { x: 5, y: 4.5 };
+  for (let i = 0; i < 40; i++) at = stride(map, at, { x: 1, y: 0 }, 19);
+  expect(at.x).toBeCloseTo(9.7);
 });
