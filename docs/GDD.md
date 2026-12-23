@@ -32,6 +32,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Interact (portal, storage, loot) | E |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
+| Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
 Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
@@ -522,7 +523,7 @@ The ground around a well glows for 1.5 s before anything bursts out of it, alway
 
 ## 8. Items
 
-Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
+Four equipped slots: weapon, class item, armour, ring. The backpack has 3 pages of 8 slots.
 
 | Kind | Source | Traits |
 |---|---|---|
@@ -552,7 +553,7 @@ Chances apply to each player separately.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
-- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the one under the mouse, or else the chosen one or the first, and needs a free slot in the backpack. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
+- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the one under the mouse, or else the chosen one or the first, and needs a free slot in the backpack. Without one, an item can still change places with one in the backpack or a worn one, which then lies in the same bag. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
 
 ### Models ⚑
 
@@ -779,10 +780,10 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack and luck. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
 - **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. A click chooses the item: its description stays when the mouse leaves and gets buttons, such as Equip and Drop. On a touch screen a tap does both. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. From a bag it goes to a free slot of the backpack.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.

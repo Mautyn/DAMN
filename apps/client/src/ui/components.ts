@@ -17,7 +17,7 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-export function createButton(text: string, onClick: () => void, className = '') {
+export function createButton(text: string, onClick: (event: MouseEvent) => void, className = '') {
   const button = el('button', className, text);
   button.type = 'button';
   button.addEventListener('click', onClick);
@@ -107,9 +107,9 @@ export interface SlotContent {
 }
 
 /** A place for an item. `emptyLabel` is read by screen readers when nothing is there. */
-export function createSlot(emptyLabel: string, onClick?: () => void) {
+export function createSlot(emptyLabel: string, onClick?: (event: MouseEvent) => void) {
   const cooldown = el('span', 'cooldown');
-  const root = createButton('', () => onClick?.());
+  const root = createButton('', (event) => onClick?.(event));
   /** `shape` is a picture of what belongs here. An empty slot shows its silhouette. */
   const set = (item: SlotContent | null, shape?: AnimationName) => {
     root.className = `slot ${item?.rarity ?? 'basic'}`;
