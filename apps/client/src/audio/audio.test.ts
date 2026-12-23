@@ -285,9 +285,9 @@ describe('world sounds', () => {
   it('hears a class item once, when it is used', () => {
     const { receive } = start();
     const effects = [
-      { id: 1, class: 'mage', player: 1, x: 3, y: 0 },
-      { id: 2, class: 'shade', player: 2, x: 0, y: 0 },
-      { id: 3, class: 'shade', player: 3, x: 20, y: 0 },
+      { id: 1, class: 'mage', special: null, player: 1, x: 3, y: 0 },
+      { id: 2, class: 'shade', special: null, player: 2, x: 0, y: 0 },
+      { id: 3, class: 'shade', special: null, player: 3, x: 20, y: 0 },
     ] as const;
     expect(receive({ t: 'effects', effects: effects.slice(0, 1) })).toEqual(['explosion']);
     expect(receive({ t: 'effects', effects: [...effects] })).toEqual(['item']);

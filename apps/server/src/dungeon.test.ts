@@ -1,11 +1,4 @@
-import {
-  DUNGEONS,
-  isBlocked,
-  Location,
-  MONSTERS,
-  type DungeonLocation,
-  type Vector,
-} from '@damn/shared';
+import { DUNGEONS, isBlocked, Location, type DungeonLocation, type Vector } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
@@ -51,16 +44,17 @@ test.each(LOCATIONS)(
   },
 );
 
-test('the monsters are of the level and the zone of the dungeon', () => {
+test('the monsters are of the level and the kinds of the dungeon', () => {
   for (const location of LOCATIONS) {
     const { monsters } = generateDungeon(location, 1);
     expect(new Set(monsters.map(({ level }) => level))).toEqual(
       new Set([DUNGEONS[location].level]),
     );
     expect(monsters.find(({ isBoss }) => isBoss)?.kind).toBe(DUNGEONS[location].boss);
-    // At least one elite waits in a side room.
     const others = monsters.filter(({ isBoss }) => !isBoss);
-    expect(others.some(({ kind }) => MONSTERS[kind].rank === 'elite')).toBe(true);
+    const { monsters: regular, elite } = DUNGEONS[location];
+    // At least one elite waits in a side room.
+    expect(new Set(others.map(({ kind }) => kind))).toEqual(new Set([...regular, elite]));
     expect(others.length).toBeGreaterThan(10);
   }
 });

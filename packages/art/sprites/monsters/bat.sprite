@@ -1,0 +1,85 @@
+# Bat: feeds on what the strigas leave, and has their red fur. Lives only in the nest of the Striga Mother.
+size 16 16
+
+frame idle-0
+................
+.0............0.
+0t0..00..00..0s0
+0tt00oo00no00ss0
+0tt0ooooonnn0ss0
+0tt0oq0oo0qn0ss0
+0st0ooo00onn0ss0
+0ss0o600006n0sr0
+0s0.0onnnnn0.0r0
+.0...0nnnm0...0.
+......0nm0......
+.....050050.....
+......0..0......
+................
+................
+................
+
+frame idle-1 from idle-0
+1: ................
+2: .0............0.
+3: 0t0..00..00..0s0
+4: 0tt00oo00no00ss0
+5: 0tt0ooooonnn0ss0
+6: 0tt0oq0oo0qn0ss0
+7: 0st0ooo00onn0ss0
+8: 0ss0o600006n0sr0
+9: 0s0.0onnnnn0.0r0
+10: .0...0nnnm0...0.
+11: ......0nm0......
+12: .....050050.....
+
+frame walk-0 from idle-0
+1: ................
+2: .....00..00.....
+3: .0000oo00no0000.
+4: 0ttt0ooooonn0ss0
+5: 0ttt0q0oo0q0sss0
+7: 0s00o600006n00r0
+8: 00..0onnnnn0..00
+9: .....0nnnm0.....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+1: ................
+2: .....00..00.....
+3: ....0oo00no0....
+4: .000ooooonnn000.
+6: 0tt0ooo00onn0ss0
+7: 0st0o600006n0sr0
+8: 0ss00onnnnn00sr0
+9: 0s0..0nnnm0..0r0
+10: .0....0nm0....0.
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+0: .0............0.
+1: 0t0..00..00..0s0
+2: 0tt00oo00no00ss0
+3: 0tt0ooooonnn0ss0
+4: 0tt0oq0oo0qn0ss0
+5: 0st0ooo00onn0ss0
+6: 0ss0o600006n0sr0
+7: 0s0.0onnnnn0.0r0
+8: .0...0nnnm0...0.
+9: ......0nm0......
+10: .....050050.....
+11: ......0..0......
+12: ................
+
+frame attack-1 from idle-0
+1: ................
+2: .....00..00.....
+3: .0000oo00no0000.
+5: 0tt0qq0oo0qq0ss0
+6: 0st0o000000n0ss0
+7: 0ss006nnnn600sr0
+8: 0s0.0nnnnnn0.0r0
+9: .0..06nnnn60..0.
+10: .....000000.....

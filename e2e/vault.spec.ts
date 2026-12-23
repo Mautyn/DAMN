@@ -38,11 +38,11 @@ for (const [width, height] of [
       // Between the well and the lamps, above the stalls.
       await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
       await walk(page, 'KeyA', () => (me()?.x ?? Infinity) < 18.5);
-      await walk(page, 'KeyW', seenText('E: Vault'));
-      await page.keyboard.press('KeyE');
+      await walk(page, 'KeyW', seenText('G: Vault'));
+      await page.keyboard.press('KeyG');
       await expect.poll(() => seen.location).toBe(Location.vault);
-      await walk(page, 'KeyW', seenText('E: Open the chest'));
-      await page.keyboard.press('KeyE');
+      await walk(page, 'KeyW', seenText('G: Open the chest'));
+      await page.keyboard.press('KeyG');
       await expect(chest).toBeVisible();
     }
 
@@ -64,15 +64,15 @@ for (const [width, height] of [
     await expect(chest).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
     await page.screenshot({ path: info.outputPath('vault.png') });
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyG');
     await expect(chest).toBeVisible();
     // Walking away closes it, and the well leads back to town.
-    await walk(page, 'KeyS', seenText('E: Wellrim'));
+    await walk(page, 'KeyS', seenText('G: Wellrim'));
     await expect(chest).toBeHidden();
 
     // Ctrl and a click move an item to the chest and back at once.
-    await walk(page, 'KeyW', seenText('E: Open the chest'));
-    await page.keyboard.press('KeyE');
+    await walk(page, 'KeyW', seenText('G: Open the chest'));
+    await page.keyboard.press('KeyG');
     const quickly = { modifiers: ['Control'] as 'Control'[] };
     await chest.getByRole('button', pickaxe).click(quickly);
     await expect(backpack.getByRole('button', pickaxe)).toBeVisible();

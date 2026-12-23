@@ -44,9 +44,9 @@ test('a party goes from town to the Outlands together', async ({ browser }, info
 
   for (const { page, seen } of [ann, bob]) {
     await page.keyboard.down('KeyW');
-    await expect(page.getByText('E: Outlands')).toBeVisible();
+    await expect(page.getByText('G: Outlands')).toBeVisible();
     await page.keyboard.up('KeyW');
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyG');
     await expect.poll(() => seen.location).toBe(Location.outlands);
   }
   for (const { seen } of [ann, bob])

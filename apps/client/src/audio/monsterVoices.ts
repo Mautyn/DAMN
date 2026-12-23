@@ -389,6 +389,131 @@ export const VOICES: Record<MonsterName, Voice> = {
     ],
   },
 
+  // Sunken Crypt
+  /** Hollow armour full of water. */
+  'drowned-knight': {
+    hurt: [...clang(480, 0.18, 0.4), splash(0.1, 0.4), ...bubbles([240, 320])],
+    death: [
+      slide('square', 160, 60, 0.5, 0.6, { tremble: 19 }),
+      ...bubbles([320, 260, 300, 200], 0.09),
+      ...after(0.4, ...clang(420, 0.4, 0.6), thud(0.2, 0.8)),
+      ...after(0.6, ...clang(510, 0.25, 0.3)),
+    ],
+  },
+  /** Slurps, and is squashed. */
+  leech: {
+    hurt: [slide('noise', 1500, 4200, 0.12, 0.5), slide('triangle', 210, 390, 0.12, 1.1)],
+    death: [
+      slide('triangle', 380, 130, 0.25, 1.1, { tremble: 27 }),
+      ...after(0.22, splash(0.3, 0.9), flesh(0.8), ...bubbles([230, 170, 200], 0.08)),
+    ],
+  },
+  /** Even her pain sounds like a song. */
+  rusalka: {
+    hurt: [
+      slide('triangle', 880, 780, 0.1, 1),
+      ...after(0.09, slide('triangle', 1040, 830, 0.15, 1, { tremble: 12 })),
+    ],
+    death: [
+      slide('triangle', 1040, 930, 0.18, 1),
+      ...after(0.17, slide('triangle', 930, 780, 0.18, 1)),
+      ...after(0.34, slide('triangle', 780, 290, 0.6, 1, { tremble: 10 })),
+      ...after(0.6, splash(0.35, 0.6), ...bubbles([520, 430, 350], 0.09)),
+    ],
+  },
+  /** A belch from the bottom of a river, and the tail that slaps the floor. */
+  catfish: {
+    hurt: [splash(0.14), slide('square', 80, 118, 0.22, 0.8, { tremble: 29 })],
+    death: [
+      slide('square', 135, 42, 0.8, 0.9, { tremble: 23 }),
+      ...bubbles([170, 230, 140, 190], 0.13),
+      ...after(0.55, thud(0.16, 1.1), splash(0.15, 0.8)),
+      ...after(0.8, thud(0.16, 0.9), splash(0.15, 0.6)),
+      ...after(1.1, thud(0.3, 1.2), splash(0.4, 0.9)),
+    ],
+  },
+
+  // Striga's Nest
+  /** Squeaks at the edge of hearing. */
+  bat: {
+    hurt: series('pulse', [2300, 2700], 0.06, 0.5, 0.8),
+    death: [
+      ...series('pulse', [2500, 2900, 2400], 0.07, 0.5, 0.8),
+      ...after(0.2, slide('pulse', 2600, 700, 0.3, 0.5, { tremble: 31 })),
+      ...after(0.25, ...series('noise', [4600, 3800, 3000], 0.07, 0.6)),
+    ],
+  },
+  /** Hoots, and screeches when it falls. */
+  strix: {
+    hurt: [slide('triangle', 470, 390, 0.18, 1.2, { tremble: 21 }), rustle(0.12, 0.4)],
+    death: [
+      slide('triangle', 430, 400, 0.14, 1.2),
+      ...after(0.17, slide('pulse', 1200, 420, 0.45, 0.6, { tremble: 26 })),
+      ...after(0.3, ...series('noise', [4400, 3700, 3000, 2300], 0.09, 0.6)),
+      ...after(0.65, thud(0.18, 0.7)),
+    ],
+  },
+  /** Too weak to scream. Thanks for the end with a sigh. */
+  thrall: {
+    hurt: [flesh(0.6), slide('triangle', 260, 200, 0.2, 1.2, { tremble: 10 })],
+    death: [
+      flesh(),
+      slide('triangle', 270, 310, 0.2, 1.1),
+      ...after(0.18, slide('triangle', 310, 120, 0.6, 1.1, { tremble: 8 })),
+      slide('noise', 2500, 900, 0.7, 0.3),
+      ...after(0.7, thud(0.2, 0.9), ...rattle([800, 620], 0.07)),
+    ],
+  },
+  'elder-striga': resize(striga, 1.25),
+
+  // Bottom of the Well
+  /** Giggles and bleats, a very small devil. */
+  imp: {
+    hurt: series('square', [620, 740], 0.07, 0.5, 0.8),
+    death: [
+      ...series('square', [700, 820, 640], 0.07, 0.5, 0.8),
+      ...after(0.22, slide('square', 760, 170, 0.35, 0.6, { tremble: 24 })),
+      ...after(0.45, crackle(0.3, 0.6)),
+    ],
+  },
+  /** Barks, and its fire goes out. */
+  hellhound: {
+    hurt: [slide('square', 260, 150, 0.12, 0.9, { tremble: 40 }), crackle(0.14, 0.5)],
+    death: [
+      slide('square', 280, 170, 0.12, 0.9, { tremble: 40 }),
+      ...after(0.13, slide('pulse', 620, 190, 0.45, 0.6, { decay: 0.3 })),
+      ...after(0.3, crackle(0.5, 0.8), slide('noise', 9000, 2500, 0.5, 0.4, { decay: 0.2 })),
+    ],
+  },
+  /** Coughs up dust under its chains, and drops the pickaxe. */
+  'cursed-digger': {
+    hurt: [
+      slide('noise', 2400, 900, 0.09, 0.8, { decay: 0.04 }),
+      slide('square', 170, 120, 0.16, 0.7),
+      ...rattle([1500, 1750], 0.05, 0.4),
+    ],
+    death: [
+      slide('square', 185, 65, 0.6, 0.7, { tremble: 14 }),
+      ...after(0.25, ...rattle([1700, 1500, 1800, 1400], 0.07, 0.5)),
+      ...after(0.55, ...clang(900, 0.35, 0.6), thud(0.25)),
+    ],
+  },
+  /** A bies whose chains clank with every blow, and break in the end. */
+  'chained-bies': {
+    hurt: [
+      slide('square', 185, 130, 0.22, 0.8, { tremble: 17 }),
+      ...clang(760, 0.14, 0.35),
+      flesh(0.4),
+    ],
+    death: [
+      slide('square', 240, 185, 0.35, 0.8, { tremble: 13 }),
+      ...clang(700, 0.3, 0.5),
+      ...after(0.33, slide('square', 185, 46, 0.8, 0.9, { tremble: 21 })),
+      ...after(0.5, ...rattle([1500, 1300, 1600, 1200, 1400, 1100], 0.08, 0.6)),
+      ...after(1, ...clang(560, 0.4, 0.6), thud(0.35, 1.3)),
+    ],
+  },
+
   // Bosses
   /** The deepest gurgle of all, and his anchor hits the floor. */
   'drowner-king': {

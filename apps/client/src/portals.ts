@@ -1,6 +1,7 @@
 import { portalAt, type PortalState, type Vector } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
+import type { View } from './view.js';
 
 const PICTURE: AnimationName = 'objects/portal/idle';
 const FPS = 5;
@@ -20,13 +21,13 @@ export function createPortals(frames: (name: AnimationName) => Texture[], ground
         return sprite;
       });
     },
-    /** `snap` turns tiles into pixels, time is in seconds. */
-    draw(snap: (tiles: number) => number, time: number) {
+    /** Time in seconds. */
+    draw(view: View, time: number) {
       const list = frames(PICTURE);
-      portals.forEach(({ x, y }, i) => {
+      portals.forEach((portal, i) => {
         const sprite = sprites[i] as Sprite;
         sprite.texture = list[Math.floor(time * FPS) % list.length] as Texture;
-        sprite.position.set(snap(x), snap(y));
+        sprite.position.copyFrom(view.place(portal));
       });
     },
     /** The one the player can enter from here. */

@@ -24,15 +24,18 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Action | Default |
 |---|---|
 | Move | WASD |
+| Turn the camera | Q and E, held; Z turns it back to north |
 | Aim and shoot | mouse, left button held |
 | Class item | space |
 | Drink a health potion | F |
 | Drink a mana potion | V |
 | Teleport to town | R |
-| Interact (portal, storage, loot) | E |
+| Interact (portal, storage, loot) | G |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
+
+The camera turns around the player as far as they like, a full turn in two seconds ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
 Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
@@ -125,27 +128,39 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 |---|---|---|---|---|---|---|
 | One gives | +10 | +5 | +1 | +1 | +0.05 | +1 |
 
-**Limits:** every class can drink 40 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
+**Limits:** every class can drink 100 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
 
 | Class | Health | Mana | Attack | Defence | Speed | Dexterity |
 |---|---|---|---|---|---|---|
-| Warrior | 10 | 4 | 10 | 7 | 3 | 6 |
-| Welldigger | 12 | 4 | 5 | 12 | 3 | 4 |
-| Archer | 5 | 5 | 8 | 4 | 6 | 12 |
-| Shade | 5 | 4 | 8 | 4 | 8 | 11 |
-| Mage | 4 | 10 | 12 | 3 | 4 | 7 |
-| Herbalist | 8 | 12 | 6 | 5 | 4 | 5 |
+| Warrior | 25 | 10 | 25 | 17 | 7 | 16 |
+| Welldigger | 35 | 12 | 15 | 20 | 8 | 10 |
+| Archer | 14 | 14 | 20 | 12 | 14 | 26 |
+| Shade | 14 | 12 | 20 | 12 | 16 | 26 |
+| Mage | 14 | 22 | 26 | 10 | 12 | 16 |
+| Herbalist | 22 | 26 | 16 | 12 | 12 | 12 |
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1600 | 180 | 94 | 81 | 6.55 | 35 |
-| Welldigger | 1515 | 180 | 74 | 86 | 6.35 | 27 |
-| Archer | 846 | 205 | 92 | 29 | 7.3 | 47 |
-| Shade | 1100 | 200 | 89 | 62 | 7.8 | 52 |
-| Mage | 669 | 290 | 116 | 20 | 6.7 | 41 |
-| Herbalist | 871 | 300 | 86 | 30 | 6.8 | 34 |
+| Warrior | 1750 | 210 | 109 | 91 | 6.75 | 45 |
+| Welldigger | 1745 | 220 | 84 | 94 | 6.6 | 33 |
+| Archer | 936 | 250 | 104 | 37 | 7.7 | 61 |
+| Shade | 1190 | 240 | 101 | 70 | 8.2 | 67 |
+| Mage | 769 | 350 | 130 | 27 | 7.1 | 50 |
+| Herbalist | 1011 | 370 | 96 | 37 | 7.2 | 41 |
 
-**Where they drop:** only in the two farthest zones, the Cinderlands and the Blacklands, including their lairs and dungeons. Every participant gets a roll of their own, all six are equally likely, and luck does not matter.
+**Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
+
+| Difficulty | Who | Always one of | Chance of a second one |
+|---|---|---|---|
+| Easy | Upir, Werewolf, Drowner King | speed, dexterity | – |
+| Hard | Bog Hag, Ash Smith, Striga Mother | attack, defence | 25% |
+| Deadly | Bone Priest, Bies of the Well | health, mana | 40% |
+
+Both stats are equally likely, for the second elixir too. So a deadly boss leaves a single one of health or of mana in 60% of kills, two of health in 10%, two of mana in 10% and one of each in 20%.
+
+**Other monsters** leave them only in the two farthest zones, the Cinderlands and the Blacklands, including their lairs and dungeons. All six are equally likely there.
+
+Every participant gets a roll of their own, and luck does not matter.
 
 | Monster | Blacklands | Cinderlands |
 |---|---|---|
@@ -154,13 +169,11 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 | Minion | 0.3% | 0.15% |
 | Leader of a group | 5% | 2.5% |
 | Elite | 10% | 5% |
-| Miniboss | 35% | 17.5% |
-| Boss | 50% | 25% |
 
 - An elixir lies in a bag, where it counts as rare, is picked up like an item and takes a slot of the backpack. It can also wait in the chest of the vault for another character of the account.
 - Once chosen, its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
 - The character window shows next to each stat how many elixirs of it were drunk and how many there can be, and under the mouse both limits of the stat.
-- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any.
+- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any. Tried separately on level 50, 20 fights for each class: a character with all 100 elixirs beats the Bies of the Well alone in 85–100% of fights, in 44 to 144 s, and still loses more than its full HP on the way, so it lives on potions. Without elixirs the Warrior and the Archer never win alone, and the Mage wins 10%.
 
 ### Formulas
 
@@ -344,7 +357,7 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 - They have 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 7 to 16 s ⚑.
 - Their homes are at least 9 tiles apart, about as far as they see, so a player fights one at a time ⚑. There is one per about 260 tiles of ground.
 - The elite of the zone, Koshchei, lives among them.
-- The bies, the mora and the likho still visit the Cinderlands, guard the shrines and live at the Bottom of the Well.
+- The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
 
 ### Projectiles ⚑
 
@@ -391,6 +404,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
+- A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
 - The Great Well has a shingled roof with carved ends, a windlass with a bucket, and runes in its wall that glow in turn ⚑. The same picture stands at every permanent well.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
@@ -462,7 +476,7 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 - The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 6 to 9 times the HP of a regular monster and gives 8 to 12 times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
 - In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 8 to 75 s, and the Herbalist in up to 95 s.
-- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
+- **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top, and a guaranteed elixir, see [Elixirs](#elixirs-). Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
 
@@ -470,15 +484,42 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 ### Dungeons
 
-Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
+Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+Every dungeon is about one monster of the Outlands. Only that monster opens a well to it when it dies in its own zone, and the well stays for 60 s. The boss is its lord, and the monsters inside are its servants or kin. They live in that dungeon and nowhere else. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+
+| Dungeon | Opened by | Chance ⚑ | Its own monsters | Its own elite |
+|---|---|---|---|---|
+| Sunken Crypt | vodyanoy | 30% | drowned knight, leech, rusalka | catfish |
+| Striga's Nest | striga | 4% | bat, strix, thrall | elder striga |
+| Bottom of the Well | great bies | 3% | imp, hellhound, cursed digger | chained bies |
+
+The vodyanoy is a rare elite, while strigas and great bieses are common. With these chances all three wells open about equally often for the number of monsters killed. Strigas that visit the Mire open none.
+
+![Dungeons, who opens them and who lives there](images/dungeon-monsters.png)
+
+| Monster | Designed HP | Way of fighting ⚑ |
+|---|---|---|
+| Drowned knight | 85 | two quick thrusts of a trident, then three tridents at once |
+| Leech | 65 | crawls up and bites twice |
+| Rusalka | 60 | keeps away and sings in waves of three and two that sway |
+| Catfish | 380 | wide fans of six and five bubbles, then a splash all around that turns |
+| Bat | 50 | flutters around and bites often |
+| Strix | 65 | an owl with the face of a striga: three quick feathers, then a fan of four |
+| Thrall | 95 | slow, swings a bone in fans of three from close by |
+| Elder striga | 400 | two fans of claws that close, then a wheel of feathers |
+| Imp | 60 | three sparks at the player, then six all around |
+| Hellhound | 80 | runs up and breathes fire twice |
+| Cursed digger | 95 | throws three bones that come back |
+| Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+
+In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 11 s and the elites 6 to 29 s, about as long as the monsters of the zone.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
-| Sunken Crypt | Deepwood | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Sunken Crypt | Mire | 15 | **Drowner King** | waves, flooding parts of the arena |
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
@@ -497,12 +538,12 @@ Rules of every fight with a boss, all ⚑:
 
 #### Drowner King ⚑
 
-A drowned king with a gold crown, a beard of weeds and an anchor, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, with a gold crown, a beard of weeds, an anchor and the tridents of his master, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
 | Waves | 100–67% | walks after the player: three wide waves with room between the bubbles, each shifted by half of it, three quick volleys of tridents and a ring |
-| Flood | 67–33% | stands in the middle, calls two drowners and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
+| Flood | 67–33% | stands in the middle, calls two drowned knights and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
 | Deluge | below 33% | six arms, then thick rings with a single hole that moves to the side. The floor by the walls and the middle are flooded in turns |
 
 Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and takes 12% of full HP per second, whatever the defence.
@@ -511,7 +552,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -525,7 +566,7 @@ A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels
 
 #### Bies of the Well ⚑
 
-A huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -639,44 +680,52 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 #### Class items
 
-| Class | Model | Tiers | What sets it apart |
-|---|---|---|---|
-| Warrior | War Horn | 0–15 | – |
-| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
-| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
-| Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
-| Warrior | **Aurochs Horn** | 4–11 | +60 health |
-| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
-| Welldigger | Lantern | 0–15 | – |
-| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
-| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
-| Welldigger | **Corpse Light** | 0–6 | +4 defence |
-| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
-| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
-| Archer | Quiver | 0–15 | – |
-| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
-| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
-| Archer | **Raven Quiver** | 0–6 | +8 dexterity |
-| Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
-| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
-| Shade | Cloak | 0–15 | – |
-| Shade | Mask | 2–15 | +6 dexterity, -10 health |
-| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
-| Shade | **Mist Cloak** | 0–6 | +0.3 speed |
-| Shade | **Likho’s Mask** | 4–11 | +6 attack |
-| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
-| Mage | Tome | 0–15 | – |
-| Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
-| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
-| Mage | **Black Tome** | 0–6 | +5 attack |
-| Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
-| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
-| Herbalist | Censer | 0–15 | – |
-| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
-| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
-| Herbalist | **Widow’s Censer** | 0–6 | +30 health |
-| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed |
-| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast |
+Every rare class item, and every class item that is part of a set, does something more when used, and its use looks different: other pictures, other colours, a ring that shows how far the special reaches, and a mark on every monster it strikes. The numbers are all ⚑:
+
+- **Damage** in the table `SPECIALS` is a base like that of the class items and grows with the tier. Shares and times are the same in every tier.
+- **It costs no extra mana.** Whatever works every second or all the time ends with the effect of the item, so an attack of the Shade ends it too. Using the item again does not double it.
+- **Around what:** the spot of an aimed item, otherwise the user. The specials of sets always work around the user.
+- **Bosses and minibosses** cannot be held in place or pushed, but everything else works on them.
+- **Allies** of a horn see the ordinary look, because the special works only around its user.
+
+| Class | Model | Tiers | What sets it apart | Special |
+|---|---|---|---|---|
+| Warrior | War Horn | 0–15 | – | – |
+| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence | – |
+| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity | – |
+| Warrior | **Horn of the Hunt** | 0–6 | +4 attack | Ghost hounds bite 2 monsters within 5 tiles every second |
+| Warrior | **Aurochs Horn** | 4–11 | +60 health | A stampede hurts and pushes away monsters within 3 tiles |
+| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity | Lightning strikes 3 monsters within 6 tiles every second |
+| Welldigger | Lantern | 0–15 | – | – |
+| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence | – |
+| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed | – |
+| Welldigger | **Corpse Light** | 0–6 | +4 defence | Lost souls restore 2% health for each monster within 4 tiles, up to 8% |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence | Wisps lead you 20% faster |
+| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence | A ring of fire burns monsters within 3 tiles every second |
+| Archer | Quiver | 0–15 | – | – |
+| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed | – |
+| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health | – |
+| Archer | **Raven Quiver** | 0–6 | +8 dexterity | Ravens bring 2 mana for each monster hit, up to 8 |
+| Archer | **Hunter’s Trophy** | 4–11 | +6 attack | Traps hold monsters within 2 tiles for 1 s |
+| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack | The last star hurts all monsters within 2 tiles |
+| Shade | Cloak | 0–15 | – | – |
+| Shade | Mask | 2–15 | +6 dexterity, -10 health | – |
+| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence | – |
+| Shade | **Mist Cloak** | 0–6 | +0.3 speed | The mist restores 6% health |
+| Shade | **Likho’s Mask** | 4–11 | +6 attack | The evil eye makes monsters within 4 tiles take 15% more damage for 4 s |
+| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity | A flock of ravens hurts monsters within 3 tiles |
+| Mage | Tome | 0–15 | – | – |
+| Mage | Scroll | 2–15 | +6 dexterity, -1 defence | – |
+| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed | – |
+| Mage | **Black Tome** | 0–6 | +5 attack | Hands of the dead slow monsters within 2 tiles by 35% |
+| Mage | **Eye in a Jar** | 4–11 | +9 dexterity | The eye stops monsters within 2 tiles for 1 s |
+| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health | Skulls hunt 3 monsters within 4 tiles every second |
+| Herbalist | Censer | 0–15 | – | – |
+| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health | – |
+| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity | – |
+| Herbalist | **Widow’s Censer** | 0–6 | +30 health | Poisonous smoke hurts monsters within 3 tiles every second |
+| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed | The dance makes you and allies 15% faster |
+| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast | A spring restores 10% health to you and allies |
 
 #### Armour
 
@@ -720,7 +769,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 ### Bosses and shared rules
 
 - **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
-- **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
+- **Guaranteed boss reward:** a basic item of the dungeon's top tier, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
 
@@ -734,6 +783,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 | Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
 | Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
 
+- **The class item of a set** has a special of the set, also when worn alone ⚑. Drowned Crown: “Cold water slows monsters within 4 tiles of you by 35%”. Mother’s Talons: “Talons tear monsters within 3 tiles of you”. Curse of the Well: “The curse burns 3 monsters within 5 tiles of you every second”. See [Class items](#class-items-1).
 - **The wave** starts at the player, wherever the class item is aimed, and reaches 4 tiles ⚑. A monster it pushes does not attack for those 0.3 s. Bosses and minibosses are too heavy for it.
 - **Every 10th hit** counts hits on all monsters together, also those of the class item. Hits without the bonus do not count.
 - **+8% damage** also applies to the class item.
@@ -789,7 +839,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
-7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
+7. Settings: separate music and effects volume, keys, other players' projectiles.
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 
@@ -829,10 +879,13 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
+  - Only the mark on a monster struck by a special is drawn over that monster, for 0.35 s and still below all projectiles ⚑.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
   - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
+  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
+  - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.

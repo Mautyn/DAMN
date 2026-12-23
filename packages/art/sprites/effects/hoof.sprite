@@ -1,0 +1,32 @@
+# Dust under the hooves of the stampede of the Aurochs Horn.
+size 8 8
+
+frame fly-0
+........
+........
+..aaaa..
+..aaaa..
+aaaaaaaa
+aaaaaaaa
+..9999..
+..9999..
+
+frame fly-1
+..aaaa..
+..aaaa..
+aaaaaaaa
+aaaaaaaa
+aa9999aa
+aa9999aa
+........
+........
+
+frame fly-2
+aa....aa
+aa....aa
+........
+........
+99....99
+99....99
+........
+........

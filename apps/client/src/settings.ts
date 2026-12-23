@@ -6,10 +6,13 @@ export const DEFAULT_KEYS = {
   left: 'KeyA',
   down: 'KeyS',
   right: 'KeyD',
+  rotateLeft: 'KeyQ',
+  rotateRight: 'KeyE',
+  resetView: 'KeyZ',
   item: 'Space',
   healthPotion: 'KeyF',
   manaPotion: 'KeyV',
-  interact: 'KeyE',
+  interact: 'KeyG',
   teleport: 'KeyR',
   character: 'KeyI',
   party: 'KeyP',
@@ -27,7 +30,6 @@ export interface Settings {
   keys: Keys;
   /** The projectiles of other players. */
   projectiles: boolean;
-  shake: boolean;
 }
 
 /** These close windows and move between controls, so they cannot be bound. */
@@ -40,7 +42,6 @@ const defaults = (): Settings => ({
   effects: 0.8,
   keys: { ...DEFAULT_KEYS },
   projectiles: false,
-  shake: true,
 });
 
 /** Takes over whatever is valid, because the stored text may be old or edited by hand. */
@@ -58,12 +59,14 @@ function parse(text: string | null): Settings {
     const value = stored[name];
     if (typeof value === 'number' && value >= 0 && value <= 1) settings[name] = value;
   }
-  for (const name of ['projectiles', 'shake'] as const) {
-    const value = stored[name];
-    if (typeof value === 'boolean') settings[name] = value;
-  }
+  if (typeof stored.projectiles === 'boolean') settings.projectiles = stored.projectiles;
+  const keys = (stored.keys ?? {}) as Partial<Keys>;
+  // E was the default for interacting before the camera could turn. All keys are stored together,
+  // so nobody chose it and it would only take E away from the camera.
+  const isOlder = !keys.rotateRight && keys.interact === 'KeyE';
   for (const action of Object.keys(DEFAULT_KEYS) as Action[]) {
-    const code = (stored.keys as Partial<Keys> | undefined)?.[action];
+    if (isOlder && action === 'interact') continue;
+    const code = keys[action];
     // Like when the player chooses it, so that two actions never share a key. An action added after
     // the keys were stored may find its default taken.
     if (typeof code === 'string' && !RESERVED_KEYS.includes(code))

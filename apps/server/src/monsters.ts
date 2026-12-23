@@ -112,6 +112,8 @@ export interface Monster extends EntityState {
   pace: number;
   /** Where something is pushing it, as a vector of length 1, and for how many more ticks. */
   pushed: Vector & { ticks: number };
+  /** The share of damage it takes on top of the usual, for this many ticks. */
+  exposed: { share: number; ticks: number };
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
@@ -146,6 +148,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     charge: null,
     pace: 1,
     pushed: { x: 0, y: 0, ticks: 0 },
+    exposed: { share: 0, ticks: 0 },
   };
   group.add(monster);
   return monster;
@@ -193,10 +196,28 @@ export function lose(monster: Monster, ticks: number) {
   monster.rest = ticks;
 }
 
+/** Whether nothing can push or hold it. */
+const isHeavy = ({ species: { rank } }: Monster) => rank === 'boss' || rank === 'miniboss';
+
+/** Keeps a monster in place without attacking, unless it is too heavy. Returns whether it worked. */
+export function hold(monster: Monster, ticks: number) {
+  if (isHeavy(monster)) return false;
+  monster.pushed = { x: 0, y: 0, ticks };
+  return true;
+}
+
+/** Makes a monster take more damage for a while. A weaker effect never replaces a stronger one. */
+export function expose(monster: Monster, share: number, ticks: number) {
+  if (monster.exposed.ticks === 0 || share >= monster.exposed.share)
+    monster.exposed = { share, ticks };
+}
+
+/** The multiplier of the damage a monster takes. */
+export const damageTakenBy = ({ exposed }: Monster) => (exposed.ticks > 0 ? 1 + exposed.share : 1);
+
 /** Pushes a monster away from a spot, unless it is too heavy. That alone does not rouse it. */
 export function push(monster: Monster, from: Vector) {
-  const { rank } = monster.species;
-  if (rank === 'boss' || rank === 'miniboss') return;
+  if (isHeavy(monster)) return;
   const away = distance(monster, from);
   // On the very same spot each of them picks its own direction.
   const direction =
@@ -207,11 +228,12 @@ export function push(monster: Monster, from: Vector) {
 }
 
 /**
- * Runs one tick of healing, which a fight or a chase stops. At full health the monster forgets who
+ * Runs one tick of what wears off by itself. Healing is a part of it, which a fight or a chase stops. At full health the monster forgets who
  * hurt it.
  */
 export function recover(monster: Monster) {
   if (monster.sore > 0) monster.sore--;
+  if (monster.exposed.ticks > 0) monster.exposed.ticks--;
   const { state, hp, maxHp, sore } = monster;
   if (hp === maxHp || sore > 0 || (state !== 'idle' && state !== 'return')) return;
   monster.hp = Math.min(maxHp, hp + (maxHp * HEALING) / TICKS_PER_SECOND);
