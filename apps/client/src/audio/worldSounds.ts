@@ -20,6 +20,8 @@ import type { TrackName } from './music.js';
  */
 export const HEARING = 13;
 const MAX_PAN = 0.7;
+/** Ticks between two sounds of the sack of a running treasurer. */
+const JINGLE_TICKS = 8;
 /** Loot is never quieter than this, however far away its monster died. */
 const MIN_LOOT_VOLUME = 0.6;
 /** Thorns are quiet, because they grow every second. */
@@ -172,9 +174,15 @@ export function createWorldSounds(
             const monster = MONSTER_NAMES.get(before.kind);
             // The HP of players is secret, and those who are gone have only left.
             if (!monster) continue;
+            // A monster without health is getting away, and has not died when it is gone.
+            if (before.health === 0) continue;
             if (!after) heard.push({ name: `${monster}-death`, at: before });
+            else if (after.health === 0) heard.push({ name: 'escape', at: after });
             else if (after.health < before.health)
               heard.push({ name: `${monster}-hurt`, at: after });
+            const hasMoved = after && (after.x !== before.x || after.y !== before.y);
+            if (monster === 'treasurer' && hasMoved && message.tick % JINGLE_TICKS === 0)
+              heard.push({ name: 'jingle', at: after });
           }
           known = now;
           // Nearest first, because not all of them may fit.

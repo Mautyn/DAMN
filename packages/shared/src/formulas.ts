@@ -95,6 +95,7 @@ export function xpShare({ rank, hp }: Pick<Species, 'rank' | 'hp'>) {
     case 'elite':
     case 'miniboss':
     case 'boss':
+    case 'runaway':
       return hp / REGULAR_HP;
     case 'leader':
       return 3;

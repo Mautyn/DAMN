@@ -15,7 +15,9 @@ type CommonEffect =
   | 'explosion'
   | 'slam'
   | 'blink'
-  | 'drink';
+  | 'drink'
+  | 'jingle'
+  | 'escape';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -125,6 +127,35 @@ export const EFFECTS: Record<EffectName, Effect> = {
       volume: 1,
     })),
     peak: 0.3,
+    limit: 1,
+  },
+  // The sack of a treasurer, with every few steps he takes.
+  jingle: {
+    notes: [3100, 3900, 3500, 4400].map((frequency, i) => ({
+      wave: 'triangle',
+      frequency,
+      at: i * 0.045,
+      seconds: 0.12,
+      volume: 1 - i * 0.15,
+      decay: 0.03,
+    })),
+    peak: 0.2,
+    limit: 2,
+  },
+  // He giggles and drops into his hole.
+  escape: {
+    notes: [
+      ...[620, 740, 660, 780].map((frequency, i): Note => ({
+        wave: 'pulse',
+        frequency,
+        slideTo: frequency * 0.8,
+        at: i * 0.09,
+        seconds: 0.08,
+        volume: 0.7,
+      })),
+      { wave: 'triangle', frequency: 500, slideTo: 60, at: 0.36, seconds: 0.35, volume: 1.2 },
+    ],
+    peak: 0.4,
     limit: 1,
   },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },

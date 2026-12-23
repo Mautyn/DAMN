@@ -224,6 +224,7 @@ export const Kind = {
   'deathless-king': 109,
   firebird: 53,
   chernobog: 54,
+  treasurer: 121,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
@@ -233,7 +234,10 @@ export interface EntityState {
   kind: Kind;
   x: number;
   y: number;
-  /** The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. */
+  /**
+   * The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. The dead
+   * are not sent, so a monster with 0 is one that gets away.
+   */
   health: number;
   /** Only players have one. */
   class?: ClassId;
