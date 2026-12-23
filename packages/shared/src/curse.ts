@@ -36,3 +36,12 @@ export const FRAILTY = 1.2;
 export const HASTE = 1.2;
 /** The multiplier of how far a player sees in `darkness`. */
 export const DARKNESS = 0.5;
+/** The part of the healing from class items and equipment that every curse takes away. */
+const HEALING_LOST = 0.12;
+
+/**
+ * What is left of that healing under these curses. Without this whoever heals well would never have
+ * to stop on the way down.
+ */
+export const healingUnder = (curses: readonly CurseId[]) =>
+  Math.max(0, 1 - HEALING_LOST * curses.length);

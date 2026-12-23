@@ -7,6 +7,7 @@ import {
   FLOOD_DAMAGE,
   FRAILTY,
   gainXp,
+  healingUnder,
   healOnHitsOf,
   healOnKillOf,
   HITS_TO_HEAL,
@@ -126,7 +127,7 @@ export function countHit(player: Player) {
 function restore(player: Player, health: number, power = 0) {
   if (player.isDead) return;
   const { hp, mana } = playerStats(player);
-  player.hp = Math.min(hp, player.hp + hp * health);
+  player.hp = Math.min(hp, player.hp + hp * health * healingUnder(player.curses));
   player.mana = Math.min(mana, player.mana + mana * power);
 }
 

@@ -1,6 +1,7 @@
 import {
   carriableOf,
   CURSES,
+  healingUnder,
   isDungeon,
   LOCATION_NAMES,
   type DescentState,
@@ -52,7 +53,10 @@ export function createDescent() {
     root.replaceChildren(
       ...(depth > 0 ? [el('h2', 'title', `Depth ${depth}`)] : []),
       ...(curses.length > 0
-        ? [el('p', 'worse', `Curses: ${curses.map((id) => CURSES[id].name).join(', ')}`)]
+        ? [
+            el('p', 'worse', `Curses: ${curses.map((id) => CURSES[id].name).join(', ')}`),
+            el('p', 'muted', `Healing: ${Math.round(100 * healingUnder(curses))}%`),
+          ]
         : []),
       ...(reward.length > 0 ? [el('h3', '', 'Your reward'), el('div', 'reward', ...icons)] : []),
       ...(isCleared
