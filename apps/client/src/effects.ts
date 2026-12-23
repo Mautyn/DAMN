@@ -33,7 +33,7 @@ const FILL_ALPHA = 130;
 const OTHERS_ALPHA = 0.5;
 
 /** A circle made of blocks. One texture pixel per block. */
-function createArea(radius: number, edge: Colour, fill?: Colour) {
+export function createArea(radius: number, edge: Colour, fill?: Colour) {
   const size = 2 * Math.round((radius * TILE) / BLOCK);
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
