@@ -672,8 +672,8 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 3.6,
     distance: 3.5,
     pattern: [
-      fan(6, 0.35, { ...BUBBLE, range: 8, pause: 1 }),
-      fan(5, 0.35, { ...BUBBLE, range: 8, pause: 1.3 }),
+      fan(6, 0.35, { look: Look.bubble, motion: Motion.settle, range: 8, pause: 1 }),
+      fan(5, 0.35, { look: Look.bubble, motion: Motion.settle, range: 8, pause: 1.3 }),
       ring(14, { motion: Motion.swirl, speed: 4.5, pause: 1.8 }),
     ],
   },
