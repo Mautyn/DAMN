@@ -18,43 +18,36 @@ Every merge to `main` builds an image and publishes it to GHCR. Until the `DEPLO
 
 The steps below are done once.
 
-## 1. VPS
+## 1. Machine
 
-Ubuntu 24.04, roughly 2 vCPU and 4 GB RAM. As root:
+Ubuntu 24.04 with roughly 2 vCPU and 4 GB RAM, x86 or ARM. TCP 80, TCP 443 and UDP 443 must be open to the internet.
+
+### Oracle Cloud Always Free
+
+As of 2026-12-23, [the free limit](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm) is 2 ARM cores, 12 GB RAM and 200 GB of disk, in the home region of the account.
+
+1. Compute → Instances → Create instance.
+   - Image: Canonical Ubuntu 24.04.
+   - Shape: Ampere, `VM.Standard.A1.Flex`, 2 OCPU and 4 GB. The free `VM.Standard.E2.1.Micro` is too weak.
+   - Networking: a new virtual cloud network with a public subnet and a public IPv4 address.
+   - SSH keys: generate a pair and save the private key.
+2. In the subnet's security list add ingress rules from `0.0.0.0/0` for TCP 80, TCP 443 and UDP 443.
+
+"Out of host capacity" means that the region has no free machines at the moment: try another availability domain or try later.
+
+Oracle may reclaim a free machine if over 7 days its processor, network and memory all stay below 20%. The machine has 4 GB rather than 12 so that the game uses a larger part of its memory, but that is no guarantee.
+
+## 2. Setup script
+
+Log in with `ssh -i KEY_FILE ubuntu@IP_ADDRESS` (`root` with other providers) and run:
 
 ```bash
-curl -fsSL https://get.docker.com | sh
+curl -fsSL https://raw.githubusercontent.com/Mautyn/DAMN/main/infra/setup.sh | sudo bash -s -- well-damn.pl
 ```
 
-```bash
-useradd -m -s /bin/bash -G docker deploy && install -d -o deploy -g deploy /opt/damn /home/deploy/.ssh -m 700
-```
-
-```bash
-ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
-```
-
-The database password is generated on the server and is not needed anywhere else:
-
-```bash
-(umask 077; printf 'DOMAIN=well-damn.pl\nPOSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > /opt/damn/.env) && chown deploy: /opt/damn/.env
-```
+`infra/setup.sh` installs Docker, creates the `deploy` user and a random database password, and prints the values for step 4. Running it again replaces the deployment key, but not the password.
 
 The `deploy` user is in the `docker` group, so it effectively has root access. Protect its key accordingly.
-
-## 2. Deployment key
-
-On your own computer:
-
-```bash
-ssh-keygen -t ed25519 -N '' -C damn-deploy -f damn-deploy
-```
-
-Append the contents of `damn-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the server, then as root:
-
-```bash
-chown deploy: /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
-```
 
 ## 3. DNS at nazwa.pl
 
@@ -65,15 +58,16 @@ Caddy obtains the HTTPS certificate by itself once DNS points to the server.
 
 ## 4. GitHub settings
 
-Settings → Secrets and variables → Actions:
+Settings → Secrets and variables → Actions. The script printed all the values:
 
 | Kind | Name | Value |
 |---|---|---|
-| Secret | `DEPLOY_SSH_KEY` | the full contents of the private file `damn-deploy` |
-| Variable | `DEPLOY_KNOWN_HOSTS` | the output of `ssh-keyscan -t ed25519 IP_ADDRESS` |
-| Variable | `DEPLOY_HOST` | the server's IP address, same as above |
+| Secret | `DEPLOY_SSH_KEY` | the private deployment key, all lines |
+| Variable | `DEPLOY_KNOWN_HOSTS` | the server's address and its public key |
+| Variable | `DEPLOY_DOMAIN` | the domain, `well-damn.pl` if not set |
+| Variable | `DEPLOY_HOST` | the server's IP address |
 
-Set `DEPLOY_HOST` last, because it turns deployments on.
+Set `DEPLOY_HOST` last, because it turns deployments on. Then Actions → CI → Run workflow on `main`, or merge anything.
 
 ## Rolling back
 

@@ -59,8 +59,27 @@ for (const [width, height] of [
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Equip' }).click();
     await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+  });
 
-    // The same by dragging: to the backpack, back again, and onto the ground.
+// A test of its own, because the slowest machines of CI have no time for both in one.
+for (const [width, height] of [
+  [1280, 720],
+  [640, 400],
+] as const)
+  test(`items can be dragged and are saved in ${width} × ${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    const seen = watch(page);
+    await signInToPlay(page.context());
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+
+    const equipment = page.getByRole('group', { name: 'Equipment' });
+    const backpack = page.getByRole('group', { name: 'Backpack' });
+    const item = page.getByRole('article');
+    const pickaxe = { name: 'Worn Pickaxe' };
+    const prompt = page.getByText('E: Take');
+
+    // To the backpack, back again, and onto the ground.
     const free = backpack.getByRole('button', { name: 'Empty backpack slot' });
     await equipment.getByRole('button', pickaxe).dragTo(free.last());
     await expect(backpack.getByRole('button').last()).toHaveAccessibleName('Worn Pickaxe');
