@@ -712,7 +712,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
 - **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
-- **Menu:** the login form stands next to the well with the fight. The screens after it have a darker background without them.
+- **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The screens after it have a dark background without them.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
 - **Empty equipment slots** show the silhouette of what belongs there: the basic weapon and class item of the class, armour or a ring. Backpack and chest slots take anything, so they stay blank.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
