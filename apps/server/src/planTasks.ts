@@ -305,6 +305,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Bots fight every monster on every level and report what is too easy or too hard.',
   },
   {
+    id: 'ten-dungeons',
+    status: 'done',
+    title: 'Ten more dungeons',
+    text: 'Two more in every zone. Each opens from a monster of that zone and has monsters and a boss of its own that live nowhere else.',
+  },
+  {
     id: 'dungeon-exploration',
     status: 'done',
     title: 'Dungeons to explore',

@@ -152,9 +152,9 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Difficulty | Who | Always one of | Chance of a second one |
 |---|---|---|---|
-| Easy | Upir, Werewolf, Drowner King | speed, dexterity | – |
-| Hard | Bog Hag, Ash Smith, Striga Mother | attack, defence | 25% |
-| Deadly | Bone Priest, Bies of the Well | health, mana | 40% |
+| Easy | Upir, Werewolf, Straw King, Grave Glutton, Amanita Queen, Drowner King | speed, dexterity | – |
+| Hard | Bog Hag, Ash Smith, Elder Oak, Great Weaver, Lantern Keeper, Lady Midday, Striga Mother | attack, defence | 25% |
+| Deadly | Bone Priest, Zmey Gorynych, Mother of Nightmares, Koshchei the Undying, Bies of the Well, both secret bosses | health, mana | 40% |
 
 Both stats are equally likely, for the second elixir too. So a deadly boss leaves a single one of health or of mana in 60% of kills, two of health in 10%, two of mana in 10% and one of each in 20%.
 
@@ -376,7 +376,7 @@ A projectile has a look and a motion, and any weapon, monster or boss can combin
 | Boomerang | there and back along one line | Koshchei, Welldigger |
 | Loop | out on one side and back on the other | noon witch |
 
-Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls.
+Members of a group shoot like the regular monster they resemble, and the monsters of a dungeon mostly like the one that opens it. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls.
 
 The colour of a projectile fits whoever shoots it. All of them share an almost white core in a vivid ring, and nothing else in the game has these colours, so the brightness says that it hurts, and the shape and the colour say who shoots:
 
@@ -490,15 +490,31 @@ Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance 
 
 Every dungeon is about one monster of the Outlands. Only that monster opens a well to it when it dies in its own zone, and the well stays for 60 s. The boss is its lord, and the monsters inside are its servants or kin. They live in that dungeon and nowhere else. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
 
-| Dungeon | Opened by | Chance ⚑ | Its own monsters | Its own elite |
-|---|---|---|---|---|
-| Sunken Crypt | vodyanoy | 30% | drowned knight, leech, rusalka | catfish |
-| Striga's Nest | striga | 4% | bat, strix, thrall | elder striga |
-| Bottom of the Well | great bies | 3% | imp, hellhound, cursed digger | chained bies |
+There are 13 dungeons: two in the Meadows, two in the Deepwood, and three in each of the other zones.
 
-The vodyanoy is a rare elite, while strigas and great bieses are common. With these chances all three wells open about equally often for the number of monsters killed. Strigas that visit the Mire open none.
+| Dungeon | Zone | Opened by | Chance ⚑ | Its own monsters | Its own elite |
+|---|---|---|---|---|---|
+| Ghoul Warren | Meadows | ghoul | 4% | grave worm, gnawer, bone hound | corpse eater |
+| Harvest Barn | Meadows | scarecrow | 30% | straw doll, barn rat, rotten pumpkin | thresher |
+| Spore Hollow | Deepwood | toadstool | 4% | sporeling, puffball, rot beetle | mould knight |
+| Rootwood | Deepwood | leshy | 4% | root crawler, acorn sprite, bark wolf | thorn stag |
+| Sunken Crypt | Mire | vodyanoy | 30% | drowned knight, leech, rusalka | catfish |
+| Kikimora’s Loom | Mire | kikimora | 4% | spindle spider, cocoon, spinner | web widow |
+| Lantern Fen | Mire | wisp | 4% | lost soul, bog pilgrim, fen moth | ferryman |
+| Noonday Field | Cinderlands | noon witch | 4% | wheat wraith, locust, burnt reaper | dusk witch |
+| Dragon’s Hoard | Cinderlands | zmey | 30% | whelp, salamander, charred knight | wyvern |
+| Striga's Nest | Cinderlands | striga | 4% | bat, strix, thrall | elder striga |
+| House of Nightmares | Blacklands | great mora | 3% | sleepwalker, night hand, dream eater | night mare |
+| Deathless Treasury | Blacklands | Koshchei | 30% | deathless guard, grave hare, iron duck | mimic |
+| Bottom of the Well | Blacklands | great bies | 3% | imp, hellhound, cursed digger | chained bies |
 
-![Dungeons, who opens them and who lives there](images/dungeon-monsters.png)
+The scarecrow, the vodyanoy, the zmey and Koshchei are rare elites, while the others are common. With these chances all wells of a zone open about equally often for the number of monsters killed. A monster that visits another zone opens none there.
+
+Each dungeon is built of what belongs to its lord: the barn of logs and hay, the warren of earth and bones, the hollow and the rootwood of roots, the loom of planks and cobwebs, the field of stubble and sheaves, the hoard of scorched brick and gold, the last two of palace walls, with beds and candles or with golden knights ⚑.
+
+![The first three dungeons, who opens them and who lives there](images/dungeon-monsters.png)
+
+![The other ten dungeons with their monsters and bosses](images/new-dungeons.png)
 
 | Monster | Designed HP | Way of fighting ⚑ |
 |---|---|---|
@@ -514,6 +530,46 @@ The vodyanoy is a rare elite, while strigas and great bieses are common. With th
 | Hellhound | 80 | runs up and breathes fire twice |
 | Cursed digger | 95 | throws three bones that come back |
 | Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+| Straw doll | 60 | throws a sickle, and a second one that comes back around |
+| Barn rat | 55 | runs up, bites twice and catches its breath |
+| Rotten pumpkin | 85 | hops about slowly and spits its light in all directions |
+| Thresher | 290 | beats with a flail all around, twice, and then straight ahead |
+| Grave worm | 80 | hardly crawls, but spits far |
+| Gnawer | 60 | a ghoul that is still quick |
+| Bone hound | 60 | fetches the bones that it throws |
+| Corpse eater | 320 | belches twice, and what it ate flies all around |
+| Sporeling | 55 | a toadstool that can run, with spores that hang behind it |
+| Puffball | 80 | bursts, swells again and bursts in between |
+| Rot beetle | 95 | horns that close like tongs |
+| Mould knight | 340 | three cuts of a sword, then the mushroom inside shakes itself |
+| Root crawler | 85 | sends thorns along the ground to both sides at once |
+| Acorn sprite | 50 | keeps away and throws a handful at a time |
+| Bark wolf | 70 | bites, and leaves splinters behind |
+| Thorn stag | 350 | lowers its antlers twice, then stamps until thorns come up |
+| Spindle spider | 65 | quick needles, and a thread to both sides |
+| Cocoon | 95 | cannot go farther than its thread, and struggles |
+| Spinner | 65 | pecks like a kikimora, and her spindle comes back |
+| Web widow | 390 | weaves a net in the air twice, and bites through it |
+| Lost soul | 60 | floats after the player and moans |
+| Bog pilgrim | 95 | slow, strikes the mud with a staff |
+| Fen moth | 50 | flutters far away and shakes dust from its wings |
+| Ferryman | 400 | two strokes of a pole that make waves, then the light of a lantern |
+| Wheat wraith | 70 | ears of wheat as sharp as sickles |
+| Locust | 50 | never still, bites often |
+| Burnt reaper | 95 | swings a scythe slowly, and the embers fly on |
+| Dusk witch | 400 | sickles out and back, then the last light of the day in a wheel |
+| Whelp | 60 | learns to breathe fire, one puff at a time |
+| Salamander | 80 | shakes the embers off its back |
+| Charred knight | 100 | cuts twice, then a third, heavier blow |
+| Wyvern | 420 | beats its wings, then breathes a wall of fire with a second one in its gaps |
+| Sleepwalker | 85 | walks straight ahead with open arms |
+| Night hand | 80 | five fingers that close |
+| Dream eater | 70 | looks everywhere at once |
+| Night mare | 430 | gallops over whoever sleeps, and screams |
+| Deathless guard | 95 | thrusts a spear three times |
+| Grave hare | 60 | leaps about, too fast for something dead |
+| Iron duck | 75 | feathers that are blades |
+| Mimic | 460 | snaps shut twice, then throws its gold around |
 
 In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 11 s and the elites 6 to 29 s, about as long as the monsters of the zone.
 
@@ -521,8 +577,18 @@ In the simulator every class of the dungeon's level usually beats each of them a
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
+| Ghoul Warren | Meadows | 4 | **Grave Glutton** | bones, and then its own weight |
+| Harvest Barn | Meadows | 5 | **Straw King** | wide swings of a scythe |
+| Spore Hollow | Deepwood | 9 | **Amanita Queen** | spores that hang, a floor that breathes |
+| Rootwood | Deepwood | 13 | **Elder Oak** | hardly moves, boughs that reach every corner |
 | Sunken Crypt | Mire | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Kikimora’s Loom | Mire | 20 | **Great Weaver** | nets of needles, runs along her threads |
+| Lantern Fen | Mire | 24 | **Lantern Keeper** | floods wherever his light does not reach |
+| Noonday Field | Cinderlands | 30 | **Lady Midday** | rays that turn like the hand of a sundial |
+| Dragon’s Hoard | Cinderlands | 35 | **Zmey Gorynych** | three heads that breathe in turn, then together |
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
+| House of Nightmares | Blacklands | 44 | **Mother of Nightmares** | leaps between wells, hands from the floor |
+| Deathless Treasury | Blacklands | 48 | **Koshchei the Undying** | four phases, one for each layer that hides his death |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
 When the boss dies, rewards appear along with a portal to the spot in the Outlands where the player entered. If that copy of the world no longer exists or is full, the portal leads to the same spot in another one.
@@ -540,7 +606,7 @@ Rules of every fight with a boss, all ⚑:
 
 #### Secret bosses ⚑
 
-The harder dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
+Two of the dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
 
 | Dungeon | Boss | How to get to it | Hint |
 |---|---|---|---|
@@ -549,13 +615,32 @@ The harder dungeons hide a second boss that nothing in the game tells about, not
 
 - A secret boss has the level of its dungeon, the rules of every fight with a boss, and more HP. It is harder than the main one, but a careful player of every class can beat it alone.
 - Its loot is rolled twice, with the chance of parts of the set of the main boss each time. Its death opens a way out too, and the main boss can still be fought.
-- The Sunken Crypt is the first dungeon that players meet, so it has none.
+- No dungeon below the Cinderlands has one, because beginners go there.
 
 **Firebird:** a peacock of fire with eyes in its tail. It sweeps with fans of flames and dives through the arena like the Striga Mother charges. Below 67% it turns two tails of fire from the middle, one way and the other, with a dive after each. Below 33% it dives three times in a row and calls three lesser ember skulls.
 
 **Chernobog:** the black god, a horned skull with three eyes over a cloak of darkness. It throws horns, skulls that sway and curses that come back. Below 70% it leaps between the five wells of its arena, two of which erupt at a time. Below 35% it stands in the middle, calls two imps and closes walls of skulls with a single hole, while three wells erupt.
 
 ![The Firebird, Chernobog, a painted egg and the dark map](images/secrets.png)
+
+#### The lords of the other wells ⚑
+
+Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about 50 s in the Meadows and up to 3 and a half minutes in the Blacklands.
+
+| Boss | Who it is | The fight |
+|---|---|---|
+| **Straw King** | A scarecrow as tall as a barn, with a carved pumpkin for a head. | wide swings of his scythe; below 60% he calls two straw dolls; below 30% he spins in the middle with the scythe held out |
+| **Grave Glutton** | A ghoul that ate a whole graveyard and grew a second mouth in its belly. | slow, throws the bones of its meals; below 65% it charges; below 30% it charges twice in a row and calls two gnawers |
+| **Amanita Queen** | The mother of all toadstools, under a huge red cap. | spores that hang in the air; below 67% two of the five wells in the floor burst at a time; below 33% she stands in the middle and calls two sporelings |
+| **Elder Oak** | The first leshy, so old that he took root, with an owl in his belly. | hardly walks, thorns fly far; below 67% he stands in the middle and calls two acorn sprites; below 33% his boughs sweep the whole arena |
+| **Great Weaver** | The oldest kikimora, half a spider. | nets of needles; below 67% she runs along her threads and calls two spindle spiders; below 33% she weaves from the middle |
+| **Lantern Keeper** | He lights the wisps from the flame between his ribs. | wisps that sway; below 67% the sides of the arena are flooded in turns; below 33% the floor by the walls and the middle, and two lost souls come |
+| **Lady Midday** | The first noon witch, with the sun behind her and only darkness for a face. | sickles out and back; below 67% rays turn around her in the middle; below 33% she walks again and calls two wheat wraiths |
+| **Zmey Gorynych** | The father of dragons, with three heads and one crown. | one head breathes after another, and it charges; below 67% it stands in the middle and calls two whelps; below 33% all three breathe at once, between two charges |
+| **Mother of Nightmares** | A great mora with four arms and the faces of sleepers in her gown. | watches the player with rings of eyes; below 67% she leaps from well to well while two of them burst; below 33% she stands in the middle and calls two night hands |
+| **Koshchei the Undying** | What crawls out of his golden egg, with the needle that holds his death. | swings of his sword; below 75% he charges and two grave hares come; below 50% he leaps between wells with two iron ducks; below 25% only the needle is left, in the middle of it all |
+
+They leave everything other bosses do, except for collector items, because they have no sets yet.
 
 #### Drowner King ⚑
 
@@ -794,7 +879,7 @@ Every rare class item, and every class item that is part of a set, does somethin
 
 ### Synergies
 
-Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equipped parts and end as soon as a part is taken off. With 2 parts of each of two sets, both of the smaller bonuses work. The weapon and class item parts match the class of the character that earned them.
+The Drowner King, the Striga Mother and the Bies of the Well have a set of 4 parts each, one per slot. Bonuses apply from 2 and 4 equipped parts and end as soon as a part is taken off. With 2 parts of each of two sets, both of the smaller bonuses work. The weapon and class item parts match the class of the character that earned them.
 
 | Set | 2 parts | 4 parts |
 |---|---|---|
@@ -892,7 +977,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses from 48 × 48 to 64 × 64. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
