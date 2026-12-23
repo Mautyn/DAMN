@@ -62,6 +62,10 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.signpost]: { name: 'objects/signpost/idle' },
   [Tile.flowers]: { name: 'objects/flowers/idle', variants: true },
   [Tile.cat]: { name: 'objects/cat/idle', fps: 1 },
+  [Tile.brazier]: { name: 'objects/brazier/idle', fps: 7 },
+  [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
+  [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
+  [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -132,7 +136,6 @@ const GROUNDS: Ground[] = [
   },
   { base: 'tiles/road/base', rare: false, under: [Tile.road] },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
-  { base: 'tiles/vault-wall/base', rare: false, under: [Tile.vaultWall] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
@@ -141,8 +144,19 @@ const GROUNDS: Ground[] = [
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
+interface Wall {
+  top: AnimationName;
+  front: AnimationName;
+  /** The upper half of the front, if it is two tiles high. */
+  upper?: AnimationName;
+}
 /** Each is seen from above, or from the front when there is no wall in front of it. */
-const WALLS: Partial<Record<Tile, { top: AnimationName; front: AnimationName }>> = {
+const WALLS: Partial<Record<Tile, Wall>> = {
+  [Tile.vaultWall]: {
+    top: 'tiles/vault-wall/top',
+    front: 'tiles/vault-wall/front',
+    upper: 'tiles/vault-wall/upper',
+  },
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
   [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
   [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
@@ -195,8 +209,10 @@ export function createTileLayer(
 
     const wall = WALLS[tile];
     if (wall) {
-      const isCovered = map.at(x, y + 1) === tile;
-      const sprite = add(ground, isCovered ? wall.top : wall.front, noise);
+      const isTop = map.at(x, y + 1) === tile;
+      const isUpper = isTop && map.at(x, y + 2) !== tile;
+      const name = isTop ? (isUpper && wall.upper) || wall.top : wall.front;
+      const sprite = add(ground, name, noise);
       sprite.position.set(x * TILE, y * TILE);
       return [sprite];
     }
