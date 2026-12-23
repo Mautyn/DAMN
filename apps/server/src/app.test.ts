@@ -738,7 +738,7 @@ const interact = encodeClientMessage({ t: 'interact' });
 const teleport = encodeClientMessage({ t: 'teleport' });
 const arrived = encodeClientMessage({ t: 'arrived' });
 const WELL = { x: 33.5, y: 25.5 };
-const VAULT_DOOR = { x: 17.5, y: 17.5 };
+const VAULT_DOOR = { x: 22.5, y: 24.5 };
 
 test('a journey through the well and back keeps the connection and the character', async () => {
   await app.close();
