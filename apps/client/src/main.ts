@@ -13,6 +13,7 @@ import { createWorldSounds } from './audio/worldSounds.js';
 import { createCoins } from './coins.js';
 import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
+import { createDescent } from './descent.js';
 import { createExploration } from './exploration.js';
 import { createInventory } from './inventory.js';
 import {
@@ -78,6 +79,7 @@ try {
   const coins = createCoins();
   const character = createCharacterWindow();
   const travel = createTravel();
+  const descent = createDescent();
   const secrets = createSecrets((name) => audio.play(name));
   const party = createParty({
     invite: (player) => connection.invite(player),
@@ -123,7 +125,7 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root, secrets.root, coins.root);
+  document.body.append(travel.root, secrets.root, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(quests.dialog, quests.notice);
@@ -136,7 +138,7 @@ try {
     if (passage) {
       const name = LOCATION_NAMES[passage.to];
       if (passage.isFull) return { label: `${name} is full`, run: null };
-      return { label: name, run: connection.interact };
+      return { label: descent.describe(passage) ?? name, run: connection.interact };
     }
     const touch = world.touch();
     if (touch) return { label: touch, run: connection.interact };
@@ -234,6 +236,7 @@ try {
       coins.receive(message);
       panel.hidden = false;
       travel.receive(message);
+      descent.receive(message);
       secrets.receive(message);
       minimap.receive(message);
       party.receive(message);

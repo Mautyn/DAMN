@@ -159,6 +159,18 @@ test.each<ServerMessage>([
       { x: 300, y: 7 },
     ],
   },
+  { t: 'descent', depth: 0, curses: [], isCleared: false, ways: [], reward: [] },
+  {
+    t: 'descent',
+    depth: 12,
+    curses: ['thirst', 'last-breath'],
+    isCleared: true,
+    ways: [
+      { portal: 70_000, curse: 'haste' },
+      { portal: 4_000_000_000, curse: null },
+    ],
+    reward: ['elixir-hp', 'elixir-mana'],
+  },
   { t: 'portals', portals: [] },
   {
     t: 'portals',

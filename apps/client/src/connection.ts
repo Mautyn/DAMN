@@ -41,6 +41,7 @@ export type WorldMessage = Extract<
       | 'coins'
       | 'drops'
       | 'portals'
+      | 'descent'
       | 'chests'
       | 'tiles'
       | 'players'
@@ -116,6 +117,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'coins':
         case 'drops':
         case 'portals':
+        case 'descent':
         case 'chests':
         case 'tiles':
         case 'effects':

@@ -13,6 +13,7 @@ import {
   secretOf,
   touchableAt,
   isByReeve,
+  isDungeon,
   isSafe,
   carriableOf,
   Kind,
@@ -491,7 +492,7 @@ export function createWorldScene(
         case 'drops':
           return drops.receive(message.drops);
         case 'portals':
-          return portals.receive(message.portals);
+          return portals.receive(message.portals, isDungeon(location));
         case 'chests':
           openChests = message.open;
           return tiles.openChests(openChests);
@@ -512,7 +513,7 @@ export function createWorldScene(
       }
     },
     /** Where the portal or the well next to the player leads, or null without one. */
-    passage(): { to: Location; isFull: boolean } | null {
+    passage(): { to: Location; isFull: boolean; id?: number } | null {
       if (!prediction) return null;
       const position = prediction.position();
       const to = wellAt(map, location, position);

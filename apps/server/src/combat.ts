@@ -1,9 +1,11 @@
 import {
+  CURSED_SHARE,
   damageOfEquipment,
   equippedStats,
   fireRate,
   fireRateOf,
   FLOOD_DAMAGE,
+  FRAILTY,
   gainXp,
   healOnHitsOf,
   healOnKillOf,
@@ -64,7 +66,9 @@ export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   if (isPlayer) target.combat = COMBAT_TICKS;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
-  const share = isPlayer ? damageTaken(target) : damageTakenBy(target);
+  const share = isPlayer
+    ? damageTaken(target) * (target.curses.includes('frailty') ? FRAILTY : 1)
+    : damageTakenBy(target);
   target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;
@@ -81,9 +85,11 @@ export function heal(player: Player) {
 /** Runs one tick of regaining HP and mana. */
 export function regenerate(player: Player) {
   const { hp, mana } = playerStats(player);
-  const rate = REGENERATION * regenerationOf(player.equipment);
+  const { curses } = player;
+  const rate = curses.includes('open-wounds') ? 0 : REGENERATION * regenerationOf(player.equipment);
+  const manaRate = MANA_REGENERATION * (curses.includes('silence') ? CURSED_SHARE : 1);
   player.hp = Math.min(hp, player.hp + (hp * rate) / TICKS_PER_SECOND);
-  player.mana = Math.min(mana, player.mana + (mana * MANA_REGENERATION) / TICKS_PER_SECOND);
+  player.mana = Math.min(mana, player.mana + (mana * manaRate) / TICKS_PER_SECOND);
 }
 
 /** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */

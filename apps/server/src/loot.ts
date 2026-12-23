@@ -82,14 +82,15 @@ export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.r
  * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
  * do are equally likely. On top of each there can be one of the same tier and rarity for another
  * class, so the player's own class never gets less because of the others. `luck` is in percent,
- * like in `Progress`.
+ * like in `Progress`. `riches` multiplies the chances of rare items and parts of sets.
  */
 export function rollLoot(
-  monster: { rank: MonsterRank; level: number; set?: SetId },
+  monster: { rank: MonsterRank; level: number; set?: SetId; riches?: number },
   player: { class: ClassId; luck: number },
   random: () => number = Math.random,
 ): Item[] {
   const { basic, rare, best } = LOOT[monster.rank];
+  const { set, riches = 1 } = monster;
   const loot: Item[] = [];
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
   const others = CLASSES.filter(({ id }) => id !== player.class);
@@ -115,9 +116,8 @@ export function rollLoot(
   };
 
   if (random() < basic) roll('basic');
-  if (random() < (rare * player.luck) / 100) roll('rare');
-  const { set } = monster;
-  if (set && random() < (COLLECTOR_CHANCE * player.luck) / 100)
+  if (random() < (rare * riches * player.luck) / 100) roll('rare');
+  if (set && random() < (COLLECTOR_CHANCE * riches * player.luck) / 100)
     leave(pick(ITEM_KINDS) ?? 'weapon', (classId, wanted) =>
       partsOf(set, classId).filter(({ kind }) => kind === wanted),
     );
@@ -162,6 +162,24 @@ export interface Drop extends Vector {
   item: Carriable | Potion;
   /** The tick at which it disappears. */
   expires: number;
+}
+
+/**
+ * Adds to what a player will get on the way out of the dungeons. It has to fit on the ground there,
+ * so with too much of it basic items are left behind first.
+ */
+export function addReward(reward: readonly Carriable[], items: readonly Carriable[]) {
+  const all = [...reward, ...items];
+  const isBasic = (item: Carriable) => item.kind !== 'elixir' && item.rarity === 'basic';
+  while (all.length > MAX_DROPS) all.splice(Math.max(0, all.findIndex(isBasic)), 1);
+  return all;
+}
+
+/** What is left of a reward when the well keeps half of it, at random and rounded down. */
+export function halve(reward: readonly Carriable[], random: () => number = Math.random) {
+  const left = [...reward];
+  while (left.length > reward.length / 2) left.splice(Math.floor(random() * left.length), 1);
+  return left;
 }
 
 const DROP_TICKS = 120 * TICKS_PER_SECOND;

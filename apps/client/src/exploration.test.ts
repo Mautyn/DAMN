@@ -63,6 +63,24 @@ test('the party explores together, but only in the same place', () => {
   expect(exploration.isKnown(3, 3)).toBe(false);
 });
 
+test('the curse of darkness halves how far the player sees, until the next place', () => {
+  const { exploration } = enter();
+  exploration.receive({
+    t: 'descent',
+    depth: 1,
+    curses: ['darkness'],
+    isCleared: false,
+    ways: [],
+    reward: [],
+  });
+  exploration.look({ x: 20.5, y: 3.5 });
+  expect(exploration.isKnown(20 + SIGHT / 2, 3)).toBe(true);
+  expect(exploration.isKnown(21 + SIGHT / 2, 3)).toBe(false);
+  const { exploration: next } = enter();
+  next.look({ x: 20.5, y: 3.5 });
+  expect(next.isKnown(20 + SIGHT, 3)).toBe(true);
+});
+
 test('everywhere else the whole map is known', () => {
   const { exploration, found } = enter(Location.outlands);
   exploration.look({ x: 5.5, y: 3.5 });

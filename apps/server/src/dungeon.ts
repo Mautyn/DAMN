@@ -1,8 +1,10 @@
 import {
   DUNGEONS,
+  HASTE,
   Location,
   Tile,
   TileMap,
+  type Descent,
   type DungeonLocation,
   type MonsterKind,
   type Vector,
@@ -31,13 +33,32 @@ const ROWS = 5;
 /** Tiles between a room and the border of its cell, where the corridors turn. */
 const MARGIN = 2;
 const CELL = { width: MAX_ROOM.width + 2 * MARGIN, height: MAX_ROOM.height + 2 * MARGIN };
-/** Rooms on the way from the entrance to the boss, with both of them. */
-const WAY = { min: 6, max: 8 };
-/** Ways that leave the one to the boss, and the rooms on each of them. */
-const BRANCHES = { min: 3, max: 5 };
-const BRANCH = { min: 1, max: 3 };
-/** Branches with an elite at the end. The others end with regular monsters. */
-const ELITES = { min: 2, max: 3 };
+interface Range {
+  min: number;
+  max: number;
+}
+interface Size {
+  /** Rooms on the way from the entrance to the boss, with both of them. */
+  way: Range;
+  /** Ways that leave the one to the boss, and the rooms on each of them. */
+  branches: Range;
+  branch: Range;
+  /** Branches with an elite at the end. The others end with regular monsters. */
+  elites: Range;
+}
+const USUAL: Size = {
+  way: { min: 6, max: 8 },
+  branches: { min: 3, max: 5 },
+  branch: { min: 1, max: 3 },
+  elites: { min: 2, max: 3 },
+};
+/** Below another dungeon, where nobody should have to walk for long to the next boss. */
+const DEEPER: Size = {
+  way: { min: 4, max: 5 },
+  branches: { min: 2, max: 3 },
+  branch: { min: 1, max: 1 },
+  elites: { min: 1, max: 2 },
+};
 /** Corridors that join rooms a second time, so that not every way back is the way there. */
 const LOOPS = 2;
 /** Tiles from the middle of a corridor or a door to its edge, so they are 3 tiles wide. */
@@ -168,13 +189,20 @@ export interface DungeonPlan {
  * Generates a dungeon. From the entrance there is a way to every walkable tile, except for the ones
  * behind the cracked wall of the secret.
  */
-export function generateDungeon(location: DungeonLocation, seed: number): DungeonPlan {
-  const { level, monsters: regular, elite, boss, secret } = DUNGEONS[location];
+export function generateDungeon(
+  location: DungeonLocation,
+  seed: number,
+  { depth, level, curses }: Descent = { depth: 0, level: DUNGEONS[location].level, curses: [] },
+): DungeonPlan {
+  const { monsters: regular, elite, boss, secret } = DUNGEONS[location];
+  const { way: wayLength, branches, branch, elites } = depth > 0 ? DEEPER : USUAL;
+  const isSwarming = curses.includes('swarm');
+  /** What all monsters have in common. */
+  const common = { level, ...(curses.includes('haste') && { haste: HASTE }) };
   const { arena: bossRoom, floor, wall = Tile.wall, scenery, secretArena } = LOOKS[location];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
-  const between = ({ min, max }: { min: number; max: number }) =>
-    min + Math.floor(random() * (max - min + 1));
+  const between = ({ min, max }: Range) => min + Math.floor(random() * (max - min + 1));
   const shuffled = <T>(list: T[]) =>
     list
       .map((item) => ({ item, order: random() }))
@@ -216,7 +244,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
   /** Joins rooms at random. Returns null when too few branches found a place. */
   function layOut() {
     const first: Cell = [between({ min: 0, max: COLUMNS - 1 }), between({ min: 0, max: ROWS - 1 })];
-    const length = between(WAY);
+    const length = between(wayLength);
     // A way this long fits from any cell of the grid. A test tries them all.
     const way = extend([first], length);
     if (!way) throw new Error('No way of this length fits in the grid');
@@ -253,11 +281,11 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
 
     const sideRooms: Room[] = [];
     const ends: Room[] = [];
-    const wanted = between(BRANCHES);
+    const wanted = between(branches);
     for (const from of shuffled(open)) {
       if (ends.length === wanted) break;
       let end = from;
-      for (let left = between(BRANCH); left > 0; left--) {
+      for (let left = between(branch); left > 0; left--) {
         const room = attach(end, pick(ROOMS));
         if (!room) break;
         sideRooms.push(room);
@@ -266,7 +294,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
       }
       if (end !== from) ends.push(end);
     }
-    if (ends.length < BRANCHES.min) return null;
+    if (ends.length < branches.min) return null;
 
     // Two neighbouring rooms are never on the same distance from the entrance, so joining those that
     // are one apart gives another way round and no shortcut.
@@ -288,7 +316,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
   while (!layout) layout = layOut();
   const { rooms, open, lordRoom, secretRoom, sideRooms, ends, corridors } = layout;
 
-  const guarded = new Set(ends.slice(0, between(ELITES)));
+  const guarded = new Set(isSwarming ? ends : ends.slice(0, between(elites)));
   const touch = secret?.condition.by === 'touch' ? secret.condition : null;
   /** Where the objects of the secret stand. */
   const holders = new Set(
@@ -311,7 +339,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
         // A body stands in the middle of the tile.
         const at = { x: x + 0.5, y: y + 0.7 };
         if (letter === 'S') found.entrance = at;
-        if (letter === 'B') found.home = { ...at, kind: lord, level, isBoss: true };
+        if (letter === 'B') found.home = { ...at, kind: lord, ...common, isBoss: true };
         if (letter === 'm') found.places.push(at);
       }),
     );
@@ -332,7 +360,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
     }
     free.forEach((at, i) => {
       const kind = guarded.has(room) && i === 0 ? elite : pick(regular);
-      if (i === 0 || random() < CROWD) monsters.push({ ...at, kind, level });
+      if (i === 0 || isSwarming || random() < CROWD) monsters.push({ ...at, kind, ...common });
     });
   }
   const secretBoss = secret && secretRoom && build(secretRoom, secret.boss).home;
