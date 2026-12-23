@@ -173,7 +173,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - The client answers every `entered` with `arrived`. Until then the server ignores its actions, because they were meant for the previous place.
 - A well that opens during play is a `Portal` in `apps/server/src/world.ts`. The client hears about those near the player in `portals`, sent only when something changes. The first player who enters one creates the dungeon behind it, and the others follow to the same copy.
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
-- Every snapshot says how much of the teleport is left. It goes on when the connection breaks, and death stops it.
+- Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
 A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
