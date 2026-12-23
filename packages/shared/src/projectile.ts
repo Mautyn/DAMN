@@ -35,6 +35,9 @@ export const Look = {
   horn: 27,
   eye: 28,
   skull: 29,
+  slime: 30,
+  beak: 31,
+  ray: 32,
 } as const;
 export type Look = (typeof Look)[keyof typeof Look];
 

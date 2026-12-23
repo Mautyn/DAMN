@@ -25,6 +25,7 @@ import {
   type Stats,
 } from '@damn/shared';
 import type { AnimationName } from './atlas.js';
+import atlas from './generated/atlas.json';
 import type { ItemDescription, SlotContent } from './ui/components.js';
 
 const PICTURES: Record<ItemKind, string> = {
@@ -36,17 +37,21 @@ const PICTURES: Record<ItemKind, string> = {
 /** At this attack a weapon deals exactly its own damage. */
 const NEUTRAL_ATTACK = 25;
 
+const pictureOf = ({ kind, type }: Item) => `ui/${PICTURES[kind]}/${type}` as AnimationName;
+
 /** What a slot shows. A test checks that every picture exists. */
 export function slotContent(item: Carriable): SlotContent {
   const { name } = item;
   if (item.kind === 'elixir') return { name, rarity: 'rare', icon: `ui/elixirs/${item.stat}` };
-  const icon = `ui/${PICTURES[item.kind]}/${item.type}` as AnimationName;
-  return { name, rarity: item.rarity, icon };
+  // Items that exist in one tier only, and those of tier 0, have just the basic picture.
+  const picture = pictureOf(item);
+  const tiered = `${picture}-${item.tier}` as AnimationName;
+  return { name, rarity: item.rarity, icon: tiered in atlas.animations ? tiered : picture };
 }
 
 /** The picture of the simplest item of a kind, whose silhouette marks its empty slot. */
 export const shapeOf = (kind: ItemKind, classId: ClassId) =>
-  slotContent(itemFor(classId, kind, 0, 'basic')).icon;
+  pictureOf(itemFor(classId, kind, 0, 'basic'));
 
 /** Whether the item in one position can go to another, where it changes places with what is there. */
 export function canMove(

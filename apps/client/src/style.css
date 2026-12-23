@@ -63,6 +63,28 @@ body:has(> .side-panel:not([hidden])) > #status {
   gap: calc(2 * var(--px));
 }
 
+/* The numbers of the pages of the backpack, right below it and as wide. */
+.pages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: calc(80 * var(--px));
+  margin-top: calc(-1 * var(--px));
+}
+
+.page {
+  height: calc(11 * var(--px));
+  padding: 0;
+  border-width: calc(2 * var(--px));
+  border-image: var(--art-slot-basic) 2 fill / calc(2 * var(--px)) stretch;
+  color: var(--text-muted);
+  line-height: calc(7 * var(--px));
+}
+
+.page[aria-pressed='true'] {
+  border-image-source: var(--art-slot-rare);
+  color: var(--text);
+}
+
 /* The class item at work. */
 .inventory .slot.active {
   outline: var(--px) solid var(--text-title);
@@ -177,7 +199,8 @@ body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
 
 .minimap {
   width: calc(79 * var(--px));
-  height: calc(41 * var(--px));
+  /* Lower where the panel would not fit otherwise. */
+  height: min(41 * var(--px), 100vh - 170 * var(--px));
   border: var(--px) solid var(--color-0);
 }
 

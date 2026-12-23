@@ -42,6 +42,14 @@ test('a player goes through the well, walks there and teleports back', async ({ 
   await page.keyboard.press('KeyR');
   const charge = page.getByRole('progressbar', { name: 'Teleport to town' });
   await expect(charge).toBeVisible();
+  // Walking stops it.
+  await page.keyboard.down('KeyD');
+  await expect(charge).toBeHidden();
+  await page.keyboard.up('KeyD');
+  expect(locations()).toEqual([Location.town, Location.outlands]);
+
+  await page.keyboard.press('KeyR');
+  await expect(charge).toBeVisible();
   await page.screenshot({ path: info.outputPath('teleport.png') });
   await expect.poll(locations).toEqual([Location.town, Location.outlands, Location.town]);
   await expect(charge).toBeHidden();

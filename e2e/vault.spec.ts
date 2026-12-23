@@ -70,6 +70,15 @@ for (const [width, height] of [
     await walk(page, 'KeyS', seenText('E: Wellrim'));
     await expect(chest).toBeHidden();
 
+    // Ctrl and a click move an item to the chest and back at once.
+    await walk(page, 'KeyW', seenText('E: Open the chest'));
+    await page.keyboard.press('KeyE');
+    const quickly = { modifiers: ['Control'] as 'Control'[] };
+    await chest.getByRole('button', pickaxe).click(quickly);
+    await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
+    await backpack.getByRole('button', pickaxe).click(quickly);
+    await expect(chest.getByRole('button', pickaxe)).toBeVisible();
+
     await page.reload();
     await enter(page, seen, 'Friend');
     await openChest();

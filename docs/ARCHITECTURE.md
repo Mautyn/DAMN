@@ -37,6 +37,7 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - The character select is drawn by Pixi (`campScene.ts`) with texts and buttons in HTML above it (`characters.ts`). Both take their places from `campLayout.ts`, which fits the camp to the screen.
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
+- The picture of an item in each tier is made by `pnpm art` as well. A `trim` in the `.sprite` file marks the pixels that change, and `packages/art/src/tiers.ts` has the colours and makes the frames `sword-1-0` to `sword-15-0`, only for tiers that exist. A new model with more than one tier needs a trim; a test checks that all its tiers differ by at least 3 pixels.
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`. The screen shakes when the client sees a monster's projectile hit the player.
 - The scene behind the login form is composed for 480 × 270 art pixels. `loginLayout.ts` fits it to the screen, `loginBackdrop.ts` paints what does not move once per resize, with `Picture`, and `loginScene.ts` moves the rest in a loop of 4 s.
 - `characterWindow.ts` computes the stats with the same `equippedStats` as the server. Dragging items is in `inventory.ts` and sends the same `moveItem` and `dropItem` as the buttons.
@@ -173,9 +174,9 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - The client answers every `entered` with `arrived`. Until then the server ignores its actions, because they were meant for the previous place.
 - A well that opens during play is a `Portal` in `apps/server/src/world.ts`. The client hears about those near the player in `portals`, sent only when something changes. The first player who enters one creates the dungeon behind it, and the others follow to the same copy.
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
-- Every snapshot says how much of the teleport is left. It goes on when the connection breaks, and death stops it.
+- Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
-A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. The darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, windows and wells, and a coloured glow over the brightest of them.
+A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
 ## Data
 
@@ -195,7 +196,7 @@ An item is one row with one place, and database constraints allow one item per s
 - What items exist and what they do is a table in `packages/shared/src/itemModels.ts`. The database stores only the ID of the definition, so an ID must never change. A definition unknown to the running version keeps its place and is left alone.
 - `apps/server/src/loot.ts` rolls the loot. A drop lives in the memory of the server, in `player.drops`, and gets its database ID at once. It is lost when the server stops. Bags exist only in the client: `bags.ts` puts drops on exactly the same spot together, so the server only has to leave them there.
 - `apps/server/src/items.ts` moves items. Each change reads the items of the character, changes them with one statement and reads them again. Changes of one account wait for each other, and so does loading a character. While one is running, the game ignores further requests of that player.
-- Picking up inserts a row with the ID of the drop, so repeating it cannot make a second item. Dropping deletes the row before the item appears on the ground: a crash in between loses it but never doubles it.
+- Picking up inserts a row with the ID of the drop, so repeating it cannot make a second item. Dropping deletes the row before the item appears on the ground: a crash in between loses it but never doubles it. `swapDrop` does both: one statement deletes the row of the old item and inserts the new one.
 - Elixirs (`packages/shared/src/elixir.ts`) lie in `items` like equipment, but are not in `ITEMS`: `carriableOf` finds both. Drinking one deletes its row and counts it in `elixirs` in a single statement. `player.elixirs` is a copy of that, like `player.items`, and is not part of `player.progress`, so a save can never overwrite it. The client gets it in the message `elixirs` and computes the stats with it.
 - The server sends `inventory` and `drops` in full after every change, so the snapshot does not grow. The client computes its speed, fire rate and weapon from the same functions as the server.
 
@@ -250,7 +251,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ## Deployment to well-damn.pl
 
-1. A PR runs lint, types, tests, the build and a full trial deployment on Docker.
+1. A PR runs lint, types, tests, the build and a full trial deployment on Docker. The browser tests, which take most of the time, run only on a PR with the label `batch`, which joins several finished changes. On `main` they run too, unless they have passed on the merged PR for exactly the same files.
 2. A merge to `main` builds a Docker image for x86 and ARM and publishes it to GHCR.
 3. GitHub Actions deploys the image to the VPS over SSH and checks `/health`. If the new version does not start, the previous one is restored.
 4. Before stopping, the server saves characters and closes the connections with code 1012, so players see that it is restarting and return by themselves.

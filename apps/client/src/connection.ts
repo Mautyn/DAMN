@@ -178,6 +178,10 @@ export function connect({ onState, onWorld }: Handlers) {
     pickUp(drop: number) {
       if (entered) send({ t: 'pickUp', drop });
     },
+    /** Puts an item from the ground in this position, and what is there on the ground. */
+    swapDrop(drop: number, position: number) {
+      if (entered) send({ t: 'swapDrop', drop, position });
+    },
     /** Moves an item, see `ITEM_KINDS` for the positions. */
     moveItem(from: number, to: number) {
       if (entered) send({ t: 'moveItem', from, to });

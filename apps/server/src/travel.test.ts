@@ -36,6 +36,23 @@ test('the teleport charges for its full time and cannot be restarted', () => {
   expect(player.teleport).toBe(0);
 });
 
+test('walking stops the teleport to town', () => {
+  const { instance, player } = join(Location.outlands);
+  // A step sent before the teleport, still waiting, does not stop it.
+  instance.queueStep(player, up);
+  startTeleport(instance, player);
+  instance.tick();
+  expect(player.teleport).toBe(TELEPORT_TICKS - 1);
+  // Neither does standing still.
+  instance.queueStep(player, { x: 0, y: 0 });
+  expect(player.teleport).toBe(TELEPORT_TICKS - 1);
+
+  instance.queueStep(player, up);
+  expect(player.teleport).toBeNull();
+  startTeleport(instance, player);
+  expect(player.teleport).toBe(TELEPORT_TICKS);
+});
+
 test('there is no teleport to town in town', () => {
   const { instance, player } = join(Location.town);
   startTeleport(instance, player);

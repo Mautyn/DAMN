@@ -109,6 +109,35 @@ export function createItemStore(db: Db) {
         return read(owner);
       }),
 
+    /**
+     * Puts a new item in a position that the character carries and returns what was there, which
+     * leaves the database. One statement does both, so neither item is ever lost or doubled.
+     */
+    replace: (owner: Owner, classId: ClassId, position: number, id: string, item: Carriable) =>
+      inOrder(owner, async () => {
+        const carried = await read(owner);
+        const replaced = carried[position];
+        const isRefused =
+          isStored(position) ||
+          !fits(item, position, classId) ||
+          // It only keeps its place, see `CarriedItem`.
+          (replaced && !replaced.item) ||
+          // Already picked up.
+          carried.some((other) => other?.id === id);
+        if (isRefused) return { carried, removed: null };
+        const { place, slot } = placeOf(position, owner);
+        await db.query(
+          `WITH replaced AS (
+             DELETE FROM items WHERE account_id = $3 AND character_id = $4 AND id = $7
+           )
+           INSERT INTO items (id, definition, account_id, character_id, place, slot)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [id, item.id, owner.accountId, owner.character, place, slot, replaced?.id ?? null],
+        );
+        const removed = replaced?.item ? { id: replaced.id, item: replaced.item } : null;
+        return { carried: await read(owner), removed };
+      }),
+
     /** Moves an item, and whatever is in its new position back to the old one. */
     move: (owner: Owner, classId: ClassId, from: number, to: number) =>
       inOrder(owner, async () => {
@@ -231,6 +260,29 @@ export function createInventory(store: ItemStore) {
         // Potions are picked up by walking over them.
         if (!drop || drop.item.kind === 'potion') return bearer.player.items;
         return store.add(bearer, drop.itemId, drop.item);
+      }),
+
+    /** What was in the position takes the place of the item on the ground, so in the same bag. */
+    swap: (bearer: Bearer, id: number, position: number) =>
+      change(bearer, async () => {
+        const { player, instance } = bearer;
+        const drop = reachableDrop(player, id);
+        if (!drop || drop.item.kind === 'potion') return player.items;
+        const { carried, removed } = await store.replace(
+          bearer,
+          player.class,
+          position,
+          drop.itemId,
+          drop.item,
+        );
+        if (removed) {
+          // First, so that a full ground has room for the other one.
+          player.drops = player.drops.filter(({ itemId }) => itemId !== drop.itemId);
+          // The player may have gone through a well in the meantime.
+          const at = bearer.instance === instance ? drop : { x: player.x + 0.8, y: player.y };
+          bearer.instance.drop(player, at, removed.item, removed.id);
+        }
+        return carried;
       }),
 
     /** The chest can only be used in the vault. */

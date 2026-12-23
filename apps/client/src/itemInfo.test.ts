@@ -17,6 +17,15 @@ test('every item has a picture', () => {
     expect(atlas.animations).toHaveProperty([slotContent(item).icon]);
 });
 
+test('the picture of an item tells its tier', () => {
+  const icon = (tier: number, rarity: 'basic' | 'rare' = 'basic') =>
+    slotContent(itemFor('warrior', 'weapon', tier, rarity)).icon;
+  expect(icon(0)).toBe('ui/weapons/sword');
+  expect(icon(1)).toBe('ui/weapons/sword-1');
+  expect(icon(15)).toBe('ui/weapons/sword-15');
+  expect(icon(2, 'rare')).toBe('ui/weapons/sword-2');
+});
+
 test('an empty slot has the shape of what the class can put there', () => {
   expect(shapeOf('weapon', 'archer')).toBe('ui/weapons/bow');
   expect(shapeOf('weapon', 'mage')).toBe('ui/weapons/staff');

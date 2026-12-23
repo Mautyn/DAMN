@@ -38,6 +38,7 @@ test.each<ClientMessage>([
   { t: 'interact' },
   { t: 'teleport' },
   { t: 'pickUp', drop: 70_000 },
+  { t: 'swapDrop', drop: 70_000, position: 27 },
   { t: 'moveItem', from: 11, to: 0 },
   { t: 'dropItem', position: 11 },
   { t: 'invite', player: 70_000 },
@@ -259,8 +260,9 @@ test.each([
   ['teleport with extra bytes', [8, 0]],
   ['truncated item use', [9, 0, 0, 0]],
   ['truncated pick-up', [10, 1]],
-  ['position out of range', [11, 0, 36]],
-  ['dropping from out of range', [12, 12]],
+  ['position out of range', [11, 0, 52]],
+  ['dropping from out of range', [12, 28]],
+  ['swapping with the chest', [19, 0, 0, 0, 1, 28]],
   ['truncated invitation', [13, 0, 0, 1]],
 ])('rejects an invalid client message: %s', (_name, bytes) => {
   expect(decodeClientMessage(new Uint8Array(bytes))).toBeNull();

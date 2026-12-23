@@ -15,7 +15,10 @@ export type Rarity = 'basic' | 'rare' | 'collector';
  */
 export const ITEM_KINDS = ['weapon', 'classItem', 'armour', 'ring'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
-export const BACKPACK_SLOTS = 8;
+/** The backpack is as many pages as this, and the panel shows one at a time. */
+export const BACKPACK_PAGES = 3;
+export const PAGE_SLOTS = 8;
+export const BACKPACK_SLOTS = BACKPACK_PAGES * PAGE_SLOTS;
 /** How many positions a character carries. */
 export const POSITIONS = ITEM_KINDS.length + BACKPACK_SLOTS;
 /** The slots of the chest in the vault, which all characters of an account share. */

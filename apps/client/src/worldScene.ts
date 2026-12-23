@@ -57,6 +57,7 @@ import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
 import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
+import { createVaultDecorations } from './vaultDecorations.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
 const PANEL_WIDTH = 88;
@@ -130,7 +131,7 @@ export function createWorldScene(
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
   /** Only in town. */
-  let decorations: ReturnType<typeof createTownDecorations> | null = null;
+  let decorations: { update?: (time: number) => void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
   /** The projectiles of other players. */
@@ -182,8 +183,10 @@ export function createWorldScene(
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
     decorations?.destroy();
-    decorations =
-      location === Location.town ? createTownDecorations(frames, map, pavement, standing) : null;
+    decorations = null;
+    if (location === Location.town)
+      decorations = createTownDecorations(frames, map, pavement, standing);
+    if (location === Location.vault) decorations = createVaultDecorations(frames, map, pavement);
     night?.destroy();
     night = null;
     // Home and the vault are dark places with lights.
@@ -509,7 +512,7 @@ export function createWorldScene(
       }
 
       tiles.update(position, screen, time);
-      decorations?.update(time);
+      decorations?.update?.(time);
     },
   };
 }

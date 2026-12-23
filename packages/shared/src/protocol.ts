@@ -18,7 +18,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 33;
+export const PROTOCOL_VERSION = 34;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -80,10 +80,15 @@ export type ClientMessage =
   /** Start charging the teleport to town. */
   | { t: 'teleport' }
   /**
-   * Put an item from the ground in the backpack. The server answers this and the next two with
+   * Put an item from the ground in the backpack. The server answers this and the next three with
    * `inventory`, and until then ignores any other of them.
    */
   | { t: 'pickUp'; drop: number }
+  /**
+   * Put an item from the ground in this position, equipped or in the backpack. Whatever is there
+   * takes its place on the ground.
+   */
+  | { t: 'swapDrop'; drop: number; position: number }
   /**
    * Move an item between two positions and swap it with whatever is there. See `ITEM_KINDS`. The
    * positions of the chest, from `POSITIONS` on, only work in the vault.
@@ -327,6 +332,7 @@ const CLIENT = {
   leaveParty: 16,
   drink: 17,
   drinkElixir: 18,
+  swapDrop: 19,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -347,6 +353,7 @@ const CLIENT_PAYLOAD = {
   leaveParty: 0,
   drink: 1,
   drinkElixir: 1,
+  swapDrop: 5,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -512,6 +519,10 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   }
   if (message.t === 'drink') view.setUint8(1, POTION_KINDS.indexOf(message.potion));
   if (message.t === 'pickUp') view.setUint32(1, message.drop);
+  if (message.t === 'swapDrop') {
+    view.setUint32(1, message.drop);
+    view.setUint8(5, message.position);
+  }
   if (message.t === 'moveItem') {
     view.setUint8(1, message.from);
     view.setUint8(2, message.to);
@@ -550,6 +561,8 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
     return potion ? { t: 'drink', potion } : null;
   }
   if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
+  if (type === CLIENT.swapDrop && data.length === 6 && view.getUint8(5) < POSITIONS)
+    return { t: 'swapDrop', drop: view.getUint32(1), position: view.getUint8(5) };
   if (type === CLIENT.moveItem && data.length === 3) {
     const from = view.getUint8(1);
     const to = view.getUint8(2);
