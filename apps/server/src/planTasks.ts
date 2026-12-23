@@ -49,7 +49,7 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'hurt-feedback',
     status: 'proposed',
     title: 'Feel it when you get hit',
-    text: 'A sound of its own for getting hit, and a red edge of the screen below 30% health. Now the screen only shakes for a moment.',
+    text: 'A sound of its own for getting hit, and a red edge of the screen below 30% health. Now the character only blinks red.',
     by: 'Game tester',
   },
   {
@@ -154,6 +154,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'A tester plays the game, watches its feel, balance and speed, and suggests changes here.',
   },
 
+  {
+    id: 'special-class-items',
+    status: 'done',
+    title: 'Special effects of rare class items',
+    text: 'Every rare class item and every one from a boss does something of its own when used: hounds bite, traps hold monsters, ravens bring mana. Each looks different too.',
+  },
   {
     id: 'character-camp',
     status: 'done',
@@ -278,7 +284,7 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'elixirs',
     status: 'done',
     title: 'Elixirs that raise stats forever',
-    text: 'They drop in the Cinderlands and the Blacklands. Each class can drink 40 of them, with a limit for every stat.',
+    text: 'Every boss and miniboss leaves one or two, and the harder it is, the rarer the stat. Each class can drink 100 of them, with a limit for every stat.',
   },
   {
     id: 'projectile-looks',
@@ -368,7 +374,7 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'settings',
     status: 'done',
     title: 'Settings',
-    text: 'Volume, keys, projectiles of other players and screen shake.',
+    text: 'Volume, keys and projectiles of other players.',
   },
   {
     id: 'sound',

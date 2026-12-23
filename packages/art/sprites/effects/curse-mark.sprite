@@ -1,0 +1,32 @@
+# The Curse of the Well burns a monster.
+size 12 8
+
+frame hit-0
+ss........ss
+ss........ss
+..ss....ss..
+..ss....ss..
+....tttt....
+....tttt....
+....tttt....
+....tttt....
+
+frame hit-1
+............
+............
+..ssttttss..
+..ssttttss..
+..tttttttt..
+..tttttttt..
+..ssttttss..
+..ssttttss..
+
+frame hit-2
+..tt....tt..
+..tt....tt..
+tt........tt
+tt........tt
+............
+............
+..tt....tt..
+..tt....tt..

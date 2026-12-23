@@ -1,0 +1,26 @@
+# A small eye over a monster that Likho’s Mask has cursed or the Eye in a Jar holds.
+size 10 6
+
+frame stare-0
+..tttttt..
+..tttttt..
+tt660066tt
+tt660066tt
+..tttttt..
+..tttttt..
+
+frame stare-1
+..........
+..........
+tttttttttt
+tttttttttt
+..........
+..........
+
+frame stare-2
+..tttttt..
+..tttttt..
+tt660066tt
+tt660066tt
+..tttttt..
+..tttttt..

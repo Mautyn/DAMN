@@ -58,4 +58,6 @@ export async function enter(page: Page, seen: ReturnType<typeof watch>, characte
   await choose(page, character);
   await page.getByRole('button', { name: `Play ${character}` }).click();
   await expect.poll(() => seen.players.length).toBeGreaterThan(0);
+  // The test hears of the world before a slow page does, which ignores the keys until then.
+  await expect(page.locator('.side-panel')).toBeVisible();
 }

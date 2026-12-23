@@ -8,6 +8,7 @@ import type { Vector } from './movement.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
 import type { Look, Motion, Shot } from './projectile.js';
+import { SPECIAL_IDS, type SpecialId } from './special.js';
 import type { PortalState } from './travel.js';
 
 /**
@@ -17,7 +18,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 33;
+export const PROTOCOL_VERSION = 35;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -39,12 +40,14 @@ const ENTERED_BYTES = 10;
 const SNAPSHOT_BYTES = 41;
 const FIRED_BYTES = 21;
 const DROP_BYTES = 8;
-const EFFECT_BYTES = 13;
+const EFFECT_BYTES = 14;
 const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
 const WAVE_BYTES = 4;
 const DIED_BYTES = 20;
+/** In place of the number of a special when an effect has none. */
+const NO_SPECIAL = 255;
 /** In place of the kind of a monster when none is to blame. */
 const NO_KILLER = 255;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
@@ -148,6 +151,18 @@ export const Kind = {
   'lesser-striga': 38,
   'well-bies': 39,
   'great-likho': 40,
+  'drowned-knight': 41,
+  leech: 42,
+  rusalka: 43,
+  catfish: 44,
+  bat: 45,
+  strix: 46,
+  thrall: 47,
+  'elder-striga': 48,
+  imp: 49,
+  hellhound: 50,
+  'cursed-digger': 51,
+  'chained-bies': 52,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
@@ -175,6 +190,8 @@ export interface EffectState {
   id: number;
   /** Whose item it is, which says what it looks like. */
   class: ClassId;
+  /** What a rare or collector item adds, which changes the look. Allies of a horn have none. */
+  special: SpecialId | null;
   /** The player it surrounds, or who used it when it stays on a spot. */
   player: number;
   /** Where it began. */
@@ -264,6 +281,8 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
+  /** The player has just hurt these monsters, with a weapon or a class item. Only for the eye. */
+  | { t: 'struck'; monsters: number[] }
   /**
    * Everything the player carries and everything in the chest of its account, as IDs in `ITEMS`
    * or of elixirs. Sent on entering and after every change.
@@ -286,6 +305,8 @@ export type ServerMessage =
   | { t: 'effects'; effects: EffectState[] }
   /** A wave spreads from here right now, see `WAVE`. */
   | { t: 'wave'; x: number; y: number }
+  /** What a special does to these monsters right now, by where they stand. Only for the eye. */
+  | { t: 'strikes'; special: SpecialId; spots: Vector[] }
   /** What class items do to the player. Sent only when that changes, and for every use. */
   | {
       t: 'status';
@@ -354,6 +375,7 @@ const SERVER = {
   entered: 3,
   snapshot: 4,
   fired: 5,
+  struck: 19,
   effects: 6,
   status: 7,
   inventory: 8,
@@ -366,6 +388,7 @@ const SERVER = {
   wave: 15,
   died: 16,
   elixirs: 17,
+  strikes: 18,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -622,13 +645,14 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
     }
     case 'effects':
       view = frame(type, message.effects.length * EFFECT_BYTES);
-      message.effects.forEach(({ id, class: classId, player, x, y }, i) => {
+      message.effects.forEach(({ id, class: classId, special, player, x, y }, i) => {
         const at = 1 + i * EFFECT_BYTES;
         view.setUint32(at, id);
         view.setUint32(at + 4, player);
         view.setUint8(at + 8, packClass(classId));
         view.setUint16(at + 9, packPosition(x));
         view.setUint16(at + 11, packPosition(y));
+        view.setUint8(at + 13, special ? SPECIAL_IDS.indexOf(special) : NO_SPECIAL);
       });
       break;
     case 'portals':
@@ -660,11 +684,25 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'struck':
+      view = frame(type, message.monsters.length * 4);
+      message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
+      break;
     case 'wave':
       view = frame(type, WAVE_BYTES);
       view.setUint16(1, packPosition(message.x));
       view.setUint16(3, packPosition(message.y));
       break;
+    case 'strikes': {
+      const to = new Writer();
+      to.u8(SPECIAL_IDS.indexOf(message.special));
+      to.list(message.spots, ({ x, y }) => {
+        to.u16(packPosition(x));
+        to.u16(packPosition(y));
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'died': {
       const { killer, lost, left } = message;
       view = frame(type, DIED_BYTES);
@@ -793,6 +831,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           class: unpackClass(view.getUint8(at + 8)),
           x: view.getUint16(at + 9) / POSITION_STEPS,
           y: view.getUint16(at + 11) / POSITION_STEPS,
+          special: SPECIAL_IDS[view.getUint8(at + 13)] ?? null,
         });
       return { t: 'effects', effects };
     }
@@ -822,12 +861,28 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         });
       return { t: 'tiles', tiles };
     }
+    case SERVER.struck: {
+      const monsters: number[] = [];
+      for (let at = 1; at < data.length; at += 4) monsters.push(view.getUint32(at));
+      return { t: 'struck', monsters };
+    }
     case SERVER.wave:
       return {
         t: 'wave',
         x: view.getUint16(1) / POSITION_STEPS,
         y: view.getUint16(3) / POSITION_STEPS,
       };
+    case SERVER.strikes: {
+      const from = new Reader(view);
+      return {
+        t: 'strikes',
+        special: SPECIAL_IDS[from.u8()] ?? 'hounds',
+        spots: from.list(() => ({
+          x: from.u16() / POSITION_STEPS,
+          y: from.u16() / POSITION_STEPS,
+        })),
+      };
+    }
     case SERVER.died: {
       const kind = view.getUint8(1);
       return {

@@ -1,8 +1,16 @@
-import { DUNGEON_CAPACITY, Kind, Location, newProgress, PORTAL_TICKS } from '@damn/shared';
+import {
+  DUNGEON_CAPACITY,
+  DUNGEONS,
+  Kind,
+  Location,
+  newProgress,
+  PORTAL_TICKS,
+  type Vector,
+} from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
 import { createMonster, type Monster } from './monsters.js';
 import { passageNear } from './travel.js';
-import { OPENING_CHANCE, World, type Instance, type Player } from './world.js';
+import { World, type Instance, type Player } from './world.js';
 
 const SPOT = { x: 512.5, y: 536.5 };
 
@@ -121,19 +129,29 @@ test('death in a dungeon leads to town, and the way back into it is forgotten', 
   expect(player).toMatchObject({ isDead: false, origin: null });
 });
 
+/** Places in three zones, by the tiles from the starting point. */
+const MIRE: Vector = { x: 512.5, y: 512 + 240 };
+const CINDERLANDS: Vector = { x: 512.5, y: 512 + 360 };
+const BLACKLANDS: Vector = { x: 512.5, y: 512 + 450 };
+const { crypt, nest, bottom } = Location;
+const lucky = (location: typeof crypt | typeof nest | typeof bottom) =>
+  DUNGEONS[location].chance - 0.01;
+
 test.each([
-  ['an elite of the Deepwood opens a well when lucky', Kind.borovoy, OPENING_CHANCE - 0.01, true],
-  ['an elite does not always open a well', Kind.borovoy, OPENING_CHANCE + 0.01, false],
-  ['a regular monster never opens a well', Kind.wolf, 0, false],
-  ['an elite of a zone without a dungeon opens no well', Kind.vodyanoy, 0, false],
-])('%s', (_name, kind, roll, opens) => {
+  ['a vodyanoy opens the Sunken Crypt when lucky', Kind.vodyanoy, MIRE, lucky(crypt), crypt],
+  ['a striga opens the nest', Kind.striga, CINDERLANDS, lucky(nest), nest],
+  ['a great bies opens the bottom', Kind['great-bies'], BLACKLANDS, lucky(bottom), bottom],
+  ['a vodyanoy does not always open a well', Kind.vodyanoy, MIRE, lucky(crypt) + 0.02, null],
+  ['a striga that visits another zone opens no well', Kind.striga, MIRE, 0, null],
+  ['an elite that no dungeon is about opens no well', Kind.zmey, CINDERLANDS, 0, null],
+] as const)('%s', (_name, kind, place, roll, opened) => {
   const world = new World(Location.outlands);
   const { instance, player } = world.join(newProgress(), 'mage');
-  const monster = createMonster(1_000_000, { ...SPOT, kind, level: 8 });
+  const monster = createMonster(1_000_000, { ...place, kind, level: 8 });
   vi.spyOn(Math, 'random').mockReturnValue(roll);
   kill(instance, player, monster);
-  expect([...instance.portals].map(({ to }) => to)).toEqual(opens ? [Location.crypt] : []);
-  if (!opens) return;
+  expect([...instance.portals].map(({ to }) => to)).toEqual(opened === null ? [] : [opened]);
+  if (opened === null) return;
 
   expect(instance.portalsNear(player)).toHaveLength(1);
   player.x += 40;

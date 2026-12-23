@@ -7,7 +7,7 @@ import type { View } from './view.js';
 /** The town is home, so it is brighter than the night on the start page. */
 const DARKNESS = 0.6;
 
-/** Night drawn outside the screen, in art pixels. More than half of the panel and a shake. */
+/** Night drawn outside the screen, in art pixels. More than half of the panel. */
 const MARGIN = 96;
 
 /** Coloured light over the darkness, from the palette. */

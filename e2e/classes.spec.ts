@@ -123,7 +123,10 @@ for (const { id: classId, name } of CLASSES)
     expect(seen.shots).toBeGreaterThan(0);
     await expect(page.locator('#vitals').getByText('Lv 1', { exact: true })).toBeVisible();
     const experience = page.getByRole('progressbar', { name: 'Experience' });
-    await expect(experience).toHaveAttribute('aria-valuenow', String(seen.xp));
+    // Shots in the air may still kill another monster, so both numbers are read each time.
+    await expect
+      .poll(async () => Number(await experience.getAttribute('aria-valuenow')) - seen.xp)
+      .toBe(0);
     const { hp } = statsOf(classId, 1);
     await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText(
       new RegExp(`^\\d+/${hp}$`),

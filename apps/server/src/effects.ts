@@ -1,6 +1,7 @@
 import {
   CLASS_ITEMS,
   makesWave,
+  specialOf,
   strengthen,
   TICKS_PER_SECOND,
   toTicks,
@@ -8,10 +9,11 @@ import {
   type ClassId,
   type EffectState,
   type ServerMessage,
+  type SpecialId,
   type Vector,
 } from '@damn/shared';
 import { damageBy, playerStats } from './combat.js';
-import { lose, lure, push, type Monster } from './monsters.js';
+import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
 import type { Player } from './world.js';
 
 /** What the class items of `@damn/shared` do to players and monsters in the world. */
@@ -29,11 +31,14 @@ export interface ItemState {
   ambush: number;
   /** Multipliers of the stats, for this many ticks. */
   boost: { ticks: number; speed: number; fireRate: number };
+  /** The multiplier of speed from a special. It does not add up with that of a horn. */
+  haste: { ticks: number; speed: number };
   /** What the client already knows, to send only changes. */
   told: { effects: string; status: string };
 }
 
 const NO_BOOST = { ticks: 0, speed: 1, fireRate: 1 };
+const NO_HASTE = { ticks: 0, speed: 1 };
 const toldNothing = () => ({ effects: '', status: '' });
 
 export const createItemState = (): ItemState => ({
@@ -43,6 +48,7 @@ export const createItemState = (): ItemState => ({
   wanted: null,
   ambush: 0,
   boost: NO_BOOST,
+  haste: NO_HASTE,
   told: toldNothing(),
 });
 
@@ -58,6 +64,9 @@ export const damageTaken = (player: Player) =>
     ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
     : 1;
 
+/** The multiplier of the speed of this player. */
+export const itemSpeed = ({ item: { boost, haste } }: Player) => Math.max(boost.speed, haste.speed);
+
 /** The multiplier of the damage of an attack made now, which ends hiding. */
 export function ambush({ class: classId, item }: Player) {
   const multiplier = 1 + item.ambush;
@@ -72,6 +81,7 @@ export function endEffects({ item }: Player) {
   item.wanted = null;
   item.ambush = 0;
   item.boost = NO_BOOST;
+  item.haste = NO_HASTE;
 }
 
 /** Makes sure that a client which knows nothing yet is told everything. */
@@ -86,6 +96,10 @@ function passTime(item: ItemState) {
   if (item.boost.ticks > 0) {
     const ticks = item.boost.ticks - 1;
     item.boost = ticks > 0 ? { ...item.boost, ticks } : NO_BOOST;
+  }
+  if (item.haste.ticks > 0) {
+    const ticks = item.haste.ticks - 1;
+    item.haste = ticks > 0 ? { ...item.haste, ticks } : NO_HASTE;
   }
 }
 
@@ -102,6 +116,24 @@ interface Effect extends EffectState {
   left: number;
 }
 
+/** What a rare or collector item adds, for as long as the item works. */
+interface Power {
+  id: SpecialId;
+  user: Player;
+  /** Where it works, or null when it follows the user. */
+  spot: Vector | null;
+  /** Ticks since the item was used. */
+  age: number;
+}
+
+/** The monsters that a special does something to, for the clients to show. */
+interface Strikes {
+  special: SpecialId;
+  spots: Vector[];
+}
+/** More than this at once would only hide the monsters. */
+const MAX_STRIKES = 12;
+
 /** The part of an instance that effects work on. */
 interface Place {
   players: ReadonlySet<Player>;
@@ -116,8 +148,11 @@ export class Effects {
   private readonly effects = new Set<Effect>();
   /** The monsters slowed in the last tick. */
   private slowed: Monster[] = [];
+  private readonly powers = new Set<Power>();
   /** Where waves started in this tick, and those of the tick before until `tick`. */
   private waves: { started: Vector[]; seen: Vector[] } = { started: [], seen: [] };
+  /** The same for the strikes of specials. */
+  private strikes: { started: Strikes[]; seen: Strikes[] } = { started: [], seen: [] };
 
   constructor(
     private readonly nextId: () => number,
@@ -140,24 +175,28 @@ export class Effects {
     item.cooldown = toTicks(cooldown);
     item.told.status = '';
     this.use(player, wanted);
+    this.addPower(player, wanted);
     if (makesWave(player.equipment)) this.startWave(player);
   }
 
   /** Runs one tick of all effects, after the players and before the monsters. */
   tick() {
     this.waves = { started: [], seen: this.waves.started };
+    this.strikes = { started: [], seen: this.strikes.started };
     for (const monster of this.slowed) monster.pace = 1;
     this.slowed = [];
     for (const effect of this.effects) {
       if (this.isOver(effect)) this.effects.delete(effect);
       else this.apply(effect);
     }
+    for (const power of this.powers) this.runPower(power);
   }
 
   /** What has changed for this player since the last call. */
   tell(player: Player, view: Vector): ServerMessage[] {
     const { active, cooldown, boost, told } = player.item;
-    const { speed, fireRate } = boost;
+    const { fireRate } = boost;
+    const speed = itemSpeed(player);
     const effects = [...this.effects].filter(({ class: classId, follows, x, y }) => {
       const at = follows ?? { x, y };
       const { radius } = CLASS_ITEMS[classId];
@@ -176,6 +215,12 @@ export class Effects {
     );
     return [
       ...waves.map(({ x, y }) => ({ t: 'wave', x, y }) as const),
+      ...this.strikes.seen.flatMap(({ special, spots }) => {
+        const near = spots.filter(
+          ({ x, y }) => Math.abs(x - player.x) <= view.x && Math.abs(y - player.y) <= view.y,
+        );
+        return near.length > 0 ? [{ t: 'strikes', special, spots: near } as const] : [];
+      }),
       ...(ids === told.effects ? [] : [{ t: 'effects', effects } as const]),
       ...(status === told.status
         ? []
@@ -232,10 +277,7 @@ export class Effects {
         const { damage, radius } = CLASS_ITEMS[effect.class];
         if (effect.class === 'archer') {
           const slow = strengthen(CLASS_ITEMS.archer.slow, user.item.tier);
-          for (const monster of this.monstersNear(effect, radius)) {
-            monster.pace = Math.min(monster.pace, 1 - slow);
-            this.slowed.push(monster);
-          }
+          for (const monster of this.monstersNear(effect, radius)) this.slow(monster, slow);
         }
         // Once per second, in the middle of it.
         if (effect.left % TICKS_PER_SECOND === TICKS_PER_SECOND / 2)
@@ -263,6 +305,7 @@ export class Effects {
     this.effects.add({
       id: this.nextId(),
       class: user.class,
+      special: (follows ?? user) === user ? (user.equipment.classItem?.special ?? null) : null,
       player: (follows ?? user).id,
       x,
       y,
@@ -281,7 +324,11 @@ export class Effects {
     const { tier } = user.item;
     const before = target.item.boost;
     const faster = 1 + part * strengthen(speed, tier);
-    if (faster < before.speed) return;
+    if (faster < before.speed) {
+      // The user still sees what the item adds.
+      if (target === user && user.equipment.classItem?.special) this.add(user, user);
+      return;
+    }
     target.item.boost = {
       ticks: toTicks(duration) + (faster === before.speed ? before.ticks : 0),
       speed: faster,
@@ -295,13 +342,130 @@ export class Effects {
     const share = strengthen(healing, user.item.tier) / toTicks(duration);
     for (const player of this.place.players) {
       if (distance(player, user) > radius) continue;
-      const { hp } = playerStats(player);
-      if (player.hp >= hp) continue;
-      player.hp = Math.min(hp, player.hp + hp * share);
-      // Healing someone in a fight is taking part in it.
-      for (const { attackers } of this.monstersNear(player, FIGHT_REACH))
-        if (attackers.has(player)) attackers.add(user);
+      this.heal(user, player, share);
     }
+  }
+
+  /** Restores this part of the full HP of a player. */
+  private heal(user: Player, player: Player, share: number) {
+    const { hp } = playerStats(player);
+    if (player.isDead || player.hp >= hp) return;
+    player.hp = Math.min(hp, player.hp + hp * share);
+    // Healing someone in a fight is taking part in it.
+    for (const { attackers } of this.monstersNear(player, FIGHT_REACH))
+      if (attackers.has(player)) attackers.add(user);
+  }
+
+  /** Starts what the item of a player adds to the usual effect, if anything. */
+  private addPower(user: Player, wanted: Vector) {
+    const id = user.equipment.classItem?.special;
+    if (!id) return;
+    const isAimed = CLASS_ITEMS[user.class].range > 0 && !specialOf(id).aroundUser;
+    // Around a player there is one of them, like the effect itself.
+    if (!isAimed)
+      for (const power of this.powers)
+        if (power.user === user && !power.spot) this.powers.delete(power);
+    const power = { id, user, spot: isAimed ? this.aim(user, wanted) : null, age: 0 };
+    this.powers.add(power);
+    this.startPower(power);
+  }
+
+  /** What a special does at the moment of use. */
+  private startPower({ id, user, spot }: Power) {
+    const special = specialOf(id);
+    const middle = spot ?? user;
+    const near = () => this.monstersNear(middle, special.radius);
+    const allies = () =>
+      [...this.place.players].filter(
+        (player) =>
+          player === user || (special.radius > 0 && distance(player, user) <= special.radius),
+      );
+    switch (special.kind) {
+      case 'burst': {
+        const monsters = near();
+        this.strike(id, user, monsters, special.damage);
+        if (special.pushes) for (const monster of monsters) push(monster, middle);
+        return;
+      }
+      case 'freeze':
+        return this.show(
+          id,
+          near().filter((monster) => hold(monster, toTicks(special.seconds))),
+        );
+      case 'expose': {
+        const monsters = near();
+        for (const monster of monsters) expose(monster, special.share, toTicks(special.seconds));
+        return this.show(id, monsters);
+      }
+      case 'haste': {
+        const speed = 1 + special.share;
+        for (const { item } of allies())
+          if (speed >= item.haste.speed)
+            item.haste = { ticks: Math.max(item.haste.ticks, user.item.active), speed };
+        return;
+      }
+      case 'heal':
+        for (const player of allies()) this.heal(user, player, special.share);
+        return;
+      case 'leech': {
+        const monsters = near();
+        this.heal(user, user, Math.min(special.most, monsters.length * special.share));
+        return this.show(id, monsters);
+      }
+      case 'mana': {
+        const monsters = near();
+        const { mana } = playerStats(user);
+        const gained = Math.min(special.most, monsters.length * special.amount);
+        user.mana = Math.min(mana, user.mana + gained);
+        return this.show(id, monsters);
+      }
+      case 'bolts':
+      case 'slow':
+      case 'finale':
+      // These work later, see `runPower`.
+    }
+  }
+
+  /** Runs one tick of a special. */
+  private runPower(power: Power) {
+    const { id, user, spot } = power;
+    const special = specialOf(id);
+    const duration = toTicks(CLASS_ITEMS[user.class].duration);
+    const isOver = spot ? power.age >= duration : user.item.active === 0;
+    if (isOver || user.isDead || !this.place.players.has(user)) {
+      this.powers.delete(power);
+      return;
+    }
+    const near = () => this.monstersNear(spot ?? user, special.radius);
+    power.age++;
+    if (special.kind === 'slow') for (const monster of near()) this.slow(monster, special.share);
+    // Once per second, in the middle of it.
+    if (special.kind === 'bolts' && power.age % TICKS_PER_SECOND === TICKS_PER_SECOND / 2) {
+      const middle = { ...(spot ?? user) };
+      const nearest = near().sort((a, b) => distance(a, middle) - distance(b, middle));
+      this.strike(id, user, nearest.slice(0, special.targets), special.damage);
+    }
+    if (special.kind === 'finale' && power.age === duration)
+      this.strike(id, user, near(), special.damage);
+  }
+
+  /** Hurts these monsters with a special. */
+  private strike(id: SpecialId, user: Player, monsters: Monster[], base: number) {
+    this.show(id, monsters);
+    const damage = damageBy(user, base, user.item.tier);
+    for (const monster of monsters) this.place.hit(monster, user, damage);
+  }
+
+  /** Lets the clients show what a special does to these monsters. */
+  private show(special: SpecialId, monsters: Monster[]) {
+    if (monsters.length === 0) return;
+    const spots = monsters.slice(0, MAX_STRIKES).map(({ x, y }) => ({ x, y }));
+    this.strikes.started.push({ special, spots });
+  }
+
+  private slow(monster: Monster, share: number) {
+    monster.pace = Math.min(monster.pace, 1 - share);
+    this.slowed.push(monster);
   }
 
   private hitArea(user: Player, spot: Vector, base: number) {

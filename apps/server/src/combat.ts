@@ -27,8 +27,8 @@ import {
   xpShare,
   type Volley,
 } from '@damn/shared';
-import { damageTaken } from './effects.js';
-import type { Monster } from './monsters.js';
+import { damageTaken, itemSpeed } from './effects.js';
+import { damageTakenBy, type Monster } from './monsters.js';
 import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
@@ -37,7 +37,7 @@ export const playerStats = ({ class: classId, progress, equipment, elixirs }: Pl
   equippedStats(classId, progress.level, equipment, elixirs);
 
 /** In tiles per second. */
-export const speedOf = (player: Player) => playerStats(player).speed * player.item.boost.speed;
+export const speedOf = (player: Player) => playerStats(player).speed * itemSpeed(player);
 
 /** How many shots a player may fire per tick. */
 export const shotsPerTick = (player: Player) =>
@@ -64,7 +64,7 @@ export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   if (isPlayer) target.combat = COMBAT_TICKS;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
-  const share = isPlayer ? damageTaken(target) : 1;
+  const share = isPlayer ? damageTaken(target) : damageTakenBy(target);
   target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;

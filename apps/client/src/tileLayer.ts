@@ -60,7 +60,6 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.crate]: { name: 'objects/crate/idle' },
   [Tile.signpost]: { name: 'objects/signpost/idle' },
   [Tile.flowers]: { name: 'objects/flowers/idle', variants: true },
-  [Tile.cat]: { name: 'objects/cat/idle', fps: 1 },
   [Tile.tallCottage]: { name: 'objects/cottage-tall/idle' },
   [Tile.longCottage]: { name: 'objects/cottage-long/idle' },
   [Tile.hut]: { name: 'objects/cottage-hut/idle' },
@@ -88,7 +87,7 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
-const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds, Tile.flowers, Tile.cat]);
+const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds, Tile.flowers]);
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
 

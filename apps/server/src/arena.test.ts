@@ -58,7 +58,9 @@ test('the fight starts again when nobody is left inside', () => {
   run(GATE_TICKS + 5);
   boss.hp = boss.maxHp * 0.6;
   run(10);
-  expect([...instance.monsters].filter(({ kind }) => kind === Kind.drowner)).toHaveLength(2);
+  expect([...instance.monsters].filter(({ kind }) => kind === Kind['drowned-knight'])).toHaveLength(
+    2,
+  );
   player.isDead = true;
   run(1);
   expect(tiles(Tile.gate)).toBe(0);

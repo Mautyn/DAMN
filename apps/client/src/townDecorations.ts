@@ -1,6 +1,7 @@
 import { Tile, type TileMap } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
+import { createCat } from './cat.js';
 import { standOn } from './tileLayer.js';
 import { TILE, type View } from './view.js';
 
@@ -16,8 +17,8 @@ const HOOK = 35;
 const WELL_MIDDLE = 14;
 
 /**
- * What the town has besides the objects on its tiles: rings of stones around the well, and
- * garlands between the lamps. `ground` is beneath everyone and `standing` is sorted by depth.
+ * What the town has besides the objects on its tiles: rings of stones around the well, garlands
+ * between the lamps and the cat. `ground` is beneath everyone and `standing` is sorted by depth.
  */
 export function createTownDecorations(
   frames: (name: AnimationName) => Texture[],
@@ -75,6 +76,8 @@ export function createTownDecorations(
       }
     }
 
+  const cat = createCat(frames, map, view, standing);
+
   return {
     /** Time in seconds. */
     update(time: number) {
@@ -84,9 +87,11 @@ export function createTownDecorations(
       }
       for (const { sprite, list, fps } of animated)
         sprite.texture = list[Math.floor(time * fps) % list.length] as Texture;
+      cat?.update();
     },
     destroy() {
       for (const sprite of sprites) sprite.destroy();
+      cat?.destroy();
     },
   };
 }
