@@ -210,3 +210,24 @@ test('fire burns HP away and can kill, and the drain takes mana', () => {
   afflict(player, 'drain', boss);
   expect(player.mana).toBeLessThan(mana);
 });
+
+test('nobody dies after winning: the threats of a dead boss are gone with it', () => {
+  const { instance, boss, players, run } = enterArena(Location.crypt, ['mage']);
+  const [player] = players as [Player];
+  const threats = () => [...instance.projectiles].filter(({ flight }) => flight.shot.hostile);
+  for (let i = 0; i < 400 && threats().length === 0; i++) {
+    player.hp = 1e6;
+    run(1);
+  }
+  expect(threats().length).toBeGreaterThan(0);
+  afflict(player, 'burn', boss);
+  Object.assign(boss, { hp: 0.001, phase: 9 });
+  Object.assign(player, { x: boss.x, y: boss.y - 0.5, hp: 1e6, charge: 1 });
+  instance.queueShot(player, Math.PI / 2);
+  for (let i = 0; i < 5 && instance.monsters.has(boss); i++) run(1);
+  expect(instance.monsters.has(boss)).toBe(false);
+  expect(threats()).toEqual([]);
+  expect(instance.disarmed).toContain(boss.id);
+  expect(suffer(player)).toBeNull();
+  expect(player.afflictions.burn).toBeUndefined();
+});

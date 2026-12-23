@@ -716,6 +716,7 @@ Rules of every fight with a boss, all ⚑:
 - The arena has one door. Bars shut it 4 s after the fight starts, so nobody comes in or walks out until it is over. The teleport to town still works. Whoever stands in the door is pushed inside.
 - The players inside when the door shuts are the ones the HP is counted for.
 - Nobody can hurt the boss from outside, and the boss does not leave.
+- When a boss or a miniboss dies, its projectiles and what they have done to the players are gone at once, so nobody dies after winning.
 - When nobody is left inside, the boss is at full HP again, its helpers are gone and the door opens.
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.

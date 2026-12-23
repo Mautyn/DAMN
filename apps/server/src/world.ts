@@ -48,7 +48,7 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
-import { afflict, afflictionsOf, suffer, type Afflictions } from './afflictions.js';
+import { afflict, afflictionsOf, forgive, suffer, type Afflictions } from './afflictions.js';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
   COMBAT_TICKS,
@@ -694,7 +694,6 @@ export class Instance {
     const { set } = MONSTERS[lord];
     const { lair } = monster.home;
     const wellChest = this.overflows?.bury(monster) ?? null;
-    if (wellChest) this.disarm(monster);
     const chest = lair && isMiniboss(monster.home) ? lair.chest : wellChest;
     const isGuardian = this.guardian?.boss === monster;
     const rolls = chest ? CHEST_ROLLS : isSecret ? SECRET_ROLLS : 1;
@@ -725,6 +724,7 @@ export class Instance {
       if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
     for (const fight of this.fights) fight.end(monster);
+    if (rank === 'boss' || rank === 'miniboss') this.calmDown(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
     if (isGuardian) this.openWaysDown(monster);
     if (this.descent?.curses.includes('last-breath') && !monster.home.isBoss) this.burst(monster);
@@ -745,6 +745,18 @@ export class Instance {
     for (const projectile of this.projectiles)
       if (projectile.shooter === monster) this.projectiles.delete(projectile);
     this.disarmed.push(monster.id);
+  }
+
+  /**
+   * Nobody dies after winning: the projectiles of a dead boss, and in a dungeon those of its
+   * helpers that are gone with it, vanish together with what it has done to the players.
+   */
+  private calmDown(boss: Monster) {
+    const gone = new Set([boss]);
+    for (const { shooter } of boss.home.isBoss ? this.projectiles : [])
+      if (shooter.kind !== Kind.player && !this.monsters.has(shooter)) gone.add(shooter);
+    for (const monster of gone) this.disarm(monster);
+    for (const player of this.players) forgive(player, boss);
   }
 
   /** What the curse of the last breath makes of the death of a monster. */
