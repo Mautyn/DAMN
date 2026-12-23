@@ -176,4 +176,17 @@ export const migrations: readonly Migration[] = [
       );
     `,
   },
+  {
+    name: '007-elixirs',
+    sql: `
+      -- How many elixirs of each stat a character has drunk.
+      CREATE TABLE elixirs (
+        character_id integer NOT NULL REFERENCES characters ON DELETE CASCADE,
+        stat text NOT NULL
+          CHECK (stat IN ('hp', 'mana', 'attack', 'defence', 'speed', 'dexterity')),
+        count smallint NOT NULL CHECK (count > 0),
+        PRIMARY KEY (character_id, stat)
+      )
+    `,
+  },
 ];

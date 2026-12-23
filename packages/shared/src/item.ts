@@ -1,4 +1,5 @@
 import type { ClassId } from './character.js';
+import { elixirOf, type Elixir, type Elixirs } from './elixir.js';
 import { MODELS, SETS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
@@ -55,6 +56,12 @@ export const ITEMS: ReadonlyMap<string, Item> = new Map(
   MODELS.flatMap(createItems).map((item) => [item.id, item]),
 );
 
+/** Whatever has a place in the backpack and the chest. */
+export type Carriable = Item | Elixir;
+
+/** Finds an item or an elixir by its ID. */
+export const carriableOf = (id: string): Carriable | undefined => ITEMS.get(id) ?? elixirOf(id);
+
 const found = new Map<string, readonly Item[]>();
 
 /**
@@ -98,22 +105,24 @@ export const startingItems = (classId: ClassId) =>
   (['weapon', 'classItem'] as const).map((kind) => itemFor(classId, kind, 0, 'basic'));
 
 /** Whether a character of this class can have the item in this position. */
-export const fits = (item: Item, position: number, classId: ClassId) =>
+export const fits = (item: Carriable, position: number, classId: ClassId) =>
   Number.isInteger(position) &&
   position >= 0 &&
   position < ALL_POSITIONS &&
   (!isEquipped(position) ||
-    (ITEM_KINDS[position] === item.kind && (item.class ?? classId) === classId));
+    (item.kind !== 'elixir' &&
+      ITEM_KINDS[position] === item.kind &&
+      (item.class ?? classId) === classId));
 
 /** The items a character wears. Whatever is missing works like a class item or weapon of tier 0. */
 export type Equipment = Partial<Record<ItemKind, Item>>;
 
 /** Picks the equipped items out of everything a character carries. */
-export function equipmentOf(carried: readonly (Item | null | undefined)[]): Equipment {
+export function equipmentOf(carried: readonly (Carriable | null | undefined)[]): Equipment {
   const equipment: Equipment = {};
   ITEM_KINDS.forEach((kind, position) => {
     const item = carried[position];
-    if (item) equipment[kind] = item;
+    if (item && item.kind !== 'elixir') equipment[kind] = item;
   });
   return equipment;
 }
@@ -162,9 +171,17 @@ type Share = 'healOnKill' | 'manaOnKill' | 'healOnHits';
 const sumOf = (equipment: Equipment, name: Share) =>
   traitsOf(equipment).reduce((sum, trait) => sum + (trait[name] ?? 0), 0);
 
-/** The stats of a character with its equipment. Like `statsOf`, safe for predicting walking. */
-export function equippedStats(classId: ClassId, level: number, equipment: Equipment): Stats {
-  const stats = statsOf(classId, level);
+/**
+ * The stats of a character with its equipment and the elixirs it has drunk. Like `statsOf`, safe for
+ * predicting walking.
+ */
+export function equippedStats(
+  classId: ClassId,
+  level: number,
+  equipment: Equipment,
+  elixirs?: Elixirs,
+): Stats {
+  const stats = statsOf(classId, level, elixirs);
   stats.defence += armourDefence(equipment.armour);
   stats.hp += ringHealth(equipment.ring);
   for (const { stats: bonus } of traitsOf(equipment))

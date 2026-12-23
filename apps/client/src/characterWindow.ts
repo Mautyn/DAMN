@@ -1,20 +1,34 @@
 import {
+  carriableOf,
   classOf,
+  ELIXIR_LIMITS,
   equipmentOf,
   equippedStats,
-  ITEMS,
   MAX_LEVEL,
   xpToNext,
+  type Carriable,
   type Character,
   type Equipment,
-  type Item,
+  type Elixirs,
+  type Stats,
 } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
+import { describeLimits, formatStat } from './itemInfo.js';
 import { createIcon, el } from './ui/components.js';
 import { formatLuck } from './ui/format.js';
 
+/** The stats with their names, in the order of the window. */
+const STATS: readonly [keyof Stats, string][] = [
+  ['hp', 'Health'],
+  ['mana', 'Mana'],
+  ['attack', 'Attack'],
+  ['defence', 'Defence'],
+  ['speed', 'Speed'],
+  ['dexterity', 'Dexterity'],
+];
+
 /**
- * The stats of the player's character with its equipment, on the other side of the screen from the
+ * The stats of the player's character with its equipment and elixirs, on the other side of the screen from the
  * panel. The game goes on behind it, so that items can be tried on while it is open.
  */
 export function createCharacterWindow() {
@@ -23,6 +37,7 @@ export function createCharacterWindow() {
   root.hidden = true;
   let character: Character | null = null;
   let equipment: Equipment = {};
+  let elixirs: Elixirs = {};
   let progress = { level: 1, xp: 0, luck: 0 };
   /** What is shown, because snapshots come 20 times per second and rarely change it. */
   let shown = '';
@@ -31,18 +46,25 @@ export function createCharacterWindow() {
     if (root.hidden || !character) return;
     const { name, class: classId } = character;
     const { level, xp, luck } = progress;
-    const stats = equippedStats(classId, level, equipment);
+    const stats = equippedStats(classId, level, equipment, elixirs);
+    const limits = ELIXIR_LIMITS[classId];
+    const values = STATS.map(([stat, label]) => ({
+      label,
+      value: formatStat(stat, stats[stat]),
+      drunk: `${elixirs[stat] ?? 0}/${limits[stat]}`,
+      title: `${describeLimits(classId, stat)}. Elixirs drunk: ${elixirs[stat] ?? 0} of ${limits[stat]}`,
+    }));
     const rows = [
-      ['Health', String(stats.hp)],
-      ['Mana', String(stats.mana)],
-      ['Attack', String(Math.round(stats.attack))],
-      ['Defence', String(Math.round(stats.defence))],
-      ['Speed', stats.speed.toFixed(1)],
-      ['Dexterity', String(Math.round(stats.dexterity))],
       ['Luck', formatLuck(luck)],
       ['XP', level < MAX_LEVEL ? `${xp}/${xpToNext(level)}` : 'Full'],
     ] as const;
-    const next = [name, classId, level, ...rows.flat()].join();
+    const next = [
+      name,
+      classId,
+      level,
+      ...values.flatMap(({ value, drunk }) => [value, drunk]),
+      ...rows.flat(),
+    ].join();
     if (next === shown) return;
     shown = next;
     root.replaceChildren(
@@ -52,7 +74,16 @@ export function createCharacterWindow() {
       el(
         'dl',
         'stats caps',
-        ...rows.flatMap(([label, value]) => [el('dt', 'muted', label), el('dd', '', value)]),
+        ...values.flatMap(({ label, value, drunk, title }) => {
+          const row = [
+            el('dt', 'muted', label),
+            el('dd', '', value),
+            el('dd', 'faint elixirs', drunk),
+          ];
+          for (const cell of row) cell.title = title;
+          return row;
+        }),
+        ...rows.flatMap(([label, value]) => [el('dt', 'muted', label), el('dd', 'wide', value)]),
       ),
     );
   }
@@ -83,10 +114,11 @@ export function createCharacterWindow() {
     receive(message: WorldMessage) {
       if (message.t === 'snapshot') progress = message;
       else if (message.t === 'inventory') {
-        const carried: (Item | undefined)[] = [];
-        for (const { position, item } of message.items) carried[position] = ITEMS.get(item);
+        const carried: (Carriable | undefined)[] = [];
+        for (const { position, item } of message.items) carried[position] = carriableOf(item);
         equipment = equipmentOf(carried);
-      } else return;
+      } else if (message.t === 'elixirs') elixirs = message.elixirs;
+      else return;
       show();
     },
   };
