@@ -2,8 +2,8 @@ import type { Vector } from '@damn/shared';
 
 /** Pixels per tile. */
 export const TILE = 16;
-/** Radians per second while a key is held: a full turn takes two seconds. */
-const TURN_SPEED = Math.PI;
+/** Radians per second while a key is held: a full turn takes five seconds. */
+const TURN_SPEED = (2 * Math.PI) / 5;
 /** How quickly the camera starts and stops turning, so that it does not jerk. */
 const EASING_SECONDS = 0.05;
 /** How quickly it goes back to where north is up. */

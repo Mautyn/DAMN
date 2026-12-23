@@ -28,17 +28,18 @@ export const nameOf = (code: string) =>
  * have none of their own.
  */
 export function createSettingsWindow(settings: SettingsStore, onEffects: () => void) {
-  const slider = (label: string, channel: 'music' | 'effects') => {
+  const slider = (label: string, name: 'music' | 'effects' | 'turning') => {
     const input = el('input');
     input.type = 'range';
     input.max = '100';
     input.step = '5';
-    input.value = String(Math.round(settings.get()[channel] * 100));
-    input.addEventListener('input', () => settings.set({ [channel]: Number(input.value) / 100 }));
+    input.value = String(Math.round(settings.get()[name] * 100));
+    input.addEventListener('input', () => settings.set({ [name]: Number(input.value) / 100 }));
     return { input, row: el('label', 'field', el('span', '', label), input) };
   };
   const music = slider('Music', 'music');
   const effects = slider('Effects', 'effects');
+  const turning = slider('Turn speed', 'turning');
   // Lets the player hear how loud effects are now.
   effects.input.addEventListener('change', onEffects);
 
@@ -80,7 +81,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     'dialog',
     'window settings',
     el('h2', 'title caps', 'Settings'),
-    el('div', 'pairs', music.row, effects.row),
+    el('div', 'pairs', music.row, effects.row, turning.row),
     el(
       'div',
       'pairs',
