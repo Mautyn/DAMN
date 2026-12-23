@@ -50,12 +50,14 @@ import {
 } from './combat.js';
 import { generateDungeon, type DungeonPlan, type SecretRoom } from './dungeon.js';
 import {
-  ambush,
+  attackOf,
   createItemState,
   Effects,
   forgetTold,
   isHidden,
+  pay,
   type ItemState,
+  type Prize,
 } from './effects.js';
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
@@ -199,6 +201,8 @@ interface Projectile {
   age: number;
   /** A piercing projectile hits each target once. */
   hit: Set<Player | Monster>;
+  /** What its first kill gives to the shooter, if anything. */
+  prize?: Prize | undefined;
 }
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
@@ -242,6 +246,7 @@ export class Instance {
     this.changes = new Changes(map);
     this.lairs = new Lairs(cleared);
     this.effects = new Effects(nextId, {
+      map,
       players: this.players,
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
@@ -399,7 +404,8 @@ export class Instance {
       if (!next || next.step > player.steps || player.charge < 1) return;
       player.shots.shift();
       player.charge--;
-      this.fire(player, player.weapon, next.angle, ambush(player));
+      const { weapon, multiplier, prize } = attackOf(player);
+      this.fire(player, weapon, next.angle, multiplier, player, prize);
     }
   }
 
@@ -410,11 +416,12 @@ export class Instance {
     angle: number,
     multiplier = 1,
     from: Vector = shooter,
+    prize?: Prize,
   ) {
     const damage = damageOf(shooter, fired) * multiplier;
     for (const shot of volley(fired, from, angle)) {
       const flight = new Flight(this.map, shot);
-      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set() });
+      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set(), prize });
       const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };
       this.fired.push({ shooter, message });
     }
@@ -429,7 +436,7 @@ export class Instance {
     const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
     for (const projectile of this.projectiles) {
-      const { shooter, flight, damage, hit } = projectile;
+      const { shooter, flight, damage, hit, prize } = projectile;
       const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
       const to = flight.distanceAfter(++projectile.age / TICKS_PER_SECOND);
       // More than the radius, because a target's position is the point under its feet.
@@ -445,6 +452,7 @@ export class Instance {
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
         hit.add(target);
         this.hit(target, shooter, damage);
+        if (prize && shooter.kind === Kind.player && target.hp <= 0) pay(shooter, prize);
       }
       if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
         this.projectiles.delete(projectile);

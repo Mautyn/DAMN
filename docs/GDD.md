@@ -74,22 +74,24 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 
 | Class | Item | Effect | Duration | Mana |
 |---|---|---|---|---|
-| Warrior | War Horn | +40% fire rate and +15% movement for the user, half the bonus for nearby allies | 4 s | 28 |
-| Welldigger | Lantern | draws monsters' attention, −30% damage taken | 4 s | 28 |
-| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 2 s | 24 |
-| Shade | Cloak | invisible to monsters, the first attack afterwards deals +75% | 3 s | 26 |
-| Mage | Tome | an explosion at the target spot, then burning ground | 2 s | 28 |
-| Herbalist | Censer | heals the user and allies within 5 tiles | 4 s | 40 |
+| Warrior | War Horn | a leap towards the mouse that hurts and stuns monsters, then +40% fire rate and +15% movement, half of both for nearby allies | 4 s | 28 |
+| Welldigger | Lantern | drags monsters in, then a quake hurts them; draws their attention, −30% damage taken | 4 s | 28 |
+| Archer | Quiver | a rain of arrows at the target spot, slows by 40%; meanwhile the bow shoots three arrows at once | 2 s | 24 |
+| Shade | Cloak | a blink towards the mouse, invisible to monsters; the first attack is five daggers and +75% | 3 s | 26 |
+| Mage | Tome | an explosion at the target spot, then burning ground; whatever the item kills explodes too | 2 s | 28 |
+| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt monsters nearby | 4 s | 40 |
 
 Details, all ⚑ until the balance tests:
 
 - **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
-- **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
-- **Lantern:** draws all monsters within 8 tiles, except those on their way home.
-- **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 35.
-- **Cloak:** an attack ends it. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
-- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12.
-- **Censer:** restores 30% of full HP over the whole duration.
+- **Every use has to feel strong:** something happens at once (a jump, a quake, an explosion), it works on many monsters, and each class does it in its own way. The screen never shakes.
+- **Jumps** of the Warrior (up to 4 tiles) and the Shade (up to 4.5) end at the mouse when it is closer, so the mouse next to the character means staying in place. Walls stop them.
+- **War Horn:** the landing has a base of 30 within 2.2 tiles and stuns for 0.6 s, except bosses and minibosses. The bonus reaches allies within 5 tiles at the moment of use. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
+- **Lantern:** draws all monsters within 8 tiles, except those on their way home. Those within 5 tiles are dragged up to 3 tiles closer, except bosses and minibosses, and 0.4 s after the use the quake hurts everything within 5 tiles with a base of 30.
+- **Quiver:** up to 9 tiles away, radius 2 tiles, two hits per second with a base of 20. Each attack during the rain has 2 more arrows, and every arrow deals half of the usual damage.
+- **Cloak:** an attack ends it. The first attack has 4 more daggers, and each deals half of the damage with the bonus. A kill with it gives back 15 mana, once for each use. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
+- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12. Each monster killed by any of it explodes 0.15 s later with a base of 30 within 1.8 tiles, which can go on from monster to monster, up to 12 times for each use.
+- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 14, and each of them gives everyone healed 0.5% of full HP more.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
 - Class items do not work in town. Death and going to another place end the effect.
 

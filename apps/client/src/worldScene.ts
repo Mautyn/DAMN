@@ -3,6 +3,7 @@ import {
   CLASSES,
   equipmentOf,
   equippedStats,
+  fanOf,
   fireRate,
   fireRateOf,
   HIT_RADIUS,
@@ -48,6 +49,7 @@ import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
+import { toPixels } from './feats.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
 import { createHallDecorations } from './hallDecorations.js';
@@ -204,7 +206,7 @@ export function createWorldScene(
   const stats = () => equippedStats(hero.class, hero.level, hero.equipment, hero.elixirs);
   const drops = createDrops(frames, standing);
   /** What class items change in them. */
-  const noBoost = { speed: 1, fireRate: 1 };
+  const noBoost = { speed: 1, fireRate: 1, fans: false };
   let boost = noBoost;
   /** What is left for the class item, when it works again, and when the server was last asked to use it. */
   let mana = 0;
@@ -292,7 +294,7 @@ export function createWorldScene(
     hero.equipment = equipmentOf(carried);
   }
 
-  const effects = createEffects(frames, marks, blows, view);
+  const effects = createEffects(frames, marks, blows, view, particles);
   const debris = createDebris(marks, view);
   const levelUp = createLevelUp(frames, marks, celebration, view);
   const xpGains = createXpGains(celebration, view);
@@ -391,6 +393,7 @@ export function createWorldScene(
         ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
+    if (kind === Kind.player) actor.sprite.position.y = -toPixels(effects.heightOf(id));
     drawFlash(actor, kind, time);
     if (actor.health) {
       actor.health.bar.visible = health < 1;
@@ -514,10 +517,15 @@ export function createWorldScene(
           return effects.wave(message);
         case 'strikes':
           return effects.strike(message.special, message.spots);
+        case 'feat': {
+          const sprite = actors.get(message.player)?.sprite;
+          const picture = sprite && { texture: sprite.texture, mirrored: sprite.scale.x < 0 };
+          return effects.feat(message, self, picture ?? null);
+        }
         case 'struck':
           return message.monsters.forEach(flash);
         case 'status':
-          boost = { speed: message.speed, fireRate: message.fireRate };
+          boost = { speed: message.speed, fireRate: message.fireRate, fans: message.fans };
           itemReady = lastTime + message.cooldown / TICKS_PER_SECOND;
       }
     },
@@ -601,7 +609,13 @@ export function createWorldScene(
         const actor = actors.get(self);
         if (actor) actor.attack = { time, angle };
         actions.shoot(angle);
-        for (const shot of volley(weapon, prediction.position(), angle)) projectiles.add(shot);
+        const fired = boost.fans ? fanOf(hero.class, weapon) : weapon;
+        // Only the first attack from hiding is a fan, and the server says so too late for the next.
+        if (hero.class === 'shade' && boost.fans) {
+          effects.lunge(position, angle);
+          boost = { ...boost, fans: false };
+        }
+        for (const shot of volley(fired, prediction.position(), angle)) projectiles.add(shot);
       }
 
       const canUseItem =

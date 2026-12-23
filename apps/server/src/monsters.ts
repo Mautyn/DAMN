@@ -227,6 +227,16 @@ export function push(monster: Monster, from: Vector) {
   monster.pushed = { ...direction, ticks: ticks(WAVE.seconds) };
 }
 
+/** Drags a monster next to a spot, but not farther than this, unless it is too heavy. */
+export function pull(monster: Monster, to: Vector, most: number) {
+  if (isHeavy(monster)) return;
+  const away = distance(monster, to);
+  const seconds = Math.min(most, away - PERSONAL_SPACE) * (WAVE.seconds / WAVE.push);
+  if (ticks(seconds) <= 0) return;
+  const direction = { x: (to.x - monster.x) / away, y: (to.y - monster.y) / away };
+  monster.pushed = { ...direction, ticks: ticks(seconds) };
+}
+
 /**
  * Runs one tick of what wears off by itself. Healing is a part of it, which a fight or a chase stops. At full health the monster forgets who
  * hurt it.

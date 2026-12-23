@@ -72,7 +72,7 @@ const CLASS_LOOKS: Record<ClassId, EffectLook> = {
         motion: 'rain',
         name: 'effects/arrow-rain/fall',
         stuck: 'effects/arrow-rain/stuck',
-        count: 8,
+        count: 9,
       },
     ],
     edge: STEEL,

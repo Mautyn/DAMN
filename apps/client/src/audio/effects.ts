@@ -13,6 +13,8 @@ type CommonEffect =
   | 'travel'
   | 'item'
   | 'explosion'
+  | 'slam'
+  | 'blink'
   | 'drink';
 export type EffectName = CommonEffect | MonsterEffect;
 
@@ -85,6 +87,32 @@ export const EFFECTS: Record<EffectName, Effect> = {
       { wave: 'noise', frequency: 6000, slideTo: 300, at: 0, seconds: 0.6, volume: 1, decay: 0.2 },
     ],
     peak: 0.45,
+    limit: 2,
+  },
+  /** Someone lands hard, or the ground shakes. */
+  slam: {
+    notes: [
+      { wave: 'triangle', frequency: 110, slideTo: 28, at: 0, seconds: 0.4, volume: 1.4 },
+      {
+        wave: 'noise',
+        frequency: 1800,
+        slideTo: 200,
+        at: 0,
+        seconds: 0.45,
+        volume: 0.8,
+        decay: 0.12,
+      },
+    ],
+    peak: 0.45,
+    limit: 2,
+  },
+  /** Air closes where the Shade was. */
+  blink: {
+    notes: [
+      { wave: 'noise', frequency: 1200, slideTo: 9000, at: 0, seconds: 0.14, volume: 0.7 },
+      { wave: 'triangle', frequency: 880, slideTo: 220, at: 0.05, seconds: 0.18, volume: 0.6 },
+    ],
+    peak: 0.3,
     limit: 2,
   },
   drink: {
