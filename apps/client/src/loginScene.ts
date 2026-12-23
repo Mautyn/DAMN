@@ -125,7 +125,7 @@ export function createLoginScene(frames: Frames) {
         sprite.position.set(hash(i, 5) % width, y);
       });
       well.position.set(centre, groundAt(0) + down + 18);
-      wellGlow.position.set(centre, groundAt(0) + down - 14);
+      wellGlow.position.set(centre, groundAt(0) + down - 22);
       heroes.forEach(({ side, sprite, shadow }, i) => {
         const distance = layout.heroes[Math.floor(i / 2)];
         sprite.visible = shadow.visible = distance !== undefined;
@@ -172,7 +172,7 @@ export function createLoginScene(frames: Frames) {
         sprite.visible = age < 0.9;
         sprite.scale.set(age < 0.5 ? 2 : 1);
         const x = Math.round(Math.sin(i * 2.4 + age * 5) * (10 + 16 * age));
-        sprite.position.set(centre + x, groundAt(0) + down - 20 - Math.floor(age * 95));
+        sprite.position.set(centre + x, groundAt(0) + down - 26 - Math.floor(age * 95));
       });
       heroes.forEach(({ name, sprite }, i) => animate(sprite, name, time * 2 + i / 2));
       animate(lamp, online ? 'ui/lantern/lit' : 'ui/lantern/unlit', time * 3);
