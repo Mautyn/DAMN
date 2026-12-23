@@ -1,4 +1,11 @@
-import { ITEMS, potionOf, type DropState, type Item, type Potion, type Vector } from '@damn/shared';
+import {
+  carriableOf,
+  potionOf,
+  type Carriable,
+  type DropState,
+  type Potion,
+  type Vector,
+} from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 
@@ -7,19 +14,20 @@ const REACH = 1.5;
 
 interface Drop {
   id: number;
-  item: Item | Potion;
+  item: Carriable | Potion;
   at: Vector;
   sprite: Sprite;
 }
-/** Potions are picked up by walking over them, so only items wait for a key. */
-const isItem = (drop: Drop): drop is Drop & { item: Item } => drop.item.kind !== 'potion';
+/** Potions are picked up by walking over them, so only items and elixirs wait for a key. */
+const isItem = (drop: Drop): drop is Drop & { item: Carriable } => drop.item.kind !== 'potion';
 
-const pictureOf = (item: Item | Potion): AnimationName => {
+const pictureOf = (item: Carriable | Potion): AnimationName => {
   if (item.kind === 'potion') return `objects/potions/${item.restores}`;
+  if (item.kind === 'elixir') return `objects/elixirs/${item.stat}`;
   return `objects/loot/${item.rarity}`;
 };
 
-/** The items and potions on the ground that belong to the player. */
+/** The items, elixirs and potions on the ground that belong to the player. */
 export function createDrops(frames: (name: AnimationName) => Texture[], standing: Container) {
   let drops: Drop[] = [];
 
@@ -27,7 +35,7 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
     receive(list: DropState[]) {
       for (const { sprite } of drops) sprite.destroy();
       drops = list.flatMap(({ id, x, y, item: itemId }) => {
-        const item = ITEMS.get(itemId) ?? potionOf(itemId);
+        const item = carriableOf(itemId) ?? potionOf(itemId);
         if (!item) return [];
         const sprite = standing.addChild(new Sprite(frames(pictureOf(item))[0]));
         sprite.anchor.set(0.5, 1);
@@ -46,7 +54,7 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
       return drops
         .filter(isItem)
         .filter((drop) => distance(drop) <= REACH)
-        .reduce<(Drop & { item: Item }) | null>(
+        .reduce<(Drop & { item: Carriable }) | null>(
           (best, drop) => (best && distance(best) <= distance(drop) ? best : drop),
           null,
         );

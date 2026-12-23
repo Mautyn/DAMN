@@ -1,27 +1,31 @@
 import {
   ALL_POSITIONS,
+  canDrink,
+  carriableOf,
+  ELIXIR_STATS,
   equipmentOf,
   fits,
   isEquipped,
   isStored,
   ITEM_KINDS,
-  ITEMS,
   Location,
   POSITIONS,
   powerOf,
   weaponOf,
+  type Carriable,
   type ClassId,
-  type Item,
+  type Elixirs,
+  type Stats,
 } from '@damn/shared';
 import type { Db } from './db/migrate.js';
 import { reachableDrop } from './loot.js';
 import type { Instance, Player } from './world.js';
 
-/** One copy of an item. */
+/** One copy of an item or an elixir. */
 export interface CarriedItem {
   id: string;
   /** Unknown to this version when null, for example after a rollback. It only takes its place. */
-  item: Item | null;
+  item: Carriable | null;
 }
 /** By position: what a character carries and then the chest of its account, see `ITEM_KINDS`. */
 export type Carried = readonly (CarriedItem | null)[];
@@ -68,16 +72,28 @@ export function createItemStore(db: Db) {
     type Row = { id: string; definition: string; place: keyof typeof FIRST; slot: number };
     for (const row of rows as Row[]) {
       const position = FIRST[row.place] + row.slot;
-      carried[position] = { id: row.id, item: ITEMS.get(row.definition) ?? null };
+      carried[position] = { id: row.id, item: carriableOf(row.definition) ?? null };
     }
     return carried;
+  }
+
+  async function readElixirs({ character }: Owner): Promise<Elixirs> {
+    const { rows } = await db.query('SELECT stat, count FROM elixirs WHERE character_id = $1', [
+      character,
+    ]);
+    return Object.fromEntries(
+      (rows as { stat: keyof Stats; count: number }[]).map(({ stat, count }) => [stat, count]),
+    );
   }
 
   return {
     load: (owner: Owner) => inOrder(owner, () => read(owner)),
 
+    /** How many elixirs the character has drunk. */
+    loadElixirs: (owner: Owner) => inOrder(owner, () => readElixirs(owner)),
+
     /** Puts an item in the backpack, unless it is full. Doing it again changes nothing. */
-    add: (owner: Owner, id: string, item: Item) =>
+    add: (owner: Owner, id: string, item: Carriable) =>
       inOrder(owner, async () => {
         const carried = await read(owner);
         const free = carried.findIndex(
@@ -135,6 +151,29 @@ export function createItemStore(db: Db) {
           [owner.accountId, owner.character, removed.id],
         );
         return { carried: await read(owner), removed: { id: removed.id, item: removed.item } };
+      }),
+
+    /**
+     * Turns an elixir in the backpack into a permanent point, unless the character has reached the
+     * limit of its class. One statement does both, so an elixir is never lost or counted twice.
+     */
+    drink: (owner: Owner, classId: ClassId, position: number) =>
+      inOrder(owner, async () => {
+        const [carried, elixirs] = [await read(owner), await readElixirs(owner)];
+        const drunk = carried[position];
+        if (drunk?.item?.kind !== 'elixir' || isStored(position)) return { carried, elixirs };
+        const { stat } = drunk.item;
+        if (!canDrink(classId, elixirs, stat)) return { carried, elixirs };
+        await db.query(
+          `WITH drunk AS (
+             DELETE FROM items WHERE account_id = $1 AND character_id = $2 AND id = $3
+             RETURNING character_id
+           )
+           INSERT INTO elixirs (character_id, stat, count) SELECT character_id, $4, 1 FROM drunk
+           ON CONFLICT (character_id, stat) DO UPDATE SET count = elixirs.count + 1`,
+          [owner.accountId, owner.character, drunk.id, stat],
+        );
+        return { carried: await read(owner), elixirs: await readElixirs(owner) };
       }),
 
     /** Resolves once every change so far is in the database. */
@@ -200,6 +239,17 @@ export function createInventory(store: ItemStore) {
         const away = bearer.instance.location !== Location.vault;
         if (away && (isStored(from) || isStored(to))) return bearer.player.items;
         return store.move(bearer, bearer.player.class, from, to);
+      }),
+
+    /** The new stats count from the next tick. */
+    drink: (bearer: Bearer, position: number) =>
+      change(bearer, async () => {
+        const { player } = bearer;
+        const before = player.elixirs;
+        const { carried, elixirs } = await store.drink(bearer, player.class, position);
+        // The same object as long as nothing changed, which tells the game not to send it.
+        if (ELIXIR_STATS.some((stat) => elixirs[stat] !== before[stat])) player.elixirs = elixirs;
+        return carried;
       }),
 
     /** The item leaves the database before it lies on the ground, so there are never two. */

@@ -8,7 +8,7 @@ import {
   isByBoard,
   isByChest,
   isSafe,
-  ITEMS,
+  carriableOf,
   Kind,
   lairChestAt,
   Location,
@@ -24,7 +24,8 @@ import {
   type EntityState,
   type Equipment,
   type Flight,
-  type Item,
+  type Carriable,
+  type Elixirs,
   type MonsterKind,
   type MonsterName,
   type Snapshot,
@@ -145,12 +146,13 @@ export function createWorldScene(
   let projectiles = createProjectiles(map);
   const trigger = createTrigger();
   /** What the player's own speed and fire rate depend on. */
-  let hero: { class: ClassId; level: number; equipment: Equipment } = {
+  let hero: { class: ClassId; level: number; equipment: Equipment; elixirs: Elixirs } = {
     class: CLASSES[0].id,
     level: 1,
     equipment: {},
+    elixirs: {},
   };
-  const stats = () => equippedStats(hero.class, hero.level, hero.equipment);
+  const stats = () => equippedStats(hero.class, hero.level, hero.equipment, hero.elixirs);
   const drops = createDrops(frames, standing);
   /** What class items change in them. */
   const noBoost = { speed: 1, fireRate: 1 };
@@ -212,8 +214,8 @@ export function createWorldScene(
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
-    const carried: (Item | undefined)[] = [];
-    for (const { position, item } of items) carried[position] = ITEMS.get(item);
+    const carried: (Carriable | undefined)[] = [];
+    for (const { position, item } of items) carried[position] = carriableOf(item);
     hero.equipment = equipmentOf(carried);
   }
 
@@ -375,6 +377,9 @@ export function createWorldScene(
           return fire(message);
         case 'inventory':
           return equip(message);
+        case 'elixirs':
+          hero.elixirs = message.elixirs;
+          return;
         case 'drops':
           return drops.receive(message.drops);
         case 'portals':

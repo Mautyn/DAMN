@@ -137,7 +137,8 @@ export function createSlot(emptyLabel: string, onClick?: () => void) {
 }
 
 export interface ItemDescription extends SlotContent {
-  tier: number;
+  /** Elixirs have none. */
+  tier?: number;
   /** `equipped` is the value of the item worn now. Without it nothing is compared. */
   stats: { label: string; value: number; equipped?: number }[];
   /** Sentences on what it does. */
@@ -184,7 +185,7 @@ export function createItemWindow(item: ItemDescription, actions: HTMLButtonEleme
         'div',
         '',
         el('h3', '', item.name),
-        el('p', 'muted', `${item.rarity} · Tier ${item.tier}`),
+        el('p', 'muted', item.tier === undefined ? 'Elixir' : `${item.rarity} · Tier ${item.tier}`),
       ),
     ),
     el('dl', '', ...rows),

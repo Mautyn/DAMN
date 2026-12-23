@@ -33,8 +33,8 @@ import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
 
-export const playerStats = ({ class: classId, progress, equipment }: Player) =>
-  equippedStats(classId, progress.level, equipment);
+export const playerStats = ({ class: classId, progress, equipment, elixirs }: Player) =>
+  equippedStats(classId, progress.level, equipment, elixirs);
 
 /** In tiles per second. */
 export const speedOf = (player: Player) => playerStats(player).speed * player.item.boost.speed;

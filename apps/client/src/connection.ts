@@ -34,6 +34,7 @@ export type WorldMessage = Extract<
       | 'wave'
       | 'status'
       | 'inventory'
+      | 'elixirs'
       | 'drops'
       | 'portals'
       | 'chests'
@@ -105,6 +106,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'snapshot':
         case 'fired':
         case 'inventory':
+        case 'elixirs':
         case 'drops':
         case 'portals':
         case 'chests':
@@ -181,6 +183,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Puts an item on the ground. */
     dropItem(position: number) {
       if (entered) send({ t: 'dropItem', position });
+    },
+    /** Drinks an elixir from the backpack. */
+    drinkElixir(position: number) {
+      if (entered) send({ t: 'drinkElixir', position });
     },
     /** Goes through the well next to the player. */
     interact() {

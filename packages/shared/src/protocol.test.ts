@@ -46,6 +46,7 @@ test.each<ClientMessage>([
   { t: 'leaveParty' },
   { t: 'drink', potion: 'health' },
   { t: 'drink', potion: 'mana' },
+  { t: 'drinkElixir', position: 11 },
 ])('client message survives the wire: %o', (message) => {
   expect(decodeClientMessage(encodeClientMessage(message))).toEqual(message);
 });
@@ -53,6 +54,10 @@ test.each<ClientMessage>([
 test.each<ServerMessage>([
   { t: 'outdated' },
   { t: 'online', count: 300 },
+  {
+    t: 'elixirs',
+    elixirs: { hp: 1, mana: 0, attack: 12, defence: 3, speed: 4, dexterity: 5 },
+  },
   {
     t: 'died',
     killer: { kind: 36, level: 15 },
