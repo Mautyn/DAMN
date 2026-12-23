@@ -46,6 +46,14 @@ test('clicking quickly does not fire faster, and a pause saves no shots', () => 
   expect(trigger(0.5, true, 1)).toBe(false);
 });
 
+test('the shots of one shooter can be taken away', () => {
+  const projectiles = createProjectiles(new TileMap(20, 20));
+  projectiles.add(shot, 0, 7);
+  const kept = [projectiles.add(shot, 0, 8), projectiles.add(shot)];
+  projectiles.removeOf(7);
+  expect(projectiles.update(FRAME, []).map(({ flight }) => flight)).toEqual(kept);
+});
+
 test('the server fires every shot of a client that holds the button', () => {
   const world = new World();
   const { instance, player } = world.join(newProgress(), 'warrior');

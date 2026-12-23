@@ -4,6 +4,7 @@ import {
   ELIXIRS,
   itemFor,
   DUNGEONS,
+  healingUnder,
   isBlocked,
   isDungeon,
   Location,
@@ -209,6 +210,21 @@ test('curses weaken potions, healing, mana and defence', () => {
   const blow = (player: Player) => void hurt(player, 90);
   expect(gain(blow).hp).toBeCloseTo(-reduceDamage(90, playerStats(cursed()).defence));
   expect(gain(blow, 'frailty').hp).toBeCloseTo(gain(blow).hp * 1.2);
+});
+
+test('every curse also takes away a part of the healing of a class item', () => {
+  const healed = (...curses: CurseId[]) => {
+    const { instance, player } = new World(Location.outlands).join(newProgress(), 'herbalist');
+    instance.monsters.clear();
+    // Open wounds in both cases, so that nothing else heals.
+    Object.assign(player, { curses: ['open-wounds', ...curses], hp: 20 });
+    instance.queueItem(player, player);
+    for (let i = 0; i < 20; i++) instance.tick();
+    return player.hp - 20;
+  };
+  expect(healed()).toBeGreaterThan(0);
+  expect(healed('darkness', 'haste', 'swarm')).toBeCloseTo((healed() * 0.52) / 0.88);
+  expect(healingUnder([])).toBe(1);
 });
 
 const level = (...curses: CurseId[]): Descent => ({ depth: curses.length, level: 52, curses });

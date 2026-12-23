@@ -162,8 +162,8 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
   [Kind['grave-glutton']]: [
     {
       name: 'It is going to be sick',
-      seconds: 7,
-      casts: repeat(0, 1.6, 4, (i) => [
+      seconds: 5.5,
+      casts: repeat(0, 1.5, 3, (i) => [
         // Lumps that burst where they land.
         fling(
           ring(6, {
@@ -176,14 +176,18 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
             bursts: ring(6, { ...SLIME, speed: 4, range: 6, fixed: true }),
           }),
         ),
-        fling(fan(3, degrees(16), { ...OLD_BONE, speed: 5.5, range: 12 }), undefined, 0.8),
+        fling(
+          fan(5, degrees(16), { ...OLD_BONE, damage: 12, speed: 6.5, range: 12 }),
+          undefined,
+          0.8,
+        ),
       ]),
     },
     {
       name: 'Dinner is served',
-      seconds: 8,
-      casts: repeat(0, 2, 4, (i) => [
-        noose(OLD_BONE, 0, 12, 4),
+      seconds: 6,
+      casts: repeat(0, 1.7, 3, (i) => [
+        noose({ ...OLD_BONE, damage: 12, speed: 4.2 }, 0, 12, 4),
         spots('brambles', 1.6, 2.2, 0.6),
         fling(
           ring(10, { ...SLIME, speed: 4, range: 12, fixed: true, turn: degrees(18 * i) }),
@@ -600,7 +604,7 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
           ring(9, {
             ...EVIL_EYE,
             motion: Motion.snake,
-            speed: 4,
+            speed: 4.6,
             range: 12,
             affliction: 'dread',
           }),
@@ -629,7 +633,7 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
           ),
         ]),
         ...repeat(1.4, 2.6, 4, () => [
-          fling(fan(3, degrees(30), { ...EVIL_EYE, speed: 4.5, range: 12, affliction: 'dread' })),
+          fling(fan(5, degrees(24), { ...EVIL_EYE, speed: 5.5, range: 12, affliction: 'dread' })),
         ]),
       ],
     },
@@ -651,11 +655,11 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
               ...OLD_BONE,
               speed: 5.5,
               range: 5,
-              bursts: fan(3, degrees(50), { ...OLD_BONE, speed: 5, range: 6 }),
+              bursts: fan(2, degrees(60), { ...OLD_BONE, speed: 5, range: 6 }),
             }),
           }),
         ),
-        fling(fan(5, degrees(16), { ...SKULL, speed: 5.5, range: 12 }), undefined, 0.9),
+        fling(fan(4, degrees(20), { ...SKULL, speed: 5, range: 12 }), undefined, 0.9),
       ]),
     },
     {
@@ -678,7 +682,7 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
               speed: 5,
               range: 6,
               turn: degrees(i % 2 ? 15 : -15),
-              bursts: ring(9, { ...WISP, speed: 4, range: 7, fixed: true }),
+              bursts: ring(7, { ...WISP, speed: 4, range: 7, fixed: true }),
             }),
           ),
         ]),

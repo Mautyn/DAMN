@@ -587,7 +587,7 @@ Something sudden happens in the Outlands: a cursed well bursts out of the ground
 1. **The ground trembles** for 3 s where the well will open, 8 to 12 tiles from the player and in sight. A notice, a sound and a lilac mark on the minimap tell everyone within 60 tiles.
 2. **Three waves** climb out, 6, 9 and 12 monsters for one player. Most are small and die quickly: the minions of the zone and what lives in the depths, such as drowners, leeches and rusalkas. The elite of the zone leads the last wave. The next wave comes 2.5 s after the death of the last monster, but after 40 s at the latest. With every wave the cursed water spreads. It is harmless.
 3. **The Studnik**, the old man of the wells, is the miniboss: 32 × 32 pixels, with a bucket for a helmet and a beard of weed. He splashes in wide fans. Below 65% HP he stands still and turns three arms of water one way and then the other. Below 30% he sends rings with one hole to stand in.
-4. **The chest** stands where the well was. It holds the same as the chest of a [lair](#lairs-) of the zone, for everyone who hurt the Studnik. After 60 s it sinks, and the ground is as it was.
+4. **The chest** stands where the well was. It holds the same as the chest of a [lair](#lairs-) of the zone, for everyone who hurt the Studnik. What the Studnik has thrown vanishes when he dies, so it hits nobody after the fight. After 60 s the chest sinks, and the ground is as it was.
 
 - **When:** after 2 to 3 minutes in the Outlands for the first time, and then every 4 to 6 minutes. Only walking and fighting count, so nobody is attacked while away from the keyboard. One well serves everyone within 60 tiles.
 - **Where:** on open ground at least 40 tiles from the starting point, away from roads, lairs, other monsters and portals. Never for a player who is by a lair, charges the teleport or has less than 60% HP, nor when the monsters of the place are more than 3 levels above the player or 10 below.
@@ -716,6 +716,7 @@ Rules of every fight with a boss, all ⚑:
 - The arena has one door. Bars shut it 4 s after the fight starts, so nobody comes in or walks out until it is over. The teleport to town still works. Whoever stands in the door is pushed inside.
 - The players inside when the door shuts are the ones the HP is counted for.
 - Nobody can hurt the boss from outside, and the boss does not leave.
+- When a boss or a miniboss dies, its projectiles and what they have done to the players are gone at once, so nobody dies after winning.
 - When nobody is left inside, the boss is at full HP again, its helpers are gone and the door opens.
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
@@ -725,7 +726,7 @@ Rules of every fight with a boss, all ⚑:
 Each phase of a boss after the first begins with a rite: for a while nobody can hurt the boss, and all that matters is to survive. The data is in `packages/shared/src/rites.ts`.
 
 1. **Ward.** The boss rushes to the middle of its arena and turns dark, blocks circle it, a bell rings and its HP bar turns grey. The name of the rite and the time left are above it. Whatever hits it says "Immune". Nothing attacks for the first 1.4 s.
-2. **Rite.** 7–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
+2. **Rite.** 5.5–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
 3. **Spent.** For 4 s, or 6 s in the case of the Bies of the Well, the boss does nothing and takes 50% more damage. Then the phase begins.
 
 No hit takes a boss below the HP where its next phase begins, so not even the strongest players skip a rite. A boss that heals does not repeat one.
@@ -801,9 +802,11 @@ Dying, or leaving a level whose boss is still alive, costs a random half of the 
 | the Swarm | no place for a monster is empty, and an elite waits in every branch |
 | the Last Breath | a monster that dies bursts into a ring of 8 projectiles, except for bosses |
 
-The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work and the reward.
+Every curse, whichever it is, also takes away 12% of the healing from class items and equipment, so with five of them 40% is left. Potions are weakened only by Thirst.
 
-In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest.
+The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work, what is left of healing and the reward.
+
+In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest, but hardly ever past the eighth.
 
 #### Secret bosses ⚑
 

@@ -563,8 +563,8 @@ export function createWorldScene(
     if (actor && lastTime - actor.attack.time >= ATTACK_SECONDS)
       actor.attack = { time: lastTime, angle: shot.angle };
     // The player dodges in the present, so threats are not drawn in the past like everyone else.
-    if (shot.hostile) projectiles.add(shot);
-    else foreign.add(projectiles.add(shot, interpolation.secondsSince(tick)));
+    if (shot.hostile) projectiles.add(shot, 0, shooter);
+    else foreign.add(projectiles.add(shot, interpolation.secondsSince(tick), shooter));
   }
 
   /** The direction in the world from the hands of the character to the mouse, both as drawn. */
@@ -603,6 +603,8 @@ export function createWorldScene(
           return receive(message);
         case 'fired':
           return fire(message);
+        case 'disarmed':
+          return projectiles.removeOf(message.shooter);
         case 'inventory':
           return equip(message);
         case 'elixirs':

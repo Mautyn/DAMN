@@ -48,7 +48,7 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
-import { afflict, afflictionsOf, suffer, type Afflictions } from './afflictions.js';
+import { afflict, afflictionsOf, forgive, suffer, type Afflictions } from './afflictions.js';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
   COMBAT_TICKS,
@@ -266,6 +266,8 @@ export class Instance {
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
+  /** The IDs of the monsters whose projectiles were taken away in the last tick. */
+  disarmed: number[] = [];
   /** The monsters that each player has hurt in the last tick. */
   private struck = new Map<Player, Set<Monster>>();
   /** The monsters by place, until they move or a new one appears. */
@@ -430,6 +432,7 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
+    this.disarmed = [];
     this.struck.clear();
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
@@ -721,6 +724,7 @@ export class Instance {
       if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
     for (const fight of this.fights) fight.end(monster);
+    if (rank === 'boss' || rank === 'miniboss') this.calmDown(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
     if (isGuardian) this.openWaysDown(monster);
     if (this.descent?.curses.includes('last-breath') && !monster.home.isBoss) this.burst(monster);
@@ -734,6 +738,25 @@ export class Instance {
     const dungeon = dungeonOpenedBy(monster.kind, zone);
     if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
+  }
+
+  /** Takes away everything that this monster has fired, so that it hurts nobody any more. */
+  private disarm(monster: Monster) {
+    for (const projectile of this.projectiles)
+      if (projectile.shooter === monster) this.projectiles.delete(projectile);
+    this.disarmed.push(monster.id);
+  }
+
+  /**
+   * Nobody dies after winning: the projectiles of a dead boss, and in a dungeon those of its
+   * helpers that are gone with it, vanish together with what it has done to the players.
+   */
+  private calmDown(boss: Monster) {
+    const gone = new Set([boss]);
+    for (const { shooter } of boss.home.isBoss ? this.projectiles : [])
+      if (shooter.kind !== Kind.player && !this.monsters.has(shooter)) gone.add(shooter);
+    for (const monster of gone) this.disarm(monster);
+    for (const player of this.players) forgive(player, boss);
   }
 
   /** What the curse of the last breath makes of the death of a monster. */

@@ -600,6 +600,8 @@ export function createGame(
       const struck = playing.instance.struckBy(playing.player);
       if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
+      // After the shots, because the monster may have fired in the tick in which it died.
+      for (const shooter of playing.instance.disarmed) send(ws, { t: 'disarmed', shooter });
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);
       connection.socket?.uncork();
     }

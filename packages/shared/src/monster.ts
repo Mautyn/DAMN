@@ -241,8 +241,8 @@ const plumage = (arms: number, steps: number, step: number, changes: Partial<Att
 const HURL = { range: 12, damage: 12 } as const;
 /** Two fans at once. The slower one flies through the gaps of the other. */
 const horns = (speed: number, pause: number) => [
-  fan(7, degrees(20), { ...HURL, ...HORN, speed, pause: 0.05 }),
-  fan(8, degrees(20), { ...HURL, ...HORN, speed: speed - 1.5, pause }),
+  fan(5, degrees(28), { ...HURL, ...HORN, speed, pause: 0.05 }),
+  fan(6, degrees(28), { ...HURL, ...HORN, speed: speed - 1.5, pause }),
 ];
 /**
  * What bursts out of a well, the same every time, so that the gaps can be learnt. Weak, because all

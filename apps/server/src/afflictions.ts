@@ -32,6 +32,13 @@ export const afflictionsOf = ({ afflictions }: Player) =>
 export const afflictedSpeed = (player: Player) =>
   afflictionsOf(player).reduce((speed, id) => speed * (AFFLICTION_DATA[id].speed ?? 1), 1);
 
+/** Ends whatever this monster has done to the player. */
+export function forgive(player: Player, monster: Monster) {
+  for (const id of AFFLICTIONS)
+    if (player.afflictions[id]?.by === monster)
+      player.afflictions = { ...player.afflictions, [id]: undefined };
+}
+
 /** Runs one tick of them. Returns the monster that this has killed the player for, if any. */
 export function suffer(player: Player): Monster | null {
   let killer: Monster | null = null;

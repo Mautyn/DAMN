@@ -75,6 +75,7 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
   tell({ reward });
   await expect(panel).toContainText('Depth 1');
   await expect(panel).toContainText('Curses: Thirst, Darkness');
+  await expect(panel).toContainText('Healing: 76%');
   await expect(panel.locator('.icon')).toHaveCount(3);
   open({});
   await expect(page.getByText('G: Leave with half of your reward')).toBeVisible();
