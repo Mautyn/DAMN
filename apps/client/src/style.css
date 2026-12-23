@@ -186,6 +186,18 @@ body:has(> .side-panel:not([hidden])) > #status {
   width: calc(60 * var(--px));
 }
 
+/* High above the player, because it says what happens elsewhere. */
+#secrets {
+  position: fixed;
+  inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
+  margin: auto;
+  width: max-content;
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+  color: var(--color-q);
+  pointer-events: none;
+}
+
 /* In the corner of the screens that have no such button of their own. */
 #settings {
   position: fixed;

@@ -1,3 +1,4 @@
+import { secretOf } from './dungeon.js';
 import { Location } from './location.js';
 import { Tile, type TileMap } from './map.js';
 import { TICKS_PER_SECOND, type Vector } from './movement.js';
@@ -99,6 +100,16 @@ export function wellAt(map: TileMap, location: Location, position: Vector): Loca
 /** The tile of the chest of a lair next to a player standing on this point, or null. */
 export const lairChestAt = (map: TileMap, position: Vector) =>
   objectAt(map, Tile.lairChest, position);
+
+/** The tile of an object that opens a secret next to a player standing on this point, or null. */
+export function touchableAt(map: TileMap, location: Location, position: Vector): Vector | null {
+  const condition = secretOf(location)?.condition;
+  return condition?.by === 'touch' ? objectAt(map, condition.object, position) : null;
+}
+
+/** Whether a player standing on this point is next to the wall that hides a secret boss. */
+export const isByCrack = (map: TileMap, position: Vector) =>
+  objectAt(map, Tile.crackedWall, position) !== null;
 
 /** Whether a player standing on this point can open the chest of the vault. */
 export const isByChest = (map: TileMap, position: Vector) =>

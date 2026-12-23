@@ -9,6 +9,9 @@ import {
   hitRadius,
   isByBoard,
   isByChest,
+  isByCrack,
+  secretOf,
+  touchableAt,
   isSafe,
   carriableOf,
   Kind,
@@ -43,6 +46,7 @@ import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
+import type { Exploration } from './exploration.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
@@ -129,6 +133,7 @@ export function createWorldScene(
   frames: (name: AnimationName) => Texture[],
   /** Whether the player wants the screen to shake. */
   shakes: () => boolean,
+  exploration: Exploration,
 ) {
   const root = new Container();
   root.visible = false;
@@ -164,7 +169,10 @@ export function createWorldScene(
   let self = 0;
   let location: Location = Location.town;
   let map = new TileMap(0, 0);
-  let tiles = createTileLayer(frames, map, view, ground, walls, standing);
+  const createTiles = () =>
+    createTileLayer(frames, map, view, ground, walls, standing, exploration.isKnown);
+  let tiles = createTiles();
+  exploration.onFound((found) => tiles.reveal(found));
   /** The tiles of the open chests in lairs. */
   let openChests: Vector[] = [];
   let interpolation = createInterpolation();
@@ -204,7 +212,7 @@ export function createWorldScene(
     openChests = [];
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
-    tiles = createTileLayer(frames, map, view, ground, walls, standing);
+    tiles = createTiles();
     decorations?.destroy();
     decorations = null;
     if (location === Location.town)
@@ -335,6 +343,8 @@ export function createWorldScene(
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
     const { feet } = actor;
+    // Players are always there to be found, but a monster in the dark would give its room away.
+    actor.root.visible = kind === Kind.player || exploration.isKnown(Math.floor(x), Math.floor(y));
     actor.at = { x, y: y - feet };
     actor.root.position.copyFrom(view.place(actor.at, { x: 0, y: feet }));
     actor.root.zIndex = view.depth(actor.at) + feet;
@@ -443,7 +453,7 @@ export function createWorldScene(
           return tiles.openChests(openChests);
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
-          return message.tiles.forEach(tiles.redraw);
+          return tiles.redraw(message.tiles);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'wave':
@@ -488,6 +498,15 @@ export function createWorldScene(
       const chest = lairChestAt(map, prediction.position());
       return !!chest && !openChests.some(({ x, y }) => x === chest.x && y === chest.y);
     },
+    /** What the player can do next to an object that opens a secret, or null without one. */
+    touch() {
+      const condition = secretOf(location)?.condition;
+      if (!prediction || condition?.by !== 'touch') return null;
+      return touchableAt(map, location, prediction.position()) && condition.action;
+    },
+    /** What the wall that hides a secret boss suggests to a player next to it. */
+    hint: () =>
+      prediction && isByCrack(map, prediction.position()) ? secretOf(location)?.hint : undefined,
     /** The bag on the ground that the player stands by. */
     bag: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */
@@ -498,6 +517,7 @@ export function createWorldScene(
 
       const direction = towards(wanted);
       const position = prediction.update(seconds, direction, actions.step);
+      exploration.look(position);
       view.update(seconds, rotation, position);
       const middle = view.place(position);
       camera.position.set(-middle.x, -middle.y);

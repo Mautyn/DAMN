@@ -37,6 +37,16 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
   expect(seen.location).toBe(Location.crypt);
   await expect(page.locator('#travel p')).toBeHidden();
 
+  // Only the first room and the corridors that leave it are on the minimap.
+  const dark = await page.locator('canvas.minimap').evaluate((canvas: HTMLCanvasElement) => {
+    const { width, height } = canvas;
+    const pixels = canvas.getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
+    // The red of the outline, #08070c.
+    return pixels.filter((value, i) => i % 4 === 0 && value === 8).length / (width * height);
+  });
+  expect(dark).toBeGreaterThan(0.7);
+  expect(dark).toBeLessThan(1);
+
   open({});
   await expect(page.getByText('G: Outlands')).toBeVisible();
   await page.screenshot({ path: info.outputPath('dungeon.png') });

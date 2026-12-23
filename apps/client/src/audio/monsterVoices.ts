@@ -565,4 +565,37 @@ export const VOICES: Record<MonsterName, Voice> = {
       ...after(1.6, thud(0.5, 1.8)),
     ],
   },
+  /** A clear call like a bell, over a fire. She goes out like one. */
+  firebird: {
+    hurt: [
+      slide('pulse', 1180, 1560, 0.09, 0.6),
+      ...after(0.08, slide('pulse', 1560, 1240, 0.14, 0.6, { tremble: 22 })),
+      crackle(0.2, 0.6),
+    ],
+    death: [
+      ...series('pulse', [1320, 1180, 990], 0.16, 0.6, 1.2),
+      ...after(0.46, slide('pulse', 1480, 220, 1.1, 0.7, { tremble: 14 }), crackle(1.4, 1)),
+      ...after(1.5, slide('noise', 9000, 900, 0.8, 0.8, { decay: 0.4 })),
+      ...after(1.7, ...series('triangle', [1760, 2090, 2640], 0.12, 0.5)),
+    ],
+  },
+  /** Two voices far below any other, and ribs that fall apart. */
+  chernobog: {
+    hurt: [
+      ...rattle([700, 520], 0.05, 0.7),
+      slide('square', 78, 52, 0.28, 0.9, { tremble: 17 }),
+      slide('square', 83, 55, 0.28, 0.6, { tremble: 17 }),
+    ],
+    death: [
+      slide('square', 70, 130, 0.6, 0.9, { tremble: 12 }),
+      slide('square', 74, 138, 0.6, 0.6, { tremble: 12 }),
+      ...after(
+        0.58,
+        slide('square', 130, 28, 1.6, 1, { tremble: 9 }),
+        slide('triangle', 390, 60, 1.6, 0.8, { tremble: 11 }),
+      ),
+      ...after(1.1, ...rattle([1100, 900, 980, 760, 640, 700, 480], 0.11, 1)),
+      ...after(1.95, thud(0.5, 1.8)),
+    ],
+  },
 };

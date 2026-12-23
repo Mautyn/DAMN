@@ -1,11 +1,28 @@
-import { DUNGEONS, isBlocked, Location, type DungeonLocation, type Vector } from '@damn/shared';
+import {
+  DUNGEONS,
+  isBlocked,
+  Location,
+  Tile,
+  type DungeonLocation,
+  type TileMap,
+  type Vector,
+} from '@damn/shared';
 import { expect, test } from 'vitest';
 import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
-import { CRYPT_ARENA, ENTRANCE, MAX_ROOM, NEST_ARENA, ROOMS, WELL_ARENA } from './rooms.js';
+import {
+  ALTAR_ARENA,
+  CRYPT_ARENA,
+  EMBER_ARENA,
+  ENTRANCE,
+  MAX_ROOM,
+  NEST_ARENA,
+  ROOMS,
+  WELL_ARENA,
+} from './rooms.js';
 
 const LAYOUTS = 1000;
-const LOCATIONS: DungeonLocation[] = [Location.crypt, Location.nest, Location.bottom];
+const LOCATIONS = Object.keys(DUNGEONS).map((id) => Number(id) as DungeonLocation);
 
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -15,7 +32,17 @@ test.each(LOCATIONS)(
     // Counted instead of an `expect` for every tile, which would take minutes.
     const problems: string[] = [];
     for (let seed = 0; seed < LAYOUTS; seed++) {
-      const { map, start, monsters, arena } = generateDungeon(location, seed);
+      const { map, start, monsters, arena, secret } = generateDungeon(location, seed);
+      if (!secret !== !DUNGEONS[location].secret) problems.push(`${seed}: no secret`);
+      if (secret) {
+        const { x, y } = secret.boss;
+        const canReachSecret = () =>
+          reachable(map, start)[Math.floor(y) * map.width + Math.floor(x)];
+        if (secret.arena.door.length !== 3) problems.push(`${seed}: odd door of the secret`);
+        if (canReachSecret()) problems.push(`${seed}: the secret is open`);
+        for (const tile of secret.arena.door) map.fill(secret.floor, tile.x, tile.y);
+        if (!canReachSecret()) problems.push(`${seed}: no way to the secret`);
+      }
       const reached = reachable(map, start);
       const canReach = ({ x, y }: Vector) => reached[Math.floor(y) * map.width + Math.floor(x)];
       const bosses = monsters.filter(({ isBoss }) => isBoss);
@@ -66,11 +93,60 @@ test('the same seed gives the same dungeon and another seed another one', () => 
 });
 
 test('every prepared room is a rectangle with odd sides that fits in its cell', () => {
-  for (const drawing of [ENTRANCE, CRYPT_ARENA, NEST_ARENA, WELL_ARENA, ...ROOMS]) {
+  for (const drawing of [
+    ENTRANCE,
+    CRYPT_ARENA,
+    NEST_ARENA,
+    WELL_ARENA,
+    EMBER_ARENA,
+    ALTAR_ARENA,
+    ...ROOMS,
+  ]) {
     const width = drawing[0]?.length ?? 0;
     expect(drawing.every((row) => row.length === width)).toBe(true);
     expect([width % 2, drawing.length % 2]).toEqual([1, 1]);
     expect(width).toBeLessThanOrEqual(MAX_ROOM.width);
     expect(drawing.length).toBeLessThanOrEqual(MAX_ROOM.height);
+  }
+});
+
+/** The number of steps from the entrance to each tile, or -1. */
+function stepsFrom(map: TileMap, start: Vector) {
+  const steps = new Int32Array(map.width * map.height).fill(-1);
+  const queue = [Math.floor(start.y) * map.width + Math.floor(start.x)];
+  steps[queue[0] ?? 0] = 0;
+  for (const at of queue)
+    for (const next of [at - 1, at + 1, at - map.width, at + map.width]) {
+      const x = next % map.width;
+      if (steps[next] !== -1 || map.isSolid(x, (next - x) / map.width)) continue;
+      steps[next] = (steps[at] ?? 0) + 1;
+      queue.push(next);
+    }
+  return steps;
+}
+
+test.each(LOCATIONS)('dungeon %i has branches, and the boss is never close', (location) => {
+  for (let seed = 0; seed < 200; seed++) {
+    const { map, start, monsters } = generateDungeon(location, seed);
+    const elites = monsters.filter(({ kind }) => kind === DUNGEONS[location].elite);
+    expect(elites.length).toBeGreaterThanOrEqual(2);
+    expect(elites.length).toBeLessThanOrEqual(3);
+    const boss = monsters.find(({ isBoss }) => isBoss) as Vector;
+    const steps = stepsFrom(map, start);
+    // Five corridors between six rooms at least.
+    expect(steps[Math.floor(boss.y) * map.width + Math.floor(boss.x)]).toBeGreaterThan(70);
+  }
+});
+
+test('the eggs of a secret stand in three rooms, each within reach', () => {
+  for (let seed = 0; seed < 200; seed++) {
+    const { map, start } = generateDungeon(Location.nest, seed);
+    const reached = reachable(map, start);
+    const eggs = [...map.tiles].flatMap((tile, i) => (tile === Tile.paintedEgg ? [i] : []));
+    expect(eggs).toHaveLength(3);
+    for (const egg of eggs)
+      expect([egg - 1, egg + 1, egg - map.width, egg + map.width].some((i) => reached[i])).toBe(
+        true,
+      );
   }
 });
