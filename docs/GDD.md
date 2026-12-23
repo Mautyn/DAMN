@@ -132,6 +132,7 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
 - A new level restores full HP and mana ⚑
+- A new level is celebrated around the character for about a second: a gold ring on the ground, rising sparks and the words "Level up!". Only the player sees their own ⚑
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
@@ -347,6 +348,8 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 | Blacklands | blacklands | obelisk, ribs, thorns | bies, mora, likho | Koshchei the Deathless |
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
+
+Scenery stands in the way, except low plants: reeds and mushrooms are walked through, and shots fly over them ⚑.
 
 Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins of villages, fields of thorns. The borders of the zones are ragged. The bog is shallow and can be walked through at full speed ⚑. The map is the same for everyone and does not change, so players can learn it ⚑. A hedge of thorns closes it.
 

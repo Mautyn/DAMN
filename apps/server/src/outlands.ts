@@ -90,6 +90,9 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
   },
 };
 
+/** Walkable scenery. */
+const PLANTS = new Set<Tile>([Tile.mushrooms, Tile.reeds]);
+
 /** The part of the monsters that are elite. */
 const ELITE_SHARE = 0.03;
 /** The part of the regular monsters that come from the zones next to theirs. */
@@ -154,8 +157,13 @@ export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
   for (let y = 0; y < OUTLANDS_SIZE; y++)
     for (let x = 0; x < OUTLANDS_SIZE; x++)
       if (!map.isSolid(x, y) && !reached[y * OUTLANDS_SIZE + x])
-        map.fill(pick(landscapeAt(x, y).thicket), x, y);
+        map.fill(pick(landscapeAt(x, y).thicket.filter(isObstacle)), x, y);
   return map;
+}
+
+/** Whether nobody can walk through it, unlike reeds. */
+function isObstacle(tile: Tile) {
+  return new TileMap(1, 1, Uint8Array.of(tile)).isSolid(0, 0);
 }
 
 /**
@@ -240,7 +248,9 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const visitor = neighbours[Math.floor(randomKind() * neighbours.length)] ?? regular;
       const level = min + Math.floor(randomKind() * (max - min + 1));
       if (isEmpty) continue;
-      if (distance < MONSTER_FREE || map.isSolid(x, y)) continue;
+      // Nor among plants, which would hide whoever lives there.
+      const isTaken = map.isSolid(x, y) || PLANTS.has(map.at(x, y));
+      if (distance < MONSTER_FREE || isTaken) continue;
       // With room for the minions of a group.
       if (lairs.some((lair) => isIn(lair, { x, y }, 3))) continue;
       const kind = isElite ? elite : isVisitor ? visitor : regular;

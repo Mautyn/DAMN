@@ -78,8 +78,13 @@ export const Tile = {
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
-/** Everything else is an object that stands in the way, given by its bottom middle tile. */
+/**
+ * Ground and low plants that can be walked through. Everything else is an object that stands in the
+ * way, given by its bottom middle tile.
+ */
 const WALKABLE = new Set<Tile>([
+  Tile.mushrooms,
+  Tile.reeds,
   Tile.grass,
   Tile.cobble,
   Tile.deepwood,

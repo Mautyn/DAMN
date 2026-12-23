@@ -1,0 +1,18 @@
+# A gold spark that rises around a character who has gained a level.
+size 6 6
+
+frame rise-0
+..qq..
+..qq..
+qq66qq
+qq66qq
+..qq..
+..qq..
+
+frame rise-1
+......
+..qq..
+.q66q.
+.q66q.
+..qq..
+......
