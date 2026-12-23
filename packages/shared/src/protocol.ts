@@ -143,6 +143,18 @@ export const Kind = {
   'lesser-striga': 38,
   'well-bies': 39,
   'great-likho': 40,
+  'drowned-knight': 41,
+  leech: 42,
+  rusalka: 43,
+  catfish: 44,
+  bat: 45,
+  strix: 46,
+  thrall: 47,
+  'elder-striga': 48,
+  imp: 49,
+  hellhound: 50,
+  'cursed-digger': 51,
+  'chained-bies': 52,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 

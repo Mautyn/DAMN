@@ -343,7 +343,7 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 - They have 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 7 to 16 s ⚑.
 - Their homes are at least 9 tiles apart, about as far as they see, so a player fights one at a time ⚑. There is one per about 260 tiles of ground.
 - The elite of the zone, Koshchei, lives among them.
-- The bies, the mora and the likho still visit the Cinderlands, guard the shrines and live at the Bottom of the Well.
+- The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
 
 ### Projectiles ⚑
 
@@ -454,15 +454,42 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 ### Dungeons
 
-Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
+Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+Every dungeon is about one monster of the Outlands. Only that monster opens a well to it when it dies in its own zone, and the well stays for 60 s. The boss is its lord, and the monsters inside are its servants or kin. They live in that dungeon and nowhere else. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+
+| Dungeon | Opened by | Chance ⚑ | Its own monsters | Its own elite |
+|---|---|---|---|---|
+| Sunken Crypt | vodyanoy | 30% | drowned knight, leech, rusalka | catfish |
+| Striga's Nest | striga | 4% | bat, strix, thrall | elder striga |
+| Bottom of the Well | great bies | 3% | imp, hellhound, cursed digger | chained bies |
+
+The vodyanoy is a rare elite, while strigas and great bieses are common. With these chances all three wells open about equally often for the number of monsters killed. Strigas that visit the Mire open none.
+
+![Dungeons, who opens them and who lives there](images/dungeon-monsters.png)
+
+| Monster | Designed HP | Way of fighting ⚑ |
+|---|---|---|
+| Drowned knight | 85 | two quick thrusts of a trident, then three tridents at once |
+| Leech | 65 | crawls up and bites twice |
+| Rusalka | 60 | keeps away and sings in waves of three and two that sway |
+| Catfish | 380 | wide fans of six and five bubbles, then a splash all around that turns |
+| Bat | 50 | flutters around and bites often |
+| Strix | 65 | an owl with the face of a striga: three quick feathers, then a fan of four |
+| Thrall | 95 | slow, swings a bone in fans of three from close by |
+| Elder striga | 400 | two fans of claws that close, then a wheel of feathers |
+| Imp | 60 | three sparks at the player, then six all around |
+| Hellhound | 80 | runs up and breathes fire twice |
+| Cursed digger | 95 | throws three bones that come back |
+| Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+
+In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 11 s and the elites 6 to 29 s, about as long as the monsters of the zone.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
-| Sunken Crypt | Deepwood | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Sunken Crypt | Mire | 15 | **Drowner King** | waves, flooding parts of the arena |
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
@@ -481,12 +508,12 @@ Rules of every fight with a boss, all ⚑:
 
 #### Drowner King ⚑
 
-A drowned king with a gold crown, a beard of weeds and an anchor, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, with a gold crown, a beard of weeds, an anchor and the tridents of his master, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
 | Waves | 100–67% | walks after the player: three wide waves with room between the bubbles, each shifted by half of it, three quick volleys of tridents and a ring |
-| Flood | 67–33% | stands in the middle, calls two drowners and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
+| Flood | 67–33% | stands in the middle, calls two drowned knights and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
 | Deluge | below 33% | six arms, then thick rings with a single hole that moves to the side. The floor by the walls and the middle are flooded in turns |
 
 Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and takes 12% of full HP per second, whatever the defence.
@@ -495,7 +522,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -509,7 +536,7 @@ A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels
 
 #### Bies of the Well ⚑
 
-A huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|

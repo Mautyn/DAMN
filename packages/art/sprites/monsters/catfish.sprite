@@ -1,0 +1,76 @@
+# Catfish: the old steed of the vodyanoy, big enough to swallow a man. Elite of the Sunken Crypt.
+size 24 24
+
+frame idle-0
+........................
+...........00...........
+..........0oo0..........
+.........0onno0.........
+......0000jnnj0000......
+....00kkkkkkkkkkkk00....
+...0kkkkkkkkkkkkkkjj0...
+..0kkkkkkkkkkkkkkkkjj0..
+..0kq0kkkkkkkkkkkk0qj0..
+..0kqqkkkkkkkkkkkkqqj0..
+.0lk0000000000000000jl0.
+0l0k0m6mm6mm6mm6mm60j0l0
+0l0k0mnnnnnnnnnnnnm0j0l0
+0l0kk0mnnnnnnnnnnm0kj0l0
+l0.0k60000000000006j0.0l
+0..0k66666666666665j0..0
+.000k55666666666655j000.
+0oo0kk555666666555kj0oo0
+0ono0kkk55555555kkj0ono0
+.0nn00jkkkkkkkkkkj00nn0.
+..00.0jjkkkkkkkkjj0.00..
+....00ojjjjjjjjjjo00....
+...0onno00000000onno0...
+...00000........00000...
+
+frame idle-1 from idle-0
+1: ........................
+2: ...........00...........
+3: ..........0oo0..........
+4: .........0onno0.........
+5: ......0000jnnj0000......
+6: ....00kkkkkkkkkkkk00....
+7: ...0kkkkkkkkkkkkkkjj0...
+8: ..0kkkkkkkkkkkkkkkkjj0..
+9: ..0kq0kkkkkkkkkkkk0qj0..
+
+frame walk-0 from idle-0
+18: 0oo00kkk55555555kkj0ono0
+19: 0onn00jkkkkkkkkkkj00nn0.
+20: .000.0jjkkkkkkkkjj0.00..
+22: ....0000000000000onno0..
+23: .................00000..
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+18: 0ono0kkk55555555kkj00oo0
+19: .0nn00jkkkkkkkkkkj00nno0
+20: ..00.0jjkkkkkkkkjj0.000.
+22: ..0onno0000000000000....
+23: ..00000.................
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+8: ..0k0qkkkkkkkkkkkkq0j0..
+10: .0lkk00000000000000kjl0.
+11: 0l0kk0nnnnnnnnnnnn0kj0l0
+12: 0l0kkk000000000000kkj0l0
+13: 0l0kk66666666666665kj0l0
+14: l0.0k66666666666665j0.0l
+
+frame attack-1 from idle-0
+7: ..0kq0kkkkkkkkkkkk0qj0..
+8: ..0kqq000000000000qqj0..
+9: .0lk006mm6mm6mm6mm00jl0.
+10: 0l0k0mmnnnnnnnnnnmm0j0l0
+11: 0l0k0mnnn000000nnnm0j0l0
+12: 0l0k0mnn00000000nnm0j0l0
+13: 0l0k0mnnn000000nnnm0j0l0
+14: l0.0k06mm6mm6mm6mm0j0.0l
+15: 0..0k60000000000006j0..0

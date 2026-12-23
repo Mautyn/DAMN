@@ -141,7 +141,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 ### Dungeons
 
-- Which dungeons exist, their zones, levels and bosses is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.
+- Which dungeons exist, their zones, levels, monsters and bosses, and which monster opens each of them, is in `packages/shared/src/dungeon.ts`. Each is a `Location` of its own, so names and music work as for any other place.
 - `apps/server/src/dungeon.ts` generates a new layout for every copy: a way that never crosses itself through a 4 × 4 grid of cells, a room in each cell, and corridors that turn only on the borders between cells, so they never cut through another room. A test checks 1000 layouts of each dungeon.
 - The rooms are drawn with letters in `apps/server/src/rooms.ts`. The ground and the scenery that fill them are a table in `dungeon.ts`.
 - A spawn with `isBoss` opens the way out where it dies. Those it summons do not have it.

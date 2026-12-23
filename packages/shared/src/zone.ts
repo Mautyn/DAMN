@@ -27,7 +27,7 @@ export interface Zone {
   group: Group | null;
   /**
    * The strong ones that walk alone in the open. Where there are any, nobody else but the elite
-   * lives there: no group and no visitor, and the regular monsters stay in lairs and dungeons.
+   * lives there: no group and no visitor, and the regular monsters stay in lairs.
    */
   mighty: MonsterKind[];
 }
