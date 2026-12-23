@@ -184,8 +184,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     const now = performance.now();
     const slot = slots[CLASS_ITEM];
     slot?.root.classList.toggle('active', now < ends);
-    slot?.root.classList.toggle('drained', now >= ends && mana < CLASS_ITEMS[classId].mana);
-    slot?.setCooldown(now < ends ? 0 : (ready - now) / 1000);
+    slot?.root.classList.toggle('drained', mana < CLASS_ITEMS[classId].mana);
+    slot?.setCooldown((ready - now) / 1000);
   }
 
   function show() {
@@ -243,8 +243,9 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         showChest(false);
       }
       if (message.t === 'status') {
-        ends = performance.now() + (message.active / TICKS_PER_SECOND) * 1000;
-        ready = ends + (message.cooldown / TICKS_PER_SECOND) * 1000;
+        const now = performance.now();
+        ends = now + (message.active / TICKS_PER_SECOND) * 1000;
+        ready = now + (message.cooldown / TICKS_PER_SECOND) * 1000;
       }
       if (message.t === 'snapshot') mana = message.mana;
       // Snapshots come 20 times per second, so they also serve as a clock.

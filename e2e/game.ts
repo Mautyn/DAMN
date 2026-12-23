@@ -39,8 +39,7 @@ export function watch(page: Page) {
       }
       if (message.t === 'fired' && message.shot.hostile) seen.threats++;
       if (message.t === 'effects') seen.effects = message.effects;
-      if (message.t === 'status' && message.active > 0)
-        seen.cooldown = message.active + message.cooldown;
+      if (message.t === 'status' && message.active > 0) seen.cooldown = message.cooldown;
       if (message.t !== 'snapshot') return;
       seen.xp = message.xp;
       seen.players = message.entities.filter(({ kind }) => kind === Kind.player);

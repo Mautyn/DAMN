@@ -65,7 +65,7 @@ Each class is recognised by its head shape and one main colour, even at the smal
 
 ### Class items
 
-Each class has its own slot for an active item. Every use costs mana, and mana alone decides how often it can be used: after the effect ends the item is ready again within 1 s ⚑. A better tier strengthens the effect but does not change the cost.
+Each class has its own slot for an active item. Every use costs mana, and mana alone decides how often it can be used: 1 s after a use the item is ready again, even while its effect lasts ⚑. An effect around the user then lasts longer by its whole duration, but does not get stronger. A new rain of arrows or fire works next to the earlier one. A better tier strengthens the effect but does not change the cost.
 
 | Class | Item | Effect | Duration | Mana |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 Details, all ⚑ until the balance tests:
 
 - **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
-- **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up, the stronger one wins.
+- **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
 - **Lantern:** draws all monsters within 8 tiles, except those on their way home.
 - **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 35.
 - **Cloak:** an attack ends it. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
@@ -93,7 +93,7 @@ Details, all ⚑ until the balance tests:
 Details, all ⚑ until the balance tests:
 
 - **Mana** grows with the level, see the table below. Everyone regains 2% of full mana per second. Whatever restores full HP (a new level, a safe place, coming back after death) also restores full mana.
-- Full mana is enough for 3 to 4 uses in a row on level 1. Without potions an item can then be used every 12–17 s on level 1 and every 6–9 s on the highest level, so no effect lasts more than about half of the time.
+- Full mana is enough for 3 to 4 uses in a row on level 1. Whoever uses the item as soon as it is ready runs out of mana in 3 to 5 s on level 1 and in 6 to 11 s on the highest level. Without potions an item can then be used every 12–17 s on level 1 and every 6–9 s on the highest level, so in the long run no effect lasts more than about half of the time.
 - **Potions** are red (health) and blue (mana). A character carries up to 6 of each, apart from the backpack, and starts with 2 of each. They stay with the character after leaving the game.
 - A health potion restores 40% of full HP at once and a mana potion 50% of full mana. Between two potions of any kind there is 1 s. A potion that would change nothing is not used up.
 - Monsters leave them behind for each participant separately: a regular one with a chance of 8%, an elite with 60%, the leader of a group with 40%, its small ones with 6%, a miniboss and a boss always. Both kinds are equally likely, and luck does not matter.
@@ -370,7 +370,7 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 - The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 15 to 80 s, and the Herbalist in up to 110 s.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 10 to 80 s, and the Herbalist in up to 110 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.

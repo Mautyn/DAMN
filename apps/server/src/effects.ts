@@ -19,9 +19,9 @@ import type { Player } from './world.js';
 /** The class item of a player and what the items of others do to that player. */
 export interface ItemState {
   tier: number;
-  /** Ticks until the effect ends. Only then the cooldown starts. */
+  /** Ticks until the effect ends. */
   active: number;
-  /** Ticks of the cooldown that are left. */
+  /** Ticks until the item can be used again, maybe before the effect ends. */
   cooldown: number;
   /** Where to use the item in this tick. */
   wanted: Vector | null;
@@ -34,7 +34,7 @@ export interface ItemState {
 }
 
 const NO_BOOST = { ticks: 0, speed: 1, fireRate: 1 };
-const TOLD_NOTHING = { effects: '', status: '' };
+const toldNothing = () => ({ effects: '', status: '' });
 
 export const createItemState = (): ItemState => ({
   tier: 0,
@@ -43,7 +43,7 @@ export const createItemState = (): ItemState => ({
   wanted: null,
   ambush: 0,
   boost: NO_BOOST,
-  told: TOLD_NOTHING,
+  told: toldNothing(),
 });
 
 const isUsing = ({ class: classId, item }: Player, wanted: ClassId) =>
@@ -76,13 +76,13 @@ export function endEffects({ item }: Player) {
 
 /** Makes sure that a client which knows nothing yet is told everything. */
 export function forgetTold({ item }: Player) {
-  item.told = TOLD_NOTHING;
+  item.told = toldNothing();
 }
 
 /** Runs one tick of the time that belongs to the player and not to a place. */
 function passTime(item: ItemState) {
   if (item.active > 0) item.active--;
-  else if (item.cooldown > 0) item.cooldown--;
+  if (item.cooldown > 0) item.cooldown--;
   if (item.boost.ticks > 0) {
     const ticks = item.boost.ticks - 1;
     item.boost = ticks > 0 ? { ...item.boost, ticks } : NO_BOOST;
@@ -131,12 +131,14 @@ export class Effects {
     const { wanted } = item;
     item.wanted = null;
     // Asking too early changes nothing, so a modified client cannot skip the cooldown.
-    if (!wanted || item.active > 0 || item.cooldown > 0) return;
-    const { duration, cooldown, mana } = CLASS_ITEMS[player.class];
+    if (!wanted || item.cooldown > 0) return;
+    const { duration, cooldown, mana, range } = CLASS_ITEMS[player.class];
     if (player.mana < mana) return;
     player.mana -= mana;
-    item.active = toTicks(duration);
+    // Around the user the new effect follows the one that still lasts.
+    item.active = toTicks(duration) + (range === 0 ? item.active : 0);
     item.cooldown = toTicks(cooldown);
+    item.told.status = '';
     this.use(player, wanted);
     if (makesWave(player.equipment)) this.startWave(player);
   }
@@ -164,7 +166,7 @@ export class Effects {
       );
     });
     // The client counts the ticks down by itself, so only the turning points matter.
-    const status = [active > 0, cooldown > 0, speed, fireRate].join();
+    const status = [active > 0, speed, fireRate].join();
     const ids = effects.map(({ id }) => id).join();
     player.item.told = { effects: ids, status };
     const waves = this.waves.seen.filter(
@@ -254,6 +256,10 @@ export class Effects {
   }
 
   private add(user: Player, follows: Player | null, { x, y }: Vector = user) {
+    // Around a player there is one effect of a kind, however often it is used.
+    for (const effect of this.effects)
+      if (follows && effect.follows === follows && effect.class === user.class)
+        this.effects.delete(effect);
     this.effects.add({
       id: this.nextId(),
       class: user.class,
@@ -266,19 +272,21 @@ export class Effects {
     });
   }
 
-  /** Gives a player this part of the bonuses of a horn. Horns do not add up. */
+  /**
+   * Gives a player this part of the bonuses of a horn. Horns do not add up: a stronger one replaces
+   * the bonuses, and an equal one makes them last longer.
+   */
   private boost(user: Player, target: Player, part: number) {
     const { duration, speed, fireRate } = CLASS_ITEMS.warrior;
     const { tier } = user.item;
-    const boost = {
-      ticks: toTicks(duration),
-      speed: 1 + part * strengthen(speed, tier),
+    const before = target.item.boost;
+    const faster = 1 + part * strengthen(speed, tier);
+    if (faster < before.speed) return;
+    target.item.boost = {
+      ticks: toTicks(duration) + (faster === before.speed ? before.ticks : 0),
+      speed: faster,
       fireRate: 1 + part * strengthen(fireRate, tier),
     };
-    if (boost.speed < target.item.boost.speed) return;
-    target.item.boost = boost;
-    for (const effect of this.effects)
-      if (effect.class === 'warrior' && effect.follows === target) this.effects.delete(effect);
     this.add(user, target, target);
   }
 

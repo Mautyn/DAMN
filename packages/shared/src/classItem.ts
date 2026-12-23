@@ -9,7 +9,10 @@ interface ClassItem {
   duration: number;
   /** What one use costs. This and not the cooldown limits how often the item is used. */
   mana: number;
-  /** Seconds from the end of the effect until the item works again. */
+  /**
+   * Seconds from a use until the next one. It may come before the effect ends: an effect around the
+   * user then lasts longer, and one on a spot works next to the earlier one.
+   */
   cooldown: number;
   /** How far the effect reaches from its middle, in tiles. */
   radius: number;

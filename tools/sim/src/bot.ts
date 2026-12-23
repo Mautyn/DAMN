@@ -174,7 +174,9 @@ export class Bot {
 
   private wantsItem() {
     const { player } = this;
-    if (player.item.active > 0 || player.item.cooldown > 0) return false;
+    if (player.item.cooldown > 0) return false;
+    // Another effect on a spot works at once, but one around the user only lasts longer.
+    if (player.item.active > 0 && CLASS_ITEMS[player.class].range === 0) return false;
     const uses: Partial<Record<ClassId, boolean>> = {
       herbalist: [...this.instance.players].some(
         (other) =>

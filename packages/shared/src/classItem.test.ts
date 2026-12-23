@@ -12,6 +12,9 @@ test('mana limits class items: a few uses in a row, and then no more than half o
     expect(statsOf(id, 1).mana / mana).toBeGreaterThanOrEqual(3);
     const secondsPerUse = mana / (statsOf(id, MAX_LEVEL).mana * MANA_REGENERATION);
     expect(duration / secondsPerUse).toBeLessThan(0.55);
+    // Whoever keeps using the item runs out of mana soon, also on the highest level.
+    const { mana: full } = statsOf(id, MAX_LEVEL);
+    expect(full / (mana - full * MANA_REGENERATION * cooldown)).toBeLessThan(12);
     // Whole ticks, or the client and the server would count differently.
     expect(toTicks(duration) / toTicks(1)).toBe(duration);
     expect(toTicks(cooldown) / toTicks(1)).toBe(cooldown);
