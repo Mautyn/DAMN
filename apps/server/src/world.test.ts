@@ -62,6 +62,14 @@ const right = { x: 1, y: 0 };
 const WARRIOR = statsOf('warrior', 1);
 const STEP = WARRIOR.speed / TICKS_PER_SECOND;
 
+/** A player on open ground. Where players enter there are roads, on which steps are longer. */
+function joinOnGrass() {
+  const world = new World();
+  const { instance, player } = world.join(newProgress(), 'warrior');
+  instance.map.tiles.fill(Tile.grass);
+  return { world, instance, player };
+}
+
 /** Runs ticks and returns how far to the right the player got in each of them, in steps. */
 function progress(world: World, player: Player, ticks: number, beforeTick?: (i: number) => void) {
   return Array.from({ length: ticks }, (_, i) => {
@@ -73,8 +81,7 @@ function progress(world: World, player: Player, ticks: number, beforeTick?: (i: 
 }
 
 test('steps arriving unevenly become even movement', () => {
-  const world = new World();
-  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { world, instance, player } = joinOnGrass();
   const arrivals = [1, 0, 2, 0, 2, 1, 1, 0, 2, 1];
   const taken = progress(world, player, arrivals.length, (i) => {
     for (let n = 0; n < (arrivals[i] ?? 0); n++) instance.queueStep(player, right);
@@ -83,8 +90,7 @@ test('steps arriving unevenly become even movement', () => {
 });
 
 test('catches up after a network hiccup and acknowledges every step', () => {
-  const world = new World();
-  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { world, instance, player } = joinOnGrass();
   progress(world, player, 20);
   for (let i = 0; i < 4; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([3, 1, 0]);
@@ -92,8 +98,7 @@ test('catches up after a network hiccup and acknowledges every step', () => {
 });
 
 test('a client that sends more steps than time allows does not walk faster', () => {
-  const world = new World();
-  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { world, instance, player } = joinOnGrass();
   let sent = 0;
   const taken = progress(world, player, 40, () => {
     for (let i = 0; i < 50; i++, sent++) instance.queueStep(player, right);
@@ -105,8 +110,7 @@ test('a client that sends more steps than time allows does not walk faster', () 
 });
 
 test('time saved while standing allows only a short jump', () => {
-  const world = new World();
-  const { instance, player } = world.join(newProgress(), 'warrior');
+  const { world, instance, player } = joinOnGrass();
   progress(world, player, 1000);
   for (let i = 0; i < 100; i++) instance.queueStep(player, right);
   expect(progress(world, player, 3)).toEqual([MAX_SAVED_STEPS, 1, 1]);

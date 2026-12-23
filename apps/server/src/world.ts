@@ -13,7 +13,7 @@ import {
   PORTAL_TICKS,
   TICKS_PER_SECOND,
   volley,
-  walk,
+  stride,
   weaponOf,
   zoneAt,
   type Carriable,
@@ -302,7 +302,7 @@ export class Instance {
       do {
         const direction = player.queue.shift();
         if (!direction) break;
-        Object.assign(player, walk(this.map, player, direction, speed));
+        Object.assign(player, stride(this.map, player, direction, speed));
         player.allowance--;
         player.steps++;
         this.shoot(player);
