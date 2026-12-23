@@ -14,6 +14,7 @@ import {
 } from '@damn/shared';
 import { damageBy, playerStats } from './combat.js';
 import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
+import { streakOf } from './streak.js';
 import type { Player } from './world.js';
 
 /** What the class items of `@damn/shared` do to players and monsters in the world. */
@@ -64,8 +65,15 @@ export const damageTaken = (player: Player) =>
     ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
     : 1;
 
-/** The multiplier of the speed of this player. */
-export const itemSpeed = ({ item: { boost, haste } }: Player) => Math.max(boost.speed, haste.speed);
+/** The multiplier of the speed of this player, also from a kill streak. */
+export const itemSpeed = (player: Player) => {
+  const { boost, haste } = player.item;
+  return Math.max(boost.speed, haste.speed) * streakOf(player).speed;
+};
+
+/** The same for the fire rate. */
+export const itemFireRate = (player: Player) =>
+  player.item.boost.fireRate * streakOf(player).fireRate;
 
 /** The multiplier of the damage of an attack made now, which ends hiding. */
 export function ambush({ class: classId, item }: Player) {
@@ -194,8 +202,8 @@ export class Effects {
 
   /** What has changed for this player since the last call. */
   tell(player: Player, view: Vector): ServerMessage[] {
-    const { active, cooldown, boost, told } = player.item;
-    const { fireRate } = boost;
+    const { active, cooldown, told } = player.item;
+    const fireRate = itemFireRate(player);
     const speed = itemSpeed(player);
     const effects = [...this.effects].filter(({ class: classId, follows, x, y }) => {
       const at = follows ?? { x, y };

@@ -5,6 +5,7 @@ import {
   itemFor,
   Kind,
   Location,
+  monsterDamage,
   MONSTERS,
   newProgress,
   partsOf,
@@ -181,7 +182,7 @@ test('the lantern draws monsters away from others and reduces the damage taken',
   monster.species = { ...monster.species, pattern: [{ ...attack, damage: 50, pause: 100 }] };
   const { hp } = welldigger;
   run(TICKS_PER_SECOND);
-  const lost = reduceDamage(50, statsOf('welldigger', 1).defence) * 0.7;
+  const lost = reduceDamage(monsterDamage(50, 1), statsOf('welldigger', 1).defence) * 0.7;
   expect(hp - welldigger.hp).toBeGreaterThan(lost - hp * 0.01);
   expect(hp - welldigger.hp).toBeLessThanOrEqual(lost);
 });

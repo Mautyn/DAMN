@@ -135,9 +135,11 @@ export function equipmentOf(carried: readonly (Carriable | null | undefined)[]):
   return equipment;
 }
 
-/** The tier an item is as strong as. Rare items are one tier better than basic ones. */
+/** How many tiers better than a basic item one of this rarity is. */
+const RARITY_TIERS: Record<Rarity, number> = { basic: 0, rare: 2, collector: 3 };
+/** The tier an item is as strong as. */
 export const powerOf = (item: Item | undefined) =>
-  item ? item.tier + (item.rarity === 'basic' ? 0 : 1) : 0;
+  item ? item.tier + RARITY_TIERS[item.rarity] : 0;
 
 /** What an item adds to the stats, without its trait. */
 export const armourDefence = (armour: Item | undefined) =>

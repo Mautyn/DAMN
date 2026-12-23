@@ -118,7 +118,7 @@ test('without equipment a character is as strong as its level', () => {
   }
 });
 
-test('armour adds 2 defence per tier, rings add health, and rare ones count as a tier more', () => {
+test('armour adds 2 defence per tier, rings add health, and rare ones count as two tiers more', () => {
   const plain = statsOf('mage', 5);
   const worn = (rarity: 'basic' | 'rare', tier: number) =>
     equippedStats('mage', 5, {
@@ -127,7 +127,7 @@ test('armour adds 2 defence per tier, rings add health, and rare ones count as a
     });
   expect(worn('basic', 0)).toMatchObject({ defence: plain.defence + 1, hp: plain.hp + 10 });
   expect(worn('basic', 6)).toMatchObject({ defence: plain.defence + 13, hp: plain.hp + 58 });
-  expect(worn('rare', 3)).toMatchObject(worn('basic', 4));
+  expect(worn('rare', 3)).toMatchObject(worn('basic', 5));
 });
 
 test('traits work only while the item is equipped', () => {

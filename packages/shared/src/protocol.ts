@@ -400,6 +400,8 @@ export type ServerMessage =
       speed: number;
       fireRate: number;
     }
+  /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
+  | { t: 'streak'; kills: number }
   /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
   | { t: 'players'; players: NamedPlayer[] }
   /**
@@ -475,6 +477,7 @@ const SERVER = {
   quests: 30,
   strikes: 18,
   coins: 31,
+  streak: 32,
   descent: 43,
 } as const;
 
@@ -833,6 +836,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 4);
       view.setUint32(1, message.coins);
       break;
+    case 'streak':
+      view = frame(type, 2);
+      view.setUint16(1, Math.min(0xffff, message.kills));
+      break;
     case 'descent': {
       const to = new Writer();
       to.u8(message.depth);
@@ -1039,6 +1046,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
+    case SERVER.streak:
+      return { t: 'streak', kills: view.getUint16(1) };
     case SERVER.descent: {
       const from = new Reader(view);
       return {

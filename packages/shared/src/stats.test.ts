@@ -8,7 +8,7 @@ test('stats go from the first to the last value of the table in equal steps', ()
     mana: 100,
     attack: 12,
     defence: 6,
-    speed: 6,
+    speed: 6.6,
     dexterity: 10,
   });
   expect(statsOf('mage', MAX_LEVEL)).toEqual({
@@ -16,7 +16,7 @@ test('stats go from the first to the last value of the table in equal steps', ()
     mana: 240,
     attack: 104,
     defence: 17,
-    speed: 6.5,
+    speed: 7.2,
     dexterity: 34,
   });
   expect(statsOf('welldigger', 2).hp).toBe(195);

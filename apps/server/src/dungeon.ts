@@ -198,7 +198,7 @@ export function generateDungeon(
   const { way: wayLength, branches, branch, elites } = depth > 0 ? DEEPER : USUAL;
   const isSwarming = curses.includes('swarm');
   /** What all monsters have in common. */
-  const common = { level, ...(curses.includes('haste') && { haste: HASTE }) };
+  const common = { level, isInDungeon: true, ...(curses.includes('haste') && { haste: HASTE }) };
   const { arena: bossRoom, floor, wall = Tile.wall, scenery, secretArena } = LOOKS[location];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;

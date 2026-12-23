@@ -4,12 +4,12 @@ import { LEVELS } from './duels.js';
 import { findWarnings } from './ranges.js';
 import { render, type ClassReport } from './report.js';
 
-const milestone = { level: MAX_LEVEL, combat: 6 * 3600, total: 11 * 3600, kills: 1, deaths: 0 };
+const milestone = { level: MAX_LEVEL, combat: 2 * 3600, total: 3 * 3600, kills: 1, deaths: 0 };
 const good: ClassReport = {
   name: 'Warrior',
   onPaper: LEVELS.map((level) => ({
     level,
-    secondsToKill: level < 10 ? 1.5 : level < 20 ? 2.2 : level < 50 ? 4 : 6,
+    secondsToKill: level < 10 ? 1 : level < 20 ? 1.5 : level < 50 ? 2 : 3,
     hitsToDie: 10,
   })),
   duels: [{ kind: Kind.wolf, monster: 'wolf', level: 5, won: 1, seconds: 3, lost: 0.1 }],
@@ -40,7 +40,7 @@ test('names what is outside the agreed ranges', () => {
   const warnings = findWarnings([{ ...good, duels }], party);
   expect(warnings).toEqual([
     'Warrior against wolf, fights won on level 5 (and 1 more): 50%, expected 90% to 100%',
-    'Warrior against wolf, HP lost on level 5 (and 1 more): 80%, expected 0% to 50%',
+    'Warrior against wolf, HP lost on level 5 (and 1 more): 80%, expected 0% to 30%',
   ]);
   expect(render([good], party, warnings)).toContain(warnings[0]);
 });
@@ -49,7 +49,7 @@ test('notices a class that is stuck, too slow or slower than the others', () => 
   expect(findWarnings([{ ...good, journey: [] }], party)).toEqual([
     'Warrior never reaches level 50',
   ]);
-  const slow = { ...milestone, combat: 19 * 3600, total: 30 * 3600, tier: 6, usual: 6 };
+  const slow = { ...milestone, combat: 7 * 3600, total: 10 * 3600, tier: 6, usual: 6 };
   const warnings = findWarnings([good, { ...good, name: 'Mage', journey: [slow] }], party);
   expect(warnings.map((text) => text.split(':')[0])).toEqual([
     'Hours to level 50',

@@ -252,7 +252,7 @@ export class BossFight {
     this.phase = this.boss.phase;
     this.age = 0;
     const { species, home, level } = this.boss;
-    const { haste } = home;
+    const { haste, isInDungeon } = home;
     const { kind, count = 0 } = species.phases?.[this.phase]?.summons ?? {};
     if (kind === undefined) return;
     for (let i = 0; i < count; i++) {
@@ -261,7 +261,8 @@ export class BossFight {
         x: home.x + Math.cos(angle) * SUMMON_DISTANCE,
         y: home.y + Math.sin(angle) * SUMMON_DISTANCE,
       };
-      const helper = createMonster(this.place.nextId(), { ...at, kind, level, haste });
+      const common = { kind, level, haste, isInDungeon };
+      const helper = createMonster(this.place.nextId(), { ...at, ...common });
       this.helpers.push(helper);
       this.place.monsters.add(helper);
     }
@@ -340,7 +341,7 @@ export class BossFight {
   /** Hits everyone on the lane whom the boss runs past, each once. */
   private trample({ attack }: Charge, players: Player[]) {
     const { boss } = this;
-    const damage = monsterDamage(attack.charge ?? 0, boss.level);
+    const damage = monsterDamage(attack.charge ?? 0, boss.level, 'boss', boss.home.isInDungeon);
     for (const player of players) {
       const { x, y } = middleOf(player);
       const isOnLane = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.lane;

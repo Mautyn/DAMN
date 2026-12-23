@@ -65,7 +65,7 @@ test('a weapon is compared with the equipped one', () => {
     name: 'Three-Eyed Staff',
     tier: 1,
     stats: [
-      { label: 'Damage', value: 48, equipped: 28 },
+      { label: 'Damage', value: 55, equipped: 28 },
       { label: 'Shots/s', value: 1.6, equipped: 1.6 },
       { label: 'Range', value: 8, equipped: 8 },
     ],

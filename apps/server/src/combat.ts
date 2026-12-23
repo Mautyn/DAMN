@@ -29,8 +29,9 @@ import {
   xpShare,
   type Volley,
 } from '@damn/shared';
-import { damageTaken, itemSpeed } from './effects.js';
+import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
 import { damageTakenBy, type Monster } from './monsters.js';
+import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
@@ -45,7 +46,7 @@ export const speedOf = (player: Player) => playerStats(player).speed * itemSpeed
 export const shotsPerTick = (player: Player) =>
   (fireRate(player.weapon.rate, playerStats(player).dexterity) *
     fireRateOf(player.equipment) *
-    player.item.boost.fireRate) /
+    itemFireRate(player)) /
   TICKS_PER_SECOND;
 
 /** The damage of something with this base and tier that a player uses. */
@@ -56,7 +57,7 @@ export const damageBy = (player: Player, base: number, tier: number) =>
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
     ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
-    : monsterDamage(damage, shooter.level);
+    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon);
 
 /** How long a player counts as fighting after the last hit on either side. */
 export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
@@ -132,7 +133,8 @@ export function rewardKill(player: Player, monster: Monster) {
   const share = rewardShare(progress.level, monster.level);
   progress.points +=
     monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
-  const xp = monsterXp(monster.level) * xpShare(monster.species) * share;
+  countKill(player);
+  const xp = monsterXp(monster.level) * xpShare(monster.species) * share * streakOf(player).xp;
   // A new level heals.
   if (gainXp(progress, xp) === 0) return;
   heal(player);

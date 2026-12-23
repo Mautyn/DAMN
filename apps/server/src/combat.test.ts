@@ -277,8 +277,8 @@ test('a higher level walks and shoots faster', () => {
     run(1);
     return { distance: x - player.x, shots: shotsPerTick(player) };
   };
-  expect(paceAt(1).distance).toBeCloseTo(6.8 / TICKS_PER_SECOND);
-  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(7.4 / TICKS_PER_SECOND);
+  expect(paceAt(1).distance).toBeCloseTo(7.5 / TICKS_PER_SECOND);
+  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(8.2 / TICKS_PER_SECOND);
   expect(paceAt(MAX_LEVEL).shots).toBeGreaterThan(paceAt(1).shots);
 });
 
@@ -344,8 +344,8 @@ test('armour protects, a ring adds health, and rare ones also heal', () => {
   const armour = itemFor('mage', 'armour', 3, 'rare');
   equip(player, null, null, armour, itemFor('mage', 'ring', 3, 'rare'));
   const { hp, defence } = playerStats(player);
-  expect({ hp, defence }).toEqual({ hp: 90 + 42, defence: 1 + 9 });
-  expect(fight.instance.snapshot(player).maxHp).toBe(132);
+  expect({ hp, defence }).toEqual({ hp: 90 + 50, defence: 1 + 11 });
+  expect(fight.instance.snapshot(player).maxHp).toBe(140);
 
   player.hp = 50;
   fight.run(TICKS_PER_SECOND);

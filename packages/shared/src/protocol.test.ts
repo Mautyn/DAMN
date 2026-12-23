@@ -196,6 +196,7 @@ test.each<ServerMessage>([
       { x: 0, y: 7.25 },
     ],
   },
+  { t: 'streak', kills: 300 },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
     t: 'players',
