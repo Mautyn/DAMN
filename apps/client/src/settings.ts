@@ -30,7 +30,6 @@ export interface Settings {
   keys: Keys;
   /** The projectiles of other players. */
   projectiles: boolean;
-  shake: boolean;
 }
 
 /** These close windows and move between controls, so they cannot be bound. */
@@ -43,7 +42,6 @@ const defaults = (): Settings => ({
   effects: 0.8,
   keys: { ...DEFAULT_KEYS },
   projectiles: false,
-  shake: true,
 });
 
 /** Takes over whatever is valid, because the stored text may be old or edited by hand. */
@@ -61,10 +59,7 @@ function parse(text: string | null): Settings {
     const value = stored[name];
     if (typeof value === 'number' && value >= 0 && value <= 1) settings[name] = value;
   }
-  for (const name of ['projectiles', 'shake'] as const) {
-    const value = stored[name];
-    if (typeof value === 'boolean') settings[name] = value;
-  }
+  if (typeof stored.projectiles === 'boolean') settings.projectiles = stored.projectiles;
   const keys = (stored.keys ?? {}) as Partial<Keys>;
   // E was the default for interacting before the camera could turn. All keys are stored together,
   // so nobody chose it and it would only take E away from the camera.

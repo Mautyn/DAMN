@@ -228,9 +228,10 @@ export function createEffects(
           if (!particle || !middle) return;
           const list = frames(particle.name);
           sprite.texture = list[particle.frame % list.length] as Texture;
-          sprite.scale.x = particle.isMirrored ? -1 : 1;
+          const { heading, height, below = 0 } = particle;
+          sprite.scale.x = heading && view.toScreen(heading).x < 0 ? -1 : 1;
           const foot = { x: middle.x + particle.x, y: middle.y + particle.y };
-          sprite.position.copyFrom(view.place(foot, { x: 0, y: -particle.height }));
+          sprite.position.copyFrom(view.place(foot, { x: 0, y: below - height }));
         });
       }
     },
