@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { Location } from '../packages/shared/src/location.js';
 import { signInToPlay } from './account.js';
-import { enter, watch } from './game.js';
+import { enter, walkTo, watch } from './game.js';
 
 /** The server whose players enter the Outlands. */
 test.use({ baseURL: 'http://localhost:3102' });
@@ -24,12 +24,7 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
   await expect.poll(() => seenByA.players.length).toBe(2);
   await expect.poll(() => seenByB.players.length).toBe(2);
 
-  /** How many tiles the other player is above this one. */
-  const height = ({ self, players }: typeof seenByA) => {
-    const me = players.find((e) => e.id === self);
-    const other = players.find((e) => e.id !== self);
-    return me && other ? me.y - other.y : NaN;
-  };
+  const yOf = ({ self, players }: typeof seenByA) => players.find((e) => e.id === self)?.y ?? NaN;
   // Players start within 2 tiles of each other, so the top of the screen shows only grass.
   // Cut out here, because with `clip` the browser in CI leaves the canvas out of the picture.
   const topOfScreen = async (page: Page) => {
@@ -37,11 +32,11 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
     return data.subarray(0, width * 190 * 4);
   };
 
-  for (const [walker, watcher, seen] of [
-    [a, b, seenByB],
-    [b, a, seenByA],
+  for (const [walker, seenByWalker, watcher, seenByWatcher] of [
+    [a, seenByA, b, seenByB],
+    [b, seenByB, a, seenByA],
   ] as const) {
-    // Whoever has just walked may still be coming to rest, which moves the whole picture.
+    // The picture of whoever has just walked may still be coming to rest.
     let before = await topOfScreen(watcher);
     await expect
       .poll(async () => {
@@ -51,15 +46,12 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
       })
       .toBe(true);
     await walker.bringToFront();
-    await walker.keyboard.down('KeyW');
-    await expect.poll(() => height(seen), { intervals: [20] }).toBeGreaterThan(4.5);
-    await walker.keyboard.up('KeyW');
+    // Far enough to stand in the top of the picture, but not beyond it.
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) - 5);
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(false);
 
     // Level again, so the other player can take a turn.
-    await walker.keyboard.down('KeyS');
-    await expect.poll(() => height(seen), { intervals: [20] }).toBeLessThan(1);
-    await walker.keyboard.up('KeyS');
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher));
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(true);
   }
 
