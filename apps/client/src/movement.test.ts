@@ -104,7 +104,7 @@ test('own movement needs no correction on the way onto a road and along it', () 
   );
   const seen = speeds(own.slice(0, 115));
   for (const speed of seen.slice(0, 30)) expect(speed).toBeCloseTo(1, 5);
-  for (const speed of seen.slice(-50)) expect(speed).toBeCloseTo(2, 5);
+  for (const speed of seen.slice(-50)) expect(speed).toBeCloseTo(1.5, 5);
   expect(own.at(-1)).toEqual({ x: player.x, y: player.y });
 });
 

@@ -69,7 +69,7 @@ test.each([Tile.reeds, Tile.mushrooms])('walks through the low plant %i', (plant
   expect(walkFor(map, { x: 4.5, y: 2.5 }, 0, 1, 1).y).toBeCloseTo(2.5 + SPEED);
 });
 
-test('a player walks twice as fast on a road, and a monster does not', () => {
+test('a player walks half as fast again on a road, and a monster does not', () => {
   const map = new TileMap(64, 9);
   map.fill(Tile.road, 0, 4, 64);
   const right = { x: 1, y: 0 };
@@ -79,7 +79,7 @@ test('a player walks twice as fast on a road, and a monster does not', () => {
     onRoad = stride(map, onRoad, right, SPEED);
     beside = stride(map, beside, right, SPEED);
   }
-  expect(onRoad.x).toBeCloseTo(5 + 2 * SPEED);
+  expect(onRoad.x).toBeCloseTo(5 + 1.5 * SPEED);
   expect(beside.x).toBeCloseTo(5 + SPEED);
   expect(walkFor(map, { x: 5, y: 4.5 }, 1, 0, 1).x).toBeCloseTo(5 + SPEED);
 });
