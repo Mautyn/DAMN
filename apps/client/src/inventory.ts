@@ -177,11 +177,14 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       return createItemWindow(describeElixir(item, classId, elixirs), buttons);
     // It may be loot for another class, or left in the chest by another character.
     const usable = (item.class ?? classId) === classId;
-    const compared = { compare: !worn && usable, equipment: equipmentOf(items) };
+    const compared = {
+      compare: !worn && usable,
+      equipment: equipmentOf(items),
+      useKey: position === CLASS_ITEM ? itemKeyName() : undefined,
+    };
     const described = describeItem(item, classId, compared);
     if (item.class && !usable)
       described.effects?.push(`Only the ${classOf(item.class).name} can equip it.`);
-    if (position === CLASS_ITEM) described.effects?.push(`Press ${itemKeyName()} to use it.`);
     return createItemWindow(described, buttons);
   }
 
