@@ -41,7 +41,15 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
     [a, b, seenByB],
     [b, a, seenByA],
   ] as const) {
-    const before = await topOfScreen(watcher);
+    // Whoever has just walked may still be coming to rest, which moves the whole picture.
+    let before = await topOfScreen(watcher);
+    await expect
+      .poll(async () => {
+        const previous = before;
+        before = await topOfScreen(watcher);
+        return before.equals(previous);
+      })
+      .toBe(true);
     await walker.bringToFront();
     await walker.keyboard.down('KeyW');
     await expect.poll(() => height(seen), { intervals: [20] }).toBeGreaterThan(4.5);
