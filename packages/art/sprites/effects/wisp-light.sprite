@@ -1,0 +1,22 @@
+# A wisp of the Wisp Lantern.
+size 6 8
+
+frame drift-0
+..ll..
+..ll..
+llllll
+llllll
+..ll..
+..ll..
+..kk..
+..kk..
+
+frame drift-1
+..ll..
+..ll..
+ll66ll
+ll66ll
+..ll..
+..ll..
+kk....
+kk....

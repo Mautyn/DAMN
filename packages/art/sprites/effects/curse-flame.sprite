@@ -1,0 +1,62 @@
+# A dark flame of the Curse of the Well.
+size 8 8
+
+frame rise-0
+....ss..
+....ss..
+..ssss..
+..ssss..
+sstttttt
+sstttttt
+..rrrr..
+..rrrr..
+
+frame rise-1
+..ss....
+..ss....
+..ssss..
+..ssss..
+ttttttss
+ttttttss
+..rrrr..
+..rrrr..
+
+frame fall-0
+....ss..
+....ss..
+..ssss..
+..ssss..
+sstttttt
+sstttttt
+..rrrr..
+..rrrr..
+
+frame stuck-0
+........
+........
+........
+........
+..sstt..
+..sstt..
+..rrrr..
+..rrrr..
+
+frame burn-0
+....ss..
+....ss..
+..ssss..
+..ssss..
+sstttttt
+sstttttt
+..rrrr..
+..rrrr..
+
+frame burn-1
+..ss....
+..ss....
+..ssss..
+..ssss..
+ttttttss
+ttttttss
+..rrrr..
+..rrrr..

@@ -1,4 +1,4 @@
-import { Kind } from '@damn/shared';
+import { CLASSES, DUNGEONS, Kind } from '@damn/shared';
 import { expect, test } from 'vitest';
 import { duel, onPaper } from './duels.js';
 
@@ -27,6 +27,14 @@ test.each([
   ['warrior', Kind['bone-priest'], 45],
 ] as const)('%s has a chance alone against strong monster %i on level %i', (id, kind, level) => {
   expect(duel(id, kind, level, { fights: 10 }).won).toBeGreaterThanOrEqual(0.5);
+});
+
+test.each(CLASSES.map(({ id }) => id))('%s can kill the monsters of every dungeon', (id) => {
+  for (const { level, monsters, elite } of Object.values(DUNGEONS)) {
+    for (const kind of monsters)
+      expect(duel(id, kind, level, { fights: 10 }).won, `${kind}`).toBeGreaterThanOrEqual(0.9);
+    expect(duel(id, elite, level, { fights: 10 }).won, `${elite}`).toBeGreaterThanOrEqual(0.5);
+  }
 });
 
 test('a much stronger monster wins', () => {

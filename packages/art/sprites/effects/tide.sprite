@@ -1,0 +1,62 @@
+# Cold water of the Drowned King.
+size 6 8
+
+frame rise-0
+..kk..
+..kk..
+..kk..
+..kk..
+kkllkk
+kkllkk
+kkkkkk
+kkkkkk
+
+frame rise-1
+......
+......
+..kk..
+..kk..
+kkllkk
+kkllkk
+..kk..
+..kk..
+
+frame fall-0
+..kk..
+..kk..
+..kk..
+..kk..
+kkllkk
+kkllkk
+kkkkkk
+kkkkkk
+
+frame stuck-0
+......
+......
+......
+......
+......
+......
+kkllkk
+kkllkk
+
+frame burn-0
+......
+......
+......
+......
+..kk..
+..kk..
+kkllkk
+kkllkk
+
+frame burn-1
+......
+......
+kk..kk
+kk..kk
+kkllkk
+kkllkk
+kkkkkk
+kkkkkk

@@ -1,0 +1,60 @@
+# Imp: a small devil with big ears that plays with sparks. Lives only at the Bottom of the Well.
+size 16 16
+
+frame idle-0
+................
+................
+................
+................
+...0........0...
+..0c0......0c0..
+..0cc000000cc0..
+0t00ttttttss00s0
+0ttqqttttttqqss0
+.0t0q0tttt0q0s0.
+..00ttttttss00..
+.0.0t606060s0.0.
+0t000ttttss000s0
+.0t0tttttsss0s0.
+..00ttt00sss00..
+...0000..0000...
+
+frame idle-1 from idle-0
+4: ................
+5: ...0........0...
+6: ..0c0......0c0..
+7: ..0cc000000cc0..
+8: 0t00ttttttss00s0
+9: 0ttqqttttttqqss0
+10: .0t0q0tttt0q0s0.
+11: ..00ttttttss00..
+12: .0.0t606060s0.0.
+
+frame walk-0 from idle-0
+14: ..00ttt0000000..
+15: ...00000........
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+14: ..0000000sss00..
+15: ........00000...
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+10: 0000ttttttss0000
+11: 0qp0t606060s0pq0
+12: 0pt00ttttss00sp0
+13: .000tttttsss000.
+
+frame attack-1 from idle-0
+2: ..q..........q..
+3: .qpq........qpq.
+4: .0p0........0p0.
+5: .0t0c0....0c0s0.
+6: .0t0c000000c0s0.
+10: ..00t000000s00..
+11: ...0t6nnnn6s0...
+12: ...00tnnnns00...
+13: ...0tt0000ss0...

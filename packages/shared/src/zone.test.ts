@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { DUNGEONS } from './dungeon.js';
 import { MONSTERS } from './monster.js';
 import { Kind } from './protocol.js';
 import { MAX_LEVEL } from './stats.js';
@@ -47,17 +48,32 @@ test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 800 })))
   },
 );
 
-test('every monster is at home in exactly one zone', () => {
-  const kinds = ZONES.flatMap(({ monsters, elite, group, mighty }) => [
+test('every monster is at home in exactly one zone or dungeon', () => {
+  const zones = ZONES.flatMap(({ monsters, elite, group, mighty }) => [
     ...monsters,
     elite,
     ...(group ? [group.leader, group.minion] : []),
     ...mighty,
   ]);
-  // Minibosses live only in lairs and bosses in dungeons, some with helpers of their own.
+  const dungeons = Object.values(DUNGEONS).flatMap(({ monsters, elite }) => [...monsters, elite]);
+  // Minibosses live only in lairs. A boss may have helpers that come only when it calls.
   const others = Object.entries(MONSTERS).filter(
     ([kind, { rank }]) =>
       rank !== 'miniboss' && rank !== 'boss' && Number(kind) !== Kind['lesser-striga'],
   );
-  expect(kinds.toSorted((a, b) => a - b)).toEqual(others.map(([kind]) => Number(kind)));
+  expect([...zones, ...dungeons].toSorted((a, b) => a - b)).toEqual(
+    others.map(([kind]) => Number(kind)),
+  );
 });
+
+test.each(Object.values(DUNGEONS))(
+  'dungeon $level has its own monsters and is opened by one of its zone',
+  ({ zone, opener, chance, monsters, elite, boss }) => {
+    const home = ZONES.find(({ name }) => name === zone);
+    expect([...(home?.monsters ?? []), home?.elite, ...(home?.mighty ?? [])]).toContain(opener);
+    expect(chance).toBeGreaterThan(0);
+    expect(monsters.map((kind) => MONSTERS[kind].rank)).toEqual(['regular', 'regular', 'regular']);
+    expect(MONSTERS[elite].rank).toBe('elite');
+    expect(MONSTERS[boss].rank).toBe('boss');
+  },
+);

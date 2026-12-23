@@ -96,6 +96,7 @@ export const Tile = {
   crate: 62,
   signpost: 63,
   flowers: 64,
+  /** The home of the cat, which walks around on its own. See `apps/client/src/catLife.ts`. */
   cat: 65,
 
   // The furniture of the vault. Its crates and barrels are the ones of the market.
@@ -107,7 +108,7 @@ export const Tile = {
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
 /**
- * Ground, low plants and a cat that can be walked through. Everything else is an object that stands in the
+ * Ground, low plants and the home of the cat that can be walked through. Everything else is an object that stands in the
  * way, given by its bottom middle tile.
  */
 const WALKABLE = new Set<Tile>([
@@ -131,6 +132,34 @@ const WALKABLE = new Set<Tile>([
   Tile.waking,
   Tile.road,
 ]);
+
+/**
+ * Width and depth in tiles of the objects that take more than one, by their bottom middle tile. The
+ * rest of the space is a footprint.
+ */
+const SIZES = new Map<Tile, [width: number, depth: number]>([
+  [Tile.well, [3, 3]],
+  [Tile.vault, [5, 4]],
+  [Tile.chest, [3, 2]],
+  [Tile.rankingBoard, [3, 2]],
+  [Tile.cottage, [3, 3]],
+  [Tile.ruin, [3, 3]],
+  [Tile.inn, [7, 5]],
+  [Tile.smithy, [5, 4]],
+  [Tile.stallFood, [3, 3]],
+  [Tile.stallMagic, [3, 3]],
+  [Tile.stallCloth, [3, 3]],
+  [Tile.stallFruit, [3, 3]],
+  [Tile.flowerbed, [3, 1]],
+  [Tile.cart, [3, 2]],
+  [Tile.linden, [3, 3]],
+  [Tile.vaultShelf, [3, 1]],
+  [Tile.goldHeap, [3, 1]],
+]);
+const ONE_TILE = [1, 1] as const;
+
+/** The space that an object takes on the ground, in tiles. */
+export const sizeOf = (tile: Tile) => SIZES.get(tile) ?? ONE_TILE;
 
 /** The ground of an instance. Tile (x, y) covers the square from (x, y) to (x + 1, y + 1). */
 export class TileMap {

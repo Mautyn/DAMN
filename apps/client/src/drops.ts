@@ -2,6 +2,7 @@ import { potionOf, type DropState, type Vector } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { bagsOf, type Bag } from './bags.js';
+import type { View } from './view.js';
 
 /** How close a bag has to be to look inside, in tiles. */
 const REACH = 1.5;
@@ -14,8 +15,6 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
   const add = (name: AnimationName, at: Vector) => {
     const sprite = standing.addChild(new Sprite(frames(name)[0]));
     sprite.anchor.set(0.5, 1);
-    // Characters on the same spot stand in front of it.
-    sprite.zIndex = at.y - 0.01;
     return { at, sprite };
   };
 
@@ -29,9 +28,12 @@ export function createDrops(frames: (name: AnimationName) => Texture[], standing
         if (potion) sprites.push(add(`objects/potions/${potion.restores}`, { x, y }));
       }
     },
-    /** `snap` turns tiles into pixels. */
-    draw(snap: (tiles: number) => number) {
-      for (const { at, sprite } of sprites) sprite.position.set(snap(at.x), snap(at.y));
+    draw(view: View) {
+      for (const { at, sprite } of sprites) {
+        sprite.position.copyFrom(view.place(at));
+        // Characters on the same spot stand in front of it.
+        sprite.zIndex = view.depth(at) - 0.01;
+      }
     },
     /** The nearest bag within reach. It stays the same object until something changes. */
     nearest({ x, y }: Vector) {

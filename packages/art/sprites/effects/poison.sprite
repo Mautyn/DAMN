@@ -1,0 +1,42 @@
+# Poisonous smoke of the Widow’s Censer.
+size 8 6
+
+frame rise-0
+..ssss..
+..ssss..
+ssssttss
+ssssttss
+..ssss..
+..ssss..
+
+frame rise-1
+ssss....
+ssss....
+ssttssss
+ssttssss
+....ssss
+....ssss
+
+frame hit-0
+..ss....
+..ss....
+ssttss..
+ssttss..
+..ss....
+..ss....
+
+frame hit-1
+..ssss..
+..ssss..
+ssssttss
+ssssttss
+..ssss..
+..ssss..
+
+frame hit-2
+ss....ss
+ss....ss
+........
+........
+ss....ss
+ss....ss

@@ -23,6 +23,12 @@ export function listenToMovement(keys: () => Keys): () => Vector {
   };
 }
 
+/** Returns a function that tells which way the camera turns: -1 is left and 1 is right. */
+export function listenToRotation(keys: () => Keys): () => number {
+  const held = listenToKeys();
+  return () => Number(held.has(keys().rotateRight)) - Number(held.has(keys().rotateLeft));
+}
+
 /** Returns a function that tells whether the key of an action is held, as set by the player. */
 export function listenToHeld(action: Action, keys: () => Keys): () => boolean {
   const held = listenToKeys();

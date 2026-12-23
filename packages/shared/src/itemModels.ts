@@ -1,6 +1,7 @@
 import type { ClassId } from './character.js';
 import type { ItemKind, Rarity } from './item.js';
 import { Look, Motion } from './projectile.js';
+import type { SpecialId } from './special.js';
 import type { Stats } from './stats.js';
 import type { Weapon } from './weapon.js';
 
@@ -107,11 +108,13 @@ export interface Model {
   /** See `Item`. */
   share?: number;
   trait?: Trait;
+  /** See `Item`. */
+  special?: SpecialId;
   /** The set it is a part of. Only collector items have one. */
   set?: SetId;
 }
 
-type Design = Pick<Model, 'id' | 'share' | 'trait'>;
+type Design = Pick<Model, 'id' | 'share' | 'trait' | 'special'>;
 /** A row of the table: type, name, tiers and what sets it apart. */
 type Row = [type: string, name: string, tiers: readonly [number, number], design?: Design];
 
@@ -180,6 +183,7 @@ const crown = (
   rarity: 'collector',
   tiers: [5, 5],
   set: 'crown',
+  ...(kind === 'classItem' && { special: 'tide' }),
   trait: bonus({ hp }),
 });
 
@@ -198,6 +202,7 @@ const talon = (
   rarity: 'collector',
   tiers: [12, 12],
   set: 'talons',
+  ...(kind === 'classItem' && { special: 'talons' }),
   trait: bonus({ dexterity }),
 });
 
@@ -216,6 +221,7 @@ const curse = (
   rarity: 'collector',
   tiers: [15, 15],
   set: 'curse',
+  ...(kind === 'classItem' && { special: 'curse' }),
   trait: bonus({ attack }),
 });
 
@@ -339,10 +345,15 @@ export const MODELS: Model[] = [
         'horn',
         'Horn of the Hunt',
         [0, 6],
-        { id: 'rare-horn', trait: { text: '+4 attack', stats: { attack: 4 } } },
+        { id: 'rare-horn', special: 'hounds', trait: { text: '+4 attack', stats: { attack: 4 } } },
       ],
-      ['aurochs-horn', 'Aurochs Horn', [4, 11], { trait: bonus({ hp: 60 }) }],
-      ['thunder-drum', 'Thunder Drum', [9, 15], { trait: bonus({ attack: 8, dexterity: 6 }) }],
+      ['aurochs-horn', 'Aurochs Horn', [4, 11], { special: 'stampede', trait: bonus({ hp: 60 }) }],
+      [
+        'thunder-drum',
+        'Thunder Drum',
+        [9, 15],
+        { special: 'thunder', trait: bonus({ attack: 8, dexterity: 6 }) },
+      ],
     ],
   }),
   ...models('welldigger', 'weapon', {
@@ -451,10 +462,24 @@ export const MODELS: Model[] = [
         'lantern',
         'Corpse Light',
         [0, 6],
-        { id: 'rare-lantern', trait: { text: '+4 defence', stats: { defence: 4 } } },
+        {
+          id: 'rare-lantern',
+          special: 'souls',
+          trait: { text: '+4 defence', stats: { defence: 4 } },
+        },
       ],
-      ['wisp-lantern', 'Wisp Lantern', [4, 11], { trait: bonus({ speed: 0.3, defence: 3 }) }],
-      ['dragon-eye', 'Dragon’s Eye', [9, 15], { trait: bonus({ attack: 8, defence: 5 }) }],
+      [
+        'wisp-lantern',
+        'Wisp Lantern',
+        [4, 11],
+        { special: 'wisps', trait: bonus({ speed: 0.3, defence: 3 }) },
+      ],
+      [
+        'dragon-eye',
+        'Dragon’s Eye',
+        [9, 15],
+        { special: 'dragonfire', trait: bonus({ attack: 8, defence: 5 }) },
+      ],
     ],
   }),
   ...models('archer', 'weapon', {
@@ -569,10 +594,19 @@ export const MODELS: Model[] = [
         'quiver',
         'Raven Quiver',
         [0, 6],
-        { id: 'rare-quiver', trait: { text: '+8 dexterity', stats: { dexterity: 8 } } },
+        {
+          id: 'rare-quiver',
+          special: 'ravens',
+          trait: { text: '+8 dexterity', stats: { dexterity: 8 } },
+        },
       ],
-      ['trophy', 'Hunter’s Trophy', [4, 11], { trait: bonus({ attack: 6 }) }],
-      ['star-quiver', 'Quiver of Stars', [9, 15], { trait: bonus({ dexterity: 12, attack: 5 }) }],
+      ['trophy', 'Hunter’s Trophy', [4, 11], { special: 'jaws', trait: bonus({ attack: 6 }) }],
+      [
+        'star-quiver',
+        'Quiver of Stars',
+        [9, 15],
+        { special: 'stars', trait: bonus({ dexterity: 12, attack: 5 }) },
+      ],
     ],
   }),
   ...models('shade', 'weapon', {
@@ -698,10 +732,15 @@ export const MODELS: Model[] = [
         'cloak',
         'Mist Cloak',
         [0, 6],
-        { id: 'rare-cloak', trait: { text: '+0.3 speed', stats: { speed: 0.3 } } },
+        { id: 'rare-cloak', special: 'mist', trait: { text: '+0.3 speed', stats: { speed: 0.3 } } },
       ],
-      ['likho-mask', 'Likho’s Mask', [4, 11], { trait: bonus({ attack: 6 }) }],
-      ['raven-mantle', 'Raven Mantle', [9, 15], { trait: bonus({ speed: 0.3, dexterity: 8 }) }],
+      ['likho-mask', 'Likho’s Mask', [4, 11], { special: 'likho', trait: bonus({ attack: 6 }) }],
+      [
+        'raven-mantle',
+        'Raven Mantle',
+        [9, 15],
+        { special: 'flock', trait: bonus({ speed: 0.3, dexterity: 8 }) },
+      ],
     ],
   }),
   ...models('mage', 'weapon', {
@@ -839,14 +878,14 @@ export const MODELS: Model[] = [
         'tome',
         'Black Tome',
         [0, 6],
-        { id: 'rare-tome', trait: { text: '+5 attack', stats: { attack: 5 } } },
+        { id: 'rare-tome', special: 'hands', trait: { text: '+5 attack', stats: { attack: 5 } } },
       ],
-      ['eye-jar', 'Eye in a Jar', [4, 11], { trait: bonus({ dexterity: 9 }) }],
+      ['eye-jar', 'Eye in a Jar', [4, 11], { special: 'gaze', trait: bonus({ dexterity: 9 }) }],
       [
         'dead-book',
         'Book of the Dead',
         [9, 15],
-        { trait: bonus({ attack: 9 }, { healOnKill: 0.01 }) },
+        { special: 'skulls', trait: bonus({ attack: 9 }, { healOnKill: 0.01 }) },
       ],
     ],
   }),
@@ -963,14 +1002,19 @@ export const MODELS: Model[] = [
         'censer',
         'Widow’s Censer',
         [0, 6],
-        { id: 'rare-censer', trait: { text: '+30 health', stats: { hp: 30 } } },
+        { id: 'rare-censer', special: 'poison', trait: { text: '+30 health', stats: { hp: 30 } } },
       ],
-      ['kupala-wreath', 'Kupala Wreath', [4, 11], { trait: bonus({ dexterity: 6, speed: 0.2 }) }],
+      [
+        'kupala-wreath',
+        'Kupala Wreath',
+        [4, 11],
+        { special: 'dance', trait: bonus({ dexterity: 6, speed: 0.2 }) },
+      ],
       [
         'living-water',
         'Living Water',
         [9, 15],
-        { trait: bonus({ hp: 80 }, { regeneration: 1.5 }) },
+        { special: 'spring', trait: bonus({ hp: 80 }, { regeneration: 1.5 }) },
       ],
     ],
   }),

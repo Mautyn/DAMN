@@ -117,3 +117,17 @@ test('an item moves only where it fits, together with the one it changes places 
   expect(move(6, 4)).toBe(false);
   expect(move(4, 4)).toBe(false);
 });
+
+test('a class item tells its cost, its key when it is worn, and what is special about it', () => {
+  const classItem = itemFor('warrior', 'classItem', 3, 'rare');
+  const effects = (useKey?: string) =>
+    describeItem(classItem, 'warrior', { compare: false, equipment: { classItem }, useKey })
+      .effects;
+  expect(effects()).toEqual([
+    'Faster attacks and movement',
+    'Costs 28 mana',
+    'Ghost hounds bite 2 monsters within 5 tiles every second',
+    '+4 attack',
+  ]);
+  expect(effects('Space')).toContain('Costs 28 mana, press Space');
+});

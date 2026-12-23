@@ -118,6 +118,18 @@ export function createMinimap() {
     shown = '';
   }).observe(canvas);
 
+  /** Two pixels next to the marker of the player, towards the top of the screen. */
+  function drawPointer({ x, y }: Vector, angle: number) {
+    target.fillStyle = COLOURS.self;
+    for (const away of [MARKER + 1, MARKER + 2])
+      target.fillRect(
+        x - Math.round(Math.sin(angle) * away),
+        y - Math.round(Math.cos(angle) * away),
+        1,
+        1,
+      );
+  }
+
   function drawMarker({ x, y }: Vector, colour: string) {
     const rectangle = (fill: string, half: number) => {
       target.fillStyle = fill;
@@ -144,8 +156,11 @@ export function createMinimap() {
       if (message.t === 'chests') openChests = message.open;
       if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
     },
-    /** `centre` is where the player is, or null before that is known. */
-    update(centre: Vector | null) {
+    /**
+     * `centre` is where the player is, or null before that is known. North is always up, so while
+     * the world is turned by `angle` a pointer shows what is up on the screen.
+     */
+    update(centre: Vector | null, angle: number) {
       if (!map || !centre) return;
       const middle = markerAt(centre, centre, canvas.height);
       const markers = party.map((member) => markerAt(member, centre, canvas.height));
@@ -156,7 +171,8 @@ export function createMinimap() {
         .filter(({ x, y }) => !openChests.some((open) => open.x === x && open.y === y))
         .map(({ x, y }) => ({ x: x + left, y: y + top }))
         .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < canvas.height - 1);
-      const next = JSON.stringify([left, top, markers, closed]);
+      // As many steps as the pointer has.
+      const next = JSON.stringify([left, top, markers, closed, Math.round(angle * 8)]);
       if (next === shown) return;
       shown = next;
       target.fillStyle = COLOURS.obstacle;
@@ -166,6 +182,7 @@ export function createMinimap() {
       for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);
       for (const marker of markers) drawMarker(marker, COLOURS.party);
       drawMarker(middle, COLOURS.self);
+      if (angle !== 0) drawPointer(middle, angle);
     },
   };
 }

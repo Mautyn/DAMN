@@ -1,0 +1,63 @@
+# Rusalka: a drowned girl with a wreath of lilies in her green hair. Lives only in the Sunken Crypt.
+size 16 16
+
+frame idle-0
+....06n66n60....
+...0gg6gg6ff0...
+..0ggggggggff0..
+..0gglllllkgf0..
+..0gl0lll0kgf0..
+..0glqlllqkgf0..
+..0ggllnllkgf0..
+..0gg0lllk0gf0..
+.0lgg066550gfl0.
+0ll0g066550f0kk0
+0l00g066550f00k0
+.0.0g066550f0.0.
+...0066665500...
+..0kl666655lk0..
+..0jkkllllkkj0..
+...0000000000...
+
+frame idle-1 from idle-0
+0: ................
+1: ....06n66n60....
+2: ...0gg6gg6ff0...
+3: ..0ggggggggff0..
+4: ..0gglllllkgf0..
+5: ..0gl0lll0kgf0..
+6: ..0glqlllqkgf0..
+7: ..0ggllnllkgf0..
+8: ..0gg0lllk0gf0..
+
+frame walk-0 from idle-0
+13: .0kl6666655lk0..
+14: .0jkkllllkkkj0..
+15: ..0000000000....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+13: ..0kl6666655lk0.
+14: ..0jkkkllllkkj0.
+15: ....0000000000..
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+5: ..0gl6lll6kgf0..
+6: 0l0gglllllkgf0k0
+7: 0ll0g0lllk0f0kk0
+8: .0l0g066550f0k0.
+9: ..00g066550f00..
+10: ...0g066550f0...
+11: ...0g066550f0...
+
+frame attack-1 from idle-0
+5: ..0gl6lll6kgf0..
+6: ..0ggl000lkgf0..
+7: ..0gg0lnlk0gf0..
+8: 000gg066550gf000
+9: lll0g066550f0lkk
+10: 0000g066550f0000
+11: ...0g066550f0...

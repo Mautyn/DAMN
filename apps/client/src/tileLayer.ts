@@ -1,10 +1,9 @@
-import { Tile, type TileMap, type Vector } from '@damn/shared';
+import { sizeOf, Tile, type TileMap, type Vector } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { hash } from './hash.js';
+import { TILE, type View } from './view.js';
 
-/** Pixels per tile. */
-export const TILE = 16;
 /** Tiles drawn past the edge of the screen, because the inn is more than 5 tiles high. */
 const MARGIN = 6;
 
@@ -61,7 +60,6 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.crate]: { name: 'objects/crate/idle' },
   [Tile.signpost]: { name: 'objects/signpost/idle' },
   [Tile.flowers]: { name: 'objects/flowers/idle', variants: true },
-  [Tile.cat]: { name: 'objects/cat/idle', fps: 1 },
   [Tile.brazier]: { name: 'objects/brazier/idle', fps: 7 },
   [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
   [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
@@ -69,7 +67,7 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
-const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds, Tile.flowers, Tile.cat]);
+const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds, Tile.flowers]);
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
 
@@ -150,7 +148,7 @@ interface Wall {
   /** The upper half of the front, if it is two tiles high. */
   upper?: AnimationName;
 }
-/** Each is seen from above, or from the front when there is no wall in front of it. */
+/** Each is drawn from above, with an upright front on every side that faces the player. */
 const WALLS: Partial<Record<Tile, Wall>> = {
   [Tile.vaultWall]: {
     top: 'tiles/vault-wall/top',
@@ -172,16 +170,54 @@ const NEIGHBOURS = [
   [0, 1],
   [-1, 0],
 ] as const;
+/** How bright a front is that is seen from the side, 0 to 1. */
+const SIDE_LIGHT = 0.6;
+/** Fronts narrower than this part of a tile are not drawn. */
+const MIN_FRONT = 0.02;
+
+/** Where the feet of an object are, by its bottom middle tile, and how near it is. */
+export function standOn(view: View, tile: Tile, x: number, y: number) {
+  const [width, depth] = sizeOf(tile);
+  const centre = { x: x + 0.5, y: y + 1 - depth / 2 };
+  const { feet, nearer } = view.standing(width, depth);
+  return { feet: view.place(centre, { x: 0, y: feet }), depth: view.depth(centre) + nearer };
+}
+
+/**
+ * Places a picture on the front of a wall that faces this side of the world. Its bottom lies along
+ * the wall and its sides stay upright. `left` is the point on the ground below its left edge, and
+ * its top is `height` art pixels above it.
+ */
+export function hangOnWall(view: View, sprite: Sprite, left: Vector, side: Vector, height: number) {
+  const facing = view.toScreen(side);
+  sprite.visible = facing.y > MIN_FRONT;
+  if (!sprite.visible) return;
+  const { x, y } = view.place(left);
+  sprite.position.set(x, y - height);
+  sprite.skew.y = Math.atan2(-facing.x, facing.y);
+  // How near its middle is.
+  const half = sprite.texture.width / TILE / 2;
+  sprite.zIndex = view.depth({ x: left.x + side.y * half, y: left.y - side.x * half });
+  const light = Math.round(255 * (SIDE_LIGHT + (1 - SIDE_LIGHT) * facing.y));
+  sprite.tint = (light << 16) | (light << 8) | light;
+}
 
 /** Draws the part of the map that is on the screen, so that the size of the map does not matter. */
 export function createTileLayer(
   frames: (name: AnimationName) => Texture[],
   map: TileMap,
+  view: View,
+  /** Cached as a texture, so that tiles have no gaps between them while it turns. */
   ground: Container,
+  /** Sorted, for the fronts of walls. */
+  walls: Container,
   standing: Container,
 ) {
   const drawn = new Map<string, Sprite[]>();
   const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
+  /** Places the things that do not lie on the ground. Called whenever the camera turns. */
+  const placed = new Map<Sprite, () => void>();
+  let lastVersion = view.version();
   let lastArea = '';
   /** The keys of the tiles with an open chest. */
   let openChests = new Set<string>();
@@ -200,6 +236,28 @@ export function createTileLayer(
     return y % 2 !== 0 || (x + y / 2) % 2 !== 0;
   }
 
+  const stand = (sprite: Sprite, place: () => void) => {
+    placed.set(sprite, place);
+    place();
+    return sprite;
+  };
+
+  /** The fronts of a wall. Only those that face the player are visible. */
+  function drawFronts(x: number, y: number, { front, upper }: Wall, noise: number) {
+    const tile = map.at(x, y);
+    const names = upper ? [front, upper] : [front];
+    return NEIGHBOURS.filter(([dx, dy]) => map.at(x + dx, y + dy) !== tile).flatMap(([dx, dy]) => {
+      // The end of this edge of the tile that is on the left when seen from outside.
+      const left = { x: x + (1 + dx - dy) / 2, y: y + (1 + dy + dx) / 2 };
+      return names.map((name, level) => {
+        const sprite = add(walls, name, noise);
+        return stand(sprite, () =>
+          hangOnWall(view, sprite, left, { x: dx, y: dy }, (level + 1) * TILE),
+        );
+      });
+    });
+  }
+
   function drawTile(x: number, y: number) {
     const tile = map.at(x, y);
     const noise = hash(x, y);
@@ -209,12 +267,9 @@ export function createTileLayer(
 
     const wall = WALLS[tile];
     if (wall) {
-      const isTop = map.at(x, y + 1) === tile;
-      const isUpper = isTop && map.at(x, y + 2) !== tile;
-      const name = isTop ? (isUpper && wall.upper) || wall.top : wall.front;
-      const sprite = add(ground, name, noise);
-      sprite.position.set(x * TILE, y * TILE);
-      return [sprite];
+      const top = add(ground, wall.top, noise);
+      top.position.set(x * TILE, y * TILE);
+      return [top, ...drawFronts(x, y, wall, noise)];
     }
 
     const sprites = [add(ground, own.base, own.rare ? (noise % 41 === 0 ? 3 : noise % 3) : noise)];
@@ -230,9 +285,12 @@ export function createTileLayer(
       const { name, fps, variants } = standsHere;
       const object = add(standing, name, variants ? noise : 0);
       object.anchor.set(0.5, 1);
-      object.position.set((x + 0.5) * TILE, (y + 1) * TILE);
-      // Feet inside the tile are below its top edge, so they are drawn over a low plant.
-      object.zIndex = WALKED_THROUGH.has(tile) ? y : y + 1;
+      stand(object, () => {
+        const { feet, depth } = standOn(view, tile, x, y);
+        object.position.copyFrom(feet);
+        // Whoever walks through a low plant is drawn over it, wherever in the tile the feet are.
+        object.zIndex = WALKED_THROUGH.has(tile) ? depth - 1 : depth;
+      });
       if (fps) animated.set(object, { name, fps });
       sprites.push(object);
     }
@@ -242,6 +300,7 @@ export function createTileLayer(
   function erase(key: string, sprites: Sprite[]) {
     for (const sprite of sprites) {
       animated.delete(sprite);
+      placed.delete(sprite);
       sprite.destroy();
     }
     drawn.delete(key);
@@ -254,6 +313,7 @@ export function createTileLayer(
     if (!sprites) return;
     erase(key, sprites);
     drawn.set(key, drawTile(x, y));
+    ground.updateCacheTexture();
   }
 
   return {
@@ -270,10 +330,17 @@ export function createTileLayer(
     },
     /** The centre and the size of the screen in tiles, time in seconds. */
     update(centre: Vector, screen: { width: number; height: number }, time: number) {
-      const left = Math.floor(centre.x - screen.width / 2) - MARGIN;
-      const right = Math.floor(centre.x + screen.width / 2) + MARGIN;
-      const top = Math.floor(centre.y - screen.height / 2) - MARGIN;
-      const bottom = Math.floor(centre.y + screen.height / 2) + MARGIN;
+      if (view.version() !== lastVersion) {
+        lastVersion = view.version();
+        for (const place of placed.values()) place();
+      }
+
+      // As far as the corners of the screen, so that nothing has to be drawn while the camera turns.
+      const reach = Math.ceil(Math.hypot(screen.width, screen.height) / 2) + MARGIN;
+      const left = Math.floor(centre.x) - reach;
+      const right = Math.floor(centre.x) + reach;
+      const top = Math.floor(centre.y) - reach;
+      const bottom = Math.floor(centre.y) + reach;
 
       const area = [left, right, top, bottom].join();
       if (area !== lastArea) {
@@ -285,6 +352,7 @@ export function createTileLayer(
             if (!outside.delete(key)) drawn.set(key, drawTile(x, y));
           }
         for (const [key, sprites] of outside) erase(key, sprites);
+        ground.updateCacheTexture();
       }
 
       for (const [sprite, { name, fps }] of animated) {

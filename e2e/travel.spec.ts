@@ -22,13 +22,13 @@ test('a player goes through the well, walks there and teleports back', async ({ 
   await expect.poll(() => last?.y).toBeGreaterThan(0);
 
   // The well stands right above the starting point.
-  const prompt = page.getByText('E: Outlands');
+  const prompt = page.getByText('G: Outlands');
   await expect(prompt).toBeHidden();
   await page.keyboard.down('KeyW');
   await expect(prompt).toBeVisible();
   await page.screenshot({ path: info.outputPath('well.png') });
   // Still walking, so some steps are on their way when the journey begins.
-  await page.keyboard.press('KeyE');
+  await page.keyboard.press('KeyG');
   await expect.poll(locations).toEqual([Location.town, Location.outlands]);
   await expect(prompt).toBeHidden();
   await page.keyboard.up('KeyW');

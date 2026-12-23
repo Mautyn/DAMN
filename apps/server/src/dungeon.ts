@@ -1,13 +1,4 @@
-import {
-  DUNGEONS,
-  Location,
-  Tile,
-  TileMap,
-  ZONES,
-  type DungeonLocation,
-  type MonsterKind,
-  type Vector,
-} from '@damn/shared';
+import { DUNGEONS, Location, Tile, TileMap, type DungeonLocation, type Vector } from '@damn/shared';
 import type { Arena } from './arena.js';
 import type { Spawn } from './monsters.js';
 import { createRandom } from './random.js';
@@ -74,9 +65,8 @@ export interface DungeonPlan {
 
 /** Generates a dungeon. From the entrance there is a way to every walkable tile. */
 export function generateDungeon(location: DungeonLocation, seed: number): DungeonPlan {
-  const { zone, level, boss } = DUNGEONS[location];
+  const { level, monsters: regular, elite, boss } = DUNGEONS[location];
   const { arena: bossRoom, floor, scenery } = LOOKS[location];
-  const { monsters: regular, elite } = ZONES.find(({ name }) => name === zone) ?? ZONES[0];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
   const between = ({ min, max }: { min: number; max: number }) =>
@@ -170,7 +160,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
     );
     const isSide = sideRooms.includes(room);
     shuffled(places).forEach((at, i) => {
-      const kind: MonsterKind = isSide && i === 0 ? elite : pick<MonsterKind>(regular);
+      const kind = isSide && i === 0 ? elite : pick(regular);
       if (i === 0 || random() < CROWD) monsters.push({ ...at, kind, level });
     });
   }

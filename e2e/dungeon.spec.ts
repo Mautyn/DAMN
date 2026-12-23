@@ -38,7 +38,7 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
   await expect(page.locator('#travel p')).toBeHidden();
 
   open({});
-  await expect(page.getByText('E: Outlands')).toBeVisible();
+  await expect(page.getByText('G: Outlands')).toBeVisible();
   await page.screenshot({ path: info.outputPath('dungeon.png') });
   open({ to: Location.crypt, isFull: true });
   await expect(page.getByText('Sunken Crypt is full')).toBeVisible();
