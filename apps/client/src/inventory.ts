@@ -14,6 +14,8 @@ import {
   isStored,
   PAGE_SLOTS,
   POSITIONS,
+  STORAGE_PAGES,
+  STORAGE_PAGE_SLOTS,
   TICKS_PER_SECOND,
   type Carriable,
   type ClassId,
@@ -47,15 +49,27 @@ const SHORTCUT_KEY = navigator.platform.startsWith('Mac') ? 'Cmd' : 'Ctrl';
 
 const EMPTY = ['No weapon', 'No class item', 'No armour', 'No ring'];
 
-/** The page of the backpack with this position, or null for any other place. */
-const pageOf = (position: number) =>
-  isEquipped(position) || isStored(position)
-    ? null
-    : Math.floor((position - ITEM_KINDS.length) / PAGE_SLOTS);
+/** A place with more slots than fit on the screen, which shows one page of them at a time. */
+interface Paged {
+  name: string;
+  /** Its first position. */
+  first: number;
+  pages: number;
+  /** How many slots a page has. */
+  size: number;
+  /** The page on the screen. */
+  page: number;
+}
+
+/** The page of this place with the position, or null when it is somewhere else. */
+function pageOf({ first, pages, size }: Paged, position: number) {
+  const page = Math.floor((position - first) / size);
+  return page >= 0 && page < pages ? page : null;
+}
 
 /**
  * The equipped items and a page of the backpack, with a description of the item under the mouse
- * next to them, the chest of the vault while it is open, and the bag the player stands by. A click
+ * next to them, a page of the chest while it is open, and the bag the player stands by. A click
  * chooses an item: its description stays and has buttons. Items can be dragged between slots, onto
  * the ground, and in and out of the bag.
  */
@@ -65,8 +79,20 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   let items: (Carriable | null)[] = Array.from({ length: ALL_POSITIONS }, () => null);
   /** The bag on the ground. Its items have the positions from `ALL_POSITIONS` on. */
   let bag: Bag | null = null;
-  /** The page of the backpack on the screen. */
-  let page = 0;
+  const backpack: Paged = {
+    name: 'Backpack',
+    first: ITEM_KINDS.length,
+    pages: BACKPACK_PAGES,
+    size: PAGE_SLOTS,
+    page: 0,
+  };
+  const storage: Paged = {
+    name: 'Chest',
+    first: POSITIONS,
+    pages: STORAGE_PAGES,
+    size: STORAGE_PAGE_SLOTS,
+    page: 0,
+  };
   let selected: number | null = null;
   /** The slot under the mouse, also an empty one. A finger only chooses items. */
   let hovered: number | null = null;
@@ -117,17 +143,22 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     root.ariaLabel = label;
     return root;
   };
-  const tabs = Array.from({ length: BACKPACK_PAGES }, (_, i) => {
-    const tab = createButton(String(i + 1), () => turnTo(i), 'page');
-    tab.ariaLabel = `Backpack page ${i + 1}`;
-    return tab;
-  });
+  /** The buttons with the numbers of all pages. */
+  const tabs = [backpack, storage].flatMap((place) =>
+    Array.from({ length: place.pages }, (_, page) => {
+      const button = createButton(String(page + 1), () => turnTo(place, page), 'page');
+      button.ariaLabel = `${place.name} page ${page + 1}`;
+      return { place, page, button };
+    }),
+  );
+  const pagesOf = (place: Paged) =>
+    el('nav', 'pages', ...tabs.filter((tab) => tab.place === place).map(({ button }) => button));
   const root = el(
     'div',
     'inventory',
     group('Equipment', 0, ITEM_KINDS.length),
     group('Backpack', ITEM_KINDS.length, POSITIONS),
-    el('nav', 'pages', ...tabs),
+    pagesOf(backpack),
   );
   const chest = el(
     'section',
@@ -135,6 +166,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     el('h2', 'title caps', 'Chest'),
     el('p', 'muted', 'Shared by all your characters'),
     group('Chest slots', POSITIONS, ALL_POSITIONS),
+    pagesOf(storage),
   );
   chest.ariaLabel = 'Chest';
   chest.hidden = true;
@@ -147,17 +179,25 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   for (const part of [root, chest, bagRoot, description])
     part.addEventListener('mousedown', (event) => event.preventDefault());
 
-  /** The first empty position of the backpack or of the chest, or -1. */
-  const freeSlot = (stored = false) =>
-    items.findIndex(
-      (item, position) => !item && !isEquipped(position) && isStored(position) === stored,
-    );
+  /** The first empty position of the backpack, or -1. */
+  const freeSlot = () =>
+    items.findIndex((item, position) => !item && !isEquipped(position) && !isStored(position));
 
-  function turnTo(next: number) {
-    if (page === next) return;
-    page = next;
-    const isTurned = (position: number | null) =>
-      position !== null && (pageOf(position) ?? page) !== page;
+  /** The first empty position on the open page of the chest, or else on any other, or -1. */
+  function freeChestSlot() {
+    const isFree = (position: number) => isStored(position) && !items[position];
+    const onPage = items.findIndex((_, position) => isFree(position) && isOnScreen(position));
+    return onPage >= 0 ? onPage : items.findIndex((_, position) => isFree(position));
+  }
+
+  /** Whether the position is not on a page that is turned away. */
+  const isOnScreen = (position: number) =>
+    [backpack, storage].every((place) => (pageOf(place, position) ?? place.page) === place.page);
+
+  function turnTo(place: Paged, next: number) {
+    if (place.page === next) return;
+    place.page = next;
+    const isTurned = (position: number | null) => position !== null && !isOnScreen(position);
     if (isTurned(selected)) selected = null;
     if (isTurned(hovered)) hovered = null;
     show();
@@ -180,7 +220,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     if (isInBag(position)) return { label: 'take', run: () => pickUp(position), to: freeSlot() };
     const stored = isStored(position);
     if (!stored && chest.hidden) return null;
-    const to = freeSlot(!stored);
+    const to = stored ? freeSlot() : freeChestSlot();
     const run = () => request(() => actions.move(position, to));
     return { label: stored ? 'take' : 'store', run, to };
   }
@@ -248,7 +288,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       // The chest takes the place of dropping, so that both fit side by side.
       chest.hidden
         ? createButton('Drop', () => request(() => actions.drop(position)))
-        : moveTo('Store', freeSlot(true)),
+        : moveTo('Store', freeChestSlot()),
     ];
   }
 
@@ -329,8 +369,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     drag.picture.style.translate = `${x}px ${y}px`;
     // Over the number of another page, to get there with the item.
     const under = document.elementFromPoint(x, y);
-    const tab = tabs.findIndex((other) => other.contains(under));
-    if (tab >= 0) turnTo(tab);
+    const tab = tabs.find(({ button }) => button.contains(under));
+    if (tab) turnTo(tab.place, tab.page);
   });
   window.addEventListener('pointerup', (event) => {
     if (!drag) return;
@@ -356,9 +396,9 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       slots[position]?.set(item && slotContent(item), kind && shapeOf(kind, classId));
       slots[position]?.select(position === selected);
       const slot = slots[position];
-      if (slot) slot.root.hidden = (pageOf(position) ?? page) !== page;
+      if (slot) slot.root.hidden = !isOnScreen(position);
     });
-    tabs.forEach((tab, i) => (tab.ariaPressed = String(i === page)));
+    for (const { place, page, button } of tabs) button.ariaPressed = String(page === place.page);
     bagSlots.forEach((slot, i) => slot.select(ALL_POSITIONS + i === selected));
     if (drag?.picture) markSlots(drag.from);
     showDescription();
@@ -429,7 +469,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     bag: bagRoot,
     showBag,
     /** Turns to the next page of the backpack, or with -1 to the previous one, round and round. */
-    turnPage: (step: number) => turnTo((page + step + BACKPACK_PAGES) % BACKPACK_PAGES),
+    turnPage: (step: number) =>
+      turnTo(backpack, (backpack.page + step + backpack.pages) % backpack.pages),
     /** Takes the item under the mouse out of the bag, or else the chosen one or the first one. */
     takeFromBag: () =>
       pickUp([hovered, selected].find((at) => at !== null && isInBag(at)) ?? ALL_POSITIONS),
@@ -465,12 +506,14 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       // Something else is there now.
       if (selected !== null && items[selected] !== before[selected]) selected = null;
       if (drag && items[drag.from] !== before[drag.from]) endDrag();
-      // What has just come to the backpack should be seen.
-      const pages = items.flatMap((item, position) =>
-        item && !before[position] ? (pageOf(position) ?? []) : [],
-      );
-      const [first] = pages;
-      if (first !== undefined && !pages.includes(page)) turnTo(first);
+      // What has just come to the backpack or the chest should be seen.
+      for (const place of [backpack, storage]) {
+        const pages = items.flatMap((item, position) =>
+          item && !before[position] ? (pageOf(place, position) ?? []) : [],
+        );
+        const [first] = pages;
+        if (first !== undefined && !pages.includes(place.page)) turnTo(place, first);
+      }
       show();
     },
   };
