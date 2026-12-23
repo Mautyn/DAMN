@@ -66,6 +66,15 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
   [Tile.paintedEgg]: { name: 'objects/painted-egg/idle', fps: 2 },
   [Tile.hatchingEgg]: { name: 'objects/painted-egg/hatching', fps: 6 },
+  [Tile.vaultHatch]: { name: 'objects/vault-hatch/idle', fps: 3 },
+  [Tile.weaponRack]: { name: 'objects/weapon-rack/idle' },
+  [Tile.sacks]: { name: 'objects/sacks/idle' },
+  [Tile.goldPile]: { name: 'objects/gold-pile/idle', fps: 2 },
+  [Tile.mootHall]: { name: 'objects/moot-hall/idle', fps: 3 },
+  [Tile.reeve]: { name: 'objects/reeve/idle', fps: 2 },
+  [Tile.hearth]: { name: 'objects/hearth/idle', fps: 7 },
+  [Tile.hallTable]: { name: 'objects/hall-table/idle', fps: 3 },
+  [Tile.stool]: { name: 'objects/stool/idle' },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -108,6 +117,7 @@ const GROUNDS: Ground[] = [
       Tile.cart,
       Tile.signpost,
       Tile.flowers,
+      Tile.mootHall,
     ],
   },
   {
@@ -140,22 +150,37 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
   { base: 'tiles/waking/base', rare: false, under: [Tile.waking] },
-  { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
+  {
+    base: 'tiles/planks/base',
+    rare: false,
+    under: [
+      Tile.planks,
+      Tile.planksFootprint,
+      Tile.barrel,
+      Tile.doormat,
+      Tile.reeve,
+      Tile.hearth,
+      Tile.hallTable,
+      Tile.stool,
+    ],
+  },
   COBBLE,
 ];
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
 interface Wall {
   top: AnimationName;
-  front: AnimationName;
+  front?: AnimationName;
   /** The upper half of the front, if it is two tiles high. */
   upper?: AnimationName;
 }
 /** Each is drawn from above, with an upright front on every side that faces the player. */
 const WALLS: Partial<Record<Tile, Wall>> = {
-  [Tile.vaultWall]: {
-    top: 'tiles/vault-wall/top',
-    front: 'tiles/vault-wall/front',
-    upper: 'tiles/vault-wall/upper',
+  // Its fronts are slanted, see `vaultDecorations.ts`.
+  [Tile.vaultWall]: { top: 'tiles/vault-wall/top' },
+  [Tile.hallWall]: {
+    top: 'tiles/hall-wall/top',
+    front: 'tiles/hall-wall/front',
+    upper: 'tiles/hall-wall/upper',
   },
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
   [Tile.crackedWall]: { top: 'tiles/cracked-wall/top', front: 'tiles/cracked-wall/front' },
@@ -255,6 +280,7 @@ export function createTileLayer(
 
   /** The fronts of a wall. Only those that face the player are visible. */
   function drawFronts(x: number, y: number, { front, upper }: Wall, noise: number) {
+    if (!front) return [];
     const names = upper ? [front, upper] : [front];
     // Not between two walls, and not where it would give away that there is something behind.
     const isOpen = ([dx, dy]: readonly [number, number]) =>

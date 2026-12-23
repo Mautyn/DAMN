@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { CLASSES, isDungeon, Kind, Location, MAX_LEVEL, type Vector } from '@damn/shared';
+import { CLASSES, isDungeon, isSafe, Kind, Location, MAX_LEVEL, type Vector } from '@damn/shared';
 import { createApp } from '../../../apps/server/src/app.js';
 import { playerStats } from '../../../apps/server/src/combat.js';
 import { openDatabase } from '../../../apps/server/src/db/open.js';
@@ -73,7 +73,7 @@ function prepare(instance: Instance) {
   if (location === Location.town && !known.has(instance))
     for (const [to, at] of DOORS) instance.open(to, at, Infinity);
   known.add(instance);
-  if (location === Location.town || location === Location.vault) return;
+  if (isSafe(location)) return;
   if (location === Location.outlands && options?.together)
     for (const target of [...instance.players, ...instance.monsters])
       if (Math.hypot(target.x - crowd.x, target.y - crowd.y) < ENDLESS)

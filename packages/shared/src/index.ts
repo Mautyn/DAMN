@@ -16,6 +16,7 @@ export * from './plan.js';
 export * from './potion.js';
 export * from './projectile.js';
 export * from './protocol.js';
+export * from './quest.js';
 export * from './ranking.js';
 export * from './special.js';
 export * from './stats.js';

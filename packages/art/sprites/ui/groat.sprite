@@ -1,0 +1,13 @@
+# A groat, the coin of Wellrim, with a well struck into it.
+size 9 9
+
+frame idle-0
+..00000..
+.0qqqqa0.
+0q6qqqqa0
+0qq000qa0
+0qq0q0qa0
+0qq000qa0
+0qqqqqaa0
+.0aaaaa0.
+..00000..

@@ -1,11 +1,12 @@
 import { MAX_TIER, MODELS } from '@damn/shared';
 import type { Sprite } from './format.js';
-import { PALETTE } from './palette.js';
+import { brightness, type PALETTE } from './palette.js';
+import { forge } from './weapons.js';
 
 type Colour = keyof typeof PALETTE;
 
 /**
- * The colours of the trim of an item, from tier 1: one for its brighter pixels and one for the
+ * The colours of the trim of an item other than a weapon, from tier 1: one for its brighter pixels and one for the
  * darker ones. They follow the names of the tiers, and neighbours are far apart. An item of tier 0
  * looks as it is drawn.
  */
@@ -30,11 +31,6 @@ const TRIM_COLOURS: readonly (readonly [bright: Colour, dark: Colour])[] = [
 const TIERS_PER_STEP = 5;
 /** Pixels at least this bright, compared with the brightest one of the trim, stay the bright ones. */
 const BRIGHT = 0.7;
-
-const brightness = (colour: string) => {
-  const rgb = parseInt(PALETTE[colour as Colour].slice(1), 16);
-  return 0.3 * (rgb >> 16) + 0.59 * ((rgb >> 8) & 0xff) + 0.11 * (rgb & 0xff);
-};
 
 /** Colours the marked pixels of an item for its tier. */
 export function paintTier(rows: string[], trim: string[], tier: number): string[] {
@@ -63,8 +59,14 @@ export const tiersOf = (type: string) =>
     ),
   );
 
-/** A picture of every tier for all items with a trim: `sword-0` also gives `sword-1-0` and so on. */
-export const withTiers = ({ frames, trims }: Sprite) =>
+const existsWorn = (type: string) =>
+  MODELS.some((model) => model.type === type && model.tiers[0] === 0);
+
+/**
+ * A picture of every tier for all items with a trim or with parts: `sword-0` also gives `sword-1-0`
+ * and so on. A weapon that exists in tier 0 looks its tier there as well.
+ */
+export const withTiers = ({ frames, trims, parts }: Sprite) =>
   new Map([
     ...frames,
     ...[...trims].flatMap(([name, trim]) => {
@@ -73,5 +75,16 @@ export const withTiers = ({ frames, trims }: Sprite) =>
       return tiersOf(type).map(
         (tier) => [`${type}-${tier}-0`, paintTier(rows, trim, tier)] as [string, string[]],
       );
+    }),
+    ...[...parts].flatMap(([name, marks]) => {
+      const type = name.replace(/-\d+$/, '');
+      const rows = frames.get(name) ?? [];
+      const plain: [string, string[]][] = existsWorn(type) ? [[name, forge(rows, marks, 0)]] : [];
+      return [
+        ...plain,
+        ...tiersOf(type).map(
+          (tier) => [`${type}-${tier}-0`, forge(rows, marks, tier)] as [string, string[]],
+        ),
+      ];
     }),
   ]);

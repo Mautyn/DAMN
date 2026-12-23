@@ -6,10 +6,12 @@ export const Location = {
   crypt: 3,
   nest: 4,
   bottom: 5,
+  /** The house in town with the daily missions. */
+  mootHall: 30,
 } as const;
 export type Location = (typeof Location)[keyof typeof Location];
 
 /** Places where nobody can shoot. */
-const SAFE = new Set<Location>([Location.town, Location.vault]);
+const SAFE = new Set<Location>([Location.town, Location.vault, Location.mootHall]);
 
 export const isSafe = (location: Location) => SAFE.has(location);
