@@ -511,15 +511,16 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 Something sudden happens in the Outlands: a cursed well bursts out of the ground near a player, monsters pour out of it, and at the end there is a chest. The player decides whether to fight or to walk away, which costs nothing. All numbers are starting values.
 
 1. **The ground trembles** for 3 s where the well will open, 8 to 12 tiles from the player and in sight. A notice, a sound and a lilac mark on the minimap tell everyone within 60 tiles.
-2. **Three waves** climb out, 5, 8 and 11 monsters for one player. Most are small and die quickly: the minions of the zone and what lives in the depths, such as drowners, leeches and rusalkas. The elite of the zone leads the last wave. The next wave comes 2.5 s after the death of the last monster, but after 40 s at the latest. With every wave the cursed water spreads. It is harmless.
+2. **Three waves** climb out, 6, 9 and 12 monsters for one player. Most are small and die quickly: the minions of the zone and what lives in the depths, such as drowners, leeches and rusalkas. The elite of the zone leads the last wave. The next wave comes 2.5 s after the death of the last monster, but after 40 s at the latest. With every wave the cursed water spreads. It is harmless.
 3. **The Studnik**, the old man of the wells, is the miniboss: 32 × 32 pixels, with a bucket for a helmet and a beard of weed. He splashes in wide fans. Below 65% HP he stands still and turns three arms of water one way and then the other. Below 30% he sends rings with one hole to stand in.
 4. **The chest** stands where the well was. It holds the same as the chest of a [lair](#lairs-) of the zone, for everyone who hurt the Studnik. After 60 s it sinks, and the ground is as it was.
 
 - **When:** after 2 to 3 minutes in the Outlands for the first time, and then every 4 to 6 minutes. Only walking and fighting count, so nobody is attacked while away from the keyboard. One well serves everyone within 60 tiles.
 - **Where:** on open ground at least 40 tiles from the starting point, away from roads, lairs, other monsters and portals. Never for a player who is by a lair, charges the teleport or has less than 60% HP, nor when the monsters of the place are more than 3 levels above the player or 10 below.
 - **Levels:** the middle level of the place, as in lairs.
-- **With others:** every player within 20 tiles after the first one, up to five, adds 50% to the number of monsters and 70% to the HP of the Studnik.
+- **With others:** every player within 20 tiles after the first one, up to five, adds 75% to the number of monsters and 70% to the HP of the Studnik.
 - **Walking away:** when nobody has been within 30 tiles for 20 s, the well dries up and its monsters disappear. None of them ever comes back.
+- **Balance:** in the simulator, with the quicker game of #148 and 3 potions of each kind, every class of the level of the place wins all of its 8 fights alone, in 21 to 44 s in the Meadows and 52 to 110 s in the Blacklands. There the Warrior and the Shade lose about twice their HP on the way and live on potions and healing, while the bots of the ranged classes are hardly hit.
 
 ![A wave, the Studnik, his arms of water and the chest](images/overflow.png)
 

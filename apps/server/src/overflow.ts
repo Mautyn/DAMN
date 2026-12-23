@@ -70,7 +70,7 @@ const NEARBY = 30;
 /** From how far players learn about a well and cannot get another one, in tiles. */
 const HEARD = 60;
 /** How many more monsters come for every player after the first one, as a part of a wave. */
-const MORE_PER_PLAYER = 0.5;
+const MORE_PER_PLAYER = 0.75;
 const MOST_PLAYERS = 5;
 /** The radius of the spilled water in each stage, in tiles. */
 const SPILL: Record<OverflowStage, number> = {
@@ -93,23 +93,27 @@ const BARE = new Set<Tile>([
 
 type Wave = readonly MonsterKind[];
 /** Many that die quickly, led by those who live in the depths and at the end by an elite. */
-const wavesOf = (minion: MonsterKind, elite: MonsterKind): readonly [Wave, Wave, Wave] => [
-  [Kind.drowner, minion, minion, Kind.drowner, minion],
-  [Kind.rusalka, minion, minion, Kind.leech, minion, minion, Kind.leech, minion],
-  [
-    elite,
-    minion,
-    minion,
-    Kind['drowned-knight'],
-    minion,
-    minion,
-    Kind.leech,
-    minion,
-    minion,
-    Kind.rusalka,
-    minion,
-  ],
-];
+const wavesOf = (minion: MonsterKind, elite: MonsterKind): readonly [Wave, Wave, Wave] => {
+  const { drowner, leech, rusalka, 'drowned-knight': knight } = Kind;
+  return [
+    [drowner, minion, minion, leech, minion, minion],
+    [rusalka, minion, leech, minion, knight, minion, leech, minion, rusalka],
+    [
+      elite,
+      minion,
+      knight,
+      minion,
+      rusalka,
+      minion,
+      leech,
+      minion,
+      knight,
+      minion,
+      rusalka,
+      minion,
+    ],
+  ];
+};
 /** For one player. */
 export const WAVES: Record<ZoneName, readonly [Wave, Wave, Wave]> = {
   Meadows: wavesOf(Kind['lesser-ghoul'], Kind.scarecrow),

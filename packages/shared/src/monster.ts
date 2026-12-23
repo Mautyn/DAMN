@@ -1476,35 +1476,35 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     ...MINIBOSS,
     // What he drops is as good as in the lairs of the zone, see `kill` in world.ts.
     difficulty: 'hard',
-    hp: 700,
+    hp: 1100,
     speed: 4,
     distance: 4,
     // Follows farther than those who guard a building.
     giveUp: 18,
     leash: 18,
     pattern: [
-      fan(5, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 10, pause: 0.9 }),
-      fan(4, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 10, pause: 0.9 }),
-      ring(12, { look: Look.bubble, motion: Motion.settle, range: 9, damage: 10, pause: 1.6 }),
+      fan(5, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 12, pause: 0.9 }),
+      fan(4, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 12, pause: 0.9 }),
+      ring(12, { look: Look.bubble, motion: Motion.settle, range: 9, damage: 12, pause: 1.6 }),
     ],
     phases: [
       {
         below: 0.65,
         stands: true,
         pattern: [
-          ...spiral(3, 12, 13, { look: Look.droplet, damage: 10 }),
-          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 10, pause: 1.4 }),
-          ...spiral(3, 12, -13, { look: Look.droplet, damage: 10 }),
-          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 10, pause: 1.4 }),
+          ...spiral(3, 12, 13, { look: Look.droplet, damage: 12 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 12, pause: 1.4 }),
+          ...spiral(3, 12, -13, { look: Look.droplet, damage: 12 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 12, pause: 1.4 }),
         ],
       },
       {
         below: 0.3,
         pattern: [
-          holedRing(0, { look: Look.bubble, damage: 10, pause: 0.8 }),
-          holedRing(40, { look: Look.bubble, damage: 10, pause: 0.8 }),
-          holedRing(-40, { look: Look.bubble, damage: 10, pause: 1.1 }),
-          ...burst(fan(3, 0.35, { look: Look.droplet, speed: 9, range: 9, damage: 10 }), 3, 1.3),
+          holedRing(0, { look: Look.bubble, damage: 12, pause: 0.8 }),
+          holedRing(40, { look: Look.bubble, damage: 12, pause: 0.8 }),
+          holedRing(-40, { look: Look.bubble, damage: 12, pause: 1.1 }),
+          ...burst(fan(3, 0.35, { look: Look.droplet, speed: 9, range: 9, damage: 12 }), 3, 1.3),
         ],
       },
     ],

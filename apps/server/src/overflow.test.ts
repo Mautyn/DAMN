@@ -131,7 +131,7 @@ test('more players meet more monsters and a stronger miniboss', () => {
     run(instance, RUMBLE_TICKS);
   }
   expect(alone.instance.monsters.size).toBe(WAVES.Meadows[0].length);
-  expect(party.instance.monsters.size).toBe(2 * alone.instance.monsters.size);
+  expect(party.instance.monsters.size).toBe(2.5 * alone.instance.monsters.size);
   const [one, three] = [alone, party].map(({ instance, overflows, player }) => {
     overflows.tick();
     killAll(instance, player);
