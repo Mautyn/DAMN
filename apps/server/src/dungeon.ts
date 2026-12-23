@@ -2,7 +2,18 @@ import { DUNGEONS, Location, Tile, TileMap, type DungeonLocation, type Vector } 
 import type { Arena } from './arena.js';
 import type { Spawn } from './monsters.js';
 import { createRandom } from './random.js';
-import { CRYPT_ARENA, ENTRANCE, MAX_ROOM, NEST_ARENA, ROOMS, WELL_ARENA } from './rooms.js';
+import {
+  CAVE_ARENA,
+  CRYPT_ARENA,
+  ENTRANCE,
+  FIELD_ARENA,
+  MAX_ROOM,
+  NEST_ARENA,
+  OPEN_ARENA,
+  ROOMS,
+  SPRING_ARENA,
+  WELL_ARENA,
+} from './rooms.js';
 
 /** A dungeon is a grid of cells with at most one room in each. */
 const COLUMNS = 4;
@@ -23,6 +34,8 @@ interface Look {
   /** The room of the boss. */
   arena: string[];
   floor: Tile;
+  /** Plain stone when left out. */
+  wall?: Tile;
   /** What stands in the rooms. Repeated tiles are more common. */
   scenery: Tile[];
 }
@@ -41,6 +54,66 @@ const LOOKS: Record<DungeonLocation, Look> = {
     arena: WELL_ARENA,
     floor: Tile.blacklands,
     scenery: [Tile.obelisk, Tile.ribs],
+  },
+  [Location.barn]: {
+    arena: FIELD_ARENA,
+    floor: Tile.planks,
+    wall: Tile.logWall,
+    scenery: [Tile.hay, Tile.hay, Tile.barrel, Tile.crate],
+  },
+  [Location.warren]: {
+    arena: CAVE_ARENA,
+    floor: Tile.earth,
+    wall: Tile.earthWall,
+    scenery: [Tile.bones, Tile.bones, Tile.grave],
+  },
+  [Location.hollow]: {
+    arena: SPRING_ARENA,
+    floor: Tile.deepwood,
+    wall: Tile.rootWall,
+    scenery: [Tile.giantMushroom, Tile.giantMushroom, Tile.stump],
+  },
+  [Location.rootwood]: {
+    arena: CAVE_ARENA,
+    floor: Tile.deepwood,
+    wall: Tile.rootWall,
+    scenery: [Tile.roots, Tile.roots, Tile.stump],
+  },
+  [Location.loom]: {
+    arena: OPEN_ARENA,
+    floor: Tile.planks,
+    wall: Tile.logWall,
+    scenery: [Tile.cobweb, Tile.cobweb, Tile.barrel],
+  },
+  [Location.fen]: {
+    arena: CAVE_ARENA,
+    floor: Tile.mire,
+    wall: Tile.wall,
+    scenery: [Tile.sunkenSkull, Tile.willow, Tile.pillar],
+  },
+  [Location.field]: {
+    arena: OPEN_ARENA,
+    floor: Tile.stubble,
+    wall: Tile.brickWall,
+    scenery: [Tile.sheaf, Tile.sheaf, Tile.sheaf],
+  },
+  [Location.hoard]: {
+    arena: OPEN_ARENA,
+    floor: Tile.cinderlands,
+    wall: Tile.brickWall,
+    scenery: [Tile.dragonGold, Tile.dragonGold, Tile.bones, Tile.brazier],
+  },
+  [Location.nightmares]: {
+    arena: SPRING_ARENA,
+    floor: Tile.dreamBoards,
+    wall: Tile.palaceWall,
+    scenery: [Tile.bed, Tile.candles, Tile.candles],
+  },
+  [Location.treasury]: {
+    arena: SPRING_ARENA,
+    floor: Tile.palaceFloor,
+    wall: Tile.palaceWall,
+    scenery: [Tile.goldenKnight, Tile.goldenKnight, Tile.brazier],
   },
 };
 
@@ -66,7 +139,7 @@ export interface DungeonPlan {
 /** Generates a dungeon. From the entrance there is a way to every walkable tile. */
 export function generateDungeon(location: DungeonLocation, seed: number): DungeonPlan {
   const { level, monsters: regular, elite, boss } = DUNGEONS[location];
-  const { arena: bossRoom, floor, scenery } = LOOKS[location];
+  const { arena: bossRoom, floor, wall = Tile.wall, scenery } = LOOKS[location];
   const random = createRandom(seed);
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)] as T;
   const between = ({ min, max }: { min: number; max: number }) =>
@@ -139,7 +212,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
   }
 
   const map = new TileMap(COLUMNS * CELL.width, ROWS * CELL.height);
-  map.fill(Tile.wall, 0, 0, map.width, map.height);
+  map.fill(wall, 0, 0, map.width, map.height);
   const monsters: Spawn[] = [];
   let start: Vector = { x: 0, y: 0 };
   for (const room of [...rooms, ...sideRooms]) {

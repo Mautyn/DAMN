@@ -1,0 +1,59 @@
+# Rotten pumpkin: a carved grin with a light that nobody lit, on feet of vines. Lives only in the Harvest Barn.
+size 16 16
+
+frame idle-0
+................
+................
+................
+......0gg0......
+...0000gg0000...
+..0opo0oo0non0..
+.0opoopoopnnon0.
+.0pq0opoopn0qo0.
+.0pqqopoopnqqo0.
+.0oppopoopnoon0.
+.0oqoqqqqqqnqn0.
+.0ooqqqqqqqqnn0.
+..0ooooooonnn0..
+...0000000000...
+...0g0....0f0...
+..0gg0....0ff0..
+
+frame idle-1 from idle-0
+3: ................
+4: ......0gg0......
+5: ...0000gg0000...
+6: ..0opo0oo0non0..
+7: .0opoopoopnnon0.
+8: .0pq0opoopn0qo0.
+9: .0pqqopoopnqqo0.
+
+frame walk-0 from idle-0
+13: ...0g0..00000...
+14: ..0gg0....0f0...
+15: ..........0ff0..
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+13: ...00000..0f0...
+14: ...0g0....0ff0..
+15: ..0gg0..........
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+3: ................
+4: ......0gg0......
+5: ...0000gg0000...
+6: ..0opo0oo0non0..
+7: .0opoopoopnnon0.
+8: .0p66opoopn66o0.
+9: .0pqqopoopnqqo0.
+
+frame attack-1 from idle-0
+7: .0p66opoopn66o0.
+8: .0p666poop666o0.
+10: .0o6o666666n6n0.
+11: .0oo66666666nn0.
+12: ..0oo666666nn0..

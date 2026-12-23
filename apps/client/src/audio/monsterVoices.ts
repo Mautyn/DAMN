@@ -514,6 +514,396 @@ export const VOICES: Record<MonsterName, Voice> = {
     ],
   },
 
+  // Harvest Barn
+  /** Rustles, and its seams tear. */
+  'straw-doll': {
+    hurt: [rustle(0.14, 0.8), slide('triangle', 540, 700, 0.09, 0.8)],
+    death: [
+      rustle(0.5, 0.9),
+      ...series('noise', [3200, 2600, 2100], 0.08, 0.7),
+      ...after(0.3, slide('triangle', 620, 260, 0.3, 0.8, { tremble: 14 })),
+    ],
+  },
+  /** Squeals. */
+  'barn-rat': {
+    hurt: [flesh(0.4), slide('pulse', 1500, 1900, 0.09, 0.5)],
+    death: [
+      slide('pulse', 1600, 2100, 0.12, 0.5),
+      ...after(0.12, slide('pulse', 2000, 700, 0.35, 0.5, { tremble: 29 })),
+      ...after(0.42, thud(0.14, 0.6)),
+    ],
+  },
+  /** Hollow, and splits open. */
+  'rotten-pumpkin': {
+    hurt: [...knock([210, 180], 0.05), flesh(0.4)],
+    death: [
+      ...knock([230, 190], 0.08, 1.3),
+      ...after(0.18, splash(0.25, 0.9), flesh(0.9), thud(0.2)),
+      ...after(0.3, crackle(0.35, 0.5)),
+    ],
+  },
+  /** Wood on wood, and the flail falls last. */
+  thresher: {
+    hurt: [rustle(0.2, 0.8), ...knock([280, 340], 0.06)],
+    death: [
+      slide('square', 95, 130, 0.35, 0.5, { tremble: 36 }),
+      rustle(0.8, 0.9),
+      ...after(0.35, ...knock([360, 300, 240, 190], 0.1)),
+      ...after(0.85, thud(0.3, 1.2), ...knock([150], 0.1)),
+    ],
+  },
+
+  // Ghoul Warren
+  /** Gulps through a very long throat. */
+  'grave-worm': {
+    hurt: [flesh(0.6), slide('triangle', 160, 270, 0.17, 1.1, { tremble: 23 })],
+    death: [
+      slide('triangle', 290, 90, 0.5, 1.1, { tremble: 20 }),
+      ...after(0.4, flesh(0.9), splash(0.2, 0.6)),
+      ...after(0.55, thud(0.25)),
+    ],
+  },
+  gnawer: resize(ghoul, 0.78),
+  /** Barks with no lungs, so only its bones are heard. */
+  'bone-hound': {
+    hurt: [...rattle([1500, 1200]), slide('pulse', 430, 300, 0.1, 0.5)],
+    death: [
+      slide('pulse', 460, 640, 0.09, 0.5),
+      ...after(0.08, slide('pulse', 640, 240, 0.3, 0.5)),
+      ...after(0.25, ...rattle([1600, 1300, 1450, 1000, 1150, 800], 0.06, 0.9)),
+    ],
+  },
+  'corpse-eater': resize(ghoul, 1.3),
+
+  // Spore Hollow
+  /** Squeaks, higher than its parents. */
+  sporeling: {
+    hurt: [slide('triangle', 900, 1500, 0.08, 1), slide('noise', 3500, 1800, 0.05, 0.4)],
+    death: [
+      ...series('triangle', [950, 1200, 1500], 0.07, 1, 1.2),
+      ...after(0.22, slide('noise', 5500, 9500, 0.35, 0.7, { decay: 0.12 })),
+    ],
+  },
+  /** Lets out air. */
+  puffball: {
+    hurt: [slide('noise', 2200, 4800, 0.14, 0.6), slide('triangle', 260, 340, 0.12, 1)],
+    death: [
+      slide('triangle', 240, 520, 0.25, 1.1),
+      ...after(0.24, thud(0.16, 1.2), slide('noise', 3500, 8500, 0.6, 0.9, { decay: 0.2 })),
+    ],
+  },
+  /** Its shell clicks, and cracks. */
+  'rot-beetle': {
+    hurt: [...rattle([620, 760], 0.04, 1), slide('pulse', 210, 180, 0.12, 0.6, { tremble: 60 })],
+    death: [
+      slide('pulse', 230, 120, 0.4, 0.7, { tremble: 60 }),
+      ...after(0.3, ...rattle([820, 640, 700, 500], 0.05, 1.1), flesh(0.8)),
+    ],
+  },
+  /** Empty armour with something soft inside. */
+  'mould-knight': {
+    hurt: [...clang(540, 0.16, 0.4), slide('triangle', 480, 760, 0.1, 0.9)],
+    death: [
+      slide('triangle', 520, 1050, 0.25, 0.9),
+      ...after(0.22, slide('noise', 4500, 8500, 0.5, 0.7, { decay: 0.2 })),
+      ...after(0.4, ...clang(500, 0.4, 0.6)),
+      ...after(0.7, ...clang(610, 0.3, 0.4), thud(0.25)),
+    ],
+  },
+
+  // Rootwood
+  /** Creaks, and snaps. */
+  'root-crawler': {
+    hurt: [slide('square', 120, 165, 0.16, 0.5, { tremble: 46 }), ...knock([420])],
+    death: [
+      slide('square', 110, 190, 0.35, 0.5, { tremble: 44 }),
+      ...after(0.32, ...knock([460, 380, 300, 230], 0.06)),
+      ...after(0.5, rustle(0.25, 0.6)),
+    ],
+  },
+  /** A nut that chatters, until it is cracked. */
+  'acorn-sprite': {
+    hurt: [...knock([820, 960], 0.04, 1), slide('triangle', 1100, 1300, 0.08, 0.6)],
+    death: [
+      ...series('triangle', [1200, 1000, 1300], 0.07, 0.7),
+      ...after(0.22, slide('noise', 4200, 1400, 0.06, 1, { decay: 0.02 })),
+      ...after(0.26, ...knock([760, 600, 480], 0.07)),
+    ],
+  },
+  /** The yelp of a wolf from a hollow trunk. */
+  'bark-wolf': {
+    hurt: [...knock([370], 0.05), slide('pulse', 400, 620, 0.12, 0.6)],
+    death: [
+      slide('pulse', 380, 690, 0.1, 0.6),
+      ...after(0.09, slide('pulse', 690, 210, 0.45, 0.6, { decay: 0.3 })),
+      ...after(0.35, ...knock([410, 330, 260], 0.08), rustle(0.3, 0.5)),
+    ],
+  },
+  /** Roars in the rut, and its antlers break. */
+  'thorn-stag': {
+    hurt: [slide('square', 200, 150, 0.2, 0.7, { tremble: 31 }), ...knock([480], 0.05, 0.8)],
+    death: [
+      slide('square', 190, 330, 0.25, 0.8, { tremble: 25 }),
+      ...after(0.23, slide('square', 330, 80, 0.7, 0.8, { tremble: 18 })),
+      ...after(0.65, ...knock([560, 440, 510, 360], 0.07), thud(0.3, 1.2)),
+    ],
+  },
+
+  // Kikimora’s Loom
+  /** Ticks like a wheel, and curls up. */
+  'spindle-spider': {
+    hurt: series('pulse', [1700, 1500], 0.05, 0.5, 0.9),
+    death: [
+      ...series('pulse', [1800, 1650, 1500, 1350, 1200], 0.05, 0.5, 0.9),
+      ...after(0.25, slide('pulse', 1100, 380, 0.25, 0.5, { tremble: 33 }), flesh(0.5)),
+    ],
+  },
+  /** Mumbles through the thread. */
+  cocoon: {
+    hurt: [rustle(0.12, 0.5), slide('triangle', 230, 190, 0.18, 1.1, { tremble: 13 })],
+    death: [
+      slide('triangle', 210, 290, 0.3, 1.1, { tremble: 13 }),
+      ...after(0.28, slide('noise', 7000, 2000, 0.25, 0.8, { decay: 0.08 })),
+      ...after(0.4, slide('triangle', 280, 110, 0.45, 0.9, { tremble: 9 })),
+    ],
+  },
+  /** Clucks faster than her mother. */
+  spinner: {
+    hurt: [
+      slide('pulse', 820, 640, 0.05, 0.7),
+      ...after(0.05, slide('pulse', 760, 1150, 0.09, 0.7)),
+    ],
+    death: [
+      ...series('pulse', [860, 800, 900, 780], 0.06, 0.7, 0.8),
+      ...after(0.26, slide('pulse', 1200, 420, 0.3, 0.7, { tremble: 25 })),
+      ...after(0.5, ...knock([640, 520], 0.08, 0.8)),
+    ],
+  },
+  /** Hisses, and her legs fold one after another. */
+  'web-widow': {
+    hurt: [
+      slide('noise', 8000, 4500, 0.16, 0.5, { decay: 0.07 }),
+      slide('pulse', 700, 560, 0.15, 0.6, { tremble: 38 }),
+    ],
+    death: [
+      slide('pulse', 740, 1200, 0.2, 0.6, { tremble: 38 }),
+      ...after(0.18, slide('pulse', 1200, 170, 0.7, 0.6, { tremble: 27 })),
+      ...after(0.6, ...rattle([1300, 1200, 1100, 1000, 900, 800, 700, 600], 0.055, 0.7)),
+      ...after(1, thud(0.25)),
+    ],
+  },
+
+  // Lantern Fen
+  /** Moans from far away. */
+  'lost-soul': {
+    hurt: [
+      slide('triangle', 610, 480, 0.24, 1, { tremble: 7 }),
+      slide('noise', 5000, 3000, 0.15, 0.25),
+    ],
+    death: [
+      slide('triangle', 480, 720, 0.35, 1, { tremble: 7 }),
+      ...after(0.33, slide('triangle', 720, 1300, 0.6, 0.8, { decay: 0.35, tremble: 9 })),
+      slide('noise', 3000, 9000, 0.8, 0.25),
+    ],
+  },
+  /** Coughs up water. */
+  'bog-pilgrim': {
+    hurt: [flesh(0.5), slide('square', 150, 110, 0.18, 0.6, { tremble: 18 }), splash(0.08, 0.4)],
+    death: [
+      slide('square', 165, 65, 0.55, 0.7, { tremble: 15 }),
+      ...after(0.25, ...bubbles([300, 240, 280, 180], 0.1)),
+      ...after(0.55, splash(0.3, 0.8), ...knock([330, 270], 0.1)),
+    ],
+  },
+  /** Soft wings that beat on glass. */
+  'fen-moth': {
+    hurt: [
+      ...series('noise', [5200, 4600], 0.05, 0.6),
+      slide('triangle', 1350, 1150, 0.12, 0.6, { tremble: 42 }),
+    ],
+    death: [
+      slide('triangle', 1400, 500, 0.4, 0.7, { tremble: 42 }),
+      ...series('noise', [5600, 4900, 4200, 3500, 2800, 2200], 0.07, 0.6),
+    ],
+  },
+  /** Never says a word. His boat creaks for him, and the lantern goes out. */
+  ferryman: {
+    hurt: [...knock([240, 190], 0.07), splash(0.12, 0.5), ...rattle([880], 0.05, 0.6)],
+    death: [
+      slide('square', 75, 110, 0.5, 0.5, { tremble: 28 }),
+      ...after(0.4, ...rattle([1000, 820, 900, 660], 0.08, 0.9)),
+      ...after(0.7, slide('triangle', 1500, 420, 0.4, 0.8, { tremble: 13 }), splash(0.6, 1)),
+      ...after(0.9, ...bubbles([200, 160, 180, 120], 0.12)),
+    ],
+  },
+
+  // Noonday Field
+  /** Dry ears that whisper. */
+  'wheat-wraith': {
+    hurt: [rustle(0.2, 0.7), slide('triangle', 680, 540, 0.16, 0.7, { tremble: 15 })],
+    death: [
+      slide('triangle', 640, 900, 0.2, 0.8, { tremble: 15 }),
+      ...after(0.18, slide('triangle', 900, 300, 0.45, 0.8, { tremble: 12 })),
+      rustle(0.8, 0.8),
+    ],
+  },
+  /** Chirps. */
+  locust: {
+    hurt: [slide('pulse', 3100, 2800, 0.12, 0.45, { tremble: 55 })],
+    death: [
+      slide('pulse', 3200, 1500, 0.35, 0.45, { tremble: 55 }),
+      ...after(0.3, ...rattle([1900, 1500], 0.05, 0.6), flesh(0.4)),
+    ],
+  },
+  /** Charcoal that crumbles. */
+  'burnt-reaper': {
+    hurt: [crackle(0.16, 0.7), slide('square', 135, 100, 0.18, 0.7, { tremble: 26 })],
+    death: [
+      slide('square', 150, 60, 0.5, 0.7, { tremble: 22 }),
+      ...after(0.2, crackle(0.6, 0.9)),
+      ...after(0.45, ...clang(1300, 0.3, 0.5), ...series('noise', [2400, 1900, 1400], 0.09, 0.7)),
+    ],
+  },
+  /** The sigh of the noon witch when the wind turns cold. */
+  'dusk-witch': {
+    hurt: [
+      slide('triangle', 590, 430, 0.22, 1, { tremble: 10 }),
+      slide('noise', 5500, 2500, 0.18, 0.35),
+    ],
+    death: [
+      slide('triangle', 540, 790, 0.22, 1),
+      slide('triangle', 572, 837, 0.22, 0.6),
+      ...after(0.2, slide('triangle', 790, 190, 0.8, 1, { tremble: 8 })),
+      slide('noise', 2500, 6500, 0.9, 0.35),
+      ...after(0.75, ...clang(1350, 0.35, 0.6)),
+      ...after(0.95, ...clang(1600, 0.25, 0.4)),
+    ],
+  },
+
+  // Dragon’s Hoard
+  /** Tries to roar. */
+  whelp: {
+    hurt: [slide('square', 380, 260, 0.14, 0.7, { tremble: 33 }), crackle(0.08, 0.4)],
+    death: [
+      slide('square', 340, 560, 0.14, 0.7, { tremble: 33 }),
+      ...after(0.13, slide('square', 560, 140, 0.45, 0.7, { tremble: 26 })),
+      ...after(0.4, crackle(0.3, 0.7), thud(0.16, 0.7)),
+    ],
+  },
+  /** Sizzles. */
+  salamander: {
+    hurt: [
+      slide('noise', 9500, 6500, 0.16, 0.5, { decay: 0.08 }),
+      slide('pulse', 330, 430, 0.12, 0.6),
+    ],
+    death: [
+      slide('pulse', 400, 170, 0.35, 0.7, { tremble: 30 }),
+      slide('noise', 10_500, 3000, 0.7, 0.7, { decay: 0.28 }),
+      ...after(0.3, crackle(0.35, 0.6)),
+    ],
+  },
+  /** Armour still too hot to touch. */
+  'charred-knight': {
+    hurt: [...clang(430, 0.18, 0.45), crackle(0.12, 0.5)],
+    death: [
+      slide('square', 140, 70, 0.45, 0.6, { tremble: 16 }),
+      ...after(0.2, crackle(0.5, 0.7)),
+      ...after(0.4, ...clang(390, 0.4, 0.6), thud(0.22)),
+      ...after(0.65, ...clang(1150, 0.3, 0.4)),
+    ],
+  },
+  /** Screams higher than its father, and its wings slap the ground. */
+  wyvern: {
+    hurt: [
+      slide('square', 260, 180, 0.2, 0.8, { tremble: 30 }),
+      slide('noise', 4000, 1800, 0.14, 0.5),
+    ],
+    death: [
+      slide('square', 230, 460, 0.2, 0.8, { tremble: 30 }),
+      ...after(0.18, slide('square', 460, 85, 0.75, 0.8, { tremble: 23 })),
+      ...after(0.5, ...series('noise', [3000, 2500, 2000], 0.12, 0.8)),
+      ...after(0.95, thud(0.3, 1.2), crackle(0.3, 0.6)),
+    ],
+  },
+
+  // House of Nightmares
+  /** Talks in its sleep. */
+  sleepwalker: {
+    hurt: [flesh(0.3), slide('triangle', 330, 290, 0.22, 1.1, { tremble: 6 })],
+    death: [
+      slide('triangle', 300, 340, 0.3, 1.1, { tremble: 6 }),
+      // Wakes up at last.
+      ...after(0.3, slide('noise', 1800, 4500, 0.2, 0.5), slide('triangle', 340, 620, 0.16, 1.1)),
+      ...after(0.5, slide('triangle', 480, 170, 0.45, 0.9), thud(0.2, 0.8)),
+    ],
+  },
+  /** Knuckles that crack. */
+  'night-hand': {
+    hurt: [...knock([700, 560], 0.045, 0.9), slide('square', 110, 80, 0.14, 0.6)],
+    death: [
+      ...knock([760, 680, 600, 520, 440], 0.07, 1),
+      ...after(0.35, slide('square', 130, 45, 0.5, 0.8, { tremble: 12 })),
+      ...after(0.6, slide('noise', 1500, 400, 0.35, 0.6)),
+    ],
+  },
+  /** Blinks with every eye. */
+  'dream-eater': {
+    hurt: [flesh(0.6), ...bubbles([520, 640, 470], 0.045, 0.8)],
+    death: [
+      slide('triangle', 420, 140, 0.5, 1.1, { tremble: 19 }),
+      ...after(0.15, ...bubbles([700, 560, 640, 480, 560, 400, 330], 0.07, 0.8)),
+      ...after(0.6, flesh(0.9), splash(0.2, 0.6)),
+    ],
+  },
+  /** Neighs through a skull. */
+  'night-mare': {
+    hurt: [slide('pulse', 900, 620, 0.2, 0.6, { tremble: 20 }), ...knock([300], 0.05, 0.8)],
+    death: [
+      slide('pulse', 700, 1300, 0.2, 0.7, { tremble: 20 }),
+      ...after(0.18, slide('pulse', 1300, 330, 0.8, 0.7, { tremble: 15 })),
+      ...after(0.55, ...knock([260, 230, 210, 180], 0.11, 1.2)),
+      ...after(1, thud(0.35, 1.3)),
+    ],
+  },
+
+  // Deathless Treasury
+  /** Bones in a gold helmet. */
+  'deathless-guard': {
+    hurt: [...rattle([980, 1180], 0.045), ...clang(1050, 0.12, 0.3)],
+    death: [
+      ...rattle([1250, 1000, 1120, 860, 960, 700], 0.06, 0.9),
+      ...after(0.3, ...clang(980, 0.35, 0.5)),
+      ...after(0.5, ...clang(1120, 0.25, 0.3), thud(0.18, 0.7)),
+    ],
+  },
+  /** Drums with its feet, and shrieks. */
+  'grave-hare': {
+    hurt: [...knock([190, 190], 0.05, 1.1), slide('pulse', 1250, 1450, 0.08, 0.4)],
+    death: [
+      slide('pulse', 1300, 1750, 0.14, 0.5),
+      ...after(0.13, slide('pulse', 1750, 620, 0.3, 0.5, { tremble: 22 })),
+      ...after(0.35, ...knock([200, 190, 180], 0.08, 1.1), ...rattle([1100, 900], 0.06, 0.6)),
+    ],
+  },
+  /** Quacks like a rusty hinge. */
+  'iron-duck': {
+    hurt: [slide('pulse', 460, 350, 0.12, 0.7, { tremble: 52 }), ...clang(1500, 0.1, 0.25)],
+    death: [
+      slide('pulse', 480, 360, 0.12, 0.7, { tremble: 52 }),
+      ...after(0.14, slide('pulse', 450, 180, 0.35, 0.7, { tremble: 44 })),
+      ...after(0.4, ...clang(1350, 0.3, 0.5), ...rattle([2000, 1700, 1800, 1500], 0.06, 0.5)),
+    ],
+  },
+  /** The lid slams, and all the coins fall out. */
+  mimic: {
+    hurt: [...knock([170, 220], 0.06, 1.3), ...rattle([2600, 3000], 0.05, 0.4)],
+    death: [
+      slide('square', 120, 65, 0.4, 0.8, { tremble: 24 }),
+      ...after(0.35, thud(0.2, 1.4), ...knock([200, 150], 0.09, 1.3)),
+      ...after(0.5, ...rattle([3000, 2600, 3200, 2800, 2500, 3100, 2700, 2300], 0.07, 0.5)),
+    ],
+  },
+
   // Bosses
   /** The deepest gurgle of all, and his anchor hits the floor. */
   'drowner-king': {
@@ -563,6 +953,137 @@ export const VOICES: Record<MonsterName, Voice> = {
       ...after(0.6, ...knock([260, 200, 230, 160, 180, 130, 110], 0.14, 1.3)),
       ...after(0.6, slide('noise', 2200, 350, 1.4, 0.9, { decay: 0.7 })),
       ...after(1.6, thud(0.5, 1.8)),
+    ],
+  },
+  /** A barn in a storm, and a laugh from the pumpkin. */
+  'straw-king': {
+    hurt: [rustle(0.2, 0.9), ...knock([150, 120], 0.07, 1.3)],
+    death: [
+      ...series('square', [190, 170, 200, 160], 0.13, 0.7, 0.85),
+      rustle(1.4, 0.9),
+      ...after(0.55, slide('square', 160, 40, 1, 0.8, { tremble: 10 })),
+      ...after(0.8, ...knock([240, 200, 170, 140, 110], 0.13, 1.3)),
+      ...after(1.5, thud(0.45, 1.6), ...clang(900, 0.5, 0.5)),
+    ],
+  },
+  /** The deepest belch in the game. */
+  'grave-glutton': {
+    hurt: [flesh(0.8), slide('square', 72, 98, 0.26, 0.9, { tremble: 33 })],
+    death: [
+      slide('square', 85, 130, 0.5, 0.9, { tremble: 30 }),
+      ...after(0.45, slide('square', 130, 32, 1.2, 1, { tremble: 24 })),
+      ...after(0.7, splash(0.5, 1), ...bubbles([190, 150, 210, 130, 170], 0.13)),
+      ...after(1.3, ...knock([170, 130], 0.14, 1.4), thud(0.5, 1.8)),
+    ],
+  },
+  /** Sings from under her hat, and a cloud of spores is all that stays. */
+  'amanita-queen': {
+    hurt: [slide('triangle', 430, 620, 0.14, 1.1), slide('noise', 2500, 5000, 0.14, 0.5)],
+    death: [
+      slide('triangle', 420, 640, 0.35, 1.1, { tremble: 11 }),
+      slide('triangle', 530, 800, 0.35, 0.8, { tremble: 11 }),
+      ...after(0.33, slide('triangle', 640, 110, 1, 1.1, { tremble: 9 })),
+      ...after(0.9, thud(0.35, 1.5), slide('noise', 3000, 9000, 1.2, 1, { decay: 0.45 })),
+    ],
+  },
+  /** A great tree falls. */
+  'elder-oak': {
+    hurt: [...knock([140, 110], 0.08, 1.4), slide('square', 62, 84, 0.24, 0.7, { tremble: 38 })],
+    death: [
+      slide('square', 55, 105, 0.9, 0.8, { tremble: 34 }),
+      ...after(
+        0.8,
+        slide('noise', 3200, 700, 0.2, 1.2, { decay: 0.07 }),
+        ...knock([330, 260, 200, 150], 0.08, 1.3),
+      ),
+      ...after(1.1, rustle(1, 1), slide('square', 105, 30, 0.8, 0.8)),
+      ...after(1.7, thud(0.5, 1.9)),
+    ],
+  },
+  /** Cackles and clicks, until the thread snaps. */
+  'great-weaver': {
+    hurt: [
+      ...series('pulse', [430, 350], 0.08, 0.7, 0.8),
+      ...after(0.05, ...rattle([1400, 1200], 0.05, 0.5)),
+    ],
+    death: [
+      ...series('pulse', [420, 470, 530, 600, 680], 0.09, 0.7, 0.8),
+      ...after(0.45, slide('pulse', 800, 105, 1, 0.8, { tremble: 18 })),
+      ...after(0.9, slide('noise', 9000, 3000, 0.08, 1, { decay: 0.03 })),
+      ...after(1, ...rattle([1200, 1100, 1000, 900, 800, 700, 600, 500], 0.08, 0.9)),
+      ...after(1.6, thud(0.4, 1.4)),
+    ],
+  },
+  /** A bell under water, and then the flame goes out. */
+  'lantern-keeper': {
+    hurt: [...clang(260, 0.24, 0.5), slide('triangle', 180, 140, 0.24, 1, { tremble: 8 })],
+    death: [
+      ...clang(240, 0.9, 0.7),
+      slide('triangle', 170, 240, 0.6, 1.1, { tremble: 8 }),
+      ...after(0.55, slide('triangle', 240, 55, 1, 1.2, { tremble: 7 })),
+      ...after(0.9, ...clang(200, 0.9, 0.6)),
+      ...after(1.3, slide('noise', 8000, 1500, 0.8, 0.8, { decay: 0.3 }), splash(0.6, 0.9)),
+    ],
+  },
+  /** The heat hums, breaks, and it is evening. */
+  'lady-midday': {
+    hurt: [
+      slide('triangle', 940, 700, 0.22, 1, { tremble: 14 }),
+      slide('triangle', 1175, 875, 0.22, 0.6, { tremble: 14 }),
+    ],
+    death: [
+      slide('triangle', 780, 1180, 0.4, 1, { tremble: 14 }),
+      slide('triangle', 975, 1475, 0.4, 0.7, { tremble: 14 }),
+      ...after(0.38, slide('triangle', 1180, 150, 1.2, 1.1, { tremble: 9 })),
+      slide('noise', 7000, 1200, 1.7, 0.4),
+      ...after(1.2, ...clang(1250, 0.5, 0.6)),
+      ...after(1.45, ...clang(1450, 0.4, 0.4), thud(0.3)),
+    ],
+  },
+  /** Three throats that roar a little apart. */
+  'zmey-gorynych': {
+    hurt: [
+      slide('square', 125, 85, 0.27, 0.8, { tremble: 26 }),
+      ...after(0.03, slide('square', 158, 104, 0.22, 0.5, { tremble: 29 })),
+      crackle(0.15, 0.6),
+    ],
+    death: [
+      slide('square', 105, 190, 0.3, 0.8, { tremble: 26 }),
+      ...after(0.12, slide('square', 135, 240, 0.3, 0.6, { tremble: 29 })),
+      ...after(0.28, slide('square', 190, 34, 1.3, 0.9, { tremble: 19 })),
+      ...after(0.42, slide('square', 240, 45, 1.1, 0.6, { tremble: 23 }), crackle(1.3, 1)),
+      ...after(1.1, thud(0.3, 1.3)),
+      ...after(1.35, thud(0.3, 1.4)),
+      ...after(1.65, thud(0.5, 1.9)),
+    ],
+  },
+  /** A lullaby on two notes that do not fit, and all the masks break. */
+  'dream-mother': {
+    hurt: [
+      slide('triangle', 350, 250, 0.26, 1.1, { tremble: 13 }),
+      slide('triangle', 371, 265, 0.26, 0.9, { tremble: 13 }),
+    ],
+    death: [
+      slide('triangle', 294, 588, 0.6, 1.1, { tremble: 10 }),
+      slide('triangle', 312, 624, 0.6, 0.9, { tremble: 10 }),
+      ...after(0.55, slide('pulse', 1250, 140, 1.1, 0.6, { tremble: 16 })),
+      ...after(0.9, ...rattle([2200, 1800, 2000, 1500, 1700, 1200, 1400, 900], 0.09, 0.9)),
+      ...after(1.5, slide('triangle', 300, 60, 0.7, 1.2, { tremble: 7 })),
+    ],
+  },
+  /** An eggshell, a needle that breaks, and then nothing is left of him. */
+  'deathless-king': {
+    hurt: [...rattle([640, 780, 560], 0.05, 1), slide('square', 78, 58, 0.24, 0.8)],
+    death: [
+      slide('square', 95, 150, 0.4, 0.8, { tremble: 17 }),
+      ...after(
+        0.4,
+        slide('noise', 9500, 4000, 0.08, 1.2, { decay: 0.03 }),
+        ...clang(2100, 0.4, 0.6),
+      ),
+      ...after(0.5, slide('square', 150, 28, 1.3, 0.9, { tremble: 11 })),
+      ...after(0.8, ...rattle([900, 720, 820, 600, 700, 480, 560, 380, 300], 0.1, 1.1)),
+      ...after(1.7, ...clang(1100, 0.5, 0.5), thud(0.4, 1.5)),
     ],
   },
 };

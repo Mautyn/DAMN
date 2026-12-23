@@ -1,0 +1,67 @@
+# Lost soul: followed a light into the fen and never came back. Lives only in the Lantern Fen.
+size 16 16
+
+frame idle-0
+................
+.....000000.....
+...00lllllk00...
+..0lllllllkkk0..
+..0ll00ll00kk0..
+..0l000ll000k0..
+..0ll00ll00kk0..
+..0lllllllkkk0..
+.00ll000000kk00.
+0ll0l000000k0kk0
+.0000lllllk0000.
+...0kkkkkkjj0...
+...0kkkkkkjj0...
+...0jkjkkjji0...
+...0j0j00j0i0...
+....0.0..0.0....
+
+frame idle-1 from idle-0
+1: ................
+2: .....000000.....
+3: ...00lllllk00...
+4: ..0lllllllkkk0..
+5: ..0ll00ll00kk0..
+6: ..0l000ll000k0..
+7: ..0ll00ll00kk0..
+8: ..0lllllllkkk0..
+9: .00ll000000kk00.
+10: 0ll0l000000k0kk0
+11: .0000lllllk0000.
+
+frame walk-0 from idle-0
+13: ...0j0j0kjji0...
+14: ....0.0.0j0i0...
+15: .........0.0....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+13: ...0jkjk0j0i0...
+14: ...0j0j0.0.0....
+15: ....0.0.........
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+1: ................
+2: .....000000.....
+3: ...00lllllk00...
+4: ..0lllllllkkk0..
+5: ..0ll0l0l00l00..
+6: ..0l000ll000k0..
+7: ..0ll00ll00kk0..
+8: ..0lllllllkkk0..
+9: .00ll000000kk00.
+10: 0ll0l000000k0kk0
+11: .0000lllllk0000.
+
+frame attack-1 from idle-0
+6: 0l0ll00ll00kk0k0
+7: 0lllllllllkkkkk0
+8: .0lll000000kkk0.
+9: ..00l00ii00k00..
+10: .0000l0000k0000.

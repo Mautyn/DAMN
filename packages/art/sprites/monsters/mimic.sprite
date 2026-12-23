@@ -1,0 +1,82 @@
+# Mimic: a chest of Koshchei that guards itself.
+# Lives only in the Deathless Treasury.
+size 24 24
+
+frame idle-0
+........................
+........................
+........................
+......000000000000......
+.....0qqaaaaaaaaaq0.....
+...00a6qaaaaaaaaa6q00...
+..0aaaqqaaaaaaaaaqq990..
+..0888qq000080000qq880..
+..0aaaqq0q6090q60qq880..
+..0aaaqq000090000qq870..
+..0a98qq888887777qq770..
+..0977qq777777777qq770..
+...0000000000000000000..
+..00mmmmmm9999mmmmmm00..
+..0a000000000000000080..
+..0aaaqaaaaaaaaaaqa870..
+..0888aa888888888aa880..
+..0aaaaaaaaaaaa99aa870..
+..0aaaqa999999999qa870..
+..0888aa888888888aa880..
+..0a87aa777777777aa770..
+...000000000000000000q..
+...q09090......0090q0...
+....0000........0000....
+
+frame idle-1 from idle-0
+3: ........................
+4: ......000000000000......
+5: .....0qqaaaaaaaaaq0.....
+6: ...00a6qaaaaaaaaa6q00...
+7: ..0aaaqqaaaaaaaaaqq990..
+8: ..0888qq000080000qq880..
+9: ..0aaaqq0q6090q60qq880..
+10: ..0aaaqq000090000qq870..
+11: ..0a98qq888887777qq770..
+12: ..0977qq777777777qq770..
+13: ..00000000000000000000..
+
+frame walk-0 from idle-0
+22: ...q...........0090q0...
+23: ................0000....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+22: ...q09090..........q....
+23: ....0000................
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-1
+
+frame attack-1
+........................
+......000000000000......
+.....0qqaaaaaaaaaq0.....
+...00a6qaaaaaaaaa6q00...
+..0aaaqqaaaaaaaaaqq990..
+..0888qq000080000qq880..
+..0aaaqq0q6090q60qq880..
+..0aaaqq000090000qq870..
+..0a98qq888887777qq770..
+..0977qq777777777qq770..
+...0000000000000000000..
+...0mmmmm0oonn0mmmmmm0..
+...0m6m6m0oonn06m6mm0...
+..00mmmmm0oonn0mmmmm00..
+..0a000000oonnn0000080..
+..0aaaqaaa0nnnn0aqa870..
+..0888aa880nnnn08aa880..
+..0aaaaaaaa0nnnn0aa870..
+..0aaaqa99990nnn0qa870..
+..0888aa88880nnm0aa880..
+..0a87aa777770007aa770..
+...000000000000000000q..
+...q09090......0090q0...
+....0000........0000....

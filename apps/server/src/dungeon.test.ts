@@ -2,10 +2,21 @@ import { DUNGEONS, isBlocked, Location, type DungeonLocation, type Vector } from
 import { expect, test } from 'vitest';
 import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
-import { CRYPT_ARENA, ENTRANCE, MAX_ROOM, NEST_ARENA, ROOMS, WELL_ARENA } from './rooms.js';
+import {
+  CAVE_ARENA,
+  CRYPT_ARENA,
+  ENTRANCE,
+  FIELD_ARENA,
+  MAX_ROOM,
+  NEST_ARENA,
+  OPEN_ARENA,
+  ROOMS,
+  SPRING_ARENA,
+  WELL_ARENA,
+} from './rooms.js';
 
 const LAYOUTS = 1000;
-const LOCATIONS: DungeonLocation[] = [Location.crypt, Location.nest, Location.bottom];
+const LOCATIONS = Object.keys(DUNGEONS).map((id) => Number(id) as DungeonLocation);
 
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -66,7 +77,16 @@ test('the same seed gives the same dungeon and another seed another one', () => 
 });
 
 test('every prepared room is a rectangle with odd sides that fits in its cell', () => {
-  for (const drawing of [ENTRANCE, CRYPT_ARENA, NEST_ARENA, WELL_ARENA, ...ROOMS]) {
+  const arenas = [
+    CRYPT_ARENA,
+    NEST_ARENA,
+    WELL_ARENA,
+    FIELD_ARENA,
+    CAVE_ARENA,
+    OPEN_ARENA,
+    SPRING_ARENA,
+  ];
+  for (const drawing of [ENTRANCE, ...arenas, ...ROOMS]) {
     const width = drawing[0]?.length ?? 0;
     expect(drawing.every((row) => row.length === width)).toBe(true);
     expect([width % 2, drawing.length % 2]).toEqual([1, 1]);

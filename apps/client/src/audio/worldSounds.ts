@@ -28,6 +28,16 @@ const MUSIC: Record<Location, TrackName> = {
   [Location.crypt]: 'dungeon',
   [Location.nest]: 'dungeon',
   [Location.bottom]: 'dungeon',
+  [Location.barn]: 'dungeon',
+  [Location.warren]: 'dungeon',
+  [Location.hollow]: 'dungeon',
+  [Location.rootwood]: 'dungeon',
+  [Location.loom]: 'dungeon',
+  [Location.fen]: 'dungeon',
+  [Location.field]: 'dungeon',
+  [Location.hoard]: 'dungeon',
+  [Location.nightmares]: 'dungeon',
+  [Location.treasury]: 'dungeon',
 };
 
 /** Finds out from the server's messages what there is to hear. */

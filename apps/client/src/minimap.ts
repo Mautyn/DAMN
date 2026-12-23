@@ -40,6 +40,13 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.planks]: '#4a2b26',
   [Tile.logWall]: COLOURS.wall,
   [Tile.brickWall]: COLOURS.wall,
+  [Tile.earthWall]: COLOURS.wall,
+  [Tile.rootWall]: COLOURS.wall,
+  [Tile.palaceWall]: COLOURS.wall,
+  [Tile.earth]: '#25161a',
+  [Tile.stubble]: '#4a2b26',
+  [Tile.dreamBoards]: '#311b48',
+  [Tile.palaceFloor]: '#2f2b3a',
 };
 
 /**

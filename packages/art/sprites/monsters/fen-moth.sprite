@@ -1,0 +1,53 @@
+# Fen moth: big wings with eyes on them, in love with every lantern. Lives only in the Lantern Fen.
+size 16 16
+
+frame idle-0
+................
+................
+.0...0....0...0.
+..0...0..0...0..
+.000..0000..000.
+0hhg0.0aa0.0fgg0
+0hqhg00aa00fgqg0
+0hhhhg0qq0fgggg0
+0ghhhg0aa0fgggf0
+.0ggg009900fff0.
+..000g0990f000..
+..0gg009900ff0..
+..0gf0.00.0ef0..
+...00..00..00...
+................
+................
+
+frame idle-1 from idle-0
+2: ................
+3: .0...0....0...0.
+4: ..0...0..0...0..
+5: .000..0000..000.
+6: 0hhg0.0aa0.0fgg0
+7: 0hqhg00aa00fgqg0
+8: 0hhhhg0qq0fgggg0
+9: 0ghhhg0aa0fgggf0
+
+frame walk-0 from idle-0
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+2: ................
+3: .0...0....0...0.
+4: .....00..0...0..
+5: .000..0000...000
+6: 0hhg0.0aa0.0fgg0
+7: 0hqhg00aa00fgqg0
+8: 0hhhhg0qq0fgggg0
+9: 0ghhhg0aa0fgggf0
+
+frame attack-1 from idle-0
+2: 00...0....0...00
+3: 0h0...0..0...0g0
+4: 0hh0..0000..0gg0

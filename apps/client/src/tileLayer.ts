@@ -65,6 +65,16 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
   [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
   [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
+  [Tile.hay]: { name: 'objects/hay/idle' },
+  [Tile.giantMushroom]: { name: 'objects/giant-mushroom/idle' },
+  [Tile.cobweb]: { name: 'objects/cobweb/idle' },
+  [Tile.sheaf]: { name: 'objects/sheaf/idle' },
+  [Tile.dragonGold]: { name: 'objects/dragon-gold/idle', fps: 3 },
+  [Tile.candles]: { name: 'objects/candles/idle', fps: 3 },
+  [Tile.bones]: { name: 'objects/bones/idle' },
+  [Tile.roots]: { name: 'objects/roots/idle' },
+  [Tile.bed]: { name: 'objects/bed/idle' },
+  [Tile.goldenKnight]: { name: 'objects/golden-knight/idle' },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -139,6 +149,10 @@ const GROUNDS: Ground[] = [
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
   { base: 'tiles/waking/base', rare: false, under: [Tile.waking] },
+  { base: 'tiles/earth/base', rare: true, under: [Tile.earth] },
+  { base: 'tiles/stubble/base', rare: true, under: [Tile.stubble] },
+  { base: 'tiles/dream-boards/base', rare: false, under: [Tile.dreamBoards] },
+  { base: 'tiles/palace-floor/base', rare: false, under: [Tile.palaceFloor] },
   { base: 'tiles/planks/base', rare: false, under: [Tile.planks, Tile.barrel] },
   COBBLE,
 ];
@@ -159,11 +173,32 @@ const WALLS: Partial<Record<Tile, Wall>> = {
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
   [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
   [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
+  [Tile.earthWall]: { top: 'tiles/earth-wall/top', front: 'tiles/earth-wall/front' },
+  [Tile.rootWall]: { top: 'tiles/root-wall/top', front: 'tiles/root-wall/front' },
+  [Tile.palaceWall]: { top: 'tiles/palace-wall/top', front: 'tiles/palace-wall/front' },
 };
 /** Everything not listed above stands on cobble. */
 const groundOf = (tile: Tile) => GROUND_OF.get(tile) ?? COBBLE;
 /** These stand on the same floor as whatever is in front of them. */
-const ON_ANY_FLOOR = new Set<Tile>([Tile.pillar, Tile.lairChest, Tile.barrel]);
+const ON_ANY_FLOOR = new Set<Tile>([
+  Tile.pillar,
+  Tile.lairChest,
+  Tile.barrel,
+  Tile.crate,
+  Tile.grave,
+  Tile.stump,
+  Tile.brazier,
+  Tile.hay,
+  Tile.giantMushroom,
+  Tile.cobweb,
+  Tile.sheaf,
+  Tile.dragonGold,
+  Tile.candles,
+  Tile.bones,
+  Tile.roots,
+  Tile.bed,
+  Tile.goldenKnight,
+]);
 /** In the order of the frames of an edge: north, east, south, west. */
 const NEIGHBOURS = [
   [0, -1],
