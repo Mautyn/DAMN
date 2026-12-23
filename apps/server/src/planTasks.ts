@@ -63,7 +63,7 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'better-first-loot',
     status: 'proposed',
     title: 'First loot better than the starting gear',
-    text: 'Weapons and class items drop from tier 1. In tests 17 of 39 items of the first 10 minutes were tier 0.',
+    text: 'Weapons and class items drop from tier 1. In the latest test 20 of 104 items of the first 10 minutes were tier 0.',
     by: 'Game tester',
   },
   {
@@ -92,6 +92,27 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'proposed',
     title: 'Bounties on the board in town',
     text: 'Three short goals to choose from, such as defeating 10 drowners or the Werewolf, for a potion or an item.',
+    by: 'Game tester',
+  },
+  {
+    id: 'zone-levels-line',
+    status: 'proposed',
+    title: 'Zone name and levels on one line',
+    text: 'In the Cinderlands and the Blacklands the levels, such as 28-40, no longer fit next to the name. They wrap to a second line, and everything below in the panel moves down.',
+    by: 'Game tester',
+  },
+  {
+    id: 'great-wolf-pack',
+    status: 'proposed',
+    title: 'A gentler great wolf',
+    text: 'The pack of the great wolf hits a little less hard in the inner Deepwood. In the latest test it caused 4 of the 7 deaths of new characters, all on levels 7 to 10.',
+    by: 'Game tester',
+  },
+  {
+    id: 'boss-reward-upgrade',
+    status: 'proposed',
+    title: 'Boss rewards that are an upgrade',
+    text: 'The sure item of a boss is one tier better than its monsters drop. Now it is of the tier most players already wear at that level, so a win can bring nothing new.',
     by: 'Game tester',
   },
 
