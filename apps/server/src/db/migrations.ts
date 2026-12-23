@@ -214,4 +214,13 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '011-coins',
+    sql: `
+      -- What the character has earned minus what it has spent, so it can be below 0. The coins of an
+      -- account are the sum over its characters and what deleted ones have left in accounts.coins.
+      ALTER TABLE characters ADD COLUMN coins integer NOT NULL DEFAULT 0;
+      ALTER TABLE accounts ADD COLUMN coins integer NOT NULL DEFAULT 0;
+    `,
+  },
 ];

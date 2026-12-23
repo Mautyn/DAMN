@@ -10,6 +10,7 @@ import { createCharacterSelect } from './characters.js';
 import { createCharacterWindow } from './characterWindow.js';
 import { createAudio } from './audio/audio.js';
 import { createWorldSounds } from './audio/worldSounds.js';
+import { createCoins } from './coins.js';
 import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
 import { createInventory } from './inventory.js';
@@ -64,6 +65,7 @@ try {
   const bossBar = createBossBar();
   const minimap = createMinimap();
   const place = createPlace();
+  const coins = createCoins();
   const character = createCharacterWindow();
   const travel = createTravel();
   const party = createParty({
@@ -109,7 +111,7 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root);
+  document.body.append(travel.root, coins.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(account.dialog);
@@ -206,6 +208,7 @@ try {
       inventory.receive(message);
       character.receive(message);
       place.receive(message);
+      coins.receive(message);
       panel.hidden = false;
       travel.receive(message);
       minimap.receive(message);

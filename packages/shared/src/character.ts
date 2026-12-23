@@ -75,6 +75,11 @@ export interface Progress {
   bosses: readonly MonsterKind[];
   /** The name of the place where it was last saved, or null before that. Only for showing. */
   lastPlace: string | null;
+  /**
+   * The coins it has earned minus those it has spent, perhaps below 0. What a player can spend is
+   * the sum over all characters of the account.
+   */
+  coins: number;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
@@ -88,6 +93,7 @@ export const newProgress = (): Progress => ({
   deaths: 0,
   bosses: [],
   lastPlace: null,
+  coins: 0,
 });
 
 export const isClassId = (value: unknown): value is ClassId =>

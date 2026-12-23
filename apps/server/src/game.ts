@@ -16,6 +16,7 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
+import { coinsOf } from './coins.js';
 import { forgetTold } from './effects.js';
 import { carry, createInventory, type Carried, type ItemStore } from './items.js';
 import { NO_CHESTS } from './lairs.js';
@@ -51,7 +52,7 @@ interface Playing extends ReturnType<World['join']> {
   name: string;
   /** Takes it out of the world. Set only while its player is gone. */
   leaving?: NodeJS.Timeout;
-  /** Whether another character of the account may have changed the shared chest since. */
+  /** Whether another character of the account may have changed the shared chest or coins since. */
   hasOldChest?: boolean;
 }
 
@@ -71,7 +72,7 @@ interface Connection {
   /** Whether the client knows where its character is now. Until then its actions are ignored. */
   arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
-  known: { items?: Carried; drops?: readonly Drop[]; elixirs?: Elixirs };
+  known: { items?: Carried; drops?: readonly Drop[]; elixirs?: Elixirs; coins?: number };
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
   /** The list of open chests its client knows. */
@@ -193,18 +194,27 @@ export function createGame(
       const game = games.get(character);
       return game?.accountId === accountId ? game : undefined;
     };
-    for (const other of games.values()) {
-      if (other.accountId !== accountId || other.character === character) continue;
+    const others = [...games.values()].filter(
+      (other) => other.accountId === accountId && other.character !== character,
+    );
+    for (const other of others) {
       other.hasOldChest = true;
       quit(other);
     }
+    const loadOtherCoins = async () => {
+      // What they have just earned counts too.
+      await Promise.all(others.map(save));
+      return store.loadOtherCoins(accountId, character);
+    };
     if (find()?.hasOldChest) {
       const items = await itemStore.load(owner);
+      const otherCoins = await loadOtherCoins();
       if (ws.readyState !== ws.OPEN) return null;
       // It may have left in the meantime.
       const waiting = find();
       if (waiting) {
         carry(waiting.player, items);
+        waiting.player.otherCoins = otherCoins;
         waiting.hasOldChest = false;
       }
     }
@@ -225,9 +235,11 @@ export function createGame(
     if (!loaded) return null;
     const items = await itemStore.load(owner);
     const elixirs = await itemStore.loadElixirs(owner);
+    const otherCoins = await loadOtherCoins();
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items, elixirs);
+    joined.player.otherCoins = otherCoins;
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(character, playing);
     return playing;
@@ -393,9 +405,14 @@ export function createGame(
     return true;
   }
 
-  /** Tells a player about its items, those on the ground and the elixirs it has drunk, if anything changed. */
+  /** Tells a player about its items, those on the ground, its elixirs and coins, if anything changed. */
   function sendItems(ws: WebSocket, known: Connection['known'], player: Player) {
     const { items, drops, elixirs } = player;
+    const coins = coinsOf(player);
+    if (known.coins !== coins) {
+      send(ws, { t: 'coins', coins });
+      known.coins = coins;
+    }
     if (known.elixirs !== elixirs) {
       send(ws, { t: 'elixirs', elixirs });
       known.elixirs = elixirs;

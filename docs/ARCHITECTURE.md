@@ -182,10 +182,10 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 
 ## Data
 
-- `accounts`: email and when it was confirmed, nickname, password hash, role
+- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins that deleted characters have left
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, coins
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -210,6 +210,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 - The level, XP, points, luck, potions, deaths and defeated bosses of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
+- Coins belong to the account, but each character keeps its own part in `player.progress.coins`: what it has earned minus what it has spent. So they are saved together with what they are a reward for, and two characters of an account never overwrite each other's number. The balance is the sum, `coinsOf` in `apps/server/src/coins.ts`, and `grantCoins` there is the only way to get more. The part of the other characters is a copy in `player.otherCoins`, read when the player enters. The client gets the balance in the message `coins`.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
 - Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.
@@ -227,7 +228,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 - An account can have one game at a time. The newest window wins: the older one is closed with code 4409 and does not reconnect. Entering with the same character continues the running game, and with another one ends it, unless the first one is fighting.
 - When a connection breaks without a goodbye, the character stays in the world for 30 s, where monsters can still attack it. A player who comes back in that time continues from the same place. Closing or refreshing the page and logging out take the character out at once, but in a fight it stays for the same 30 s.
-- So several characters of an account can be in the world for a moment, but only one is played. The others cannot touch their items, and read the shared chest again when their player comes back to them.
+- So several characters of an account can be in the world for a moment, but only one is played. The others cannot touch their items, and read the shared chest and coins again when their player comes back to them.
 - In the game the client hears from the server 20 times per second, so after 5 s of silence it opens a new connection instead of waiting for the browser to notice. It enters the game again by itself, also after a restart of the server, but then at the starting point.
 
 ## Security and personal data

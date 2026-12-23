@@ -186,6 +186,22 @@ body:has(> .side-panel:not([hidden])) > #status {
   width: calc(60 * var(--px));
 }
 
+/* In the corner that the panel leaves free. */
+.coins {
+  position: fixed;
+  inset: calc(3 * var(--px)) calc(91 * var(--px)) auto auto;
+  display: flex;
+  gap: calc(2 * var(--px));
+  align-items: center;
+  padding: calc(1 * var(--px)) calc(3 * var(--px));
+  background: var(--color-0);
+  color: var(--text-title);
+}
+
+.coins[hidden] {
+  display: none;
+}
+
 /* In the corner of the screens that have no such button of their own. */
 #settings {
   position: fixed;

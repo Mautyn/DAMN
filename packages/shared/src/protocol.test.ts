@@ -55,6 +55,7 @@ test.each<ClientMessage>([
 test.each<ServerMessage>([
   { t: 'outdated' },
   { t: 'online', count: 300 },
+  { t: 'coins', coins: 3_000_000_000 },
   {
     t: 'elixirs',
     elixirs: { hp: 1, mana: 0, attack: 12, defence: 3, speed: 4, dexterity: 5 },

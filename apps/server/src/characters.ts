@@ -88,7 +88,14 @@ export function createCharacters(
     if (!character) throw new Refusal(404, 'There is no such character.');
     // Deletion cannot be undone, so it has to be confirmed.
     if (name !== character.name) throw new Refusal(400, 'The name does not match.');
-    await db.query('DELETE FROM characters WHERE id = $1 AND account_id = $2', [id, accountId]);
+    // Its coins belong to the account and stay there.
+    await db.query(
+      `WITH deleted AS (
+         DELETE FROM characters WHERE id = $1 AND account_id = $2 RETURNING coins
+       )
+       UPDATE accounts SET coins = accounts.coins + deleted.coins FROM deleted WHERE id = $2`,
+      [id, accountId],
+    );
     onDelete(id as number);
     return { status: 204 };
   }

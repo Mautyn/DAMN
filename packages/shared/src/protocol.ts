@@ -18,7 +18,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 34;
+export const PROTOCOL_VERSION = 35;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -288,6 +288,8 @@ export type ServerMessage =
   | { t: 'inventory'; items: { position: number; item: string }[] }
   /** How many elixirs the player has drunk. Sent like `inventory`. */
   | { t: 'elixirs'; elixirs: Elixirs }
+  /** How many coins the account has. Sent like `inventory`. */
+  | { t: 'coins'; coins: number }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
   /** All open portals near the player. Sent only when that changes. */
@@ -386,6 +388,7 @@ const SERVER = {
   died: 16,
   elixirs: 17,
   strikes: 18,
+  coins: 31,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -721,6 +724,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, ELIXIR_STATS.length);
       ELIXIR_STATS.forEach((stat, i) => view.setUint8(1 + i, message.elixirs[stat] ?? 0));
       break;
+    case 'coins':
+      view = frame(type, 4);
+      view.setUint32(1, message.coins);
+      break;
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
@@ -898,6 +905,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         t: 'elixirs',
         elixirs: Object.fromEntries(ELIXIR_STATS.map((stat, i) => [stat, view.getUint8(1 + i)])),
       };
+    case SERVER.coins:
+      return { t: 'coins', coins: view.getUint32(1) };
     case SERVER.drops:
       return {
         t: 'drops',

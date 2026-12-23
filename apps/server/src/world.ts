@@ -142,6 +142,8 @@ export interface Player extends EntityState {
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
   progress: Progress;
+  /** The coins of the rest of its account, a copy of what is in the database. */
+  otherCoins: number;
   /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
   isDead: boolean;
   /** What the client still has to be told about the last death. */
@@ -662,6 +664,7 @@ export class World {
       item: createItemState(),
       showsProjectiles: false,
       progress,
+      otherCoins: 0,
       isDead: false,
       death: null,
       combat: 0,
