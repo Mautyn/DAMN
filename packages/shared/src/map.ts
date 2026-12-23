@@ -104,12 +104,12 @@ export const Tile = {
   armourStand: 68,
   goldHeap: 69,
   /** The way back to town. */
-  vaultLadder: 70,
+  vaultHatch: 70,
   weaponRack: 71,
-  vaultDesk: 72,
-  sacks: 73,
-  goldPile: 74,
-  urn: 75,
+  sacks: 72,
+  goldPile: 73,
+  /** Floor that a slanted wall of the vault runs across, so nobody can stand on it. */
+  vaultEdge: 74,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -162,7 +162,6 @@ const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.vaultShelf, [3, 1]],
   [Tile.goldHeap, [3, 1]],
   [Tile.weaponRack, [3, 1]],
-  [Tile.vaultDesk, [3, 2]],
 ]);
 const ONE_TILE = [1, 1] as const;
 

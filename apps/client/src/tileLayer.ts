@@ -65,12 +65,10 @@ const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.vaultShelf]: { name: 'objects/vault-shelf/idle' },
   [Tile.armourStand]: { name: 'objects/armour-stand/idle' },
   [Tile.goldHeap]: { name: 'objects/gold-heap/idle', fps: 2 },
-  [Tile.vaultLadder]: { name: 'objects/vault-ladder/idle', fps: 4 },
+  [Tile.vaultHatch]: { name: 'objects/vault-hatch/idle', fps: 3 },
   [Tile.weaponRack]: { name: 'objects/weapon-rack/idle' },
-  [Tile.vaultDesk]: { name: 'objects/vault-desk/idle', fps: 5 },
   [Tile.sacks]: { name: 'objects/sacks/idle' },
   [Tile.goldPile]: { name: 'objects/gold-pile/idle', fps: 2 },
-  [Tile.urn]: { name: 'objects/urn/idle' },
 };
 const OPEN_CHEST: Standing = { name: 'objects/lair-chest/open', fps: 3 };
 /** Low things that characters walk through, so they are drawn beneath whoever stands in them. */
@@ -151,17 +149,12 @@ const GROUNDS: Ground[] = [
 const GROUND_OF = new Map(GROUNDS.flatMap((ground) => ground.under.map((tile) => [tile, ground])));
 interface Wall {
   top: AnimationName;
-  front: AnimationName;
-  /** The upper half of the front, if it is two tiles high. */
-  upper?: AnimationName;
+  front?: AnimationName;
 }
 /** Each is drawn from above, with an upright front on every side that faces the player. */
 const WALLS: Partial<Record<Tile, Wall>> = {
-  [Tile.vaultWall]: {
-    top: 'tiles/vault-wall/top',
-    front: 'tiles/vault-wall/front',
-    upper: 'tiles/vault-wall/upper',
-  },
+  // Its fronts are slanted, see `vaultDecorations.ts`.
+  [Tile.vaultWall]: { top: 'tiles/vault-wall/top' },
   [Tile.wall]: { top: 'tiles/wall/top', front: 'tiles/wall/front' },
   [Tile.logWall]: { top: 'tiles/log-wall/top', front: 'tiles/log-wall/front' },
   [Tile.brickWall]: { top: 'tiles/brick-wall/top', front: 'tiles/brick-wall/front' },
@@ -250,18 +243,14 @@ export function createTileLayer(
   };
 
   /** The fronts of a wall. Only those that face the player are visible. */
-  function drawFronts(x: number, y: number, { front, upper }: Wall, noise: number) {
+  function drawFronts(x: number, y: number, { front }: Wall, noise: number) {
     const tile = map.at(x, y);
-    const names = upper ? [front, upper] : [front];
-    return NEIGHBOURS.filter(([dx, dy]) => map.at(x + dx, y + dy) !== tile).flatMap(([dx, dy]) => {
+    if (!front) return [];
+    return NEIGHBOURS.filter(([dx, dy]) => map.at(x + dx, y + dy) !== tile).map(([dx, dy]) => {
       // The end of this edge of the tile that is on the left when seen from outside.
       const left = { x: x + (1 + dx - dy) / 2, y: y + (1 + dy + dx) / 2 };
-      return names.map((name, level) => {
-        const sprite = add(walls, name, noise);
-        return stand(sprite, () =>
-          hangOnWall(view, sprite, left, { x: dx, y: dy }, (level + 1) * TILE),
-        );
-      });
+      const sprite = add(walls, front, noise);
+      return stand(sprite, () => hangOnWall(view, sprite, left, { x: dx, y: dy }, TILE));
     });
   }
 

@@ -55,6 +55,8 @@ export const choose = (page: Page, character: string) =>
 
 /** Clicks Play and waits until the character is in the world. */
 export async function enter(page: Page, seen: ReturnType<typeof watch>, character: string) {
+  // After a reload the last snapshot of the previous game is still here.
+  seen.players = [];
   await choose(page, character);
   await page.getByRole('button', { name: `Play ${character}` }).click();
   await expect.poll(() => seen.players.length).toBeGreaterThan(0);

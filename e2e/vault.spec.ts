@@ -66,14 +66,12 @@ for (const [width, height] of [
     await page.screenshot({ path: info.outputPath('vault.png') });
     await page.keyboard.press('KeyG');
     await expect(chest).toBeVisible();
-    // Walking away closes it, and the ladder leads back to town.
-    await walk(page, 'KeyS', () => (me()?.y ?? 0) > 7.2);
+    // Walking away closes it, and the hatch leads back to town.
+    await walk(page, 'KeyS', seenText('G: Wellrim'));
     await expect(chest).toBeHidden();
-    await walk(page, 'KeyD', seenText('G: Wellrim'));
-    await page.screenshot({ path: info.outputPath('ladder.png') });
+    await page.screenshot({ path: info.outputPath('hatch.png') });
 
     // Ctrl and a click move an item to the chest and back at once.
-    await walk(page, 'KeyA', () => (me()?.x ?? Infinity) < 10.8);
     await walk(page, 'KeyW', seenText('G: Open the chest'));
     await page.keyboard.press('KeyG');
     const quickly = { modifiers: ['Control'] as 'Control'[] };

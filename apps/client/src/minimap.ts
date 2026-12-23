@@ -37,7 +37,7 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.lane]: '#420f1a',
   [Tile.road]: '#adaebb',
   [Tile.well]: COLOURS.well,
-  [Tile.vaultLadder]: COLOURS.well,
+  [Tile.vaultHatch]: COLOURS.well,
   [Tile.planks]: '#4a2b26',
   [Tile.logWall]: COLOURS.wall,
   [Tile.brickWall]: COLOURS.wall,

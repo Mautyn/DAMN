@@ -37,14 +37,14 @@ test('the nearest open portal within reach is the one to enter', () => {
   expect(portalAt(portals, { x: 5, y: 6.6 })).toBeNull();
 });
 
-test('the door of the vault leads in from the town and its ladder leads out', () => {
+test('the door of the vault leads in from the town and its hatch leads out', () => {
   const town = new TileMap(20, 20);
   town.fill(Tile.footprint, 8, 7, 5, 4);
   town.fill(Tile.vault, 10, 10);
   expect(wellAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
   expect(wellAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
   const vault = new TileMap(20, 20);
-  vault.fill(Tile.vaultLadder, 10, 10);
+  vault.fill(Tile.vaultHatch, 10, 10);
   expect(wellAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
   expect(wellAt(vault, Location.vault, { x: 10.5, y: 12.1 })).toBeNull();
 });

@@ -5,41 +5,42 @@ const LEGEND: Record<string, Tile> = {
   '#': Tile.footprint,
   X: Tile.vaultWall,
   C: Tile.chest,
-  L: Tile.vaultLadder,
+  H: Tile.vaultHatch,
+  '/': Tile.vaultEdge,
   B: Tile.brazier,
   S: Tile.vaultShelf,
   A: Tile.armourStand,
   G: Tile.goldHeap,
   R: Tile.weaponRack,
-  D: Tile.vaultDesk,
   s: Tile.sacks,
   p: Tile.goldPile,
-  u: Tile.urn,
   x: Tile.crate,
   o: Tile.barrel,
 };
 
 /**
- * The inside of the vault, a cellar that nobody built to a plan. Players enter in the centre,
- * between the chest and the ladder back to town, within reach of neither. A letter is the bottom
- * middle tile of an object. The rest of the space it takes is `#`. The front of a wall is two tiles
- * high. What lies on the floor and hangs on the walls are not tiles, see
+ * The inside of the vault, a hexagon. Players enter near the centre, between the chest and the
+ * hatch back to town, within reach of neither. A letter is the bottom middle tile of an object. The
+ * rest of the space it takes is `#`, and `/` is where a slanted wall runs across the floor. The
+ * walls, what lies on the floor and what hangs on the walls are not tiles, see
  * `apps/client/src/vaultDecorations.ts`.
  */
 const VAULT = `
 XXXXXXXXXXXXXXXXXXXXX
 XXXXXXXXXXXXXXXXXXXXX
 XXXXXXXXXXXXXXXXXXXXX
-XX.#S#B..###...uxXXXX
-XXA......#C#....oXXXX
-XX...............XXXX
-XX................L.X
-XX.................BX
-XX#R#...............X
-XXX..............#G#X
-XXX.###...........sXX
-XXX.#D#..........sXXX
-XXXXXX.......pBXXXXXX
+XXXXX/B..###..B/XXXXX
+XXXX//...#C#...//XXXX
+XXXX/.........../XXXX
+XXX/#S#.......#R#/XXX
+XX//.............//XX
+XX/A.............A/XX
+XX/.............../XX
+XX//#G#.......ps.//XX
+XXX/............./XXX
+XXXX/x.........o/XXXX
+XXXX//B.......B//XXXX
+XXXXX/....H..../XXXXX
 XXXXXXXXXXXXXXXXXXXXX
 XXXXXXXXXXXXXXXXXXXXX
 `;
