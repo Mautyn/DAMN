@@ -353,7 +353,7 @@ The give-up range is larger than the detection range so that a monster does not 
 | Mora | pairs of very fast projectiles from afar |
 | Likho | dense fans of weak projectiles that leave little room |
 
-**Minibosses** live only in lairs, see section 7.
+**Minibosses** live only in lairs and in [wells that overflow](#wells-that-overflow-), see section 7.
 
 **Elites** have 2.5 to 4 times the HP of a regular monster and give 4 to 6 times its XP (their designed HP divided by 70 ⚑), see one tile farther and mix fans with rings.
 
@@ -393,6 +393,17 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 - Their homes are at least 9 tiles apart, and usually farther than they see, so a player mostly fights one at a time ⚑. There is one per about 260 tiles of ground.
 - The elite of the zone, Koshchei, lives among them.
 - The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
+
+### The runaway treasurer ⚑
+
+A stooped old man in a red hood, with a sack of gold bigger than he is. He never fights. Players chase him, and he loses his loot on the way.
+
+- **He comes** to every player after 4 to 7 minutes in the Outlands, counted together from all visits. He appears out of sight and sneaks up. Everyone within 30 tiles shares him, so a party does not meet more of them. He never comes to anyone within 18 tiles of the starting point.
+- **He runs** as soon as a player is 7 tiles away or hits him: for 2.5 s at 110% of the speed of the slowest class, and then for 2 s at 35%, out of breath. So every class catches up with him. He runs around what stands in the way, and rather along the zones than into the next one. With nobody within 10 tiles he stands and waits.
+- **His sack** loses a piece with every 20% of his HP. A piece is an item like those of a regular monster or a potion, half of the time each, and 3 groats. Whoever kills him gets all four pieces, also with a single hit, and what is left at the bottom: an item of the best tier, a potion, 40 groats, 10% for a rare item and 10% for an elixir where elixirs drop. Groats grow by 10% of these numbers per level. Everyone who hurt him has their own loot.
+- **He gets away** 30 s after the first fright, into a hole in the ground, and leaves only the words “Tax free”.
+- He has the level of the place where he appears, about 3 times the designed HP of a regular monster, the XP that goes with it and 3 times its points. In a simulation of the chase alone, with nobody else around, every class usually catches him in 7 to 21 s with the usual items of its level.
+- His sack jingles as he runs, so he can be heard before he is seen.
 
 ### Projectiles ⚑
 
@@ -436,9 +447,9 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 - A safe zone: no monsters and no shooting. Entering heals to full.
 - Players see each other. The town has the well to the Outlands, the storage building, the ranking board and the [Moot Hall](#moot-hall-and-daily-missions-). The first three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
-- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
+- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. The whisperer sells potions and the cloth merchant dyes, see [Groats](#groats-); the other two stalls are only decoration ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
-- **Groats** ⚑ are the coins of the game. All characters of an account share them, and neither death nor deleting a character takes any away. The top right corner shows how many there are in town and in the vault, where nobody fights. Nothing gives or takes groats yet: that is still to be decided.
+- **Groats** ⚑ are the coins of the game. All characters of an account share them, and neither death nor deleting a character takes any away. The top right corner shows how many there are in town, in the vault and in the Moot Hall, where nobody fights, and elsewhere for 3 s after some were earned. See [Groats](#groats-).
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
@@ -449,7 +460,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 ### Vault
 
-A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots and is shared by all characters on the account, so it is how items move between them.
+A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots, up to 9 with those [bought for groats](#groats-), and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
@@ -467,13 +478,43 @@ A big timber house at the edge of the square, with a separate location inside, l
 
 **The rewards and the requirements are not agreed yet.** These are placeholders to try the missions with:
 
-| Mission | Example on level 20 | XP, of what the next level takes | Potions |
-|---|---|---|---|
-| Easy | 12 kikimoras | 10% | 1 health |
-| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana |
-| Hard | 4 vodyanoys | 25% | 2 health, 2 mana |
+| Mission | Example on level 20 | XP, of what the next level takes | Potions | Groats |
+|---|---|---|---|---|
+| Easy | 12 kikimoras | 10% | 1 health | 60 |
+| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana | 120 |
+| Hard | 4 vodyanoys | 25% | 2 health, 2 mana | 240 |
 
 Potions that do not fit lie next to the player.
+
+### Groats ⚑
+
+Groats come from fighting and pay for comfort and looks. Equipment is never for sale, so the best of it still has to be found. **The amounts are a first guess to be tuned after playing.** Each kind of amount is in one table: `COINS` for kills, `QUEST_REWARDS` for missions and `WARES` for prices, all in `packages/shared/src`.
+
+| Killed | Chance | Groats on level 0 | On level 20 | On level 50 |
+|---|---|---|---|---|
+| Regular monster | 25% | 3 | 9 | 18 |
+| Minion | 10% | 2 | 6 | 12 |
+| Mighty monster | 50% | 4 | 12 | 24 |
+| Leader of a group | 100% | 6 | 18 | 36 |
+| Elite | 100% | 10 | 30 | 60 |
+| Miniboss | 100% | 40 | 120 | 240 |
+| Boss | 100% | 100 | 300 | 600 |
+
+- The amounts grow by a tenth per level of the monster, and those of missions, 20, 40 and 80, by a tenth per level of the character.
+- Everyone who took part in the fight gets a roll of their own, and like points the amount shrinks when the monster is far below the level of the player. Groats go straight to the account, so there is nothing to pick up.
+
+| For sale | Where | Price |
+|---|---|---|
+| Health or mana potion | the whisperer | 25 |
+| Dyes Moss, Rowan and Well Water | the cloth merchant | 400 each |
+| Dyes Amber and Plum | the cloth merchant | 1,000 each |
+| Dye Bone | the cloth merchant | 2,000 |
+| Dye Cursed | the cloth merchant | 6,000 |
+| Pages 7, 8 and 9 of the chest, in this order | the chest | 1,500, 4,000 and 8,000 |
+
+- The interaction key next to a stall opens its window. Potions go to the character, and nobody carries more of them than otherwise.
+- **Dyes** colour the clothes of a character and everyone sees them. A dye is bought once for all characters of the account, and each of them wears one or its usual colours. A dye that looks like the usual colours of a class is not offered to it. Cursed keeps changing its colour.
+- Everything costs 24,700 groats without the potions. In the balance simulator, one journey each of four classes to level 50 with the faster game brought about 16,000 to 18,000, without lairs, dungeons and missions. Only about 700 of that comes before level 20, enough for the first dye.
 
 ### Outlands (open world)
 
@@ -538,6 +579,24 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
 
 ![Lairs](images/lairs.png)
+
+### Wells that overflow ⚑
+
+Something sudden happens in the Outlands: a cursed well bursts out of the ground near a player, monsters pour out of it, and at the end there is a chest. The player decides whether to fight or to walk away, which costs nothing. All numbers are starting values.
+
+1. **The ground trembles** for 3 s where the well will open, 8 to 12 tiles from the player and in sight. A notice, a sound and a lilac mark on the minimap tell everyone within 60 tiles.
+2. **Three waves** climb out, 6, 9 and 12 monsters for one player. Most are small and die quickly: the minions of the zone and what lives in the depths, such as drowners, leeches and rusalkas. The elite of the zone leads the last wave. The next wave comes 2.5 s after the death of the last monster, but after 40 s at the latest. With every wave the cursed water spreads. It is harmless.
+3. **The Studnik**, the old man of the wells, is the miniboss: 32 × 32 pixels, with a bucket for a helmet and a beard of weed. He splashes in wide fans. Below 65% HP he stands still and turns three arms of water one way and then the other. Below 30% he sends rings with one hole to stand in.
+4. **The chest** stands where the well was. It holds the same as the chest of a [lair](#lairs-) of the zone, for everyone who hurt the Studnik. After 60 s it sinks, and the ground is as it was.
+
+- **When:** after 2 to 3 minutes in the Outlands for the first time, and then every 4 to 6 minutes. Only walking and fighting count, so nobody is attacked while away from the keyboard. One well serves everyone within 60 tiles.
+- **Where:** on open ground at least 40 tiles from the starting point, away from roads, lairs, other monsters and portals. Never for a player who is by a lair, charges the teleport or has less than 60% HP, nor when the monsters of the place are more than 3 levels above the player or 10 below.
+- **Levels:** the middle level of the place, as in lairs.
+- **With others:** every player within 20 tiles after the first one, up to five, adds 75% to the number of monsters and 70% to the HP of the Studnik.
+- **Walking away:** when nobody has been within 30 tiles for 20 s, the well dries up and its monsters disappear. None of them ever comes back.
+- **Balance:** in the simulator, with the quicker game of #148 and 3 potions of each kind, every class of the level of the place wins all of its 8 fights alone, in 21 to 44 s in the Meadows and 52 to 110 s in the Blacklands. There the Warrior and the Shade lose about twice their HP on the way and live on potions and healing, while the bots of the ranged classes are hardly hit.
+
+![A wave, the Studnik, his arms of water and the chest](images/overflow.png)
 
 ### Dungeons
 
@@ -661,6 +720,91 @@ Rules of every fight with a boss, all ⚑:
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
 
+#### Rites ⚑
+
+Each phase of a boss after the first begins with a rite: for a while nobody can hurt the boss, and all that matters is to survive. The data is in `packages/shared/src/rites.ts`.
+
+1. **Ward.** The boss rushes to the middle of its arena and turns dark, blocks circle it, a bell rings and its HP bar turns grey. The name of the rite and the time left are above it. Whatever hits it says "Immune". Nothing attacks for the first 1.4 s.
+2. **Rite.** 7–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
+3. **Spent.** For 4 s, or 6 s in the case of the Bies of the Well, the boss does nothing and takes 50% more damage. Then the phase begins.
+
+No hit takes a boss below the HP where its next phase begins, so not even the strongest players skip a rite. A boss that heals does not repeat one.
+
+| Boss | First rite | Second rite |
+|---|---|---|
+| **Grave Glutton** | *It is going to be sick*: lumps of slime that burst where they land | *Dinner is served*: rings of bones that close in on every player, and brambles under their feet |
+| **Straw King** | *Threshing*: two long blades that turn one way, then the other | *Burning the stubble*: fire in stripes that swap places, with rings of sparks |
+| **Amanita Queen** | *Spore rain*: spores that hang in the air, and a curse on every spot where a player stood | *Fairy ring*: safe with her inside the ring, then outside of it, then inside again, with dread from the corners |
+| **Elder Oak** | *The roots wake*: four roots that turn around him, and thorns that snare | *Shaking the crown*: acorns that crack open, between leaves blown from the walls |
+| **Drowner King** | *The tide*: walls of bubbles from left and right, each with one way through | *The palace sinks*: water by the walls, in the middle, by the walls, and nooses of frost |
+| **Great Weaver** | *The web*: six sticky threads across the arena, crossing needles and ones that snare | *The loom*: warp and weft: walls of needles from all four sides |
+| **Lantern Keeper** | *Lights out*: the whole floor floods but for a circle of light that moves | *He counts his lanterns*: four turning beams of wisps, puddles, and wisps that chill |
+| **Lady Midday** | *The sundial*: the hand of a dial, and the heat that follows it | *High noon*: everything burns but for two patches of shade, with burning rays from the corners |
+| **Zmey Gorynych** | *Three heads, three storms*: fire, frost and stone, each from its own side | *He burns the hoard*: a chequered floor of fire, and embers that burst |
+| **Striga Mother** | *Moulting*: nooses of feathers, and claws that snare | *The whole flock*: a wall of feathers from another side every 1.2 s |
+| **Firebird** | *It turns to ash*: rings of fire that spread like ripples, and embers that burst | *It rises again*: four turning beams of flames, and fire under every player |
+| **Mother of Nightmares** | *Close your eyes*: eyes that sway, and whoever meets them walks the wrong way | *You are still asleep*: a chequered floor of curses, needles from the walls and eyes of dread |
+| **Bies of the Well** | *The rope tightens*: four turning beams of horns, and nooses of eyes that chill | *The well has no bottom*: the whole floor is cursed but for two circles that move, with eyes that drain |
+| **Chernobog** | *Eclipse*: a shadow turns one way, and the skulls that hide in it the other | *The black sun*: the arena shrinks, and thick rings of skulls have a single hole |
+
+**Koshchei the Undying** has three: *The hare runs*, with bones that jump on from where they land, *The duck takes wing*, with walls of feathers from above and below and eggs that burst, and *The needle*, with three turning beams of needles that drain, thick rings of skulls and curses under every player.
+
+**The floor.** Whatever is about to appear shows for at least 0.7 s first. Defence does not help against any of it.
+
+| Hazard | Warning | What it does |
+|---|---|---|
+| Water | puddles | as in every flood, 12% of full HP per second |
+| Fire | embers | 14% of full HP per second |
+| Curse | glowing ground | 14% of full HP per second |
+| Brambles | sprouts | 7% of full HP per second, and 35% slower |
+| Web | sprouts | 40% slower |
+
+The tiles along a wall glow for 0.9 s where projectiles are about to come out of it.
+
+**Afflictions.** A projectile with a glow around it does something to whoever it hits. The name of the affliction is under the character, which takes on its colour.
+
+| Affliction | Glow | What it does |
+|---|---|---|
+| Chilled | blue | 35% slower for 2 s |
+| Snared | green | no walking for 0.6 s, and not again for 2.5 s |
+| Burning | orange | 2.5% of full HP per second for 3 s |
+| Drained | violet | 20% of full mana at once |
+| Dread | turquoise | walks the wrong way, a little slower, for 1.2 s, and not again for 3 s |
+
+![Six rites](images/rites.jpg)
+
+#### Deeper and deeper ⚑
+
+Below the three dungeons of the Blacklands there is always another one. When the boss dies, its items and elixirs do not fall on the ground: the well holds them as a reward, separately for everyone who fought. Next to the way out, up to three black wells open, and each player chooses:
+
+- **Leave** through the well or by the teleport to town: the whole reward lies at the player's feet on arrival.
+- **Go deeper** with the reward still at stake. Each of the three wells leads to another dungeon and has a curse of its own, which stays until the player leaves.
+
+Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game loses the reward like anything else on the ground.
+
+- A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
+- With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
+- Entering a deeper level restores all HP and mana.
+- The chance of a rare item from the boss, and of a part of its set, grows by a quarter of the usual one with each level, up to three times: 20%, 25%, 30% and so on up to 60%.
+- The reward has at most 20 items. When there are more, basic ones are left behind first.
+- A party chooses together by walking into the same well. Whoever chooses another one goes alone.
+- There is no last level. Once all curses work, one well is left and only the monsters get stronger.
+
+| Curse | What it does |
+|---|---|
+| Thirst | potions restore half as much |
+| Silence | mana comes back half as fast |
+| Darkness | players see 6 tiles far instead of 12 |
+| Open Wounds | HP does not come back by itself |
+| Frailty | players take 20% more damage |
+| Haste | monsters are 20% faster, but not their projectiles |
+| the Swarm | no place for a monster is empty, and an elite waits in every branch |
+| the Last Breath | a monster that dies bursts into a ring of 8 projectiles, except for bosses |
+
+The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work and the reward.
+
+In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest.
+
 #### Secret bosses ⚑
 
 Two of the dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
@@ -682,7 +826,7 @@ Two of the dungeons hide a second boss that nothing in the game tells about, not
 
 #### The lords of the other wells ⚑
 
-Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about half a minute in the Meadows and up to 4 and a half minutes in the Blacklands. The last three need a careful player or better equipment.
+Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about 45 seconds in the Meadows and up to 5 minutes in the Blacklands. The last three need a careful player or better equipment.
 
 | Boss | Who it is | The fight |
 |---|---|---|
@@ -701,7 +845,7 @@ They leave everything other bosses do, except for collector items, because they 
 
 #### Drowner King ⚑
 
-A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 1 to 1.5 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -715,7 +859,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-The mother of all strigas, a pale undead with a wild red mane, the purple wings and the feet of an owl, and long claws, 56 × 56 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, the purple wings and the feet of an owl, and long claws, 56 × 56 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 1.5 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -729,7 +873,7 @@ The mother of all strigas, a pale undead with a wild red mane, the purple wings 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 3 to 5 minutes, and most classes need better equipment. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -763,6 +907,7 @@ Chances apply to each player separately.
 | Leader of a group | 35% | 1.5% |
 | Mighty monster | 25% | 0.5% |
 | Minion | 4% | – |
+| Treasurer | 4 pieces, half of them items, and one of the best tier | 10%, of the best tier |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
@@ -965,11 +1110,24 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 - **Death screen:** opens in town and shows who killed the character, what it lost and what is left. The character is already safe, so it can stay open. A key held at the moment of death does not close it.
 - **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
 
+### Nemesis
+
+The monster that kills a player becomes its nemesis: it gets a name such as “Gorzyn the Grim” and a crown, and waits in the Outlands for revenge ⚑. Death should start a story and not only cost something.
+
+- It lives where it lived before. A killer from a dungeon follows the player out and waits by the place where the well stood, because the dungeon itself closes ⚑.
+- Regular monsters, elites and all members of groups can become one. Bosses and minibosses cannot, because they have places of their own, and neither can deep water. Such a death leaves the old nemesis as it is.
+- It has 4 times the HP of its kind, or twice if it is an elite or the leader of a group, and deals 30% more damage. Every further kill of the same player adds 15% to that HP and 10 percentage points to the damage, up to 5 kills ⚑. In the simulator, with the faster fights, ordinary monsters then last about as long as an elite. Its level stays the same.
+- **Revenge** gives back all the points and luck that its kills have cost, never more. It also leaves an item of the best tier the monster can drop, a potion, and a rare item with a chance of 15%, which luck lowers as usual ⚑. Others who help get the usual loot of its rank.
+- Only the player’s own hit counts as revenge. If others kill it without that, it is back after 3 minutes.
+- A character has one nemesis at a time. A new killer takes its place, and what the old one had taken is lost for good ⚑.
+- It is saved with the character and waits however long it takes. It is in the world only while its player is in the same copy of the Outlands. Everyone there sees its crown and name, the player’s own in gold.
+- The death screen introduces it, a crown on the minimap shows the way, on its edge when it is far, and a line on the screen reminds of it on coming to the Outlands.
+
 ## 10. Ranking
 
 Points belong to a character. The board is shared by everyone and shows the character’s name, class, level and points, and the player’s own position. It lists the best 20 ⚑ and is at most a minute behind. It opens at the board in town, and anywhere with its button or the B key ⚑.
 
-- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, mighty monster × 2, elite × 5, miniboss × 10 ⚑, boss × 50.
+- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, mighty monster × 2, treasurer × 3, elite × 5, miniboss × 10 ⚑, boss × 50.
 - Everyone who hurt the monster gets its full points. A far too weak monster gives fewer, like XP (section 3).
 - The bonus for **equipped** gear adds up across all four slots:
 
@@ -999,7 +1157,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login, registration and a new password in place of a forgotten one.
 2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in town.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles.

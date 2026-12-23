@@ -1,4 +1,5 @@
 import {
+  coinsAt,
   countKill,
   gainXp,
   isByReeve,
@@ -13,6 +14,7 @@ import {
   xpToNext,
   type Kill,
 } from '@damn/shared';
+import { grantCoins } from './coins.js';
 import { heal } from './combat.js';
 import type { Instance, Player } from './world.js';
 
@@ -50,6 +52,7 @@ export function claimQuest(instance: Instance, player: Player, index: number) {
   progress.quests = { ...quests, list: quests.list.with(index, { ...state, claimed: true }) };
   player.mustSave = true;
   const reward = QUEST_REWARDS[quest.grade];
+  grantCoins(player, coinsAt(progress.level, reward.coins));
   for (const kind of POTION_KINDS) {
     const count = kind === 'health' ? 'healthPotions' : 'manaPotions';
     for (let i = 0; i < reward[count]; i++) {

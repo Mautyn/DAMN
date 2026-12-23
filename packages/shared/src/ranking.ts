@@ -13,6 +13,7 @@ const POINT_SHARES: Record<MonsterRank, number> = {
   elite: 5,
   miniboss: 10,
   boss: 50,
+  runaway: 3,
 };
 
 /** Added for each equipped item: per tier, and for how rare it is. */

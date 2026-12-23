@@ -1,4 +1,4 @@
-import { Tile, TileMap, type TileChange, type Vector } from '@damn/shared';
+import { Location, Tile, TileMap, type TileChange, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import type { Exploration } from './exploration.js';
 import { el } from './ui/components.js';
@@ -8,6 +8,9 @@ const SIZE = { width: 79, height: 41 };
 /** Half of a marker without its middle pixel and its outline. */
 const MARKER = 1;
 
+/** The crown of the nemesis. */
+const CROWN = ['#...#', '##.##', '#####', '#####'];
+
 /** Everything from the palette. */
 const COLOURS = {
   self: '#e0dac8',
@@ -15,9 +18,11 @@ const COLOURS = {
   outline: '#08070c',
   obstacle: '#191621',
   well: '#78b6ba',
+  overflow: '#9863b3',
   chest: '#e0ae3e',
   wall: '#77758a',
   egg: '#b8452e',
+  nemesis: '#e0ae3e',
 };
 const GROUND: Partial<Record<Tile, string>> = {
   [Tile.grass]: '#324a35',
@@ -36,7 +41,14 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.flood]: '#40748c',
   [Tile.shaft]: COLOURS.obstacle,
   [Tile.waking]: '#5b3479',
+  [Tile.spill]: '#5b3479',
   [Tile.lane]: '#420f1a',
+  [Tile.embers]: '#420f1a',
+  [Tile.fire]: '#d0772b',
+  [Tile.sprouts]: '#20342a',
+  [Tile.brambles]: '#526a3c',
+  [Tile.web]: '#77758a',
+  [Tile.curse]: '#9863b3',
   [Tile.road]: '#adaebb',
   [Tile.well]: COLOURS.well,
   [Tile.vaultHatch]: COLOURS.well,
@@ -60,9 +72,14 @@ const GROUND: Partial<Record<Tile, string>> = {
  * Where to draw a marker on the minimap, whose middle is at `centre`. Whoever is farther than it
  * reaches is shown on its edge, which tells the way to them.
  */
-export function markerAt(position: Vector, centre: Vector, height = SIZE.height): Vector {
+export function markerAt(
+  position: Vector,
+  centre: Vector,
+  height = SIZE.height,
+  half = MARKER,
+): Vector {
   const along = (value: number, from: number, size: number) => {
-    const room = MARKER + 1;
+    const room = half + 1;
     const at = Math.floor(value) - Math.floor(from) + Math.floor(size / 2);
     return Math.max(room, Math.min(size - 1 - room, at));
   };
@@ -119,7 +136,10 @@ function chestsOf({ tiles, width }: { tiles: Uint8Array; width: number }) {
   return found;
 }
 
-/** The map around the player, with markers for the party and for the closed chests of lairs. */
+/**
+ * The map around the player, with markers for the party, the nemesis, a well that overflows and the
+ * closed chests of lairs.
+ */
 export function createMinimap(exploration: Exploration) {
   const canvas = el('canvas', 'minimap');
   canvas.role = 'img';
@@ -127,9 +147,14 @@ export function createMinimap(exploration: Exploration) {
   const target = context(canvas, SIZE.width, SIZE.height);
   let map: ReturnType<typeof drawMap> | null = null;
   let party: Vector[] = [];
+  /** Where the nemesis waits, which is always in the Outlands. */
+  let nemesis: Vector | null = null;
+  let location: Location | null = null;
   /** The tiles of the chests in lairs, and of those that are open. */
   let chests: Vector[] = [];
   let openChests: Vector[] = [];
+  /** The well that overflows. On the edge, if it is far, to show the way to it. */
+  let overflow: Vector | null = null;
   /** What is shown, because this is called on every frame. */
   let shown = '';
 
@@ -167,6 +192,22 @@ export function createMinimap(exploration: Exploration) {
     rectangle(colour, MARKER);
   }
 
+  function drawCrown({ x, y }: Vector) {
+    // First the outline of every pixel, which the others then cover.
+    for (const [colour, grow] of [
+      [COLOURS.outline, 1],
+      [COLOURS.nemesis, 0],
+    ] as const) {
+      target.fillStyle = colour;
+      CROWN.forEach((row, dy) =>
+        [...row].forEach((pixel, dx) => {
+          if (pixel !== '#') return;
+          target.fillRect(x - 2 + dx - grow, y - 2 + dy - grow, 1 + 2 * grow, 1 + 2 * grow);
+        }),
+      );
+    }
+  }
+
   return {
     root: canvas,
     receive(message: WorldMessage) {
@@ -176,6 +217,8 @@ export function createMinimap(exploration: Exploration) {
           exploration.isKnown,
         );
         party = [];
+        location = message.location;
+        overflow = null;
         chests = chestsOf(message);
         openChests = [];
         shown = '';
@@ -185,6 +228,8 @@ export function createMinimap(exploration: Exploration) {
         shown = '';
       }
       if (message.t === 'chests') openChests = message.open;
+      if (message.t === 'nemesis') nemesis = message.own;
+      if (message.t === 'overflow') overflow = message.well;
       if (message.t === 'party') party = message.members.filter(({ isHere }) => isHere);
     },
     /**
@@ -195,6 +240,11 @@ export function createMinimap(exploration: Exploration) {
       if (!map || !centre) return;
       const middle = markerAt(centre, centre, canvas.height);
       const markers = party.map((member) => markerAt(member, centre, canvas.height));
+      const crown =
+        nemesis && location === Location.outlands
+          ? markerAt(nemesis, centre, canvas.height, 2)
+          : null;
+      const well = overflow && markerAt(overflow, centre, canvas.height);
       const left = middle.x - Math.floor(centre.x);
       const top = middle.y - Math.floor(centre.y);
       // Only those that fit, or there would be a crowd on the edge.
@@ -203,7 +253,7 @@ export function createMinimap(exploration: Exploration) {
         .map(({ x, y }) => ({ x: x + left, y: y + top }))
         .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < canvas.height - 1);
       // As many steps as the pointer has.
-      const next = JSON.stringify([left, top, markers, closed, Math.round(angle * 8)]);
+      const next = JSON.stringify([left, top, markers, crown, well, closed, Math.round(angle * 8)]);
       if (next === shown) return;
       shown = next;
       target.fillStyle = exploration.isKnown(0, 0) ? COLOURS.obstacle : COLOURS.outline;
@@ -211,6 +261,8 @@ export function createMinimap(exploration: Exploration) {
       target.drawImage(map.canvas, left, top);
       target.fillStyle = COLOURS.chest;
       for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);
+      if (crown) drawCrown(crown);
+      if (well) drawMarker(well, COLOURS.overflow);
       for (const marker of markers) drawMarker(marker, COLOURS.party);
       drawMarker(middle, COLOURS.self);
       if (angle !== 0) drawPointer(middle, angle);

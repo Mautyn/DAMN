@@ -1,4 +1,5 @@
 import {
+  coinsAt,
   isQuestDone,
   POTION_KINDS,
   POTIONS,
@@ -30,6 +31,7 @@ export function createQuests(claim: (index: number) => void) {
   let hiding: ReturnType<typeof setTimeout> | undefined;
   /** Whether `quests` is what the server said, and not the empty list from before that. */
   let isKnown = false;
+  let level = 1;
 
   const notice = el('p', 'quest-notice');
   notice.role = 'status';
@@ -60,7 +62,11 @@ export function createQuests(claim: (index: number) => void) {
     });
     const xp = el('span', '', `${Math.round(reward.xp * 100)}% XP`);
     xp.title = 'Of what the next level takes';
-    return el('div', 'reward', xp, ...potions);
+    const icon = createIcon('ui/groat/idle');
+    icon.role = 'img';
+    icon.ariaLabel = 'Groats';
+    const coins = el('span', 'row', `${coinsAt(level, reward.coins)}`, icon);
+    return el('div', 'reward', xp, coins, ...potions);
   }
 
   function createRow(state: QuestState, index: number) {
@@ -124,6 +130,7 @@ export function createQuests(claim: (index: number) => void) {
       timer = setInterval(show, REFRESH_MS);
     },
     receive(message: WorldMessage) {
+      if (message.t === 'snapshot') level = message.level;
       if (message.t !== 'quests') return;
       const wasDone = new Set(quests.filter(isQuestDone).map(({ id }) => id));
       const finished = message.quests.find((state) => isQuestDone(state) && !wasDone.has(state.id));

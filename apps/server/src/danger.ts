@@ -3,7 +3,17 @@ import { Tile, type TileMap, type Vector } from '@damn/shared';
 /** Only for bots: where the floor of an arena hurts. */
 
 /** Tiles that hurt, or soon will. */
-const DANGER = new Set<Tile>([Tile.flood, Tile.rising, Tile.lane, Tile.waking]);
+const DANGER = new Set<Tile>([
+  Tile.flood,
+  Tile.rising,
+  Tile.lane,
+  Tile.waking,
+  Tile.embers,
+  Tile.fire,
+  Tile.sprouts,
+  Tile.brambles,
+  Tile.curse,
+]);
 
 /** How far a player has to walk to a safe tile, in tiles, or 0 on one. */
 export function tilesToSafety(map: TileMap, { x, y }: Vector) {

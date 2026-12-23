@@ -5,6 +5,7 @@ import {
   isBlocked,
   middleOf,
   monsterDamage,
+  riteOf,
   TICKS_PER_SECOND,
   Tile,
   WELL_WARNING,
@@ -17,6 +18,7 @@ import {
 } from '@damn/shared';
 import { drown, hurt } from './combat.js';
 import { createMonster, leap, reset, type Charge, type Monster } from './monsters.js';
+import { RiteRun } from './rite.js';
 import type { Player } from './world.js';
 
 /** The room of a boss and what happens to it during the fight. See docs/GDD.md. */
@@ -37,6 +39,8 @@ export const GATE_TICKS = 4 * TICKS_PER_SECOND;
 const SUMMON_DISTANCE = 4;
 /** How far from the walls the water of `edge` reaches, in tiles. */
 const EDGE = 3;
+/** How far apart the wells in the arena of a dead boss are at least, in tiles. */
+const APART = 3.5;
 /** A boss does not leap out of a well this close to it, in tiles. */
 const TOO_CLOSE = 2;
 
@@ -91,8 +95,8 @@ interface Place {
   nextId: () => number;
   /** Called with a player whom the arena has killed, and the boss if it was not the water. */
   kill: (player: Player, killer: Monster | null) => void;
-  /** Makes the boss fire from this place instead of from where it stands. */
-  erupt: (at: Vector, attack: Attack) => void;
+  /** Makes the boss fire from this place in this direction. */
+  fire: (at: Vector, attack: Attack, angle: number) => void;
 }
 
 /**
@@ -105,6 +109,8 @@ export class BossFight {
   /** What the floor and the door are when nothing happens to them. */
   private readonly floor: TileChange[] = [];
   private readonly door: TileChange[];
+  /** The usual tile of the floor. */
+  private readonly ground: Tile | undefined;
   /** The mouths of the wells in the floor, if it has any, and those about to erupt. */
   private readonly wells: Vector[] = [];
   private awake: Vector[] = [];
@@ -116,6 +122,8 @@ export class BossFight {
   private phase = -1;
   /** Ticks since the phase started. */
   private age = 0;
+  /** What the phase begins with, until it is over. */
+  private rite: RiteRun | null = null;
 
   constructor(
     private readonly arena: Arena,
@@ -126,11 +134,11 @@ export class BossFight {
     const { left, top, width, height, door } = arena;
     const tileOf = ({ x, y }: Vector) => ({ x, y, tile: changes.at(x, y) });
     this.door = door.map(tileOf);
-    const ground = this.door[0]?.tile;
+    this.ground = this.door[0]?.tile;
     for (let y = top + 1; y < top + height - 1; y++)
       for (let x = left + 1; x < left + width - 1; x++) {
         const tile = tileOf({ x, y });
-        if (tile.tile === ground) this.floor.push(tile);
+        if (tile.tile === this.ground) this.floor.push(tile);
         if (tile.tile === Tile.shaft) this.wells.push({ x, y });
       }
   }
@@ -169,10 +177,19 @@ export class BossFight {
       this.countdown = (this.countdown ?? GATE_TICKS) - 1;
       if (this.countdown === 0) this.shut();
     }
-    if (boss.phase !== this.phase) this.startPhase();
-    this.moveWater();
-    this.moveWells();
-    this.age++;
+    if (boss.phase !== this.phase) this.enterPhase();
+    if (this.rite) {
+      // Before the door shuts everyone can still walk out.
+      if (inside.length === 0) return this.stop();
+      if (!this.rite.tick(inside)) {
+        this.rite = null;
+        this.startPhase();
+      }
+    } else {
+      this.moveWater();
+      this.moveWells();
+      this.age++;
+    }
     this.markCharge();
     if (this.charge?.warning === 0) this.trample(this.charge, inside);
     for (const player of inside) {
@@ -180,6 +197,25 @@ export class BossFight {
       const isInWater = this.changes.at(Math.floor(x), Math.floor(y)) === Tile.flood;
       if (isInWater && drown(player)) this.place.kill(player, null);
     }
+  }
+
+  /** Up to this many places in the arena with nothing around them, apart from this one and each other. */
+  freeSpots(from: Vector, count: number): Vector[] {
+    const { x, y } = this.boss.home;
+    const away = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+    const around = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ dx, dy })));
+    const isFree = (tile: Vector) =>
+      around.every(({ dx, dy }) => this.changes.at(tile.x + dx, tile.y + dy) === this.ground);
+    const spots = this.floor
+      .filter(isFree)
+      .map((tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 }))
+      // Those near the middle are the easiest to notice.
+      .toSorted((a, b) => away(a, { x, y }) - away(b, { x, y }));
+    const chosen: Vector[] = [];
+    for (const spot of spots)
+      if (chosen.length < count && [from, ...chosen].every((other) => away(spot, other) >= APART))
+        chosen.push(spot);
+    return chosen;
   }
 
   /** Call it when a monster dies. The death of the boss opens the gate. */
@@ -196,6 +232,8 @@ export class BossFight {
   private clear() {
     this.countdown = null;
     this.phase = -1;
+    this.rite?.clear();
+    this.rite = null;
     for (const helper of this.helpers) this.place.monsters.delete(helper);
     this.helpers = [];
     this.charge = null;
@@ -225,11 +263,36 @@ export class BossFight {
     body.y = Math.max(top + 1.7, Math.min(top + height - 1.3, body.y));
   }
 
+  /** A phase begins with its rite, if it has one, and everything else waits until that is over. */
+  private enterPhase() {
+    const { boss, place, changes } = this;
+    this.phase = boss.phase;
+    const rite = riteOf(boss.kind, boss.phase);
+    this.rite?.clear();
+    this.rite = null;
+    if (!rite) return this.startPhase();
+    // What is left from the phase before.
+    this.pour(Tile.flood, () => false);
+    this.awake = [];
+    this.rite = new RiteRun(rite, {
+      boss,
+      floor: [...this.floor, ...this.wells.map(({ x, y }) => ({ x, y, tile: Tile.shaft }))],
+      paint: (at, tile) => changes.set(at, tile),
+      fire: place.fire,
+      kill: place.kill,
+    });
+  }
+
+  /** What the clients have to know about the rite, or null when there is none. */
+  get riteState() {
+    const { id, phase } = this.boss;
+    return this.rite && { boss: id, phase, ...this.rite.state };
+  }
+
   private startPhase() {
-    this.phase = this.boss.phase;
     this.age = 0;
     const { species, home, level } = this.boss;
-    const { isInDungeon } = home;
+    const { haste, isInDungeon } = home;
     const { kind, count = 0 } = species.phases?.[this.phase]?.summons ?? {};
     if (kind === undefined) return;
     for (let i = 0; i < count; i++) {
@@ -238,7 +301,8 @@ export class BossFight {
         x: home.x + Math.cos(angle) * SUMMON_DISTANCE,
         y: home.y + Math.sin(angle) * SUMMON_DISTANCE,
       };
-      const helper = createMonster(this.place.nextId(), { ...at, kind, level, isInDungeon });
+      const common = { kind, level, haste, isInDungeon };
+      const helper = createMonster(this.place.nextId(), { ...at, ...common });
       this.helpers.push(helper);
       this.place.monsters.add(helper);
     }
@@ -287,7 +351,7 @@ export class BossFight {
     this.awake.forEach(({ x, y }, i) => {
       const at = { x: x + 0.5, y: y + 0.7 };
       if (wells.leaps && i === 0) leap(boss, at);
-      this.place.erupt(at, wells.eruption);
+      this.place.fire(at, wells.eruption, wells.eruption.turn ?? 0);
     });
   }
 

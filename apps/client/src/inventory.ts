@@ -14,7 +14,11 @@ import {
   isStored,
   PAGE_SLOTS,
   POSITIONS,
+  FREE_STORAGE_PAGES,
   STORAGE_PAGES,
+  WARES,
+  waresOf,
+  chestPages,
   STORAGE_PAGE_SLOTS,
   TICKS_PER_SECOND,
   type Carriable,
@@ -26,6 +30,7 @@ import {
 import type { Bag } from './bags.js';
 import type { WorldMessage } from './connection.js';
 import { canMove, describeElixir, describeItem, shapeOf, slotContent } from './itemInfo.js';
+import { createPrice } from './shop.js';
 import { createButton, createIcon, createItemWindow, createSlot, el } from './ui/components.js';
 
 /** What the player asks the server for. */
@@ -37,6 +42,8 @@ interface Actions {
   /** Puts what lies on the ground in this position, and what is there on the ground. */
   swap: (drop: number, position: number) => void;
   drink: (position: number) => void;
+  /** Buys another page of the chest, by its place in `WARES`. */
+  buy: (ware: number) => void;
 }
 
 const CLASS_ITEM = ITEM_KINDS.indexOf('classItem');
@@ -54,6 +61,7 @@ interface Paged {
   name: string;
   /** Its first position. */
   first: number;
+  /** Of the chest only those that the account has. */
   pages: number;
   /** How many slots a page has. */
   size: number;
@@ -89,10 +97,11 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   const storage: Paged = {
     name: 'Chest',
     first: POSITIONS,
-    pages: STORAGE_PAGES,
+    pages: FREE_STORAGE_PAGES,
     size: STORAGE_PAGE_SLOTS,
     page: 0,
   };
+  let coins = 0;
   let selected: number | null = null;
   /** The slot under the mouse, also an empty one. A finger only chooses items. */
   let hovered: number | null = null;
@@ -145,7 +154,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   };
   /** The buttons with the numbers of all pages. */
   const tabs = [backpack, storage].flatMap((place) =>
-    Array.from({ length: place.pages }, (_, page) => {
+    Array.from({ length: place === storage ? STORAGE_PAGES : place.pages }, (_, page) => {
       const button = createButton(String(page + 1), () => turnTo(place, page), 'page');
       button.ariaLabel = `${place.name} page ${page + 1}`;
       return { place, page, button };
@@ -160,13 +169,15 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     group('Backpack', ITEM_KINDS.length, POSITIONS),
     pagesOf(backpack),
   );
+  const pageButton = createButton('', () => {}, 'add-page');
   const chest = el(
     'section',
     'window left-window chest',
     el('h2', 'title caps', 'Chest'),
-    el('p', 'muted', 'Shared by all your characters'),
+    el('p', 'muted', 'For all characters'),
     group('Chest slots', POSITIONS, ALL_POSITIONS),
     pagesOf(storage),
+    pageButton,
   );
   chest.ariaLabel = 'Chest';
   chest.hidden = true;
@@ -185,14 +196,18 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
 
   /** The first empty position on the open page of the chest, or else on any other, or -1. */
   function freeChestSlot() {
-    const isFree = (position: number) => isStored(position) && !items[position];
+    const isFree = (position: number) =>
+      isStored(position) && !items[position] && pageOf(storage, position) !== null;
     const onPage = items.findIndex((_, position) => isFree(position) && isOnScreen(position));
     return onPage >= 0 ? onPage : items.findIndex((_, position) => isFree(position));
   }
 
   /** Whether the position is not on a page that is turned away. */
   const isOnScreen = (position: number) =>
-    [backpack, storage].every((place) => (pageOf(place, position) ?? place.page) === place.page);
+    isInBag(position) ||
+    (isStored(position)
+      ? pageOf(storage, position) === storage.page
+      : (pageOf(backpack, position) ?? backpack.page) === backpack.page);
 
   function turnTo(place: Paged, next: number) {
     if (place.page === next) return;
@@ -398,7 +413,19 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       const slot = slots[position];
       if (slot) slot.root.hidden = !isOnScreen(position);
     });
-    for (const { place, page, button } of tabs) button.ariaPressed = String(page === place.page);
+    for (const { place, page, button } of tabs) {
+      button.ariaPressed = String(page === place.page);
+      button.hidden = page >= place.pages;
+    }
+    const next = waresOf('chest').find(
+      (ware) => ware.shop === 'chest' && ware.page === storage.pages,
+    );
+    pageButton.hidden = !next;
+    if (next) {
+      pageButton.replaceChildren(next.name, createPrice(next.price));
+      pageButton.disabled = coins < next.price;
+      pageButton.onclick = () => actions.buy(WARES.indexOf(next));
+    }
     bagSlots.forEach((slot, i) => slot.select(ALL_POSITIONS + i === selected));
     if (drag?.picture) markSlots(drag.from);
     showDescription();
@@ -490,6 +517,17 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         const now = performance.now();
         ends = now + (message.active / TICKS_PER_SECOND) * 1000;
         ready = now + (message.cooldown / TICKS_PER_SECOND) * 1000;
+      }
+      if (message.t === 'coins') {
+        coins = message.coins;
+        show();
+      }
+      if (message.t === 'unlocks') {
+        const { pages } = storage;
+        storage.pages = chestPages(message.unlocks);
+        // The new page is what was paid for, so show it.
+        if (!chest.hidden && storage.pages > pages) storage.page = pages;
+        show();
       }
       if (message.t === 'elixirs') {
         elixirs = message.elixirs;

@@ -1,14 +1,19 @@
+import { AFFLICTIONS, type Affliction } from './affliction.js';
 import { CLASSES, type ClassId } from './character.js';
 import type { Losses } from './death.js';
+import { CURSE_IDS, type CurseId } from './curse.js';
 import { ELIXIR_STATS, type Elixirs } from './elixir.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { MonsterKind } from './monster.js';
 import type { Vector } from './movement.js';
+import type { CrownedState, Nemesis } from './nemesis.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
+import type { OverflowStage, OverflowState } from './overflow.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import { FEATS, type Feat } from './classItem.js';
+import { DYES, WARES, type Dye } from './shop.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
 import type { QuestState } from './quest.js';
 import type { PortalState } from './travel.js';
@@ -20,7 +25,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 41;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -47,11 +52,15 @@ const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 21;
 const WAVE_BYTES = 4;
-const DIED_BYTES = 20;
+const OVERFLOW_BYTES = 5;
 /** In place of the number of a special when an effect has none. */
 const NO_SPECIAL = 255;
+/** In place of a curse when a way down has none. */
+const NO_CURSE = 255;
 /** In place of the kind of a monster when none is to blame. */
 const NO_KILLER = 255;
+/** In place of the number of a dye when someone wears none. */
+const NO_DYE = 255;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
 /** What the player wants to do. The server decides what happens. */
@@ -110,7 +119,11 @@ export type ClientMessage =
   | { t: 'declineInvitation'; player: number }
   | { t: 'leaveParty' }
   /** Collect the reward for a mission, by its place in `quests`. Works only next to the reeve. */
-  | { t: 'claimQuest'; quest: number };
+  | { t: 'claimQuest'; quest: number }
+  /** Buy something, by its place in `WARES`. Works only next to whoever sells it. */
+  | { t: 'buy'; ware: number }
+  /** Put on a dye that the account owns, or the usual colours. Works only by the stall with dyes. */
+  | { t: 'wear'; dye: Dye | null };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -219,8 +232,11 @@ export const Kind = {
   'iron-duck': 107,
   mimic: 108,
   'deathless-king': 109,
+  /** The miniboss of the wells that overflow. */
+  studnik: 120,
   firebird: 53,
   chernobog: 54,
+  treasurer: 121,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
@@ -230,7 +246,10 @@ export interface EntityState {
   kind: Kind;
   x: number;
   y: number;
-  /** The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. */
+  /**
+   * The part of the full HP that is left, 0 to 1. Always 1 for players, whose HP is secret. The dead
+   * are not sent, so a monster with 0 is one that gets away.
+   */
   health: number;
   /** Only players have one. */
   class?: ClassId;
@@ -283,9 +302,36 @@ export interface Death {
   lost: Losses;
   /** What is left. */
   left: Losses;
+  /** Who waits for revenge now, if the killer does. */
+  nemesis: Pick<Nemesis, 'name' | 'kills'> | null;
+}
+
+/** A boss in its rite or spent after one, see `Rite`. */
+export interface RiteState {
+  /** The ID of the boss. */
+  boss: number;
+  /** The index of the phase that the rite belongs to. */
+  phase: number;
+  /** Whether nobody can hurt the boss. Otherwise it is spent and takes more damage. */
+  isWarded: boolean;
+  /** Ticks until that is over. */
+  left: number;
 }
 
 /** The state after one server tick. */
+/** What a player should know before going farther down, or up. */
+export interface DescentState {
+  depth: number;
+  /** Everything that works on this level. */
+  curses: readonly CurseId[];
+  /** Whether the boss is dead, so that there is a way down and the reward can be taken away. */
+  isCleared: boolean;
+  /** The portals that lead down and what each adds to the curses, if anything is left to add. */
+  ways: { portal: number; curse: CurseId | null }[];
+  /** The IDs of what the player gets on the way out. Dying or leaving too early costs half of it. */
+  reward: readonly string[];
+}
+
 export interface Snapshot {
   t: 'snapshot';
   tick: number;
@@ -352,10 +398,22 @@ export type ServerMessage =
   | { t: 'quests'; quests: readonly QuestState[] }
   /** How many coins the account has. Sent like `inventory`. */
   | { t: 'coins'; coins: number }
+  /** What the account has bought once and for all, as IDs in `WARES`. Sent like `inventory`. */
+  | { t: 'unlocks'; unlocks: readonly string[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
+  /**
+   * The nemesis that waits for the player in the Outlands, and all those near the player. Sent like
+   * `inventory`. It becomes null only through revenge.
+   */
+  | { t: 'nemesis'; own: Nemesis | null; near: CrownedState[] }
   /** All open portals near the player. Sent only when that changes. */
   | { t: 'portals'; portals: PortalState[] }
+  /**
+   * How deep the player is below a dungeon that has levels below it. Sent on entering and after
+   * every change.
+   */
+  | ({ t: 'descent' } & DescentState)
   /**
    * The tiles of all chests in lairs that are open. The others are closed. Sent only when that
    * changes, and after `entered` if any is open.
@@ -363,6 +421,11 @@ export type ServerMessage =
   | { t: 'chests'; open: Vector[] }
   /** Tiles that have changed since `entered`, such as the gate of an arena or a flooded floor. */
   | { t: 'tiles'; tiles: TileChange[] }
+  /**
+   * The nearest well that overflows, or null without one. Sent when it reaches another stage, and
+   * when the player comes near or goes away.
+   */
+  | { t: 'overflow'; well: OverflowState | null }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** A wave spreads from here right now, see `WAVE`. */
@@ -387,10 +450,14 @@ export type ServerMessage =
       /** Whether the next attack is a fan, see `fanOf`. */
       fans: boolean;
     }
+  /** The boss here begins a rite, is spent, or fights again. Sent only when that changes. */
+  | { t: 'rite'; rite: RiteState | null }
+  /** Everything that ails the player and for how many ticks. Sent only when one comes or ends. */
+  | { t: 'afflictions'; afflictions: { id: Affliction; left: number }[] }
   /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
   | { t: 'streak'; kills: number }
-  /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
-  | { t: 'players'; players: NamedPlayer[] }
+  /** Everyone in the instance, including the player. Sent whenever someone comes, goes or changes clothes. */
+  | { t: 'players'; players: (NamedPlayer & { dye: Dye | null })[] }
   /**
    * The rest of the player's party, who invites the player, and the IDs of those the player has
    * invited. Sent a few times per second while there is any of that, and once when it is over.
@@ -419,6 +486,8 @@ const CLIENT = {
   drinkElixir: 18,
   swapDrop: 19,
   claimQuest: 30,
+  buy: 44,
+  wear: 45,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -441,6 +510,8 @@ const CLIENT_PAYLOAD = {
   drinkElixir: 1,
   swapDrop: 5,
   claimQuest: 1,
+  buy: 1,
+  wear: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -465,8 +536,17 @@ const SERVER = {
   strikes: 18,
   feat: 20,
   coins: 31,
+  overflow: 40,
   streak: 32,
+  descent: 43,
+  nemesis: 41,
+  unlocks: 44,
+  rite: 50,
+  afflictions: 51,
 } as const;
+
+const packDye = (dye: Dye | null) => (dye ? DYES.indexOf(dye) : NO_DYE);
+const unpackDye = (index: number) => DYES[index] ?? null;
 
 function frame(type: number, payloadBytes = 0) {
   const view = new DataView(new ArrayBuffer(1 + payloadBytes));
@@ -532,6 +612,11 @@ class Writer {
     this.u16(value >>> 16);
     this.u16(value);
   }
+  f64(value: number) {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, value);
+    this.bytes.push(...new Uint8Array(view.buffer));
+  }
   /** Only ASCII characters. */
   text(value: string) {
     this.u8(value.length);
@@ -561,6 +646,7 @@ class Reader {
   u8 = () => this.view.getUint8(this.at++);
   u16 = () => this.view.getUint16((this.at += 2) - 2);
   u32 = () => this.view.getUint32((this.at += 4) - 4);
+  f64 = () => this.view.getFloat64((this.at += 8) - 8);
   text = () => String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
   player = (): NamedPlayer => ({ id: this.u32(), name: this.text() });
   list = <T>(read: () => T): T[] => Array.from({ length: this.u8() }, read);
@@ -631,6 +717,8 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   }
   if (message.t === 'dropItem' || message.t === 'drinkElixir') view.setUint8(1, message.position);
   if (message.t === 'claimQuest') view.setUint8(1, message.quest);
+  if (message.t === 'buy') view.setUint8(1, message.ware);
+  if (message.t === 'wear') view.setUint8(1, packDye(message.dye));
   return new Uint8Array(view.buffer);
 }
 
@@ -684,6 +772,9 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.leaveParty && data.length === 1) return { t: 'leaveParty' };
   if (type === CLIENT.claimQuest && data.length === 2)
     return { t: 'claimQuest', quest: view.getUint8(1) };
+  if (type === CLIENT.buy && data.length === 2) return { t: 'buy', ware: view.getUint8(1) };
+  if (type === CLIENT.wear && data.length === 2)
+    return { t: 'wear', dye: unpackDye(view.getUint8(1)) };
   return null;
 }
 
@@ -711,10 +802,18 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
     }
     case 'fired': {
       const { look, motion, mirrored, piercing, hostile, x, y, angle, speed, range } = message.shot;
+      const { affliction } = message.shot;
       view = frame(type, FIRED_BYTES);
       view.setUint32(1, message.tick);
       view.setUint8(5, look);
-      view.setUint8(6, Number(piercing) | (Number(hostile) << 1) | (Number(mirrored) << 2));
+      // Bits 3 to 5 are the number of the affliction, or 0.
+      view.setUint8(
+        6,
+        Number(piercing) |
+          (Number(hostile) << 1) |
+          (Number(mirrored) << 2) |
+          ((affliction ? AFFLICTIONS.indexOf(affliction) + 1 : 0) << 3),
+      );
       view.setUint16(7, Math.round(x * POSITION_STEPS));
       view.setUint16(9, Math.round(y * POSITION_STEPS));
       view.setUint16(11, packAngle(angle));
@@ -765,6 +864,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'overflow': {
+      const { well } = message;
+      view = frame(type, well ? OVERFLOW_BYTES : 0);
+      if (!well) break;
+      view.setUint16(1, packPosition(well.x));
+      view.setUint16(3, packPosition(well.y));
+      view.setUint8(5, well.stage);
+      break;
+    }
     case 'struck':
       view = frame(type, message.monsters.length * 4);
       message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
@@ -798,14 +906,38 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     }
     case 'died': {
-      const { killer, lost, left } = message;
-      view = frame(type, DIED_BYTES);
-      view.setUint8(1, killer?.kind ?? NO_KILLER);
-      view.setUint8(2, killer?.level ?? 0);
-      view.setFloat64(3, lost.points);
-      view.setFloat64(11, left.points);
-      view.setUint8(19, lost.luck);
-      view.setUint8(20, left.luck);
+      const { killer, lost, left, nemesis } = message;
+      const to = new Writer();
+      to.u8(killer?.kind ?? NO_KILLER);
+      to.u8(killer?.level ?? 0);
+      to.f64(lost.points);
+      to.f64(left.points);
+      to.u8(lost.luck);
+      to.u8(left.luck);
+      to.list(nemesis ? [nemesis] : [], ({ name, kills }) => {
+        to.text(name);
+        to.u16(kills);
+      });
+      view = to.frame(type);
+      break;
+    }
+    case 'nemesis': {
+      const to = new Writer();
+      to.list(message.own ? [message.own] : [], ({ name, kind, level, x, y, kills, stake }) => {
+        to.text(name);
+        to.u8(kind);
+        to.u8(level);
+        to.u16(packPosition(x));
+        to.u16(packPosition(y));
+        to.u16(kills);
+        to.f64(stake.points);
+        to.u16(stake.luck);
+      });
+      to.list(message.near, ({ id, name, isOwn }) => {
+        to.player({ id, name });
+        to.u8(Number(isOwn));
+      });
+      view = to.frame(type);
       break;
     }
     case 'status':
@@ -833,14 +965,57 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'unlocks': {
+      const to = new Writer();
+      to.list(
+        WARES.filter(({ id }) => message.unlocks.includes(id)),
+        (ware) => to.u8(WARES.indexOf(ware)),
+      );
+      view = to.frame(type);
+      break;
+    }
     case 'coins':
       view = frame(type, 4);
       view.setUint32(1, message.coins);
       break;
+    case 'rite': {
+      const to = new Writer();
+      const { rite } = message;
+      if (rite) {
+        to.u32(rite.boss);
+        to.u8(rite.phase);
+        to.u8(Number(rite.isWarded));
+        to.u16(rite.left);
+      }
+      view = to.frame(type);
+      break;
+    }
+    case 'afflictions': {
+      const to = new Writer();
+      to.list(message.afflictions, ({ id, left }) => {
+        to.u8(AFFLICTIONS.indexOf(id));
+        to.u16(left);
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'streak':
       view = frame(type, 2);
       view.setUint16(1, Math.min(0xffff, message.kills));
       break;
+    case 'descent': {
+      const to = new Writer();
+      to.u8(message.depth);
+      to.list(message.curses, (curse) => to.u8(CURSE_IDS.indexOf(curse)));
+      to.u8(Number(message.isCleared));
+      to.list(message.ways, ({ portal, curse }) => {
+        to.u32(portal);
+        to.u8(curse ? CURSE_IDS.indexOf(curse) : NO_CURSE);
+      });
+      to.list(message.reward, (id) => to.text(id));
+      view = to.frame(type);
+      break;
+    }
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
@@ -850,7 +1025,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     case 'players': {
       const to = new Writer();
-      to.list(message.players, (player) => to.player(player));
+      to.list(message.players, (player) => {
+        to.player(player);
+        to.u8(packDye(player.dye));
+      });
       view = to.frame(type);
       break;
     }
@@ -917,7 +1095,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         location: view.getUint8(10) as Location,
         tiles: unpackTiles(data.subarray(1 + ENTERED_BYTES), view.getUint16(5) * view.getUint16(7)),
       };
-    case SERVER.fired:
+    case SERVER.fired: {
+      const affliction = AFFLICTIONS[((view.getUint8(6) >> 3) & 7) - 1];
       return {
         t: 'fired',
         tick: view.getUint32(1),
@@ -933,8 +1112,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           angle: unpackAngle(view.getUint16(11)),
           speed: view.getUint16(13) / POSITION_STEPS,
           range: view.getUint16(15) / POSITION_STEPS,
+          ...(affliction && { affliction }),
         },
       };
+    }
     case SERVER.effects: {
       const effects: EffectState[] = [];
       for (let at = 1; at < data.length; at += EFFECT_BYTES)
@@ -985,6 +1166,12 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         x: view.getUint16(1) / POSITION_STEPS,
         y: view.getUint16(3) / POSITION_STEPS,
       };
+    case SERVER.overflow: {
+      if (data.length === 1) return { t: 'overflow', well: null };
+      const x = view.getUint16(1) / POSITION_STEPS;
+      const y = view.getUint16(3) / POSITION_STEPS;
+      return { t: 'overflow', well: { x, y, stage: view.getUint8(5) as OverflowStage } };
+    }
     case SERVER.strikes: {
       const from = new Reader(view);
       return {
@@ -1008,12 +1195,35 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     }
     case SERVER.died: {
-      const kind = view.getUint8(1);
+      const from = new Reader(view);
+      const kind = from.u8();
+      const level = from.u8();
+      const [lostPoints, leftPoints] = [from.f64(), from.f64()];
+      const [lostLuck, leftLuck] = [from.u8(), from.u8()];
+      const [nemesis = null] = from.list(() => ({ name: from.text(), kills: from.u16() }));
       return {
         t: 'died',
-        killer: kind === NO_KILLER ? null : { kind: kind as MonsterKind, level: view.getUint8(2) },
-        lost: { points: view.getFloat64(3), luck: view.getUint8(19) },
-        left: { points: view.getFloat64(11), luck: view.getUint8(20) },
+        killer: kind === NO_KILLER ? null : { kind: kind as MonsterKind, level },
+        lost: { points: lostPoints, luck: lostLuck },
+        left: { points: leftPoints, luck: leftLuck },
+        nemesis,
+      };
+    }
+    case SERVER.nemesis: {
+      const from = new Reader(view);
+      const [own = null] = from.list(() => ({
+        name: from.text(),
+        kind: from.u8() as MonsterKind,
+        level: from.u8(),
+        x: from.u16() / POSITION_STEPS,
+        y: from.u16() / POSITION_STEPS,
+        kills: from.u16(),
+        stake: { points: from.f64(), luck: from.u16() },
+      }));
+      return {
+        t: 'nemesis',
+        own,
+        near: from.list(() => ({ ...from.player(), isOwn: from.u8() === 1 })),
       };
     }
     case SERVER.status:
@@ -1044,10 +1254,43 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         t: 'elixirs',
         elixirs: Object.fromEntries(ELIXIR_STATS.map((stat, i) => [stat, view.getUint8(1 + i)])),
       };
+    case SERVER.unlocks: {
+      const from = new Reader(view);
+      return { t: 'unlocks', unlocks: from.list(() => WARES[from.u8()]?.id ?? '') };
+    }
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
+    case SERVER.rite: {
+      if (data.length === 1) return { t: 'rite', rite: null };
+      const from = new Reader(view);
+      const rite = {
+        boss: from.u32(),
+        phase: from.u8(),
+        isWarded: from.u8() === 1,
+        left: from.u16(),
+      };
+      return { t: 'rite', rite };
+    }
+    case SERVER.afflictions: {
+      const from = new Reader(view);
+      return {
+        t: 'afflictions',
+        afflictions: from.list(() => ({ id: AFFLICTIONS[from.u8()] ?? 'chill', left: from.u16() })),
+      };
+    }
     case SERVER.streak:
       return { t: 'streak', kills: view.getUint16(1) };
+    case SERVER.descent: {
+      const from = new Reader(view);
+      return {
+        t: 'descent',
+        depth: from.u8(),
+        curses: from.list(() => CURSE_IDS[from.u8()] ?? CURSE_IDS[0]),
+        isCleared: from.u8() === 1,
+        ways: from.list(() => ({ portal: from.u32(), curse: CURSE_IDS[from.u8()] ?? null })),
+        reward: from.list(from.text),
+      };
+    }
     case SERVER.drops:
       return {
         t: 'drops',
@@ -1059,7 +1302,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.players: {
       const from = new Reader(view);
-      return { t: 'players', players: from.list(from.player) };
+      return {
+        t: 'players',
+        players: from.list(() => ({ ...from.player(), dye: unpackDye(from.u8()) })),
+      };
     }
     case SERVER.party: {
       const from = new Reader(view);

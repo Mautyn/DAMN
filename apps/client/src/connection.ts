@@ -7,6 +7,7 @@ import {
   encodeClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type Dye,
   type PotionKind,
   type ServerMessage,
   type Vector,
@@ -32,7 +33,10 @@ export type WorldMessage = Extract<
       | 'fired'
       | 'struck'
       | 'effects'
+      | 'rite'
+      | 'afflictions'
       | 'wave'
+      | 'overflow'
       | 'strikes'
       | 'feat'
       | 'status'
@@ -41,8 +45,11 @@ export type WorldMessage = Extract<
       | 'quests'
       | 'coins'
       | 'streak'
+      | 'nemesis'
+      | 'unlocks'
       | 'drops'
       | 'portals'
+      | 'descent'
       | 'chests'
       | 'tiles'
       | 'players'
@@ -117,12 +124,18 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'quests':
         case 'coins':
         case 'streak':
+        case 'nemesis':
+        case 'unlocks':
+        case 'rite':
+        case 'afflictions':
         case 'drops':
         case 'portals':
+        case 'descent':
         case 'chests':
         case 'tiles':
         case 'effects':
         case 'wave':
+        case 'overflow':
         case 'strikes':
         case 'feat':
         case 'status':
@@ -185,6 +198,12 @@ export function connect({ onState, onWorld }: Handlers) {
       if (entered) send({ t: 'move', x, y });
     },
     /** Collects the reward for the mission in this place of the list. */
+    buy(ware: number) {
+      if (entered) send({ t: 'buy', ware });
+    },
+    wear(dye: Dye | null) {
+      if (entered) send({ t: 'wear', dye });
+    },
     claimQuest(quest: number) {
       if (entered) send({ t: 'claimQuest', quest });
     },

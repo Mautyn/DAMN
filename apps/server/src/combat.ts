@@ -1,9 +1,11 @@
 import {
+  CURSED_SHARE,
   damageOfEquipment,
   equippedStats,
   fireRate,
   fireRateOf,
   FLOOD_DAMAGE,
+  FRAILTY,
   gainXp,
   healOnHitsOf,
   healOnKillOf,
@@ -14,6 +16,7 @@ import {
   monsterDamage,
   monsterDefence,
   monsterXp,
+  nemesisDamage,
   playerDamage,
   powerOf,
   reduceDamage,
@@ -23,12 +26,14 @@ import {
   monsterPoints,
   pointsBonus,
   rewardShare,
+  rollCoins,
   TICKS_PER_SECOND,
   xpShare,
   type Volley,
 } from '@damn/shared';
+import { grantCoins } from './coins.js';
 import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
-import { damageTakenBy, type Monster } from './monsters.js';
+import { damageTakenBy, leastHp, type Monster } from './monsters.js';
 import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -55,7 +60,8 @@ export const damageBy = (player: Player, base: number, tier: number) =>
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
     ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
-    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon);
+    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon) *
+      (shooter.crown ? nemesisDamage(shooter.crown.kills) : 1);
 
 /** How long a player counts as fighting after the last hit on either side. */
 export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
@@ -65,8 +71,11 @@ export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   if (isPlayer) target.combat = COMBAT_TICKS;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
-  const share = isPlayer ? damageTaken(target) : damageTakenBy(target);
-  target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
+  const share = isPlayer
+    ? damageTaken(target) * (target.curses.includes('frailty') ? FRAILTY : 1)
+    : damageTakenBy(target);
+  const least = isPlayer ? 0 : Math.min(target.hp, leastHp(target));
+  target.hp = Math.max(least, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;
   return target.hp === 0;
@@ -82,18 +91,26 @@ export function heal(player: Player) {
 /** Runs one tick of regaining HP and mana. */
 export function regenerate(player: Player) {
   const { hp, mana } = playerStats(player);
-  const rate = REGENERATION * regenerationOf(player.equipment);
+  const { curses } = player;
+  const rate = curses.includes('open-wounds') ? 0 : REGENERATION * regenerationOf(player.equipment);
+  const manaRate = MANA_REGENERATION * (curses.includes('silence') ? CURSED_SHARE : 1);
   player.hp = Math.min(hp, player.hp + (hp * rate) / TICKS_PER_SECOND);
-  player.mana = Math.min(mana, player.mana + (mana * MANA_REGENERATION) / TICKS_PER_SECOND);
+  player.mana = Math.min(mana, player.mana + (mana * manaRate) / TICKS_PER_SECOND);
 }
 
-/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
-export function drown(player: Player) {
+/**
+ * Takes away what one tick costs that takes this part of the full HP each second. Returns whether
+ * the player has none left.
+ */
+export function wither(player: Player, share: number) {
   player.combat = COMBAT_TICKS;
-  const damage = (playerStats(player).hp * FLOOD_DAMAGE) / TICKS_PER_SECOND;
+  const damage = (playerStats(player).hp * share) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;
 }
+
+/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
+export const drown = (player: Player) => wither(player, FLOOD_DAMAGE);
 
 /** Counts a hit of a player on a monster, for the bonus that heals every few hits. */
 export function countHit(player: Player) {
@@ -113,7 +130,7 @@ function restore(player: Player, health: number, power = 0) {
   player.mana = Math.min(mana, player.mana + mana * power);
 }
 
-/** Gives a player the full, unshared XP and points for a monster, and luck for a boss. */
+/** Gives a player the full, unshared XP, points and coins for a monster, and luck for a boss. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress, equipment } = player;
   restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
@@ -127,6 +144,7 @@ export function rewardKill(player: Player, monster: Monster) {
   const share = rewardShare(progress.level, monster.level);
   progress.points +=
     monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
+  grantCoins(player, rollCoins({ rank: monster.species.rank, level: monster.level }, share));
   countKill(player);
   const xp = monsterXp(monster.level) * xpShare(monster.species) * share * streakOf(player).xp;
   // A new level heals.

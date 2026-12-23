@@ -1,3 +1,4 @@
+import { degrees, DROPLET, fan, ring } from './attacks.js';
 import type { SetId } from './itemModels.js';
 import { HIT_RADIUS, Look, Motion, type Volley } from './projectile.js';
 import { Kind } from './protocol.js';
@@ -15,6 +16,8 @@ export interface Attack extends Volley {
    * where it stops. This is the damage to whoever is in the way.
    */
   charge?: number;
+  /** Fired where each of these projectiles ends without hitting anyone. Only in rites. */
+  bursts?: Attack;
 }
 
 /** Seconds for which the lane of a charge can be seen before it, enough to walk out of it. */
@@ -26,10 +29,11 @@ export const CHARGE_WIDTH = 1.4;
 
 /**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
- * a group, a miniboss lives in a lair, and a mighty monster walks alone in the hardest zone.
+ * a group, a miniboss lives in a lair or in a well that overflows, and a mighty monster walks alone
+ * in the hardest zone. A runaway never fights, see `treasurer.ts` of the server.
  */
 export type MonsterRank =
-  'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty';
+  'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty' | 'runaway';
 
 /** How hard a boss or a miniboss is among all of them. Decides which elixirs it drops. */
 export type Difficulty = 'easy' | 'hard' | 'deadly';
@@ -102,7 +106,7 @@ export interface Species {
   leash: number;
   /** How far from the player it likes to fight. */
   distance: number;
-  /** Attacks in the order they come, over and over. */
+  /** Attacks in the order they come, over and over. Only a runaway has none. */
   pattern: Attack[];
   /** What comes instead of `pattern` later in the fight, the one with the least HP last. */
   phases?: Phase[];
@@ -152,31 +156,6 @@ const BOSS = {
   leash: 24,
 } as const;
 
-const DROPLET: Attack = {
-  look: Look.droplet,
-  speed: 7,
-  range: 7,
-  piercing: false,
-  hostile: true,
-  damage: 12,
-  projectiles: 1,
-  spread: 0,
-  pause: 0.9,
-};
-
-/** A fan of projectiles with this angle between neighbours. */
-const fan = (projectiles: number, spread: number, changes: Partial<Attack> = {}): Attack => ({
-  ...DROPLET,
-  projectiles,
-  spread,
-  ...changes,
-});
-/** Projectiles in all directions. */
-const ring = (projectiles: number, changes: Partial<Attack> = {}) =>
-  fan(projectiles, (2 * Math.PI) / projectiles, { speed: 5, pause: 2, ...changes });
-
-/** A turn of this many degrees. */
-const degrees = (angle: number) => (angle * Math.PI) / 180;
 /** Arms that turn a little with every attack, and then a pause to breathe. */
 const spiral = (arms: number, steps: number, step: number, changes: Partial<Attack> = {}) =>
   Array.from({ length: steps }, (_, i) =>
@@ -319,6 +298,18 @@ export const MONSTER_NAMES: ReadonlyMap<Kind, MonsterName> = new Map(
 
 /** Before `quicken` makes them faster. */
 const DESIGNED: Record<MonsterKind, Species> = {
+  // Everywhere in the Outlands
+  /** Sneaks up to a player and then runs away with his sack. This is the speed of sneaking. */
+  [Kind.treasurer]: {
+    ...DEFAULTS,
+    rank: 'runaway',
+    hp: 200,
+    speed: 5,
+    detection: 7,
+    distance: 0,
+    pattern: [],
+  },
+
   // Meadows
   [Kind.drowner]: {
     ...DEFAULTS,
@@ -1475,6 +1466,46 @@ const DESIGNED: Record<MonsterKind, Species> = {
           }),
           fan(3, 0.3, { damage: 10, look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
           ...spiral(5, 10, 9, { damage: 10, look: Look.eye }),
+        ],
+      },
+    ],
+  },
+
+  // The wells that overflow
+  /** The old man of the wells. Splashes, then turns the water around him, then lets it all out. */
+  [Kind.studnik]: {
+    ...MINIBOSS,
+    // What he drops is as good as in the lairs of the zone, see `kill` in world.ts.
+    difficulty: 'hard',
+    hp: 1100,
+    speed: 4,
+    distance: 4,
+    // Follows farther than those who guard a building.
+    giveUp: 18,
+    leash: 18,
+    pattern: [
+      fan(5, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 12, pause: 0.9 }),
+      fan(4, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 12, pause: 0.9 }),
+      ring(12, { look: Look.bubble, motion: Motion.settle, range: 9, damage: 12, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.65,
+        stands: true,
+        pattern: [
+          ...spiral(3, 12, 13, { look: Look.droplet, damage: 12 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 12, pause: 1.4 }),
+          ...spiral(3, 12, -13, { look: Look.droplet, damage: 12 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 12, pause: 1.4 }),
+        ],
+      },
+      {
+        below: 0.3,
+        pattern: [
+          holedRing(0, { look: Look.bubble, damage: 12, pause: 0.8 }),
+          holedRing(40, { look: Look.bubble, damage: 12, pause: 0.8 }),
+          holedRing(-40, { look: Look.bubble, damage: 12, pause: 1.1 }),
+          ...burst(fan(3, 0.35, { look: Look.droplet, speed: 9, range: 9, damage: 12 }), 3, 1.3),
         ],
       },
     ],

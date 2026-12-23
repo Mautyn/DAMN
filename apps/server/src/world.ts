@@ -1,10 +1,14 @@
 import {
+  below,
+  canBeNemesis,
+  crownKiller,
   DUNGEON_CAPACITY,
   dungeonOpenedBy,
   MONSTERS,
   secretOf,
   touchableAt,
   DUNGEONS,
+  feetOf,
   Flight,
   hitRadius,
   isDungeon,
@@ -16,15 +20,24 @@ import {
   PORTAL_TICKS,
   TICKS_PER_SECOND,
   volley,
+  riches,
   stride,
+  topOf,
+  type WayDown,
   weaponOf,
   zoneAt,
+  type Attack,
   type Carriable,
   type ClassId,
+  type CurseId,
+  type CrownedState,
   type Death,
+  type Descent,
+  type DescentState,
   type Elixirs,
   type EntityState,
   type Equipment,
+  type Losses,
   type Potion,
   type PortalState,
   type Progress,
@@ -35,6 +48,7 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
+import { afflict, afflictionsOf, suffer, type Afflictions } from './afflictions.js';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
   COMBAT_TICKS,
@@ -48,6 +62,7 @@ import {
   shotsPerTick,
   speedOf,
 } from './combat.js';
+import { grantCoins } from './coins.js';
 import { generateDungeon, type DungeonPlan, type SecretRoom } from './dungeon.js';
 import {
   attackOf,
@@ -61,28 +76,36 @@ import {
 } from './effects.js';
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
-import { isMiniboss, Lairs, type Cleared } from './lairs.js';
+import { isMiniboss, LAIRS, Lairs, NO_CHESTS, type Cleared } from './lairs.js';
 import {
   addDrop,
+  addReward,
   CHEST_ROLLS,
   expireDrops,
+  halve,
   rollBossElixirs,
   rollElixir,
   rollLoot,
   rollPotion,
+  rollSpill,
+  SACK,
+  groatsAt,
   SECRET_ROLLS,
   type Drop,
 } from './loot.js';
 import {
   act,
   createMonster,
+  lastBreath,
   provoke,
   recover,
   RESPAWN_TICKS,
   type Monster,
   type Spawn,
 } from './monsters.js';
+import { Nemeses } from './nemesis.js';
 import { createOutlands } from './outlands.js';
+import { firstCalm, Overflows } from './overflow.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
 import { noStreak, passStreak, tellStreak, type Streak } from './streak.js';
@@ -91,6 +114,7 @@ import { createMootHall } from './mootHall.js';
 import { countForQuests } from './quests.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions, type Passage } from './travel.js';
+import { randomPause, Treasurers } from './treasurer.js';
 import { createVault } from './vault.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
@@ -148,6 +172,7 @@ export interface Player extends EntityState {
   /** Hits on monsters since the last one that healed, see `countHit`. */
   hits: number;
   item: ItemState;
+  afflictions: Afflictions;
   streak: Streak;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
@@ -155,6 +180,8 @@ export interface Player extends EntityState {
   progress: Progress;
   /** The coins of the rest of its account, a copy of what is in the database. */
   otherCoins: number;
+  /** What the rest of its account has bought once and for all, a copy like `otherCoins`. */
+  otherUnlocks: readonly string[];
   /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
   isDead: boolean;
   /** What the client still has to be told about the last death. */
@@ -163,8 +190,19 @@ export interface Player extends EntityState {
   combat: number;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
+  /** Ticks in the Outlands until a treasurer comes to this player. */
+  untilTreasurer: number;
+  /** Ticks of walking or fighting in the Outlands until a well overflows near it. */
+  calm: number;
   /** Where a player in a dungeon came from and goes back to. */
   origin: Origin | null;
+  /** What works on it in the dungeon where it is. */
+  curses: readonly CurseId[];
+  /**
+   * What the bosses of a dungeon with others below it have left for it. It gets that on leaving
+   * them after the death of a boss, and only half of it by dying or by leaving earlier.
+   */
+  reward: readonly Carriable[];
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
   mustSave: boolean;
 }
@@ -187,6 +225,8 @@ export class Portal implements PortalState {
     readonly y: number,
     /** The tick at which it closes. */
     readonly closes: number,
+    /** The level it leads to, for a way deeper down. */
+    readonly descent?: Descent,
   ) {}
 
   get isFull() {
@@ -205,7 +245,12 @@ interface Projectile {
   hit: Set<Player | Monster>;
   /** What its first kill gives to the shooter, if anything. */
   prize?: Prize | undefined;
+  /** What it turns into where it ends without a hit. */
+  bursts?: Attack | undefined;
 }
+
+/** How far from a wall a projectile that hit it bursts, in tiles, so that the pieces can fly. */
+const WALL_MARGIN = 0.2;
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
 
@@ -228,22 +273,37 @@ export class Instance {
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
   private readonly lairs: Lairs;
+  private readonly nemeses: Nemeses;
+  /** Only in the Outlands. */
+  private readonly treasurers: Treasurers | null = null;
+  /** Only where wells can overflow, see `allowOverflows`. */
+  private overflows: Overflows | null = null;
+  /** The open chests of lairs and those of wells. A new list after every change. */
+  private chests = { ofLairs: NO_CHESTS, ofWells: NO_CHESTS, all: NO_CHESTS };
   /** The tiles that differ from the map the players got. */
   readonly changes: Changes;
   /** One for every boss that players can get to. */
   private readonly fights: BossFight[] = [];
   /** What nobody has found yet. */
   private secret: SecretRoom | null;
+  /** The boss that guards the way down, and the fight with it. Null without such a way. */
+  private readonly guardian: { boss: Monster; fight: BossFight } | null = null;
+  /** The portals to the levels below, once they are open. */
+  private readonly waysDown: DescentState['ways'] = [];
+  /** Whether the guardian is dead, so that players leave with their rewards. */
+  isCleared = false;
 
   constructor(
     private readonly nextId: () => number,
     readonly map: TileMap,
-    homes: Spawn[],
+    private readonly homes: Spawn[],
     readonly location: Location = Location.outlands,
     private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
     /** Lairs cleared in an earlier copy. */
     cleared?: Cleared,
     dungeon?: Pick<DungeonPlan, 'arena' | 'secret'>,
+    /** Only in the dungeons with others below them. */
+    readonly descent: Descent | null = null,
   ) {
     this.changes = new Changes(map);
     this.lairs = new Lairs(cleared);
@@ -253,6 +313,23 @@ export class Instance {
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
     });
+    this.nemeses = new Nemeses({
+      map,
+      players: this.players,
+      monsters: this.monsters,
+      nextId,
+      appear: (monster) => this.appear(monster),
+    });
+    if (location === Location.outlands)
+      this.treasurers = new Treasurers(map, start, {
+        players: this.players,
+        appear: (home) => {
+          const monster = createMonster(this.nextId(), home);
+          this.appear(monster);
+          return monster;
+        },
+        vanish: (monster) => this.monsters.delete(monster),
+      });
     const groups = new Map<number, Set<Monster>>();
     for (const home of homes) {
       if (home.lair && this.lairs.cleared.has(home.lair)) continue;
@@ -261,20 +338,44 @@ export class Instance {
       this.monsters.add(createMonster(this.nextId(), home, group));
     }
     const boss = [...this.monsters].find(({ home }) => home.isBoss);
-    if (dungeon && boss) this.prepareFight(dungeon.arena, boss);
+    if (dungeon && boss) {
+      const fight = this.prepareFight(dungeon.arena, boss);
+      if (descent) this.guardian = { boss, fight };
+    }
     this.secret = dungeon?.secret ?? null;
   }
 
+  /** From now on wells overflow near the players here. */
+  allowOverflows() {
+    this.overflows = new Overflows({
+      map: this.map,
+      changes: this.changes,
+      start: this.start,
+      homes: this.homes,
+      players: this.players,
+      monsters: this.monsters,
+      portals: this.portals,
+      nextId: this.nextId,
+      appear: (monster) => this.appear(monster),
+    });
+    return this.overflows;
+  }
+
+  /** The nearest well that overflows and that this player knows of. */
+  overflowNear(player: Player) {
+    return this.overflows?.near(player) ?? null;
+  }
+
   private prepareFight(arena: Arena, boss: Monster) {
-    this.fights.push(
-      new BossFight(arena, boss, this.changes, {
-        players: this.players,
-        monsters: this.monsters,
-        nextId: this.nextId,
-        kill: (player, killer) => this.die(player, killer),
-        erupt: (at, attack) => this.fire(boss, attack, attack.turn ?? 0, 1, at),
-      }),
-    );
+    const fight = new BossFight(arena, boss, this.changes, {
+      players: this.players,
+      monsters: this.monsters,
+      nextId: this.nextId,
+      kill: (player, killer) => this.die(player, killer),
+      fire: (at, attack, angle) => this.fire(boss, attack, angle, 1, at),
+    });
+    this.fights.push(fight);
+    return fight;
   }
 
   /** Touches an object next to this point that a secret needs. The last one opens it. */
@@ -340,6 +441,7 @@ export class Instance {
     for (const home of this.lairs.returning(this.ticks, this.players))
       this.appear(createMonster(this.nextId(), home));
     for (const portal of this.portals) if (portal.closes <= this.ticks) this.portals.delete(portal);
+    if (this.location === Location.outlands) this.nemeses.tick(this.ticks);
     this.moveProjectiles();
     for (const player of this.players) {
       expireDrops(player, this.ticks);
@@ -366,8 +468,11 @@ export class Instance {
       } while (player.queue.length > 1 && player.allowance >= 1);
       collectPotions(player);
       this.effects.act(player);
+      const killer = suffer(player);
+      if (killer) this.die(player, killer);
     }
     this.effects.tick();
+    this.treasurers?.tick();
     const surroundings = new Surroundings(this.players, AWAKE_REACH);
     const isAnyoneHidden = [...this.players].some(isHidden);
     for (const monster of this.monsters) {
@@ -383,11 +488,16 @@ export class Instance {
         (seen, fight) => fight.targets(monster, seen),
         visible ?? NOBODY,
       );
+      if (monster.species.rank === 'runaway') {
+        this.treasurers?.act(monster, targets);
+        continue;
+      }
       const attack = act(monster, this.map, targets);
       if (monster.target?.kind === Kind.player) (monster.target as Player).combat = COMBAT_TICKS;
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
     for (const fight of this.fights) fight.tick();
+    this.overflows?.tick();
     this.monsterGrid = null;
   }
 
@@ -415,7 +525,7 @@ export class Instance {
   /** Fires from where the shooter stands, unless told otherwise. */
   private fire(
     shooter: Player | Monster,
-    fired: Volley,
+    fired: Volley & Pick<Attack, 'bursts'>,
     angle: number,
     multiplier = 1,
     from: Vector = shooter,
@@ -424,7 +534,8 @@ export class Instance {
     const damage = damageOf(shooter, fired) * multiplier;
     for (const shot of volley(fired, from, angle)) {
       const flight = new Flight(this.map, shot);
-      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set(), prize });
+      const { bursts } = fired;
+      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set(), prize, bursts });
       const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };
       this.fired.push({ shooter, message });
     }
@@ -438,6 +549,7 @@ export class Instance {
     if (this.projectiles.size === 0) return;
     const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
+    const bursting: Projectile[] = [];
     for (const projectile of this.projectiles) {
       const { shooter, flight, damage, hit, prize } = projectile;
       const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
@@ -456,15 +568,30 @@ export class Instance {
         hit.add(target);
         this.hit(target, shooter, damage);
         if (prize && shooter.kind === Kind.player && target.hp <= 0) pay(shooter, prize);
+        const { affliction } = flight.shot;
+        if (affliction && target.kind === Kind.player && shooter.kind !== Kind.player)
+          afflict(target, affliction, shooter);
       }
-      if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
+      if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing)) {
         this.projectiles.delete(projectile);
+        if (projectile.bursts && hit.size === 0) bursting.push(projectile);
+      }
+    }
+    for (const { shooter, flight, bursts } of bursting) {
+      // The boss may have died in this very tick.
+      if (!bursts || !isAlive(shooter)) continue;
+      const end = Math.max(0, flight.length - WALL_MARGIN);
+      const heading = bursts.fixed ? 0 : flight.heading(end);
+      this.fire(shooter, bursts, heading + (bursts.turn ?? 0), 1, feetOf(flight.at(end)));
     }
   }
 
   /** The damage is before the defence of the target. */
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
+    // Nobody can hurt a treasurer who is already halfway down his hole.
+    if (!isAlive(target)) return;
     if (this.fights.some((fight) => fight.isOutOfReach(target, attacker))) return;
+    if (target.kind !== Kind.player && target.stance === 'warded') return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
       if (isDead) this.die(target, attacker.kind === Kind.player ? null : attacker);
@@ -478,7 +605,21 @@ export class Instance {
       else this.struck.set(attacker, new Set([target]));
     }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
+    this.spill(target);
     if (isDead) this.kill(target);
+  }
+
+  /** Leaves behind what this hit knocked out of the sack of a treasurer, for everyone who hurt him. */
+  private spill(monster: Monster) {
+    const pieces = this.treasurers?.spilled(monster) ?? 0;
+    for (const player of this.players) {
+      if (!monster.attackers.has(player)) continue;
+      const { class: classId, progress } = player;
+      grantCoins(player, pieces * groatsAt(monster.level, SACK.piece));
+      for (let i = 0; i < pieces; i++)
+        for (const item of rollSpill(monster.level, { class: classId, luck: progress.luck }))
+          this.drop(player, monster, item);
+    }
   }
 
   /** Brings a player here, to this point or the starting one. A safe place heals. */
@@ -488,6 +629,9 @@ export class Instance {
     // Nobody arrives dead, wherever the dead are sent.
     if (isSafe(this.location) || player.isDead) heal(player);
     player.isDead = false;
+    player.curses = this.descent?.curses ?? [];
+    // Every step down starts fresh, so that the curses decide how far someone gets.
+    if (this.descent?.depth) heal(player);
     forgetTold(player);
     player.streak.told = 0;
     this.players.add(player);
@@ -505,17 +649,40 @@ export class Instance {
     const { progress } = player;
     const lost = payForDeath(progress);
     progress.deaths++;
+    const nemesis = this.nemesisAfter(player, killer, lost);
+    if (nemesis) progress.nemesis = nemesis;
     player.death = {
       killer: killer && { kind: killer.kind, level: killer.level },
       lost,
       left: { points: progress.points, luck: progress.luck },
+      nemesis: nemesis && { name: nemesis.name, kills: nemesis.kills },
     };
     clearActions(player);
     for (const monster of this.monsters) if (monster.target === player) monster.target = null;
   }
 
+  /** Who waits for the revenge of a player killed right now. Null if this killer cannot. */
+  private nemesisAfter(player: Player, killer: Monster | null, lost: Losses) {
+    if (!killer || !canBeNemesis(killer.species.rank)) return null;
+    // A dungeon closes, so from there it follows the player out.
+    const place = this.location === Location.outlands ? killer.home : player.origin;
+    if (!place) return null;
+    const { kind, level } = killer;
+    const isSame = killer.crown?.owner === player;
+    const at = { kind, level, x: place.x, y: place.y };
+    return crownKiller(player.progress.nemesis, at, isSame, lost);
+  }
+
+  /** Call it when a player has left. */
+  forget(player: Player) {
+    this.players.delete(player);
+    this.nemeses.leave(player);
+  }
+
   private kill(monster: Monster) {
     this.monsters.delete(monster);
+    // Before the loot, because it restores luck.
+    const avenger = this.nemeses.bury(monster, this.ticks);
     monster.group.delete(monster);
     const { rank, difficulty } = monster.species;
     const isSecret = secretOf(this.location)?.boss === monster.kind;
@@ -523,40 +690,62 @@ export class Instance {
     const lord = isDungeon(this.location) && isSecret ? DUNGEONS[this.location].boss : monster.kind;
     const { set } = MONSTERS[lord];
     const { lair } = monster.home;
-    const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
+    const wellChest = this.overflows?.bury(monster) ?? null;
+    const chest = lair && isMiniboss(monster.home) ? lair.chest : wellChest;
+    const isGuardian = this.guardian?.boss === monster;
     const rolls = chest ? CHEST_ROLLS : isSecret ? SECRET_ROLLS : 1;
     const zone = this.zoneOf(monster);
+    // The miniboss of a well lives in every zone, so its elixirs are those of the lairs there.
+    const rating = wellChest ? MONSTERS[LAIRS[zone].miniboss].difficulty : difficulty;
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
       countForQuests(player, { kind: monster.kind, rank, zone });
       const { class: classId, progress } = player;
+      const source = player === avenger ? 'nemesis' : rank;
       const items: Carriable[] = Array.from({ length: rolls }, () =>
-        rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
+        rollLoot(
+          { rank: source, level: monster.level, set, riches: isGuardian ? this.riches : 1 },
+          { class: classId, luck: progress.luck },
+        ),
       ).flat();
-      if (difficulty) items.push(...rollBossElixirs(difficulty));
+      if (rating) items.push(...rollBossElixirs(rating));
+      if (rank === 'runaway') grantCoins(player, groatsAt(monster.level, SACK.rest));
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
-      const potion = rollPotion(rank);
+      const potion = rollPotion(source);
       // The loot of a miniboss lies in front of its chest. Items on one spot share a bag.
       const { x, y } = chest ? { x: chest.x + 0.5, y: chest.y + 1.9 } : monster;
-      for (const item of items) this.drop(player, { x, y }, item);
+      if (isGuardian) player.reward = addReward(player.reward, items);
+      else for (const item of items) this.drop(player, { x, y }, item);
       if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
     for (const fight of this.fights) fight.end(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
+    if (isGuardian) this.openWaysDown(monster);
+    if (this.descent?.curses.includes('last-breath') && !monster.home.isBoss) this.burst(monster);
     if (rank === 'elite') this.countElites();
+    // The next treasurer comes on his own.
+    if (rank === 'runaway') return;
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
-    else this.awaitRespawn(monster);
+    else if (!monster.crown?.isGuest && !monster.home.overflow) this.awaitRespawn(monster);
     const dungeon = dungeonOpenedBy(monster.kind, zone);
     if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
   }
 
+  /** What the curse of the last breath makes of the death of a monster. */
+  private burst(monster: Monster) {
+    const breath = lastBreath(monster);
+    if (breath) this.fire(monster, breath, Math.random() * 2 * Math.PI);
+  }
+
   /** The zone where a monster lives, or the one its dungeon belongs to. */
   private zoneOf({ home }: Monster) {
+    // Below the Blacklands every dungeon counts as one of theirs.
+    if (this.descent) return 'Blacklands';
     return isDungeon(this.location)
       ? DUNGEONS[this.location].zone
       : zoneAt(Math.hypot(home.x - this.start.x, home.y - this.start.y)).name;
@@ -567,15 +756,44 @@ export class Instance {
   }
 
   /** Opens a portal. */
-  open(to: Location, { x, y }: Vector, closes: number) {
-    const portal = new Portal(this.nextId(), to, x, y, closes);
+  open(to: Location, { x, y }: Vector, closes: number, descent?: Descent) {
+    const portal = new Portal(this.nextId(), to, x, y, closes, descent);
     this.portals.add(portal);
     return portal;
   }
 
-  /** The tiles of the open chests in lairs. A new list after every change. */
+  private get riches() {
+    return this.descent ? riches(this.descent) : 1;
+  }
+
+  /** Opens the wells to the next level, beside the way out. */
+  private openWaysDown(at: Vector) {
+    if (!this.descent || !this.guardian || !isDungeon(this.location)) return;
+    this.isCleared = true;
+    const ways = below(this.location, this.descent);
+    const spots = this.guardian.fight.freeSpots(at, ways.length);
+    spots.forEach((spot, i) => {
+      const { location, curse, ...descent } = ways[i] as WayDown;
+      const portal = this.open(location, spot, Infinity, descent);
+      this.waysDown.push({ portal: portal.id, curse });
+    });
+  }
+
+  /** What this player should know about the levels below, or null where there are none. */
+  descentOf({ reward }: Player): DescentState | null {
+    if (!this.descent) return null;
+    const { depth, curses } = this.descent;
+    const { isCleared, waysDown: ways } = this;
+    return { depth, curses, isCleared, ways, reward: reward.map(({ id }) => id) };
+  }
+
+  /** The tiles of the open chests. A new list after every change. */
   get openChests() {
-    return this.lairs.openChests;
+    const ofLairs = this.lairs.openChests;
+    const ofWells = this.overflows?.chests ?? NO_CHESTS;
+    if (ofLairs !== this.chests.ofLairs || ofWells !== this.chests.ofWells)
+      this.chests = { ofLairs, ofWells, all: [...ofLairs, ...ofWells] };
+    return this.chests.all;
   }
 
   /** The lairs nobody returns to, also in the next copy. */
@@ -588,6 +806,15 @@ export class Instance {
     return [...this.portals].filter(
       ({ x, y }) => Math.abs(x - player.x) <= VIEW.x && Math.abs(y - player.y) <= VIEW.y,
     );
+  }
+
+  /** The nemeses this player can see. */
+  crownedNear(player: Player): CrownedState[] {
+    return this.nemeses
+      .near(player, VIEW)
+      .flatMap(({ id, crown }) =>
+        crown ? [{ id, name: crown.name, isOwn: crown.owner === player }] : [],
+      );
   }
 
   /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
@@ -627,9 +854,30 @@ export class Instance {
     };
   }
 
-  /** What has changed in the class items at work and in the kill streak, for this player. */
+  /** What has changed in everything that is at work here, for this player. */
   effectsNear(player: Player) {
-    return [...this.effects.tell(player, VIEW), ...tellStreak(player)];
+    return [...this.effects.tell(player, VIEW), ...tellStreak(player), ...this.tellRites(player)];
+  }
+
+  /** What has changed in the rite of a boss and in what ails this player. */
+  private tellRites(player: Player): ServerMessage[] {
+    const { rite, afflictions } = player.item.told;
+    const state = this.fights.map(({ riteState }) => riteState).find(Boolean) ?? null;
+    const ails = afflictionsOf(player).map((id) => ({
+      id,
+      left: player.afflictions[id]?.left ?? 0,
+    }));
+    const now = {
+      rite: state ? [state.boss, state.phase, state.isWarded].join() : '',
+      afflictions: ails.map(({ id }) => id).join(),
+    };
+    player.item.told = { ...player.item.told, ...now };
+    return [
+      ...(now.rite === rite ? [] : [{ t: 'rite', rite: state } as const]),
+      ...(now.afflictions === afflictions
+        ? []
+        : [{ t: 'afflictions', afflictions: ails } as const]),
+    ];
   }
 
   /** The IDs of the monsters that this player has hurt in the last tick, in any way. */
@@ -653,7 +901,12 @@ export class Instance {
 }
 
 /** Makes a new copy of a location. */
-function createInstance(location: Location, nextId: () => number, cleared: () => Cleared) {
+function createInstance(
+  location: Location,
+  nextId: () => number,
+  cleared: () => Cleared,
+  descent?: Descent,
+) {
   switch (location) {
     case Location.town:
       return new Instance(nextId, createTown(), [], location);
@@ -663,12 +916,16 @@ function createInstance(location: Location, nextId: () => number, cleared: () =>
       return new Instance(nextId, createMootHall(), [], location);
     case Location.outlands: {
       const { map, monsters } = createOutlands();
-      return new Instance(nextId, map, monsters, location, undefined, cleared());
+      const outlands = new Instance(nextId, map, monsters, location, undefined, cleared());
+      outlands.allowOverflows();
+      return outlands;
     }
     default: {
       const seed = Math.floor(Math.random() * 2 ** 32);
-      const plan = generateDungeon(location, seed);
-      return new Instance(nextId, plan.map, plan.monsters, location, plan.start, undefined, plan);
+      const level = descent ?? topOf(location);
+      const plan = generateDungeon(location, seed, level ?? undefined);
+      const { map, monsters, start } = plan;
+      return new Instance(nextId, map, monsters, location, start, undefined, plan, level);
     }
   }
 }
@@ -703,8 +960,8 @@ export class World {
     );
   }
 
-  private create(location: Location) {
-    const instance = createInstance(location, this.nextId, () => this.takeCleared());
+  private create(location: Location, descent?: Descent) {
+    const instance = createInstance(location, this.nextId, () => this.takeCleared(), descent);
     this.instances.add(instance);
     return instance;
   }
@@ -712,7 +969,7 @@ export class World {
   /** The copy of a dungeon behind a portal. If everyone has left it, there is a new one. */
   private dungeonBehind(portal: Portal) {
     if (!portal.dungeon || !this.instances.has(portal.dungeon))
-      portal.dungeon = this.create(portal.to);
+      portal.dungeon = this.create(portal.to, portal.descent);
     return portal.dungeon;
   }
 
@@ -741,15 +998,21 @@ export class World {
       charge: 1,
       hits: 0,
       item: createItemState(),
+      afflictions: {},
       streak: noStreak(),
       showsProjectiles: false,
       progress,
       otherCoins: 0,
+      otherUnlocks: [],
       isDead: false,
       death: null,
       combat: 0,
       teleport: null,
+      untilTreasurer: randomPause(),
+      calm: firstCalm(),
       origin: null,
+      curses: [],
+      reward: [],
       mustSave: false,
     };
     carry(player, items);
@@ -760,9 +1023,10 @@ export class World {
 
   /**
    * Moves a player to another location and returns the copy they are in now. A way out of a dungeon
-   * leads to the place where the player entered it, if need be in another copy.
+   * leads to the place where the player entered the first one, if need be in another copy.
    */
   travel(from: Instance, player: Player, { to, portal }: Passage) {
+    const keepsAll = from.isCleared && !player.isDead;
     const origin = to === Location.outlands ? player.origin : null;
     const { x, y } = player;
     this.leave(from, player);
@@ -770,7 +1034,8 @@ export class World {
     let instance: Instance;
     if (portal && isDungeon(to)) {
       instance = this.dungeonBehind(portal);
-      player.origin = { instance: from, x, y };
+      // Deeper down it stays the way out of all the levels.
+      if (!isDungeon(from.location)) player.origin = { instance: from, x, y };
     } else {
       const isOpen = origin && this.instances.has(origin.instance);
       const hasPlace = origin && origin.instance.players.size < INSTANCE_CAPACITY;
@@ -778,12 +1043,18 @@ export class World {
       player.origin = null;
     }
     instance.enter(player, origin ?? undefined);
+    if (!instance.descent) {
+      // At the feet of the player, all in one bag.
+      const reward = keepsAll ? player.reward : halve(player.reward);
+      for (const item of reward) instance.drop(player, player, item);
+      player.reward = [];
+    }
     player.mustSave = true;
     return instance;
   }
 
   leave(instance: Instance, player: Player) {
-    instance.players.delete(player);
+    instance.forget(player);
     if (instance.players.size > 0) return;
     this.instances.delete(instance);
     const lairs = instance.clearedLairs;

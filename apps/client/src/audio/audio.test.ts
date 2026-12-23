@@ -165,7 +165,9 @@ describe('world sounds', () => {
   it('hears the own death instead of the way to town', () => {
     const { receive, enter } = start();
     const nothing = { points: 0, luck: 0 };
-    expect(receive({ t: 'died', killer: null, lost: nothing, left: nothing })).toEqual(['death']);
+    expect(
+      receive({ t: 'died', killer: null, lost: nothing, left: nothing, nemesis: null }),
+    ).toEqual(['death']);
     expect(enter(Location.town)).toEqual([]);
     expect(enter(Location.outlands)).toEqual(['travel']);
   });
@@ -209,6 +211,17 @@ describe('world sounds', () => {
     expect(heard[0]?.placement?.volume).toBeCloseTo(1 - 5 / HEARING);
     expect(heard[0]?.placement?.pan).toBeGreaterThan(0);
     expect(snapshot(player, other)).toEqual(['drowner-death']);
+    expect(snapshot(player)).toEqual([]);
+  });
+
+  it('hears the sack of a running treasurer, and his escape instead of a death', () => {
+    const { snapshot } = start();
+    const treasurer = { ...monster, kind: Kind.treasurer };
+    snapshot(player, treasurer);
+    expect(snapshot(player, treasurer)).toEqual([]);
+    expect(snapshot(player, { ...treasurer, x: 6 })).toEqual(['jingle']);
+    expect(snapshot(player, { ...treasurer, x: 6, health: 0 })).toEqual(['escape']);
+    expect(snapshot(player, { ...treasurer, x: 6, health: 0 })).toEqual([]);
     expect(snapshot(player)).toEqual([]);
   });
 

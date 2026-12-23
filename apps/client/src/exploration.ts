@@ -1,4 +1,4 @@
-import { isDungeon, Tile, TileMap, type Vector } from '@damn/shared';
+import { DARKNESS, isDungeon, Tile, TileMap, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 
 /** How far a player sees in a dungeon, in tiles. More than any monster and any weapon reaches. */
@@ -25,9 +25,10 @@ export function createExploration() {
   let known = new Uint8Array(0);
   /** The tiles from which someone has looked around. */
   let visited = new Set<number>();
+  let sight = SIGHT;
   const listeners: ((tiles: Vector[]) => void)[] = [];
 
-  /** Looks around from this point: over the floor up to `SIGHT` away, and at the walls next to it. */
+  /** Looks around from this point: over the floor up to `sight` away, and at the walls next to it. */
   function look(position: Vector) {
     if (!map) return;
     const { width, height } = map;
@@ -49,7 +50,7 @@ export function createExploration() {
         for (let nx = x - 1; nx <= x + 1; nx++) {
           const next = ny * width + nx;
           if (nx < 0 || ny < 0 || nx >= width || ny >= height || seen.has(next)) continue;
-          if (Math.hypot(nx + 0.5 - position.x, ny + 0.5 - position.y) > SIGHT) continue;
+          if (Math.hypot(nx + 0.5 - position.x, ny + 0.5 - position.y) > sight) continue;
           seen.add(next);
           queue.push(next);
         }
@@ -65,7 +66,9 @@ export function createExploration() {
         map = isDungeon(location) ? new TileMap(width, height, tiles) : null;
         known = new Uint8Array(map ? width * height : 0);
         visited = new Set();
+        sight = SIGHT;
       }
+      if (message.t === 'descent' && message.curses.includes('darkness')) sight = SIGHT * DARKNESS;
       // Whatever has just changed, such as a wall that is gone, may show more from the same place.
       if (message.t === 'tiles') visited.clear();
       if (message.t === 'party')

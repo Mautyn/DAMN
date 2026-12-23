@@ -29,11 +29,13 @@ test('the death screen shows who did it and what was lost', async ({ page }, inf
     killer: { kind: Kind['great-ghoul'], level: 7 },
     lost: { points: 134.2, luck: 10 },
     left: { points: 1207.8, luck: 90 },
+    nemesis: { name: 'Krzywosad the Bonebreaker', kills: 1 },
   });
   await expect(screen).toBeVisible();
   await page.keyboard.up('Space');
   await page.keyboard.press('Enter');
   await expect(screen).toContainText('Killed by: Great ghoul, level 7');
+  await expect(screen).toContainText('It is Krzywosad the Bonebreaker now');
   await expect(screen.getByRole('definition')).toHaveText(['1,207', '-135', '0.9', '-0.1']);
   await page.screenshot({ path: info.outputPath('small.png') });
   const box = await screen.boundingBox();
@@ -45,8 +47,9 @@ test('the death screen shows who did it and what was lost', async ({ page }, inf
   await expect(screen).toBeHidden();
 
   // Nothing is left to lose, and Escape closes it without opening the settings.
-  die({ killer: null, lost: { points: 0, luck: 0 }, left: { points: 0, luck: 50 } });
+  die({ killer: null, lost: { points: 0, luck: 0 }, left: { points: 0, luck: 50 }, nemesis: null });
   await expect(screen).toContainText('Drowned in deep water');
+  await expect(screen).not.toContainText('evenge');
   await expect(screen.getByRole('definition')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(screen).toBeHidden();

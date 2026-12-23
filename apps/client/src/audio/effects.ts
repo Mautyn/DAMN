@@ -7,6 +7,7 @@ type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
   | 'shoot'
   | 'loot'
+  | 'coins'
   | `bag-${Rarity}`
   | 'levelUp'
   | 'death'
@@ -15,7 +16,13 @@ type CommonEffect =
   | 'explosion'
   | 'slam'
   | 'blink'
-  | 'drink';
+  | 'jingle'
+  | 'escape'
+  | 'rumble'
+  | 'gush'
+  | 'drink'
+  | 'ward'
+  | 'spent';
 export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
@@ -115,6 +122,59 @@ export const EFFECTS: Record<EffectName, Effect> = {
     peak: 0.3,
     limit: 2,
   },
+  // The earth before a well overflows, and the water that brings somebody out of it.
+  rumble: {
+    notes: [
+      {
+        wave: 'triangle',
+        frequency: 48,
+        slideTo: 70,
+        at: 0,
+        seconds: 2.4,
+        volume: 1.2,
+        tremble: 9,
+      },
+      { wave: 'noise', frequency: 260, slideTo: 700, at: 0, seconds: 2.4, volume: 0.8, tremble: 7 },
+    ],
+    peak: 0.45,
+    limit: 1,
+  },
+  gush: {
+    notes: [
+      { wave: 'triangle', frequency: 70, slideTo: 210, at: 0, seconds: 0.5, volume: 1.1 },
+      { wave: 'noise', frequency: 900, slideTo: 6500, at: 0, seconds: 0.5, volume: 0.9 },
+      { wave: 'noise', frequency: 5000, slideTo: 700, at: 0.45, seconds: 0.7, volume: 0.6 },
+    ],
+    peak: 0.42,
+    limit: 1,
+  },
+  /** A low bell, when nobody can hurt a boss any more. */
+  ward: {
+    notes: [
+      { wave: 'triangle', frequency: 98, at: 0, seconds: 1.4, volume: 1.2, decay: 0.6 },
+      { wave: 'pulse', frequency: 147, slideTo: 139, at: 0, seconds: 1, volume: 0.3, decay: 0.4 },
+      { wave: 'triangle', frequency: 233, at: 0.05, seconds: 0.8, volume: 0.5, decay: 0.3 },
+    ],
+    peak: 0.45,
+    limit: 1,
+  },
+  /** Something breaks, and it is the turn of the players. */
+  spent: {
+    notes: [
+      {
+        wave: 'noise',
+        frequency: 5000,
+        slideTo: 800,
+        at: 0,
+        seconds: 0.3,
+        volume: 0.8,
+        decay: 0.1,
+      },
+      ...tune('C5 E5 G5', 0.08, 0.4).map((note) => ({ ...note, at: note.at + 0.05, volume: 0.6 })),
+    ],
+    peak: 0.4,
+    limit: 1,
+  },
   drink: {
     notes: [330, 415, 554].map((frequency, i) => ({
       wave: 'triangle',
@@ -127,7 +187,38 @@ export const EFFECTS: Record<EffectName, Effect> = {
     peak: 0.3,
     limit: 1,
   },
+  // The sack of a treasurer, with every few steps he takes.
+  jingle: {
+    notes: [3100, 3900, 3500, 4400].map((frequency, i) => ({
+      wave: 'triangle',
+      frequency,
+      at: i * 0.045,
+      seconds: 0.12,
+      volume: 1 - i * 0.15,
+      decay: 0.03,
+    })),
+    peak: 0.2,
+    limit: 2,
+  },
+  // He giggles and drops into his hole.
+  escape: {
+    notes: [
+      ...[620, 740, 660, 780].map((frequency, i): Note => ({
+        wave: 'pulse',
+        frequency,
+        slideTo: frequency * 0.8,
+        at: i * 0.09,
+        seconds: 0.08,
+        volume: 0.7,
+      })),
+      { wave: 'triangle', frequency: 500, slideTo: 60, at: 0.36, seconds: 0.35, volume: 1.2 },
+    ],
+    peak: 0.4,
+    limit: 1,
+  },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  /** Two coins in a palm. Quiet, because it follows many kills. */
+  coins: { notes: tune('B6 E7', 0.05, 0.18), peak: 0.16, limit: 1 },
   // The rarer, the longer and the brighter, so that nobody has to look.
   'bag-basic': { notes: THUD, peak: 0.3, limit: 3 },
   'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 0.5)], peak: 0.4, limit: 2 },

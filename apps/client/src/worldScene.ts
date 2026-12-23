@@ -14,6 +14,7 @@ import {
   secretOf,
   touchableAt,
   isByReeve,
+  isDungeon,
   isSafe,
   carriableOf,
   Kind,
@@ -22,15 +23,18 @@ import {
   middleOf,
   MONSTER_NAMES,
   MONSTERS,
+  OverflowStage,
   paceAt,
   sentDirection,
   TICKS_PER_SECOND,
   TileMap,
   volley,
   weaponOf,
+  stallAt,
   wellAt,
   xpBetween,
   type ClassId,
+  type Dye,
   type EntityState,
   type Equipment,
   type Flight,
@@ -46,13 +50,16 @@ import { artScale } from './artScale.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
 import { HEARING } from './audio/worldSounds.js';
+import { createCrowns } from './crowns.js';
 import { createDebris } from './debris.js';
+import type { Dresser } from './dyes.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { toPixels } from './feats.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
 import { createFightParticles, type Body } from './fightParticles.js';
+import { createFarewells } from './farewells.js';
 import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
@@ -74,6 +81,7 @@ import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
 import { createView, TILE } from './view.js';
+import { createAfflictions, createRites, GLOWS } from './rites.js';
 import { createStreak } from './streak.js';
 import { createXpGains } from './xpGains.js';
 
@@ -123,6 +131,8 @@ interface Actor {
   look: Vector & { sideways: number };
   /** The last shot, for the attack animation. */
   attack: { time: number; angle: number };
+  /** Whether it is getting away right now, which looks like its attack. */
+  escapes: boolean;
   /** The colour that covers it after a hit, and when that started. */
   flash: { cover: Sprite; time: number };
 }
@@ -147,6 +157,7 @@ interface Actions {
 export function createWorldScene(
   frames: (name: AnimationName) => Texture[],
   exploration: Exploration,
+  dress: Dresser,
 ) {
   const root = new Container();
   root.visible = false;
@@ -167,6 +178,10 @@ export function createWorldScene(
   const nicknames = createNicknames(
     camera.addChildAt(new Container({ sortableChildren: true }), camera.getChildIndex(threats)),
   );
+  const crowns = createCrowns(
+    frames,
+    camera.addChildAt(new Container(), camera.getChildIndex(threats)),
+  );
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Strikes of class items on monsters, for a moment. */
   const blows = camera.addChildAt(new Container(), camera.getChildIndex(threats));
@@ -186,7 +201,12 @@ export function createWorldScene(
   let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const shapeOf = createShapes();
-  const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
+  /** What everyone here wears. */
+  let dyes = new Map<number, Dye | null>();
+  const projectileSprites = new Map<
+    Flight,
+    { sprite: Sprite; glow: Sprite | null; trail: number }
+  >();
   /** The projectiles of other players. */
   const foreign = new WeakSet<Flight>();
 
@@ -196,7 +216,7 @@ export function createWorldScene(
   const createTiles = () =>
     createTileLayer(frames, map, view, ground, walls, standing, exploration.isKnown);
   let tiles = createTiles();
-  exploration.onFound((found) => tiles.reveal(found));
+  exploration.onFound((found) => tiles.redrawAround(found));
   /** The tiles of the open chests in lairs. */
   let openChests: Vector[] = [];
   let interpolation = createInterpolation();
@@ -268,6 +288,9 @@ export function createWorldScene(
     levelUp.clear();
     xpGains.clear();
     streak.clear();
+    farewells.clear();
+    rites.clear();
+    afflictions.clear();
     progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
@@ -337,6 +360,9 @@ export function createWorldScene(
   const levelUp = createLevelUp(frames, marks, celebration, view);
   const xpGains = createXpGains(celebration, view);
   const streak = createStreak(celebration, view);
+  const farewells = createFarewells(celebration, view);
+  const rites = createRites(celebration, view);
+  const afflictions = createAfflictions(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -353,6 +379,7 @@ export function createWorldScene(
       feet: hitRadius(kind) - HIT_RADIUS,
       look: { x: 0, y: 1, sideways: 1 },
       attack: { time: -Infinity, angle: 0 },
+      escapes: false,
       flash: { cover, time: -Infinity },
     };
     // The health of a boss is in the panel, see `createBossBar`.
@@ -382,7 +409,15 @@ export function createWorldScene(
   function animateMonster(actor: Actor, kind: MonsterKind, walking: boolean, time: number) {
     const list = frames(monsterFrames(kind, walking ? 'walk' : 'idle'));
     const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
-    return attackFrame(actor, monsterFrames(kind, 'attack'), time) ?? frame;
+    const attack = monsterFrames(kind, 'attack');
+    const last = actor.escapes ? frames(attack).at(-1) : null;
+    return attackFrame(actor, attack, time) ?? last ?? frame;
+  }
+
+  /** Turns a runaway, drawn running to the left, so that it carries its sack behind itself. */
+  function turnRunaway({ sprite }: Actor, direction: Vector) {
+    const { x } = view.toScreen(direction);
+    if (Math.abs(x) > 0.01) sprite.scale.x = -Math.sign(x);
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
@@ -428,15 +463,28 @@ export function createWorldScene(
     const { id, kind, x, y, health, class: classId = CLASSES[0].id } = entity;
     let actor = actors.get(id);
     if (!actor) actors.set(id, (actor = createActor(kind)));
+    if (health === 0 && !actor.escapes) {
+      actor.escapes = true;
+      actor.attack = { time, angle: 0 };
+      farewells.add({ x, y });
+    }
+    if (kind !== Kind.player && MONSTERS[kind].rank === 'runaway')
+      turnRunaway(actor, { x: dx, y: dy });
     actor.sprite.texture =
       kind === Kind.player
-        ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
+        ? dress(
+            animatePlayer(actor, classId, entity, { x: dx, y: dy }, time),
+            classId,
+            dyes.get(id) ?? null,
+            time,
+          )
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     if (kind === Kind.player) actor.sprite.position.y = -toPixels(effects.heightOf(id));
+    actor.sprite.tint = (id === self ? afflictions.tint() : rites.tintOf(id)) ?? 0xffffff;
     drawFlash(actor, kind, time);
     if (actor.health) {
-      actor.health.bar.visible = health < 1;
+      actor.health.bar.visible = health > 0 && health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
     const { feet } = actor;
@@ -458,30 +506,44 @@ export function createWorldScene(
       const { name, trail } = LOOKS[look];
       let drawn = projectileSprites.get(flight);
       if (!drawn) {
-        const sprite = (hostile ? threats : standing).addChild(new Sprite());
+        const layer = hostile ? threats : standing;
+        const { affliction } = flight.shot;
+        const glow = affliction ? layer.addChild(new Sprite()) : null;
+        glow?.anchor.set(0.5);
+        if (glow && affliction) glow.tint = GLOWS[affliction];
+        const sprite = layer.addChild(new Sprite());
         sprite.anchor.set(0.5);
-        projectileSprites.set(flight, (drawn = { sprite, trail: distance }));
+        projectileSprites.set(flight, (drawn = { sprite, glow, trail: distance }));
       }
       if (trail && distance - drawn.trail >= TRAIL_GAP) {
         drawn.trail = distance;
         fight.trail(below(position), HANDS, trail, alphaOf(flight));
       }
-      const { sprite } = drawn;
+      const { sprite, glow } = drawn;
       sprite.rotation = rotationOf(look, heading + view.angle(), time);
       const list = frames(name);
       sprite.texture = list[Math.floor(time * 8) % list.length] as Texture;
       sprite.position.copyFrom(view.place(below(position), { x: 0, y: -HANDS }));
       sprite.zIndex = view.depth(below(position)) - MIDDLE;
+      if (!glow) continue;
+      glow.texture = shapeOf(sprite.texture);
+      glow.rotation = sprite.rotation;
+      glow.position.copyFrom(sprite.position);
+      // It beats, so that it is not taken for another kind of projectile.
+      glow.scale.set(Math.floor(time * 6) % 2 ? 1.6 : 1.35);
+      glow.alpha = 0.5;
     }
-    for (const [flight, { sprite }] of gone) {
+    for (const [flight, { sprite, glow }] of gone) {
       sprite.destroy();
+      glow?.destroy();
       projectileSprites.delete(flight);
     }
   }
 
   const alphaOf = (flight: Flight) => (foreign.has(flight) ? OTHERS_ALPHA : 1);
 
-  function drawImpact({ flight, position, heading }: Impact) {
+  function drawImpact({ flight, position, heading, target }: Impact) {
+    if (target && !flight.shot.hostile && !foreign.has(flight)) rites.hit(target.id);
     const { splinters } = LOOKS[flight.shot.look];
     fight.splinters(below(position), HANDS, heading, splinters, alphaOf(flight));
   }
@@ -490,8 +552,9 @@ export function createWorldScene(
    * Whether a monster that is not there any more has died. Farther away it may only be out of
    * sight.
    */
-  function hasDied({ kind, at }: Actor, player: Vector) {
-    return kind !== Kind.player && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
+  function hasDied({ kind, escapes, at }: Actor, player: Vector) {
+    const isNear = Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
+    return kind !== Kind.player && !escapes && isNear;
   }
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
@@ -529,9 +592,13 @@ export function createWorldScene(
     root,
     receive(message: WorldMessage) {
       nicknames.receive(message);
+      crowns.receive(message);
       switch (message.t) {
         case 'entered':
           return enter(message);
+        case 'players':
+          dyes = new Map(message.players.map(({ id, dye }) => [id, dye]));
+          return;
         case 'snapshot':
           return receive(message);
         case 'fired':
@@ -545,17 +612,22 @@ export function createWorldScene(
           drops.receive(message.drops);
           return fight.receive(drops.bags());
         case 'portals':
-          return portals.receive(message.portals);
+          return portals.receive(message.portals, isDungeon(location));
         case 'chests':
           openChests = message.open;
           return tiles.openChests(openChests);
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
-          return tiles.redraw(message.tiles);
+          return tiles.redrawAround(message.tiles);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'wave':
           return effects.wave(message);
+        case 'overflow':
+          // Everyone who climbs out comes with a wave, and so does the chest.
+          if (message.well && message.well.stage !== OverflowStage.rumble)
+            effects.wave(message.well);
+          return;
         case 'strikes':
           return effects.strike(message.special, message.spots);
         case 'feat': {
@@ -565,6 +637,10 @@ export function createWorldScene(
         }
         case 'streak':
           return streak.set(message.kills);
+        case 'rite':
+          return rites.set(message.rite);
+        case 'afflictions':
+          return afflictions.set(message.afflictions.map(({ id }) => id));
         case 'struck':
           return message.monsters.forEach(strike);
         case 'status':
@@ -573,7 +649,7 @@ export function createWorldScene(
       }
     },
     /** Where the portal or the well next to the player leads, or null without one. */
-    passage(): { to: Location; isFull: boolean } | null {
+    passage(): { to: Location; isFull: boolean; id?: number } | null {
       if (!prediction) return null;
       const position = prediction.position();
       const to = wellAt(map, location, position);
@@ -595,6 +671,8 @@ export function createWorldScene(
       // The player stands in the middle of what the panel leaves free.
       root.position.set(Math.floor((width - PANEL_WIDTH * scale) / 2), Math.floor(height / 2));
     },
+    /** The shop of the stall that the player stands by, or null. */
+    stall: () => prediction && stallAt(map, prediction.position()),
     /** Whether the player stands by the ranking board in town. */
     atBoard: () => !!prediction && isByBoard(map, prediction.position()),
     /** Whether the player stands by the reeve, who gives the daily missions. */
@@ -691,10 +769,26 @@ export function createWorldScene(
       levelUp.update(seconds, position);
       xpGains.update(seconds, position, levelUp.isOn());
       streak.update(seconds, position);
+      farewells.update(seconds);
+      afflictions.update(position);
+      rites.update(
+        seconds,
+        (id) => drawn.get(id),
+        (id) => actors.get(id)?.sprite.height ?? TILE,
+      );
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)
           .map(({ id, x, y }) => ({ id, ...view.place({ x, y }) })),
+      );
+      crowns.draw(
+        others.flatMap(({ id, kind }) => {
+          const actor = actors.get(id);
+          if (!actor || kind === Kind.player) return [];
+          const { x, y } = actor.root.position;
+          const [picture] = frames(monsterFrames(kind, 'idle'));
+          return [{ id, x, y, height: picture?.height ?? TILE }];
+        }),
       );
       const flying = projectiles.update(seconds, [me, ...others], drawImpact);
       drawProjectiles(flying, time);

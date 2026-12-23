@@ -1,4 +1,11 @@
-import { MAX_POTIONS, POTION_PAUSE, POTIONS, toTicks, type PotionKind } from '@damn/shared';
+import {
+  CURSED_SHARE,
+  MAX_POTIONS,
+  POTION_PAUSE,
+  POTIONS,
+  toTicks,
+  type PotionKind,
+} from '@damn/shared';
 import { playerStats } from './combat.js';
 import type { Player } from './world.js';
 
@@ -16,7 +23,7 @@ export function drink(player: Player, kind: PotionKind) {
   if (player.isDead || isFull || player.potionPause > 0 || progress[COUNTS[kind]] <= 0) return;
   progress[COUNTS[kind]]--;
   player.potionPause = toTicks(POTION_PAUSE);
-  const { share } = POTIONS[kind];
+  const share = POTIONS[kind].share * (player.curses.includes('thirst') ? CURSED_SHARE : 1);
   if (kind === 'health') player.hp = Math.min(hp, player.hp + hp * share);
   else player.mana = Math.min(mana, player.mana + mana * share);
 }

@@ -11,7 +11,10 @@ import {
   PROTOCOL_VERSION,
   questDay,
   type DailyQuests,
+  type CrownedState,
   type Elixirs,
+  type Nemesis,
+  type OverflowState,
   type PortalState,
   type ServerMessage,
   type Vector,
@@ -22,6 +25,7 @@ import { coinsOf } from './coins.js';
 import { forgetTold } from './effects.js';
 import { carry, createInventory, type Carried, type ItemStore } from './items.js';
 import { NO_CHESTS } from './lairs.js';
+import { buy, unlocksOf, wear } from './shop.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import { drink } from './potions.js';
@@ -81,11 +85,19 @@ interface Connection {
     elixirs?: Elixirs;
     quests?: DailyQuests;
     coins?: number;
+    nemesis?: Nemesis | null;
+    unlocks?: readonly string[];
   };
+  /** The nemeses nearby its client knows, to notice changes. */
+  crowned: CrownedState[];
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
   /** The list of open chests its client knows. */
   chests: readonly Vector[];
+  /** What its client knows about the levels of a dungeon, as text to notice changes. */
+  descent: string;
+  /** The well that overflows its client knows of. */
+  overflow: OverflowState | null;
   /** The last change of the map its client knows. */
   changes: number;
   /** Whether its client may still show a party or an invitation that is over by now. */
@@ -210,20 +222,20 @@ export function createGame(
       other.hasOldChest = true;
       quit(other);
     }
-    const loadOtherCoins = async () => {
-      // What they have just earned counts too.
+    const loadShared = async () => {
+      // What they have just earned and bought counts too.
       await Promise.all(others.map(save));
-      return store.loadOtherCoins(accountId, character);
+      return store.loadShared(accountId, character);
     };
     if (find()?.hasOldChest) {
       const items = await itemStore.load(owner);
-      const otherCoins = await loadOtherCoins();
+      const shared = await loadShared();
       if (ws.readyState !== ws.OPEN) return null;
       // It may have left in the meantime.
       const waiting = find();
       if (waiting) {
         carry(waiting.player, items);
-        waiting.player.otherCoins = otherCoins;
+        Object.assign(waiting.player, shared);
         waiting.hasOldChest = false;
       }
     }
@@ -244,11 +256,11 @@ export function createGame(
     if (!loaded) return null;
     const items = await itemStore.load(owner);
     const elixirs = await itemStore.loadElixirs(owner);
-    const otherCoins = await loadOtherCoins();
+    const shared = await loadShared();
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items, elixirs);
-    joined.player.otherCoins = otherCoins;
+    Object.assign(joined.player, shared);
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(character, playing);
     return playing;
@@ -276,7 +288,7 @@ export function createGame(
   function sendPlayers(instance: Instance) {
     const players = [...games.values()]
       .filter((playing) => playing.instance === instance)
-      .map(({ player, name }) => ({ id: player.id, name }));
+      .map(({ player, name }) => ({ id: player.id, name, dye: player.progress.dye }));
     for (const [ws, { playing }] of connections)
       if (playing?.instance === instance) send(ws, { t: 'players', players });
   }
@@ -286,6 +298,8 @@ export function createGame(
     connection.arrived = false;
     connection.portals = [];
     connection.chests = NO_CHESTS;
+    connection.descent = '';
+    connection.overflow = null;
     connection.changes = instance.changes.last;
     const { location, map } = instance;
     const { width, height, tiles } = map;
@@ -403,6 +417,12 @@ export function createGame(
       case 'claimQuest':
         claimQuest(instance, player, message.quest);
         break;
+      case 'buy':
+        buy(instance, player, message.ware);
+        break;
+      case 'wear':
+        if (wear(instance, player, message.dye)) sendPlayers(instance);
+        break;
       case 'invite':
         world.parties.invite(instance, player, message.player);
         break;
@@ -418,7 +438,7 @@ export function createGame(
     return true;
   }
 
-  /** Tells a player about its items, those on the ground, its elixirs, missions and coins, if anything changed. */
+  /** Tells a player about its items, those on the ground, its elixirs, missions, coins and purchases, if anything changed. */
   function sendItems(ws: WebSocket, known: Connection['known'], player: Player) {
     const { items, drops, elixirs, progress } = player;
     const { quests } = progress;
@@ -430,6 +450,11 @@ export function createGame(
     if (known.coins !== coins) {
       send(ws, { t: 'coins', coins });
       known.coins = coins;
+    }
+    // What the other characters have bought cannot change while this one is played.
+    if (known.unlocks !== progress.unlocks) {
+      send(ws, { t: 'unlocks', unlocks: unlocksOf(player) });
+      known.unlocks = progress.unlocks;
     }
     if (known.elixirs !== elixirs) {
       send(ws, { t: 'elixirs', elixirs });
@@ -461,11 +486,41 @@ export function createGame(
     connection.portals = portals;
   }
 
+  /** Tells a player about its nemesis and those nearby, if anything changed. */
+  function sendNemesis(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const { known, crowned } = connection;
+    const { nemesis: own } = player.progress;
+    const near = instance.crownedNear(player);
+    const isSame =
+      near.length === crowned.length && near.every(({ id }, i) => crowned[i]?.id === id);
+    if (known.nemesis === own && isSame) return;
+    send(ws, { t: 'nemesis', own, near });
+    known.nemesis = own;
+    connection.crowned = near;
+  }
+
   /** Tells a player which chests in lairs are open, if anything changed. */
   function sendChests(ws: WebSocket, connection: Connection, { openChests }: Instance) {
     if (connection.chests === openChests) return;
     connection.chests = openChests;
     send(ws, { t: 'chests', open: [...openChests] });
+  }
+
+  /** Tells a player about the levels of the dungeon, the curses and the reward, if anything changed. */
+  function sendDescent(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const descent = instance.descentOf(player);
+    const text = descent ? JSON.stringify(descent) : '';
+    if (connection.descent === text) return;
+    connection.descent = text;
+    if (descent) send(ws, { t: 'descent', ...descent });
+  }
+
+  /** Tells a player about the nearest well that overflows, if anything changed. */
+  function sendOverflow(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const well = instance.overflowNear(player);
+    if (connection.overflow === well) return;
+    connection.overflow = well;
+    send(ws, { t: 'overflow', well });
   }
 
   /** Tells a player which tiles have changed, if any. */
@@ -486,8 +541,11 @@ export function createGame(
       playing: null,
       arrived: false,
       known: {},
+      crowned: [],
       portals: [],
       chests: NO_CHESTS,
+      descent: '',
+      overflow: null,
       changes: 0,
       knowsParty: true,
     };
@@ -530,10 +588,14 @@ export function createGame(
       // Everything goes to the system at once, because each call to it costs more than a snapshot.
       connection.socket?.cork();
       sendItems(ws, known, playing.player);
+      // Before the snapshot, because it says how far the player sees.
+      sendDescent(ws, connection, playing);
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
+      sendNemesis(ws, connection, playing);
       sendChests(ws, connection, playing.instance);
       sendTiles(ws, connection, playing.instance);
+      sendOverflow(ws, connection, playing);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       const struck = playing.instance.struckBy(playing.player);
       if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });

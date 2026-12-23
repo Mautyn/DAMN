@@ -5,6 +5,7 @@ import {
   isInSight,
   monsterHp,
   MONSTERS,
+  riteOf,
   TICKS_PER_SECOND,
   walk,
   WAVE,
@@ -15,8 +16,10 @@ import {
   type Species,
   type TileMap,
   type Vector,
+  type Volley,
 } from '@damn/shared';
 import type { Lair } from './lairs.js';
+import type { Crown } from './nemesis.js';
 import { isClear, nextWaypoint } from './route.js';
 
 /** How long a killed monster is gone, unless it never comes back. */
@@ -52,9 +55,11 @@ const TOLERANCE = 1;
  * leash and heal at home before anyone with a short weapon could kill it.
  */
 const BACKING_SPEED = 0.4;
+/** How fast a boss gets to the middle for a rite, in tiles per second. */
+const GATHERING_SPEED = 11;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
-const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+export const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** A place where a monster appears. */
 export interface Spawn extends Vector {
@@ -64,10 +69,14 @@ export interface Spawn extends Vector {
   lair?: Lair;
   /** Monsters of a map with the same number belong to one group. */
   group?: number;
+  /** Whether it climbed out of a well that overflows. Then it never comes back. */
+  overflow?: boolean;
   /** Whether it lives in a dungeon, where monsters are tougher the higher their level is. */
   isInDungeon?: boolean;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
+  /** The multiplier of its speed under a curse. */
+  haste?: number;
 }
 
 export interface Charge {
@@ -91,7 +100,8 @@ export interface Monster extends EntityState {
   home: Spawn;
   /** The living members of its group, itself included. Those living alone share nothing. */
   group: Set<Monster>;
-  state: 'idle' | 'chase' | 'fight' | 'return';
+  /** Only a runaway flees, and it does nothing else but idle before that. */
+  state: 'idle' | 'chase' | 'fight' | 'return' | 'flee';
   /** The player it chases or fights. */
   target: EntityState | null;
   /** Where an idle monster is walking to. */
@@ -114,8 +124,15 @@ export interface Monster extends EntityState {
   pace: number;
   /** Where something is pushing it, as a vector of length 1, and for how many more ticks. */
   pushed: Vector & { ticks: number };
+  /**
+   * Only for bosses, see `RiteRun`: during a rite it stands in the middle of its arena and nobody
+   * can hurt it, and after one it does nothing at all.
+   */
+  stance: 'warded' | 'spent' | null;
   /** The share of damage it takes on top of the usual, for this many ticks. */
   exposed: { share: number; ticks: number };
+  /** Only a nemesis has one, see `Nemeses`. */
+  crown: Crown | null;
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
@@ -150,7 +167,9 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     charge: null,
     pace: 1,
     pushed: { x: 0, y: 0, ticks: 0 },
+    stance: null,
     exposed: { share: 0, ticks: 0 },
+    crown: null,
   };
   group.add(monster);
   return monster;
@@ -163,7 +182,7 @@ function enter(monster: Monster, state: Monster['state']) {
 }
 
 /** Makes a monster chase someone, and the idle members of its group with it. */
-function pursue(monster: Monster, target: EntityState) {
+export function pursue(monster: Monster, target: EntityState) {
   monster.target = target;
   enter(monster, 'chase');
   for (const mate of monster.group) if (mate.state === 'idle') pursue(mate, target);
@@ -176,6 +195,7 @@ function pursue(monster: Monster, target: EntityState) {
 export function provoke(monster: Monster, attacker: EntityState, hidden = false) {
   monster.attackers.add(attacker);
   monster.sore = ticks(HEALING_DELAY);
+  if (monster.species.rank === 'runaway') monster.state = 'flee';
   if (hidden) return;
   const { state, home, species } = monster;
   const isNearHome = distance(monster, home) <= species.leash * TURNING_BACK;
@@ -192,7 +212,7 @@ export function lure(monster: Monster, player: EntityState) {
 
 /** Makes a monster stop and look around for this many ticks, because its target has vanished. */
 export function lose(monster: Monster, ticks: number) {
-  if (monster.state === 'return') return;
+  if (monster.state === 'return' || monster.stance) return;
   monster.target = null;
   enter(monster, 'idle');
   monster.rest = ticks;
@@ -212,6 +232,18 @@ export function hold(monster: Monster, ticks: number) {
 export function expose(monster: Monster, share: number, ticks: number) {
   if (monster.exposed.ticks === 0 || share >= monster.exposed.share)
     monster.exposed = { share, ticks };
+}
+
+/** What a monster does when it dies under the curse of the last breath, with projectiles of its own. */
+const LAST_BREATH = { projectiles: 8, damage: 10, speed: 4.5, range: 4.5 };
+
+/** The ring that bursts out of a monster when it dies under the curse of the last breath. */
+export function lastBreath({ species: { pattern } }: Monster): Volley | null {
+  const [first] = pattern;
+  if (!first) return null;
+  const { look, piercing, hostile } = first;
+  const spread = (2 * Math.PI) / LAST_BREATH.projectiles;
+  return { look, piercing, hostile, spread, ...LAST_BREATH };
 }
 
 /** The multiplier of the damage a monster takes. */
@@ -246,11 +278,23 @@ export function pull(monster: Monster, to: Vector, most: number) {
 export function recover(monster: Monster) {
   if (monster.sore > 0) monster.sore--;
   if (monster.exposed.ticks > 0) monster.exposed.ticks--;
-  const { state, hp, maxHp, sore } = monster;
-  if (hp === maxHp || sore > 0 || (state !== 'idle' && state !== 'return')) return;
+  const { state, hp, maxHp, sore, stance } = monster;
+  if (hp === maxHp || sore > 0 || stance || (state !== 'idle' && state !== 'return')) return;
   monster.hp = Math.min(maxHp, hp + (maxHp * HEALING) / TICKS_PER_SECOND);
   monster.health = monster.hp / maxHp;
-  if (monster.hp === maxHp) monster.attackers.clear();
+  if (monster.hp < maxHp) return;
+  monster.attackers.clear();
+  monster.phase = -1;
+}
+
+/** Moves a monster that something pushes or holds. Returns whether anything does. */
+export function slide(monster: Monster, map: TileMap) {
+  if (monster.pushed.ticks === 0) return false;
+  monster.pushed.ticks--;
+  Object.assign(monster, walk(map, monster, monster.pushed, WAVE.push / WAVE.seconds));
+  // The way it knew started somewhere else.
+  monster.route = { waypoint: null, ticks: 0 };
+  return true;
 }
 
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
@@ -262,15 +306,13 @@ export function act(
   const { species, home } = monster;
   const { pattern, stands, central } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
-  if (monster.charge) return runCharge(monster, monster.charge, map);
-
-  if (monster.pushed.ticks > 0) {
-    monster.pushed.ticks--;
-    Object.assign(monster, walk(map, monster, monster.pushed, WAVE.push / WAVE.seconds));
-    // The way it knew started somewhere else.
-    monster.route = { waypoint: null, ticks: 0 };
+  if (monster.stance) {
+    if (monster.stance === 'warded') step(monster, map, home, GATHERING_SPEED);
     return null;
   }
+  if (monster.charge) return runCharge(monster, monster.charge, map);
+
+  if (slide(monster, map)) return null;
 
   if (monster.state === 'return') {
     goHome(monster, map);
@@ -409,10 +451,23 @@ export function reset(monster: Monster) {
   Object.assign(monster, createMonster(monster.id, monster.home), { group: monster.group });
 }
 
-/** Finds how the monster fights with the HP it has now. */
+/**
+ * The HP below which nothing takes a monster yet: a boss stops where its next phase begins, so
+ * that not even the strongest players skip a rite.
+ */
+export function leastHp({ kind, species, phase, maxHp }: Monster) {
+  const next = species.phases?.[phase + 1];
+  return next && riteOf(kind, phase + 1) ? next.below * maxHp : 0;
+}
+
+/**
+ * Finds how the monster fights with the HP it has now. One that has healed a little does not go
+ * back to an earlier phase, or a boss would repeat its rite.
+ */
 function changePhase(monster: Monster): Omit<Phase, 'below'> {
   const { pattern, phases = [] } = monster.species;
-  const phase = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
+  const reached = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
+  const phase = Math.max(reached, monster.phase);
   if (phase !== monster.phase) {
     monster.phase = phase;
     monster.attack = 0;
@@ -426,7 +481,7 @@ const hasEscaped = (monster: Monster, target: EntityState, players: ReadonlySet<
   !players.has(target) || distance(monster, target) > monster.species.giveUp;
 
 /** The closest player within this range, and with a map only one that no wall hides. */
-function nearest(
+export function nearest(
   monster: Monster,
   players: ReadonlySet<EntityState>,
   range: number,
@@ -444,8 +499,8 @@ function nearest(
 }
 
 /** Walks straight towards a point for one tick, but not past it. */
-function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
-  const pace = speed * monster.pace;
+export function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
+  const pace = speed * monster.pace * (monster.home.haste ?? 1);
   const length = pace / TICKS_PER_SECOND;
   if (length === 0) return;
   const direction = { x: (to.x - monster.x) / length, y: (to.y - monster.y) / length };
@@ -453,7 +508,7 @@ function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
 }
 
 /** Walks towards a point around the walls. Returns false when there is no way. */
-function follow(monster: Monster, map: TileMap, to: Vector) {
+export function follow(monster: Monster, map: TileMap, to: Vector) {
   const { route, species } = monster;
   const arrived = route.waypoint && distance(monster, route.waypoint) < 0.01;
   if (route.ticks <= 0 || arrived) {

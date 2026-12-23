@@ -132,30 +132,30 @@ export const PLAN_TASKS: readonly PlanTask[] = [
 
   {
     id: 'well-overflows',
-    status: 'queued',
+    status: 'done',
     title: 'A well overflows',
     text: 'Every few minutes a cursed well bursts open in the Outlands near players. Three waves come out in 90 s, each bigger, and then a miniboss. Whoever closes the well shares a chest. In a test a level 45 character met nothing new for 5 minutes.',
     by: 'Game tester',
   },
   {
     id: 'nemesis',
-    status: 'queued',
+    status: 'done',
     title: 'The monster that killed you',
     text: 'Whoever kills you gets a name, a crown and a bit more strength, and brags about it. It waits where you fell and is marked on your map. Beat it to win back the lost points and luck, and a better item.',
     by: 'Game tester',
   },
   {
     id: 'runaway-treasurer',
-    status: 'queued',
+    status: 'done',
     title: 'The runaway treasurer',
     text: 'Sometimes a small Skarbnik with a sack appears and runs away. Every hit shakes something out of the sack, and if you catch it in 20 s, you get all of it. It never attacks.',
     by: 'Game tester',
   },
   {
     id: 'deeper-well',
-    status: 'queued',
+    status: 'done',
     title: 'Deeper and deeper',
-    text: 'After the boss of a Blacklands dungeon you can take the reward or jump deeper. Each floor is harder, adds a curse of your choice and raises the chance of rare items. The board shows the deepest floors. A goal for level 50 with rare items and elixirs.',
+    text: 'After the boss of a Blacklands dungeon you can leave with the reward or go deeper. Each level is harder, adds a curse of your choice and raises the chance of rare items. Dying costs half of the reward.',
     by: 'Game tester',
   },
   {

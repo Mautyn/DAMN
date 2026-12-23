@@ -108,11 +108,11 @@ test('a charge never leaves the arena, also through the open door', () => {
 });
 
 test('she calls her young, and they are gone when nobody is left', () => {
-  const { instance, boss, players, run, tiles } = enterArena(Location.nest, ['mage']);
+  const { instance, boss, players, run, passRite, tiles } = enterArena(Location.nest, ['mage']);
   const [player] = players as [Player];
   run(GATE_TICKS + 5);
   boss.hp = boss.maxHp * 0.6;
-  run(10);
+  passRite();
   const young = [...instance.monsters].filter(({ kind }) => kind === Kind['lesser-striga']);
   expect(young).toHaveLength(2);
   for (let i = 0; i < 400 && !boss.charge; i++) {

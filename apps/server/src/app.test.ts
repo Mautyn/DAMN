@@ -386,6 +386,7 @@ test('the dead are moved to town with their progress, which is saved at once', a
       killer: { kind: Kind.drowner, level: 4 },
       lost: { points: 10, luck: 10 },
       left: { points: 90, luck: 90 },
+      nemesis: { name: expect.any(String) as string, kills: 1 },
     },
   ]);
   // Before the place, so that the client knows why it is there.
@@ -470,8 +471,8 @@ const onlyPlayer = () => {
 };
 const saved = async (character: number) => {
   const sql = `SELECT level, xp, points, luck, health_potions AS "healthPotions",
-    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace", coins
-    FROM characters WHERE id = $1`;
+    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace", coins, nemesis,
+    unlocks, dye FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
 const ADVANCED = {
@@ -485,6 +486,17 @@ const ADVANCED = {
   bosses: [Kind['drowner-king'], Kind['well-bies']],
   lastPlace: 'Meadows',
   coins: 120,
+  nemesis: {
+    name: 'Gorzyn the Grim',
+    kind: Kind.wolf,
+    level: 6,
+    x: 300.25,
+    y: 511.5,
+    kills: 2,
+    stake: { points: 12.5, luck: 20 },
+  },
+  unlocks: ['dye-moss'],
+  dye: 'moss',
 };
 
 test('after a server restart a character returns with its level, items and points', async () => {
@@ -549,9 +561,11 @@ test('coins are shared by the characters of an account and outlive a deleted one
   grantCoins(onlyPlayer(), 30);
   await expect.poll(() => first.last('coins')?.coins).toBe(30);
 
+  onlyPlayer().progress.unlocks = ['dye-moss'];
   // Not saved before the change of characters.
   const second = await play({ ...me, character: friend });
   await expect.poll(() => second.last('coins')?.coins).toBe(30);
+  expect(second.last('unlocks')?.unlocks).toEqual(['dye-moss']);
   grantCoins(onlyPlayer(), 5);
   await expect.poll(() => second.last('coins')?.coins).toBe(35);
 
@@ -565,6 +579,7 @@ test('coins are shared by the characters of an account and outlive a deleted one
   await start();
   const after = await play({ ...me, character: friend });
   await expect.poll(() => after.last('coins')?.coins).toBe(35);
+  expect(after.last('unlocks')?.unlocks).toEqual(['dye-moss']);
 });
 
 test('a character left in a fight learns what another one has earned since', async () => {
@@ -861,7 +876,7 @@ test('a party gathers in town, meets in the Outlands and learns when it is over'
   const [a, b] = [await connect(hello, joinAs), await connect(hello, joinAs)];
   const id = (player: typeof a) => player.last('entered')?.self ?? 0;
   await expect.poll(() => a.last('players')?.players).toHaveLength(2);
-  expect(a.last('players')?.players).toContainEqual({ id: id(b), name: 'Oleg' });
+  expect(a.last('players')?.players).toContainEqual({ id: id(b), name: 'Oleg', dye: null });
 
   a.ws.send(encodeClientMessage({ t: 'invite', player: id(b) }));
   await expect.poll(() => b.last('party')?.invitations).toEqual([{ id: id(a), name: 'Oleg' }]);
@@ -882,5 +897,5 @@ test('a party gathers in town, meets in the Outlands and learns when it is over'
 
   a.ws.close();
   await expect.poll(() => b.last('party')?.members).toEqual([]);
-  expect(b.last('players')?.players).toEqual([{ id: id(b), name: 'Oleg' }]);
+  expect(b.last('players')?.players).toEqual([{ id: id(b), name: 'Oleg', dye: null }]);
 });

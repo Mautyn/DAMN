@@ -3,6 +3,7 @@ import { Location } from '../packages/shared/src/location.js';
 import {
   decodeServerMessage,
   encodeServerMessage,
+  type DescentState,
   type Snapshot,
 } from '../packages/shared/src/protocol.js';
 import type { PortalState } from '../packages/shared/src/travel.js';
@@ -30,6 +31,18 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
     socket?.send(Buffer.from(encodeServerMessage({ t: 'portals', portals: [portal] })));
   };
 
+  const tell = (changes: Partial<DescentState>) => {
+    const state = {
+      depth: 1,
+      curses: ['thirst' as const, 'darkness' as const],
+      isCleared: false,
+      ways: [],
+      reward: [],
+    };
+    const message = { t: 'descent' as const, ...state, ...changes };
+    socket?.send(Buffer.from(encodeServerMessage(message)));
+  };
+
   const seen = watch(page);
   await signInToPlay(page.context());
   await page.goto('/');
@@ -54,4 +67,22 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
   await expect(page.getByText('Sunken Crypt is full')).toBeVisible();
   open({ x: (last?.x ?? 0) + 3 });
   await expect(page.locator('#travel p')).toBeHidden();
+
+  // Below the dungeons of the Blacklands: the curses, the reward and the ways down.
+  const panel = page.getByRole('region', { name: 'Curses and reward' });
+  await expect(panel).toBeHidden();
+  const reward = ['elixir-hp', 'elixir-mana', 'elixir-attack'];
+  tell({ reward });
+  await expect(panel).toContainText('Depth 1');
+  await expect(panel).toContainText('Curses: Thirst, Darkness');
+  await expect(panel.locator('.icon')).toHaveCount(3);
+  open({});
+  await expect(page.getByText('G: Leave with half of your reward')).toBeVisible();
+  tell({ reward, isCleared: true, ways: [{ portal: 1, curse: 'haste' }] });
+  await expect(page.getByText('G: Leave with your reward: 3 items')).toBeVisible();
+  open({ to: Location.nightmares });
+  await expect(
+    page.getByText('G: Go deeper: Curse of Haste Monsters are 20% faster'),
+  ).toBeVisible();
+  await page.screenshot({ path: info.outputPath('descent.png') });
 });
