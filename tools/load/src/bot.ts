@@ -6,7 +6,7 @@ import {
   equippedStats,
   fireRate,
   isSafe,
-  ITEMS,
+  carriableOf,
   Kind,
   Location,
   POSITIONS,
@@ -16,7 +16,7 @@ import {
   type ClassId,
   type ClientMessage,
   type DropState,
-  type Item,
+  type Carriable,
   type ServerMessage,
   type Snapshot,
   type Vector,
@@ -56,7 +56,7 @@ export class Bot {
   private self = 0;
   private class: ClassId = 'warrior';
   private home: Vector | null = null;
-  private items: (Item | undefined)[] = [];
+  private items: (Carriable | undefined)[] = [];
   private drops: DropState[] = [];
   private last: Vector = { x: 0, y: 0 };
   private heading = Math.random() * 2 * Math.PI;
@@ -112,7 +112,7 @@ export class Bot {
         break;
       case 'inventory':
         this.items = [];
-        for (const { position, item } of message.items) this.items[position] = ITEMS.get(item);
+        for (const { position, item } of message.items) this.items[position] = carriableOf(item);
         break;
       case 'drops':
         this.drops = message.drops;

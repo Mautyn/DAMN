@@ -161,6 +161,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Your characters wait in a night camp, with their equipment, points, last place, beaten bosses and deaths.',
   },
   {
+    id: 'fast-roads',
+    status: 'done',
+    title: 'Roads that make you twice as fast',
+    text: 'Eight old roads lead from the starting point to the Blacklands. On them you walk at 200% speed, so the way there takes under 40 s.',
+  },
+  {
     id: 'plan-board',
     status: 'done',
     title: 'This board',
@@ -261,6 +267,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: '91 item models',
     text: 'Weapons, armour, rings and class items for levels 1 to 50.',
+  },
+  {
+    id: 'elixirs',
+    status: 'done',
+    title: 'Elixirs that raise stats forever',
+    text: 'They drop in the Cinderlands and the Blacklands. Each class can drink 40 of them, with a limit for every stat.',
   },
   {
     id: 'projectile-looks',

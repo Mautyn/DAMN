@@ -5,6 +5,7 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  ELIXIRS,
   CLOSE_LOGGED_OUT,
   CLOSE_NO_CHARACTER,
   CLOSE_RECONNECTING,
@@ -507,6 +508,29 @@ test('after a server restart a character returns with its level, items and point
   for (const player of [before, after])
     expect(player.last('inventory')?.items).toEqual([{ position: 0, item: 'staff-2' }]);
   expect(onlyPlayer().equipment.weapon?.id).toBe('staff-2');
+});
+
+test('a drunk elixir raises a stat, also after coming back', async () => {
+  const me = await addPlayer();
+  await db.query(
+    `INSERT INTO items (definition, account_id, character_id, place, slot)
+     VALUES ('elixir-hp', $1, $2, 'backpack', 0)`,
+    [me.account, me.character],
+  );
+  const before = await play(me);
+  await expect.poll(() => before.last('elixirs')?.elixirs.hp).toBe(0);
+  const { hp } = statsOf('mage', 1);
+  await expect.poll(() => before.last('snapshot')?.maxHp).toBe(hp);
+  before.ws.send(encodeClientMessage({ t: 'drinkElixir', position: 4 }));
+  await expect.poll(() => before.last('elixirs')?.elixirs.hp).toBe(1);
+  expect(before.last('inventory')?.items).toEqual([]);
+  await expect.poll(() => before.last('snapshot')?.maxHp).toBe(hp + ELIXIRS.hp.amount);
+
+  await app.close();
+  await start();
+  const after = await play(me);
+  await expect.poll(() => after.last('elixirs')?.elixirs.hp).toBe(1);
+  await expect.poll(() => after.last('snapshot')?.maxHp).toBe(hp + ELIXIRS.hp.amount);
 });
 
 test('progress is saved at intervals, after important events and on leaving', async () => {

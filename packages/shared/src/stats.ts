@@ -1,4 +1,5 @@
 import type { ClassId } from './character.js';
+import { ELIXIR_LIMITS, ELIXIRS, type Elixirs } from './elixir.js';
 
 /** The stats of characters, see docs/GDD.md. Balance changes belong in the table. */
 
@@ -19,7 +20,10 @@ export interface Stats {
   dexterity: number;
 }
 
-/** On level 1 and on the highest level. Every level in between adds the same amount. */
+/**
+ * On level 1 and on the highest level. Every level in between adds the same amount. The second number
+ * is the base limit of the class: only elixirs and equipment go beyond it.
+ */
 export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, number]>> = {
   warrior: {
     hp: [150, 1500],
@@ -72,19 +76,26 @@ export const CLASS_STATS: Record<ClassId, Record<keyof Stats, readonly [number, 
 };
 
 /**
- * The stats of a character without equipment. The client predicts walking with the speed, so this
+ * The stats of a character without equipment, with the elixirs it has drunk. The client predicts walking with the speed, so this
  * uses only operations with an exactly specified result.
  */
-export function statsOf(classId: ClassId, level: number): Stats {
+export function statsOf(classId: ClassId, level: number, elixirs: Elixirs = {}): Stats {
   const table = CLASS_STATS[classId];
   const at = ([first, last]: readonly [number, number]) =>
     first + ((last - first) * (level - 1)) / (MAX_LEVEL - 1);
+  const drunk = (stat: keyof Stats) => (elixirs[stat] ?? 0) * ELIXIRS[stat].amount;
   return {
-    hp: Math.round(at(table.hp)),
-    mana: Math.round(at(table.mana)),
-    attack: at(table.attack),
-    defence: at(table.defence),
-    speed: at(table.speed),
-    dexterity: at(table.dexterity),
+    hp: Math.round(at(table.hp)) + drunk('hp'),
+    mana: Math.round(at(table.mana)) + drunk('mana'),
+    attack: at(table.attack) + drunk('attack'),
+    defence: at(table.defence) + drunk('defence'),
+    speed: at(table.speed) + drunk('speed'),
+    dexterity: at(table.dexterity) + drunk('dexterity'),
   };
 }
+
+/** The highest stats a class can have without equipment: from levels alone, and with all elixirs. */
+export const statLimits = (classId: ClassId) => ({
+  base: statsOf(classId, MAX_LEVEL),
+  full: statsOf(classId, MAX_LEVEL, ELIXIR_LIMITS[classId]),
+});

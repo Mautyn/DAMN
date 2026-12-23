@@ -9,6 +9,7 @@ import {
   Location,
   placeName,
   PROTOCOL_VERSION,
+  type Elixirs,
   type PortalState,
   type ServerMessage,
   type Vector,
@@ -70,7 +71,7 @@ interface Connection {
   /** Whether the client knows where its character is now. Until then its actions are ignored. */
   arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
-  known: { items?: Carried; drops?: readonly Drop[] };
+  known: { items?: Carried; drops?: readonly Drop[]; elixirs?: Elixirs };
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
   /** The list of open chests its client knows. */
@@ -223,9 +224,10 @@ export function createGame(
     const loaded = await store.load(accountId, character);
     if (!loaded) return null;
     const items = await itemStore.load(owner);
+    const elixirs = await itemStore.loadElixirs(owner);
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
-    const joined = world.join(loaded.progress, loaded.class, items);
+    const joined = world.join(loaded.progress, loaded.class, items, elixirs);
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(character, playing);
     return playing;
@@ -345,6 +347,10 @@ export function createGame(
       inventory.drop(playing, message.position);
       return true;
     }
+    if (message.t === 'drinkElixir') {
+      inventory.drink(playing, message.position);
+      return true;
+    }
     // Sent before the client learned that the character is somewhere else.
     if (!connection.arrived) return true;
     switch (message.t) {
@@ -383,8 +389,13 @@ export function createGame(
     return true;
   }
 
-  /** Tells a player about the items it carries and those on the ground, if anything changed. */
-  function sendItems(ws: WebSocket, known: Connection['known'], { items, drops }: Player) {
+  /** Tells a player about its items, those on the ground and the elixirs it has drunk, if anything changed. */
+  function sendItems(ws: WebSocket, known: Connection['known'], player: Player) {
+    const { items, drops, elixirs } = player;
+    if (known.elixirs !== elixirs) {
+      send(ws, { t: 'elixirs', elixirs });
+      known.elixirs = elixirs;
+    }
     if (known.items !== items) {
       const list = items.flatMap((carried, position) =>
         carried?.item ? [{ position, item: carried.item.id }] : [],

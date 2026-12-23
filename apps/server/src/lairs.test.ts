@@ -1,4 +1,5 @@
 import {
+  isDungeon,
   Location,
   MAX_LEVEL,
   monsterXp,
@@ -7,7 +8,7 @@ import {
   xpShare,
   type Vector,
 } from '@damn/shared';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { isMiniboss, Lairs, PATIENCE_TICKS, planLairs, type Lair } from './lairs.js';
 import { CHEST_ROLLS } from './loot.js';
 import { RESPAWN_TICKS, type Monster, type Spawn } from './monsters.js';
@@ -126,6 +127,32 @@ test('a cleared lair stays cleared after a visit to town, until the world is for
   const { instance: last } = world.join(newProgress(), 'mage');
   expect(last.openChests).toEqual([]);
   expect(livingIn(last)).toHaveLength(lair.spawns.length);
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+test('elixirs drop in the Cinderlands, the Blacklands and their dungeons', () => {
+  const dropsElixir = (location: Location, distance: number) => {
+    const { instance, player } = new World(location).join(newProgress(), 'mage');
+    const centre = isDungeon(location) ? { x: 0, y: 0 } : { x: 512, y: 512 };
+    const away = ({ home }: Monster) => Math.hypot(home.x - centre.x, home.y - centre.y);
+    const monster = [...instance.monsters]
+      .filter(({ home }) => !home.lair && !home.isBoss)
+      .sort((a, b) => away(a) - away(b))
+      .find((other) => away(other) > distance) as Monster;
+    monster.attackers.add(player);
+    // Every roll succeeds, which would also change how the monster and the shot move.
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    instance['kill'](monster);
+    vi.restoreAllMocks();
+    return player.drops.some(({ item }) => item.kind === 'elixir');
+  };
+  expect(dropsElixir(Location.outlands, 20)).toBe(false);
+  expect(dropsElixir(Location.outlands, 305)).toBe(true);
+  expect(dropsElixir(Location.outlands, 430)).toBe(true);
+  expect(dropsElixir(Location.crypt, 0)).toBe(false);
+  expect(dropsElixir(Location.nest, 0)).toBe(true);
+  expect(dropsElixir(Location.bottom, 0)).toBe(true);
 });
 
 test('every copy of the world has its lairs in the same places', () => {

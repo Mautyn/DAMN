@@ -127,7 +127,9 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
-`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 9400 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 9200 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+
+`apps/server/src/roads.ts` plans the roads as lines of points with random bends, tries again until none of them comes near a lair, and paves them with the tile `road`. Players move with `stride` of `packages/shared/src/movement.ts`, on the server and in the prediction alike. On a road it takes two ordinary steps per tick, because one of double length could jump over a wall. Monsters use `walk`, so roads do not matter to them.
 
 ### Lairs
 
@@ -180,6 +182,7 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 - `account_tokens`: links sent by email
 - `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
+- `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
 
 An item is one row with one place, and database constraints allow one item per slot, so an item cannot be in two places. Transfers are transactions. A trigger writes `item_log`.
@@ -191,6 +194,7 @@ An item is one row with one place, and database constraints allow one item per s
 - `apps/server/src/loot.ts` rolls the loot. A drop lives in the memory of the server, in `player.drops`, and gets its database ID at once. It is lost when the server stops.
 - `apps/server/src/items.ts` moves items. Each change reads the items of the character, changes them with one statement and reads them again. Changes of one account wait for each other, and so does loading a character. While one is running, the game ignores further requests of that player.
 - Picking up inserts a row with the ID of the drop, so repeating it cannot make a second item. Dropping deletes the row before the item appears on the ground: a crash in between loses it but never doubles it.
+- Elixirs (`packages/shared/src/elixir.ts`) lie in `items` like equipment, but are not in `ITEMS`: `carriableOf` finds both. Drinking one deletes its row and counts it in `elixirs` in a single statement. `player.elixirs` is a copy of that, like `player.items`, and is not part of `player.progress`, so a save can never overwrite it. The client gets it in the message `elixirs` and computes the stats with it.
 - The server sends `inventory` and `drops` in full after every change, so the snapshot does not grow. The client computes its speed, fire rate and weapon from the same functions as the server.
 
 Production uses PostgreSQL. Without a configured database the server falls back to PGlite, which the production image does not contain, so there a missing configuration stops the start.

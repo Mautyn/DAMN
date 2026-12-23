@@ -1,4 +1,5 @@
 import {
+  paceAt,
   CLASS_ITEMS,
   CLASSES,
   equipmentOf,
@@ -8,7 +9,7 @@ import {
   isByBoard,
   isByChest,
   isSafe,
-  ITEMS,
+  carriableOf,
   Kind,
   lairChestAt,
   Location,
@@ -24,7 +25,8 @@ import {
   type EntityState,
   type Equipment,
   type Flight,
-  type Item,
+  type Carriable,
+  type Elixirs,
   type MonsterKind,
   type MonsterName,
   type Snapshot,
@@ -139,12 +141,13 @@ export function createWorldScene(
   let projectiles = createProjectiles(map);
   const trigger = createTrigger();
   /** What the player's own speed and fire rate depend on. */
-  let hero: { class: ClassId; level: number; equipment: Equipment } = {
+  let hero: { class: ClassId; level: number; equipment: Equipment; elixirs: Elixirs } = {
     class: CLASSES[0].id,
     level: 1,
     equipment: {},
+    elixirs: {},
   };
-  const stats = () => equippedStats(hero.class, hero.level, hero.equipment);
+  const stats = () => equippedStats(hero.class, hero.level, hero.equipment, hero.elixirs);
   const drops = createDrops(frames, standing);
   /** What class items change in them. */
   const noBoost = { speed: 1, fireRate: 1 };
@@ -201,8 +204,8 @@ export function createWorldScene(
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
-    const carried: (Item | undefined)[] = [];
-    for (const { position, item } of items) carried[position] = ITEMS.get(item);
+    const carried: (Carriable | undefined)[] = [];
+    for (const { position, item } of items) carried[position] = carriableOf(item);
     hero.equipment = equipmentOf(carried);
   }
 
@@ -249,7 +252,13 @@ export function createWorldScene(
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
-  function animatePlayer(actor: Actor, classId: ClassId, dx: number, dy: number, time: number) {
+  function animatePlayer(
+    actor: Actor,
+    classId: ClassId,
+    position: Vector,
+    { x: dx, y: dy }: Vector,
+    time: number,
+  ) {
     const walking = dx !== 0 || dy !== 0;
     const { attack } = actor;
     const attacking = time - attack.time < ATTACK_SECONDS;
@@ -262,7 +271,8 @@ export function createWorldScene(
     if (sideways) actor.sprite.scale.x = Math.sign(x);
 
     const list = frames(`characters/${classId}/${walking ? 'walk' : 'idle'}-${actor.facing}`);
-    const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    const pace = walking ? 8 * paceAt(map, position) : 2;
+    const frame = list[Math.floor(time * pace) % list.length] as Texture;
     return attackFrame(actor, `characters/${classId}/attack-${actor.facing}`, time) ?? frame;
   }
 
@@ -272,7 +282,7 @@ export function createWorldScene(
     if (!actor) actors.set(id, (actor = createActor(kind)));
     actor.sprite.texture =
       kind === Kind.player
-        ? animatePlayer(actor, classId, dx, dy, time)
+        ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     if (actor.health) {
@@ -364,6 +374,9 @@ export function createWorldScene(
           return fire(message);
         case 'inventory':
           return equip(message);
+        case 'elixirs':
+          hero.elixirs = message.elixirs;
+          return;
         case 'drops':
           return drops.receive(message.drops);
         case 'portals':

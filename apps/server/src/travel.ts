@@ -1,4 +1,4 @@
-import { Location, portalAt, TELEPORT_TICKS, walk, wellAt } from '@damn/shared';
+import { Location, portalAt, TELEPORT_TICKS, stride, wellAt } from '@damn/shared';
 import { speedOf } from './combat.js';
 import { endEffects } from './effects.js';
 import type { Instance, Player, Portal } from './world.js';
@@ -17,7 +17,7 @@ export interface Passage {
 export function passageNear(instance: Instance, player: Player): Passage | null {
   const { map, location, portals } = instance;
   const speed = speedOf(player);
-  const position = player.queue.reduce((from, step) => walk(map, from, step, speed), {
+  const position = player.queue.reduce((from, step) => stride(map, from, step, speed), {
     x: player.x,
     y: player.y,
   });
