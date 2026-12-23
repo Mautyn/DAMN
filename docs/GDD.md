@@ -348,6 +348,8 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
 
+Scenery stands in the way, except low plants: reeds and mushrooms are walked through, and shots fly over them ⚑.
+
 Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins of villages, fields of thorns. The borders of the zones are ragged. The bog is shallow and can be walked through at full speed ⚑. The map is the same for everyone and does not change, so players can learn it ⚑. A hedge of thorns closes it.
 
 ![The map of the Outlands](images/outlands.png)

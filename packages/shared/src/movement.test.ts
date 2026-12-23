@@ -62,3 +62,9 @@ test('no sequence of directions ends up inside a wall or outside the map', () =>
     }
   }
 });
+
+test.each([Tile.reeds, Tile.mushrooms])('walks through the low plant %i', (plant) => {
+  const map = new TileMap(9, 9);
+  map.fill(plant, 0, 4, 9);
+  expect(walkFor(map, { x: 4.5, y: 2.5 }, 0, 1, 1).y).toBeCloseTo(2.5 + SPEED);
+});

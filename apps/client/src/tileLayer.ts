@@ -40,6 +40,8 @@ const OBJECTS: Partial<Record<Tile, { name: AnimationName; fps?: number }>> = {
   [Tile.lairChest]: { name: 'objects/lair-chest/closed' },
 };
 const OPEN_CHEST = { name: 'objects/lair-chest/open', fps: 3 } as const;
+/** Low plants that characters walk through, so they are drawn beneath whoever stands in them. */
+const WALKED_THROUGH = new Set<Tile>([Tile.mushrooms, Tile.reeds]);
 /** Trees wider than a tile. */
 const TREES = new Set<Tile>([Tile.tree, Tile.spruce, Tile.willow, Tile.burntTree]);
 
@@ -180,7 +182,8 @@ export function createTileLayer(
       const object = add(standing, name);
       object.anchor.set(0.5, 1);
       object.position.set((x + 0.5) * TILE, (y + 1) * TILE);
-      object.zIndex = y + 1;
+      // Feet inside the tile are below its top edge, so they are drawn over a low plant.
+      object.zIndex = WALKED_THROUGH.has(tile) ? y : y + 1;
       if (fps) animated.set(object, { name, fps });
       sprites.push(object);
     }
