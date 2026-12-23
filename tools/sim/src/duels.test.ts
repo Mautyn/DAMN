@@ -37,8 +37,8 @@ test.each(CLASSES.map(({ id }) => id))('%s can kill the monsters of every dungeo
   }
 });
 
-test('a much stronger monster wins', () => {
-  expect(duel('warrior', Kind.koshchei, 20, { items: [], fights: 3 }).won).toBe(0);
+test('nobody without items beats the elite of the hardest dungeon', () => {
+  expect(duel('mage', Kind['chained-bies'], 50, { items: [], fights: 3 }).won).toBe(0);
 });
 
 test('on paper the tank survives the most hits and the Mage the fewest', () => {

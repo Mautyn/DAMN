@@ -112,16 +112,25 @@ export interface Species {
 export const BOSS_HP_PER_PLAYER = 0.7;
 
 /** Below the speed of the slowest class, so that everyone can escape. A test guards it. */
-export const MAX_MONSTER_SPEED = 5.2;
+export const MAX_MONSTER_SPEED = 5.8;
+
+/**
+ * How many times faster everything is than designed below. Bosses fill their arenas with
+ * projectiles and need gaps that a player can use, so they are quickened less.
+ */
+const PACE = {
+  others: { walk: 1.12, projectiles: 1.25, attacks: 1.18 },
+  boss: { walk: 1.12, projectiles: 1.06, attacks: 1.04 },
+};
 
 const DEFAULTS = {
   rank: 'regular',
-  speed: MAX_MONSTER_SPEED,
-  detection: 8,
-  giveUp: 14,
+  speed: 5.2,
+  detection: 10,
+  giveUp: 16,
   leash: 20,
 } as const;
-const ELITE = { ...DEFAULTS, rank: 'elite', detection: 9 } as const;
+const ELITE = { ...DEFAULTS, rank: 'elite', detection: 11 } as const;
 /** Sees its whole lair, but does not go far from it. */
 const MINIBOSS = {
   ...DEFAULTS,
@@ -130,8 +139,8 @@ const MINIBOSS = {
   giveUp: 15,
   leash: 13,
 } as const;
-const LEADER = { ...DEFAULTS, rank: 'leader', detection: 9 } as const;
-const MIGHTY = { ...DEFAULTS, rank: 'mighty', detection: 9 } as const;
+const LEADER = { ...DEFAULTS, rank: 'leader', detection: 11 } as const;
+const MIGHTY = { ...DEFAULTS, rank: 'mighty', detection: 11 } as const;
 const MINION = { ...DEFAULTS, rank: 'minion' } as const;
 
 /** Sees its whole arena, so nobody there is safe from it. */
@@ -308,7 +317,8 @@ export const MONSTER_NAMES: ReadonlyMap<Kind, MonsterName> = new Map(
   ),
 );
 
-export const MONSTERS: Record<MonsterKind, Species> = {
+/** Before `quicken` makes them faster. */
+const DESIGNED: Record<MonsterKind, Species> = {
   // Meadows
   [Kind.drowner]: {
     ...DEFAULTS,
@@ -2216,6 +2226,38 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     ],
   },
 };
+
+/** Makes a monster, its projectiles and its attacks as fast as the rest of the game. */
+function quicken(species: Species): Species {
+  const pace = species.rank === 'boss' ? PACE.boss : PACE.others;
+  const faster = <T extends Attack>(attack: T): T => ({
+    ...attack,
+    speed: attack.speed * pace.projectiles,
+    pause: attack.pause / pace.attacks,
+  });
+  return {
+    ...species,
+    speed: Math.min(MAX_MONSTER_SPEED, species.speed * pace.walk),
+    pattern: species.pattern.map(faster),
+    ...(species.phases && {
+      phases: species.phases.map((phase) => ({
+        ...phase,
+        pattern: phase.pattern.map(faster),
+        // The rhythm of the wells stays, because the warning before them does.
+        ...(phase.wells && {
+          wells: {
+            ...phase.wells,
+            eruption: { ...faster(phase.wells.eruption), pause: phase.wells.eruption.pause },
+          },
+        }),
+      })),
+    }),
+  };
+}
+
+export const MONSTERS = Object.fromEntries(
+  Object.entries(DESIGNED).map(([kind, species]) => [kind, quicken(species)]),
+) as Record<MonsterKind, Species>;
 
 /** How close to the middle of this kind of character a projectile has to pass, in tiles. */
 export const hitRadius = (kind: Kind) =>

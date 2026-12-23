@@ -21,6 +21,7 @@ export * from './quest.js';
 export * from './ranking.js';
 export * from './special.js';
 export * from './stats.js';
+export * from './streak.js';
 export * from './travel.js';
 export * from './weapon.js';
 export * from './zone.js';

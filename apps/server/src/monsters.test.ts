@@ -343,12 +343,14 @@ test('attacks in the order and at the pace of its pattern, towards the player', 
   const { pattern } = DROWNER;
   expect(attacks.length).toBeGreaterThan(pattern.length);
   // The first one comes with a warning.
-  expect(attacks[0]?.time).toBeGreaterThanOrEqual(0.4);
+  expect(attacks[0]?.time).toBeGreaterThanOrEqual(0.3);
   attacks.forEach(({ time, projectiles }, i) => {
     const attack = pattern[i % pattern.length];
     expect(projectiles).toBe(attack?.projectiles);
     const next = attacks[i + 1];
-    if (next) expect(next.time - time).toBeCloseTo(attack?.pause ?? NaN);
+    // Whole ticks only.
+    const pause = Math.round((attack?.pause ?? NaN) * TICKS_PER_SECOND) / TICKS_PER_SECOND;
+    if (next) expect(next.time - time).toBeCloseTo(pause);
   });
 });
 

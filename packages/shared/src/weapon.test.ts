@@ -9,10 +9,10 @@ import { WEAPONS } from './weapon.js';
 
 /** From the table in docs/GDD.md, section 6, with a weapon of the tier usual for the level. */
 const FIGHTS = [
-  { level: 1, tier: 0, fastest: 1.1, slowest: 1.5 },
-  { level: 10, tier: 3, fastest: 1.8, slowest: 2.5 },
-  { level: 20, tier: 6, fastest: 2.9, slowest: 4.0 },
-  { level: 50, tier: 15, fastest: 4.7, slowest: 7.2 },
+  { level: 1, tier: 0, fastest: 0.9, slowest: 1.1 },
+  { level: 10, tier: 3, fastest: 1.2, slowest: 1.7 },
+  { level: 20, tier: 6, fastest: 1.7, slowest: 2.5 },
+  { level: 50, tier: 15, fastest: 2.3, slowest: 3.6 },
 ];
 
 /** How long a class needs to kill a regular monster of its level when it never misses. */

@@ -1,4 +1,5 @@
 import {
+  DUNGEONS,
   itemFor,
   ITEM_KINDS,
   Location,
@@ -18,6 +19,7 @@ import { endEffects } from '../../../apps/server/src/effects.js';
 import { carry } from '../../../apps/server/src/items.js';
 import type { Spawn } from '../../../apps/server/src/monsters.js';
 import { createRandom } from '../../../apps/server/src/random.js';
+import { passStreak } from '../../../apps/server/src/streak.js';
 import { Instance, World, type Player } from '../../../apps/server/src/world.js';
 import { Bot, type Skill } from './bot.js';
 
@@ -133,9 +135,14 @@ export function fightAll(player: Player, homes: Spawn[], rules?: Rules): Fight {
   return battle(instance, rules);
 }
 
-/** Fights one monster. */
+/** The monsters that live only in dungeons, apart from the bosses. */
+const DWELLERS = new Set(
+  Object.values(DUNGEONS).flatMap(({ monsters, elite }) => [...monsters, elite]),
+);
+
+/** Fights one monster, as strong as in the place where it lives. */
 export const fight = (player: Player, kind: MonsterKind, level: number, rules?: Rules) =>
-  fightAll(player, [{ ...HOME, kind, level }], rules);
+  fightAll(player, [{ ...HOME, kind, level, isInDungeon: DWELLERS.has(kind) }], rules);
 
 /** How far the small ones of a group live from their leader, in tiles. */
 const GROUP_RADIUS = 1.9;
@@ -164,5 +171,6 @@ export function rest(player: Player, seconds: number) {
   const { mana } = playerStats(player);
   player.mana = Math.min(mana, player.mana + mana * MANA_REGENERATION * seconds);
   player.potionPause = 0;
+  passStreak(player, Math.round(seconds * TICKS_PER_SECOND));
   item.cooldown = Math.max(0, item.cooldown - Math.round(seconds * TICKS_PER_SECOND));
 }

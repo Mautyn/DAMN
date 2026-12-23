@@ -19,7 +19,7 @@ export const WEAPONS: Record<ClassId, Weapon> = {
     damage: 31,
     rate: 1.6,
     range: 3.5,
-    speed: 14,
+    speed: 17,
   },
   welldigger: {
     ...DEFAULTS,
@@ -28,10 +28,10 @@ export const WEAPONS: Record<ClassId, Weapon> = {
     damage: 36,
     rate: 1.1,
     range: 4.5,
-    speed: 12,
+    speed: 15,
     piercing: true,
   },
-  archer: { ...DEFAULTS, look: Look.arrow, damage: 25, rate: 1.6, range: 9, speed: 18 },
+  archer: { ...DEFAULTS, look: Look.arrow, damage: 25, rate: 1.6, range: 9, speed: 22 },
   shade: {
     ...DEFAULTS,
     look: Look.dagger,
@@ -39,7 +39,7 @@ export const WEAPONS: Record<ClassId, Weapon> = {
     damage: 20,
     rate: 2.2,
     range: 5.5,
-    speed: 16,
+    speed: 20,
   },
   mage: {
     ...DEFAULTS,
@@ -48,7 +48,7 @@ export const WEAPONS: Record<ClassId, Weapon> = {
     damage: 14,
     rate: 1.6,
     range: 8,
-    speed: 15,
+    speed: 19,
     // They wind around each other, so both can hit one target at any distance.
     projectiles: 2,
   },
@@ -59,6 +59,6 @@ export const WEAPONS: Record<ClassId, Weapon> = {
     damage: 28,
     rate: 1.5,
     range: 8,
-    speed: 16,
+    speed: 20,
   },
 };
