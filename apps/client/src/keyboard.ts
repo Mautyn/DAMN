@@ -35,6 +35,19 @@ export function listenToHeld(action: Action, keys: () => Keys): () => boolean {
   return () => held.has(keys()[action]);
 }
 
+/**
+ * Calls `onPress` once for each press of Tab, with -1 when Shift is held and 1 otherwise. While
+ * `isActive`, the key no longer moves between the controls of the page.
+ */
+export function listenToTab(isActive: () => boolean, onPress: (step: number) => void) {
+  window.addEventListener('keydown', (event) => {
+    const { code, repeat, shiftKey, ctrlKey, metaKey, altKey } = event;
+    if (code !== 'Tab' || ctrlKey || metaKey || altKey || !isActive()) return;
+    event.preventDefault();
+    if (!repeat) onPress(shiftKey ? -1 : 1);
+  });
+}
+
 /** Calls `onPress` once for each press of the key of an action, as set by the player. */
 export function listenToAction(action: Action, keys: () => Keys, onPress: () => void) {
   window.addEventListener('keydown', ({ code, repeat, ctrlKey, metaKey, altKey }) => {

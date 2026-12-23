@@ -13,7 +13,13 @@ import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
 import { createInventory } from './inventory.js';
-import { listenToAction, listenToHeld, listenToMovement, listenToRotation } from './keyboard.js';
+import {
+  listenToAction,
+  listenToHeld,
+  listenToMovement,
+  listenToRotation,
+  listenToTab,
+} from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
@@ -259,6 +265,7 @@ try {
     if (inWorld() && !settingsWindow.isOpen() && !death.isOpen() && !party.isOpen())
       ranking.toggle();
   });
+  listenToTab(() => inWorld() && !isWindowOpen(), inventory.turnPage);
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
   // Beside the game, which would otherwise have to load again.
   menu.querySelector('#menu-plan')?.addEventListener('click', () => window.open('plan', '_blank'));

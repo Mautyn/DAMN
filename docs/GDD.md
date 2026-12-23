@@ -33,11 +33,12 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Interact (portal, storage, loot) | G |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
+| Next page of the backpack | Tab, or Shift + Tab for the previous one |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
 The camera turns around the player as far as they like, a full turn in two seconds ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
-Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
+Keys can be changed in the settings, except Tab, and Escape opens them. A mobile version is outside the first release ⚑.
 
 ## 4. Classes
 
@@ -850,7 +851,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
 - **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. A click chooses the item: its description stays when the mouse leaves and gets buttons, such as Equip and Drop. On a touch screen a tap does both. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page, and so does Tab while dragging. An item stays in the slot where it was put, on any page, also with empty slots around it.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.

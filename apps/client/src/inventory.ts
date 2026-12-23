@@ -428,6 +428,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     /** The items in the bag the player stands by. Hidden when there is none. */
     bag: bagRoot,
     showBag,
+    /** Turns to the next page of the backpack, or with -1 to the previous one, round and round. */
+    turnPage: (step: number) => turnTo((page + step + BACKPACK_PAGES) % BACKPACK_PAGES),
     /** Takes the item under the mouse out of the bag, or else the chosen one or the first one. */
     takeFromBag: () =>
       pickUp([hovered, selected].find((at) => at !== null && isInBag(at)) ?? ALL_POSITIONS),
