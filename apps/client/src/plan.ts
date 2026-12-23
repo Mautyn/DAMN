@@ -124,8 +124,10 @@ const score = ({ reactions: { like, love, dislike } }: PlanCard) => like + love 
 function show({ role, cards }: Plan) {
   const columns = PLAN_STATUSES.map((column) => {
     const all = cards.filter((card) => card.status === column);
-    // The most wanted first. The other columns have an order of their own.
-    if (column === 'proposed') all.sort((a, b) => score(b) - score(a));
+    // The most wanted first, and among equals those of players, or nobody would see a new one below
+    // the team's. The other columns have an order of their own.
+    if (column === 'proposed')
+      all.sort((a, b) => score(b) - score(a) || Number(b.isProposal) - Number(a.isProposal));
     const isShort = expanded.has(column) || all.length <= SHOWN_AT_FIRST;
     const section = el(
       'section',
