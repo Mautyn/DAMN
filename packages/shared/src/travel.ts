@@ -12,6 +12,16 @@ export const LOCATION_NAMES: Record<Location, string> = {
   [Location.crypt]: 'Sunken Crypt',
   [Location.nest]: 'Striga’s Nest',
   [Location.bottom]: 'Bottom of the Well',
+  [Location.barn]: 'Harvest Barn',
+  [Location.warren]: 'Ghoul Warren',
+  [Location.hollow]: 'Spore Hollow',
+  [Location.rootwood]: 'Rootwood',
+  [Location.loom]: 'Kikimora’s Loom',
+  [Location.fen]: 'Lantern Fen',
+  [Location.field]: 'Noonday Field',
+  [Location.hoard]: 'Dragon’s Hoard',
+  [Location.nightmares]: 'House of Nightmares',
+  [Location.treasury]: 'Deathless Treasury',
 };
 
 /** The name of the place this many tiles from the middle of a location: in the Outlands the zone. */

@@ -12,12 +12,16 @@ import { generateDungeon } from './dungeon.js';
 import { reachable } from './outlands.js';
 import {
   ALTAR_ARENA,
+  CAVE_ARENA,
   CRYPT_ARENA,
   EMBER_ARENA,
   ENTRANCE,
+  FIELD_ARENA,
   MAX_ROOM,
   NEST_ARENA,
+  OPEN_ARENA,
   ROOMS,
+  SPRING_ARENA,
   WELL_ARENA,
 } from './rooms.js';
 
@@ -93,15 +97,18 @@ test('the same seed gives the same dungeon and another seed another one', () => 
 });
 
 test('every prepared room is a rectangle with odd sides that fits in its cell', () => {
-  for (const drawing of [
-    ENTRANCE,
+  const arenas = [
     CRYPT_ARENA,
     NEST_ARENA,
     WELL_ARENA,
     EMBER_ARENA,
     ALTAR_ARENA,
-    ...ROOMS,
-  ]) {
+    FIELD_ARENA,
+    CAVE_ARENA,
+    OPEN_ARENA,
+    SPRING_ARENA,
+  ];
+  for (const drawing of [ENTRANCE, ...arenas, ...ROOMS]) {
     const width = drawing[0]?.length ?? 0;
     expect(drawing.every((row) => row.length === width)).toBe(true);
     expect([width % 2, drawing.length % 2]).toEqual([1, 1]);

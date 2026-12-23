@@ -123,7 +123,7 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root, coins.root, secrets.root);
+  document.body.append(travel.root, secrets.root, coins.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(quests.dialog, quests.notice);

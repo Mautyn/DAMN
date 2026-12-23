@@ -1,0 +1,66 @@
+# Dream eater: a shapeless thing with too many eyes. Lives only in the House of Nightmares.
+size 16 16
+
+frame idle-0
+................
+................
+...0000..0000...
+..0ssss00srrr0..
+.0stttsssssssr0.
+.0t00ttssts00s0.
+.0t6qttsstsq6s0.
+.0t00tt00ts00s0.
+.0sttt0660sssr0.
+.0sstt0660ssrr0.
+.0sss000000rrr0.
+.0ssss0000rrrr0.
+..0rsssrrsrrr0..
+..0r0rr00rr0r0..
+...0.00..00.0...
+................
+
+frame idle-1 from idle-0
+2: ................
+3: ...0000..0000...
+4: ..0ssss00srrr0..
+5: .0stttsssssssr0.
+6: .0t00ttssts00s0.
+7: .0t6qttsstsq6s0.
+8: .0t00tt00ts00s0.
+9: .0sttt0660sssr0.
+10: .0sstt0660ssrr0.
+11: .0sss000000rrr0.
+
+frame walk-0 from idle-0
+12: ..0r0rr0rsrrr0..
+13: ...0.00.0rr0r0..
+14: .........00.0...
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+12: ..0rsssr0rr0r0..
+13: ..0r0rr0.00.0...
+14: ...0.00.........
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-0
+2: ................
+3: ...0000..0000...
+4: ..0ssss00srrr0..
+5: .0stttsssssssr0.
+6: .0tnnttsstsnns0.
+7: .0t6qttsstsq6s0.
+8: .0t00tt00ts00s0.
+9: .0sttt0660sssr0.
+10: .0sstt0660ssrr0.
+11: .0sss000000rrr0.
+
+frame attack-1 from idle-0
+4: .0sttt0qq0sssr0.
+5: .0t00t0000s00s0.
+10: .0ss00000000rr0.
+11: .0ss06600660rr0.
+12: ..0r0mmmmmm0r0..
+13: ..0r00000000r0..

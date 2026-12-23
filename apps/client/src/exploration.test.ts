@@ -4,12 +4,12 @@ import type { WorldMessage } from './connection.js';
 import { createExploration, SIGHT } from './exploration.js';
 
 /** Two rooms, 5 tiles high, on both sides of a wall with a door in the middle. */
-function enter(location: Location = Location.crypt) {
+function enter(location: Location = Location.crypt, wall: Tile = Tile.wall) {
   const map = new TileMap(60, 7);
-  map.fill(Tile.wall, 0, 0, 60, 7);
+  map.fill(wall, 0, 0, 60, 7);
   map.fill(Tile.crypt, 1, 1, 9, 5);
   map.fill(Tile.crypt, 11, 1, 48, 5);
-  map.fill(Tile.crackedWall, 10, 3);
+  if (wall === Tile.wall) map.fill(Tile.crackedWall, 10, 3);
   const exploration = createExploration();
   const found: Vector[] = [];
   exploration.onFound((tiles) => found.push(...tiles));
@@ -69,3 +69,13 @@ test('everywhere else the whole map is known', () => {
   expect(exploration.isKnown(50, 3)).toBe(true);
   expect(found).toEqual([]);
 });
+
+test.each([Tile.logWall, Tile.brickWall, Tile.earthWall, Tile.rootWall, Tile.palaceWall])(
+  'nobody sees through wall %i',
+  (wall) => {
+    const { exploration } = enter(Location.barn, wall);
+    exploration.look({ x: 5.5, y: 3.5 });
+    expect(exploration.isKnown(10, 3)).toBe(true);
+    expect(exploration.isKnown(11, 3)).toBe(false);
+  },
+);

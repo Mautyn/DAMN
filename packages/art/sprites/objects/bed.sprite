@@ -1,0 +1,30 @@
+# Bed in the House of Nightmares. Something still lies under the quilt.
+size 24 26
+
+frame idle-0
+........................
+...6................6...
+...600000000000000006...
+..0aaaaaaaaaaaaaaaaa90..
+..0aaaaaaaaaaaaaaaa980..
+..0aaaaaaaaaaaaaaa9870..
+..0aaaaaa9999999999870..
+..0aaa9999999999999870..
+..0a000000000000000070..
+..00666066666666066600..
+..00660666666666606500..
+..00660666666665505500..
+..00666055555555055540..
+..000000000oo000000000..
+..0ooooooooooooooooon0..
+..0oooooooooonnoooonm0..
+..0oooooooooonnooonnm0..
+..0ooooooooonnnnnnnmmm0.
+..0ooonnnooonnmnnnnmmm0.
+..0ooonnnooonnmnnnnmmm0.
+..0oonnnnnnnnmmnnnnmmm0.
+..000000000000000000000.
+.0aaaaaaaaaaaaaaaaaaa90.
+.0aaa999999999999999870.
+.0987777777777777777770.
+..00000000000000000000..

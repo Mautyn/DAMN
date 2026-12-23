@@ -6,6 +6,17 @@ export const Location = {
   crypt: 3,
   nest: 4,
   bottom: 5,
+  // Two more dungeons for each zone, from the Meadows outwards.
+  barn: 10,
+  warren: 11,
+  hollow: 12,
+  rootwood: 13,
+  loom: 14,
+  fen: 15,
+  field: 16,
+  hoard: 17,
+  nightmares: 18,
+  treasury: 19,
   /** The house in town with the daily missions. */
   mootHall: 30,
 } as const;

@@ -37,7 +37,7 @@ test('a player fills the three slots and deletes a character', async ({ page, co
   await choose(page, 'Oleg');
   await expect(sheet.getByRole('heading')).toHaveText('Oleg');
   await expect(sheet.getByRole('img', { name: 'Worn Staff' })).toBeVisible();
-  await expect(sheet.locator('dl')).toContainText('Bosses beaten0 of 3');
+  await expect(sheet.locator('dl')).toContainText('Bosses beaten0 of 13');
   await expect(sheet.locator('dl')).toContainText('Last seenNowhere yet');
   await page.getByRole('button', { name: 'Delete Oleg' }).click();
   await page.getByLabel('Type Oleg to confirm').fill('Borys');

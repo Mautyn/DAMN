@@ -1,0 +1,104 @@
+# Wyvern: a grown son of the dragon, who still has only one head.
+# Lives only in the Dragon’s Hoard.
+size 24 24
+
+frame idle-0
+........0......0........
+.......060....060.......
+.0.....06500006b0.....0.
+0n000..0650pp0690...00n0
+0noon0..090pp0b0..00noo0
+0nnnom00p0q0o0q000nnomm0
+0nnnm0o0ppmmmmnm0no0mmm0
+0nnm0mm00mpppom00nnm0mm0
+0nnm0mmm0mp0o0m.0nnm0mm0
+0nmm0mmm0mnnnmm0nnnm0mm7
+0nm0mmmm00mmmm00nnmmm0m7
+nm7mmmmm00poon00nmmm7777
+m70mmm70p0poon0o0mmm7007
+00.0m770p0poon0n07m770.0
+...0m00pp0oonm0nn0070...
+....0.0ppo0nmm0nm0.0....
+......0ppqq0009nm0...0..
+......0ooqqqqp9mm0..0p0.
+.......0oo9999mm00.0pon0
+......00nnqp99mm000pon0.
+.....0pp00m99m00oo0onm0.
+.....0ooon0000oonn0nm0..
+......06m60..06m60mm0...
+.......000....000000....
+
+frame idle-1
+........................
+........0......0........
+.......060....060.......
+.0.....06500006b0.....0.
+0n000..0650pp0690...00n0
+0nonn0..090pp0b0..00nno0
+0nnooo00p0q0o0q000nooom0
+0nnnm0o0ppmmmmnm0no0mmm0
+0nnm0mm00mpppom00nnm0mm0
+0nnm0mmm0mp0o0m.0nnm0mm0
+0nmm0mmm0mnnnmm0nnnm0mm7
+0nm0mmmm00mmmm00nnmmm0m7
+nm7mmmmm00poon00nmmm7777
+m70mmm70p0poon0o0mmm7007
+00.0m770p0poon0n07m770.0
+...0m00pp0oonm0nn0070...
+....0.0ppo0nmm0nm0.0.0..
+......0ppqq0009nm0..0p0.
+......0ooqqqqp9mm0.0pon0
+......00oo9999mm000pon0.
+.....0p0nnqp99mm0o0onm0.
+.....0oo00m99m00nn0nm0..
+......06m600006m60mm0...
+.......000....000000....
+
+frame walk-0 from idle-0
+18: ......00oo9999mm00.0pon0
+19: .....0p0nnqp99mm000pon0.
+20: .....0o600m99m00oo0onm0.
+21: ......00000000oonn0nm0..
+22: .............06m60mm0...
+23: ..............000000....
+
+frame walk-1 from idle-1
+
+frame walk-2 from idle-0
+19: ......00nnqp99mm0n0pon0.
+20: .....0pp00m99m006m0onm0.
+21: .....0ooon00000000nnm0..
+22: ......06m60...00mmmm0...
+23: .......000......0000....
+
+frame walk-3 from idle-1
+
+frame attack-0 from idle-1
+2: .00....060....060....00.
+3: 0nn00..06500006b0..00nn0
+4: 0noon0.0650pp0690.0nnoo0
+5: 0nnnom0.090pp0b0.0nnomm0
+6: 0nnmm0o0p0q0o0q00no0mmm0
+7: 0nnmm0m0ppmmmmnm0nn0mmm0
+9: 0nnm0mmm0mp0o0m0nnnm0mm7
+10: 0nm0mmmm0mnnnmm0nnmmm0m7
+11: nmm0mmmm00mmmm00nnmmm077
+12: mm7mmmmm00poon00nmmm7077
+13: 000mmm70p0poon0o0mmm7000
+14: ...0m770p0poon0n07m770..
+
+frame attack-1 from idle-0
+0: 0n000...0......0....00n0
+1: 0nonn0.060....060.00nno0
+2: 0nnooo006500006b00nooom0
+3: 0nnnm0o0650pp06900o0mmm0
+4: 0nnmm0m0090pp0b00nn0mmm0
+5: 0nnm0mm0p0q0o0q00nnm0mm0
+6: 0nnm0mm0ppmmmmnm0nnm0mm7
+7: 0nnm0mmm0mpppom00nnm0mm7
+8: 0nnm0mmm0mmmmmm0nnmm0mm7
+9: nnm0mmmm0m6666m0nnmmm0m7
+10: nmm0mmmmm6666qqmnnmmm077
+11: 070mmmmmmqqqqqpmnmmm7000
+12: .00mmm70pmqpppmo0mmm70..
+13: ...0m770p0mmmm0n07m770..

@@ -4,7 +4,15 @@ import type { WorldMessage } from './connection.js';
 /** How far a player sees in a dungeon, in tiles. More than any monster and any weapon reaches. */
 export const SIGHT = 12;
 /** What nobody sees through. Whatever stands on the floor hides nothing. */
-const OPAQUE = new Set<Tile>([Tile.wall, Tile.crackedWall]);
+const OPAQUE = new Set<Tile>([
+  Tile.wall,
+  Tile.crackedWall,
+  Tile.logWall,
+  Tile.brickWall,
+  Tile.earthWall,
+  Tile.rootWall,
+  Tile.palaceWall,
+]);
 
 /**
  * What the player and the party have seen of a dungeon. Everything else stays dark, on the ground

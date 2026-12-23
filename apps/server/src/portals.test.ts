@@ -5,6 +5,7 @@ import {
   Location,
   newProgress,
   PORTAL_TICKS,
+  type DungeonLocation,
   type Vector,
 } from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -133,17 +134,17 @@ test('death in a dungeon leads to town, and the way back into it is forgotten', 
 const MIRE: Vector = { x: 512.5, y: 512 + 240 };
 const CINDERLANDS: Vector = { x: 512.5, y: 512 + 360 };
 const BLACKLANDS: Vector = { x: 512.5, y: 512 + 450 };
-const { crypt, nest, bottom } = Location;
-const lucky = (location: typeof crypt | typeof nest | typeof bottom) =>
-  DUNGEONS[location].chance - 0.01;
+const { crypt, nest, bottom, hoard } = Location;
+const lucky = (location: DungeonLocation) => DUNGEONS[location].chance - 0.01;
 
 test.each([
   ['a vodyanoy opens the Sunken Crypt when lucky', Kind.vodyanoy, MIRE, lucky(crypt), crypt],
   ['a striga opens the nest', Kind.striga, CINDERLANDS, lucky(nest), nest],
   ['a great bies opens the bottom', Kind['great-bies'], BLACKLANDS, lucky(bottom), bottom],
+  ['a zmey opens another dungeon of the same zone', Kind.zmey, CINDERLANDS, lucky(hoard), hoard],
   ['a vodyanoy does not always open a well', Kind.vodyanoy, MIRE, lucky(crypt) + 0.02, null],
   ['a striga that visits another zone opens no well', Kind.striga, MIRE, 0, null],
-  ['an elite that no dungeon is about opens no well', Kind.zmey, CINDERLANDS, 0, null],
+  ['a monster that no dungeon is about opens no well', Kind['ember-skull'], CINDERLANDS, 0, null],
 ] as const)('%s', (_name, kind, place, roll, opened) => {
   const world = new World(Location.outlands);
   const { instance, player } = world.join(newProgress(), 'mage');
