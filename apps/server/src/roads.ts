@@ -14,7 +14,7 @@ const FORK = { from: 190, to: 340 };
 const FORK_ANGLE = Math.PI / 8;
 /** How far from the starting point the roads end, in tiles. */
 const LENGTH = 480;
-/** Half of the width, in tiles. Five tiles are enough to stay on the road at double speed. */
+/** Half of the width, in tiles. Five tiles are enough to stay on the road at the higher speed. */
 const HALF_WIDTH = 2;
 /** The bends: how long each is, in tiles, and how far to the side it leads. */
 const BENDS = [

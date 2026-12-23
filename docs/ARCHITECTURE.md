@@ -130,7 +130,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 6300 monsters, some of them in groups and the mighty ones each on its own, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
-`apps/server/src/roads.ts` plans the roads as lines of points with random bends, tries again until none of them comes near a lair, and paves them with the tile `road`. Players move with `stride` of `packages/shared/src/movement.ts`, on the server and in the prediction alike. On a road it takes two ordinary steps per tick, because one of double length could jump over a wall. Monsters use `walk`, so roads do not matter to them.
+`apps/server/src/roads.ts` plans the roads as lines of points with random bends, tries again until none of them comes near a lair, and paves them with the tile `road`. Players move with `stride` of `packages/shared/src/movement.ts`, on the server and in the prediction alike. On a road it takes an ordinary step and a half one per tick, because a single longer one could jump over a wall. Monsters use `walk`, so roads do not matter to them.
 
 ### Lairs
 

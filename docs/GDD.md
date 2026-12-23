@@ -412,10 +412,10 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 | Cinderlands | cinderlands | burnt tree, chimney, cinders | striga, noon witch, ember skull | zmey, a dragon |
 | Blacklands | blacklands | obelisk, ribs, thorns | great bies, great mora, great likho | Koshchei the Deathless |
 
-**Roads:** on the old paved roads players walk at 200% of their speed. Monsters and shots stay as fast as anywhere else.
+**Roads:** on the old paved roads players walk at 150% of their speed. Monsters and shots stay as fast as anywhere else.
 
 - Four roads leave the starting point diagonally. Each forks at the outer border of the Deepwood, so eight reach 60 tiles into the Blacklands ⚑. They wind, are at least 5 tiles wide and show as light lines on the minimap ⚑.
-- The way from the starting point to the Blacklands takes 32 to 39 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
+- The way from the starting point to the Blacklands takes 42 to 52 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
 - No single monster lives on a road, and lairs are at least 8 tiles away from it ⚑. Those who live beside it still notice whoever passes, but cannot keep up.
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
