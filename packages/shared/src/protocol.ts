@@ -272,12 +272,12 @@ export type ServerMessage =
   | { t: 'effects'; effects: EffectState[] }
   /** A wave spreads from here right now, see `WAVE`. */
   | { t: 'wave'; x: number; y: number }
-  /** What class items do to the player. Sent only when that changes. */
+  /** What class items do to the player. Sent only when that changes, and for every use. */
   | {
       t: 'status';
       /** Ticks until the effect of the player's own item ends. */
       active: number;
-      /** Ticks from then until the item can be used again. */
+      /** Ticks until the item can be used again, maybe before the effect ends. */
       cooldown: number;
       /** Multipliers of the player's stats, exact because the client predicts with them. */
       speed: number;

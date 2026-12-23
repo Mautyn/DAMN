@@ -381,7 +381,7 @@ export function createWorldScene(
           return effects.wave(message);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
-          itemReady = lastTime + (message.active + message.cooldown) / TICKS_PER_SECOND;
+          itemReady = lastTime + message.cooldown / TICKS_PER_SECOND;
       }
     },
     /** Where the portal or the well next to the player leads, or null without one. */

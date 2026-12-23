@@ -59,17 +59,14 @@ const find = <T extends ServerMessage['t']>(messages: ServerMessage[], t: T) =>
 test.each(CLASSES)('the $name cannot skip the cooldown by asking all the time', ({ id }) => {
   const { instance, addPlayer, run } = arena();
   const player = addPlayer(id);
-  const { duration, cooldown } = CLASS_ITEMS[id];
   const uses: number[] = [];
-  const cycle = toTicks(duration + cooldown);
-  let wasActive = false;
+  const cycle = toTicks(CLASS_ITEMS[id].cooldown);
   for (let tick = 0; tick < 3 * cycle; tick++) {
+    const { mana } = player;
     instance.queueItem(player, HOME);
     instance.queueItem(player, HOME);
     run(1);
-    const isActive = player.item.active > 0;
-    if (isActive && !wasActive) uses.push(tick);
-    wasActive = isActive;
+    if (player.mana < mana) uses.push(tick);
   }
   expect(uses).toEqual([0, cycle, 2 * cycle]);
 });
@@ -109,6 +106,57 @@ test('the horn speeds up the user, and allies nearby half as much', () => {
   expect([warrior, near, far].map(shotsPerTick)).toEqual(before);
 });
 
+test.each(['warrior', 'welldigger', 'shade', 'herbalist'] as const)(
+  'using the item of the %s again makes the effect last longer, but not stronger',
+  (id) => {
+    const { instance, monster, addPlayer, run, use } = arena();
+    const player = addPlayer(id);
+    const duration = toTicks(CLASS_ITEMS[id].duration);
+    const cooldown = toTicks(CLASS_ITEMS[id].cooldown);
+    use(player);
+    const { speed, fireRate } = player.item.boost;
+    instance.effectsNear(player);
+    run(cooldown - 1);
+    use(player);
+    expect(player.item).toMatchObject({
+      active: 2 * duration - cooldown,
+      boost: { speed, fireRate },
+    });
+    const messages = instance.effectsNear(player);
+    expect(find(messages, 'effects')?.effects).toHaveLength(1);
+    // The client has to know about every use, also while the effect lasts.
+    expect(find(messages, 'status')).toMatchObject({ active: player.item.active, cooldown });
+
+    player.hp = 10;
+    run(TICKS_PER_SECOND);
+    const { hp } = statsOf(id, 1);
+    const healed = id === 'herbalist' ? CLASS_ITEMS[id].healing / CLASS_ITEMS[id].duration : 0;
+    expect(player.hp).toBeCloseTo(10 + hp * (healed + 0.01), 0);
+
+    run(2 * duration - cooldown - TICKS_PER_SECOND - 1);
+    expect(find(instance.effectsNear(player), 'effects')).toBeUndefined();
+    run(1);
+    expect(player.item.active).toBe(0);
+    expect(player.item.boost.speed).toBe(1);
+    expect(find(instance.effectsNear(player), 'effects')?.effects).toEqual([]);
+    expect(monster.hp).toBe(10_000);
+  },
+);
+
+test('a second explosion does not end the first fire', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const mage = addPlayer('mage');
+  use(mage);
+  run(toTicks(CLASS_ITEMS.mage.cooldown) - 1);
+  use(mage);
+  expect(find(instance.effectsNear(mage), 'effects')?.effects).toHaveLength(2);
+  expect(mage.item.active).toBe(toTicks(CLASS_ITEMS.mage.duration));
+  run(toTicks(CLASS_ITEMS.mage.duration));
+  const { attack } = statsOf('mage', 1);
+  const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), 0.8);
+  expect(10_000 - monster.hp).toBeCloseTo(2 * damage(45) + 4 * damage(12));
+});
+
 test('two horns do not add up, and the stronger one wins', () => {
   const { instance, addPlayer, use } = arena();
   const [first, second] = [addPlayer('warrior'), addPlayer('warrior')];
@@ -145,7 +193,7 @@ test('the lantern reaches only so far', () => {
 });
 
 test('arrows rain on the target spot, slowing monsters while they last', () => {
-  const { instance, monster, addPlayer, run, use } = arena();
+  const { monster, addPlayer, run, use } = arena();
   const archer = addPlayer('archer', -6);
   use(archer, { x: HOME.x + 1, y: HOME.y });
   expect(monster.pace).toBeCloseTo(0.6);
@@ -155,9 +203,6 @@ test('arrows rain on the target spot, slowing monsters while they last', () => {
   expect(10_000 - monster.hp).toBeCloseTo(2 * hit);
   expect(monster.pace).toBe(1);
   expect(monster.target).toBe(archer);
-  instance.queueItem(archer, HOME);
-  run(1);
-  expect(monster.pace).toBe(1);
 });
 
 test('a spot out of range moves closer', () => {
