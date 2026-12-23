@@ -31,6 +31,9 @@ export const CHARGE_WIDTH = 1.4;
 export type MonsterRank =
   'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty';
 
+/** How hard a boss or a miniboss is among all of them. Decides which elixirs it drops. */
+export type Difficulty = 'easy' | 'hard' | 'deadly';
+
 /** Another way of fighting, for a monster that is hurt. */
 export interface Phase {
   /** Starts when this part of the full HP is left. */
@@ -81,6 +84,8 @@ export interface Species {
   rank: MonsterRank;
   /** Shown above its health bar in the panel. Only bosses have one. */
   name?: string;
+  /** Every boss and miniboss needs one, and nobody else has any. */
+  difficulty?: Difficulty;
   /** The set of collector items that only this boss drops. */
   set?: SetId;
   /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
@@ -785,6 +790,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Crosses that turn by half a step, so the way out is always the same. */
   [Kind.upir]: {
     ...MINIBOSS,
+    difficulty: 'easy',
     hp: 800,
     speed: 3.8,
     distance: 3,
@@ -810,6 +816,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Claws from up close, and a howl when it is nearly dead. */
   [Kind.werewolf]: {
     ...MINIBOSS,
+    difficulty: 'easy',
     hp: 750,
     speed: 5,
     distance: 2,
@@ -841,6 +848,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Slow blobs of slime to walk between, then spirals one way and the other. */
   [Kind['bog-hag']]: {
     ...MINIBOSS,
+    difficulty: 'hard',
     hp: 850,
     speed: 3.6,
     distance: 5,
@@ -864,6 +872,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Every blow of its hammer leaves one hole to stand in. */
   [Kind['ash-smith']]: {
     ...MINIBOSS,
+    difficulty: 'hard',
     hp: 620,
     speed: 3.8,
     distance: 4,
@@ -904,6 +913,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** A cross that turns like the arms of a mill, then everything it has. */
   [Kind['bone-priest']]: {
     ...MINIBOSS,
+    difficulty: 'deadly',
     hp: 560,
     speed: 4,
     distance: 5,
@@ -946,6 +956,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Rolls waves over the arena, then floods it, and at last does both at once. */
   [Kind['drowner-king']]: {
     ...BOSS,
+    difficulty: 'easy',
     name: 'Drowner King',
     set: 'crown',
     radius: 1.3,
@@ -1002,6 +1013,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Runs across the arena and leaves feathers and claws wherever she stops. */
   [Kind['striga-mother']]: {
     ...BOSS,
+    difficulty: 'hard',
     name: 'Striga Mother',
     set: 'talons',
     radius: 1.3,
@@ -1061,6 +1073,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Hunts, then leaps from well to well, and at last makes all the wells spit with it. */
   [Kind['well-bies']]: {
     ...BOSS,
+    difficulty: 'deadly',
     name: 'Bies of the Well',
     set: 'curse',
     radius: 1.3,
@@ -1120,6 +1133,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Sweeps with its tail, dives through the arena, and at last burns in all directions. */
   [Kind.firebird]: {
     ...BOSS,
+    difficulty: 'deadly',
     name: 'Firebird',
     radius: 1.3,
     hp: 1500,
@@ -1162,6 +1176,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** The black god under the well: darkness with curses that come back, and wells that never sleep. */
   [Kind.chernobog]: {
     ...BOSS,
+    difficulty: 'deadly',
     name: 'Chernobog',
     radius: 1.3,
     hp: 1900,

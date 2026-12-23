@@ -113,6 +113,7 @@ test.each<ServerMessage>([
       { id: 2, x: 0, y: 0, item: 'bow-0' },
     ],
   },
+  { t: 'struck', monsters: [7, 70_000] },
   {
     t: 'fired',
     tick: 4_000_000_000,

@@ -12,7 +12,7 @@ test('settings survive a page refresh', async ({ page }) => {
   let dialog = await open(page);
   await dialog.getByRole('slider', { name: 'Music' }).fill('10');
   await dialog.getByRole('slider', { name: 'Effects' }).fill('0');
-  await dialog.getByRole('switch', { name: 'Screen shake' }).click();
+  await dialog.getByRole('switch', { name: 'Others’ shots' }).click();
   await dialog.getByRole('button', { name: 'Up: W' }).click();
   await page.keyboard.press('ArrowUp');
 
@@ -20,7 +20,7 @@ test('settings survive a page refresh', async ({ page }) => {
   dialog = await open(page);
   await expect(dialog.getByRole('slider', { name: 'Music' })).toHaveValue('10');
   await expect(dialog.getByRole('slider', { name: 'Effects' })).toHaveValue('0');
-  await expect(dialog.getByRole('switch', { name: 'Screen shake' })).not.toBeChecked();
+  await expect(dialog.getByRole('switch', { name: 'Others’ shots' })).toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Up: Arrow Up' })).toBeVisible();
 });
 

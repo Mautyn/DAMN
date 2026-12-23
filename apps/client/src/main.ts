@@ -46,7 +46,7 @@ try {
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const exploration = createExploration();
-  const world = createWorldScene(atlas, () => settings.get().shake, exploration);
+  const world = createWorldScene(atlas, exploration);
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio, world.toScreen);

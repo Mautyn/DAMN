@@ -25,6 +25,7 @@ import {
   OTHER_CLASS_CHANCE,
   reachableDrop,
   rollLoot,
+  rollBossElixirs,
   rollElixir,
   rollPotion,
   type Drop,
@@ -119,8 +120,6 @@ test.each([
   ['leader', 0.05],
   ['minion', 0.003],
   ['elite', 0.1],
-  ['miniboss', 0.35],
-  ['boss', 0.5],
 ] as const)('elixirs of a %s monster drop only in the two farthest zones', (rank, chance) => {
   const random = seeded(23);
   const count = (zone: ZoneName) =>
@@ -131,6 +130,28 @@ test.each([
   for (const zone of ['Meadows', 'Deepwood', 'Mire'] as const) expect(count(zone)).toEqual([]);
   for (const elixir of Object.values(ELIXIRS))
     expectShare(best.filter((found) => found === elixir).length, 1 / 6, best.length);
+});
+
+test.each([
+  ['easy', ['speed', 'dexterity'], 0],
+  ['hard', ['attack', 'defence'], 0.25],
+  ['deadly', ['hp', 'mana'], 0.4],
+] as const)('%s bosses always leave an elixir, sometimes two', (difficulty, stats, second) => {
+  const random = seeded(29);
+  const kills = Array.from({ length: ROLLS }, () => rollBossElixirs(difficulty, random));
+  expect(kills.every(({ length }) => length === 1 || length === 2)).toBe(true);
+  expectShare(kills.filter(({ length }) => length === 2).length, second);
+  const elixirs = kills.flat();
+  for (const stat of stats)
+    expectShare(elixirs.filter((elixir) => elixir.stat === stat).length, 0.5, elixirs.length);
+  // Two of the same stat are as likely as one of each.
+  const twins = kills.filter(([one, other]) => one === other).length;
+  expectShare(twins, second / 2);
+});
+
+test('every boss and miniboss has a difficulty, and nobody else', () => {
+  for (const { rank, difficulty } of Object.values(MONSTERS))
+    expect(difficulty !== undefined).toBe(rank === 'boss' || rank === 'miniboss');
 });
 
 test('bad luck halves the chance of rare items and leaves basic ones alone', () => {

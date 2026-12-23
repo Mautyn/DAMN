@@ -499,6 +499,8 @@ export function createGame(
       sendChests(ws, connection, playing.instance);
       sendTiles(ws, connection, playing.instance);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
+      const struck = playing.instance.struckBy(playing.player);
+      if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);
       connection.socket?.uncork();

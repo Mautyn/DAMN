@@ -96,6 +96,7 @@ export const Tile = {
   crate: 62,
   signpost: 63,
   flowers: 64,
+  /** The home of the cat, which walks around on its own. See `apps/client/src/catLife.ts`. */
   cat: 65,
 
   // The furniture of the vault. Its crates and barrels are the ones of the market.
@@ -114,7 +115,7 @@ export const Tile = {
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
 /**
- * Ground, low plants and a cat that can be walked through. Everything else is an object that stands in the
+ * Ground, low plants and the home of the cat that can be walked through. Everything else is an object that stands in the
  * way, given by its bottom middle tile.
  */
 const WALKABLE = new Set<Tile>([
