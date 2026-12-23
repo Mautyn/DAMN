@@ -19,6 +19,20 @@ export interface PlanTask {
  */
 export const PLAN_TASKS: readonly PlanTask[] = [
   {
+    id: 'kill-streak',
+    status: 'proposed',
+    title: 'Kill streaks',
+    text: 'Kills less than 4 s apart build a streak. At 5, 10 and 20 you get faster and shoot faster until it breaks, and the game cheers in its dry way. In tests new characters reached streaks of 10 to 15, and got nothing for them.',
+    by: 'Game tester',
+  },
+  {
+    id: 'gifts-of-the-gods',
+    status: 'proposed',
+    title: 'Gifts of the old gods in dungeons',
+    text: 'After each elite and halfway to the boss choose one of three gifts, only for this visit. Perun’s lightning jumps between monsters, Veles raises one you killed to fight for you, Mokosh weaves a shield. Every visit plays differently.',
+    by: 'Game tester',
+  },
+  {
     id: 'town-chat',
     status: 'proposed',
     title: 'Chat between players',
@@ -116,6 +130,34 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'well-overflows',
+    status: 'queued',
+    title: 'A well overflows',
+    text: 'Every few minutes a cursed well bursts open in the Outlands near players. Three waves come out in 90 s, each bigger, and then a miniboss. Whoever closes the well shares a chest. In a test a level 45 character met nothing new for 5 minutes.',
+    by: 'Game tester',
+  },
+  {
+    id: 'nemesis',
+    status: 'queued',
+    title: 'The monster that killed you',
+    text: 'Whoever kills you gets a name, a crown and a bit more strength, and brags about it. It waits where you fell and is marked on your map. Beat it to win back the lost points and luck, and a better item.',
+    by: 'Game tester',
+  },
+  {
+    id: 'runaway-treasurer',
+    status: 'queued',
+    title: 'The runaway treasurer',
+    text: 'Sometimes a small Skarbnik with a sack appears and runs away. Every hit shakes something out of the sack, and if you catch it in 20 s, you get all of it. It never attacks.',
+    by: 'Game tester',
+  },
+  {
+    id: 'deeper-well',
+    status: 'queued',
+    title: 'Deeper and deeper',
+    text: 'After the boss of a Blacklands dungeon you can take the reward or jump deeper. Each floor is harder, adds a curse of your choice and raises the chance of rare items. The board shows the deepest floors. A goal for level 50 with rare items and elixirs.',
+    by: 'Game tester',
+  },
   {
     id: 'deployment',
     status: 'queued',
