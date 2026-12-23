@@ -339,6 +339,10 @@ export function createGame(
       inventory.pickUp(playing, message.drop);
       return true;
     }
+    if (message.t === 'swapDrop') {
+      inventory.swap(playing, message.drop, message.position);
+      return true;
+    }
     if (message.t === 'moveItem') {
       inventory.move(playing, message.from, message.to);
       return true;

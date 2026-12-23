@@ -45,8 +45,8 @@ for (const [width, height] of [
   [640, 400],
 ] as const)
   test(`every screen fits in ${width} × ${height}`, async ({ page, context }, info) => {
-    // Without a graphics card the biggest page is slow to draw: over 3 minutes on some CI machines.
-    test.setTimeout(300_000);
+    // Without a graphics card the biggest page is slow to draw: over 5 minutes on some CI machines.
+    test.setTimeout(480_000);
     await page.setViewportSize({ width, height });
     const shoot = (name: string) => page.screenshot({ path: info.outputPath(`${name}.png`) });
     const dialog = (name: string) => page.getByRole('dialog', { name });

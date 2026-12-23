@@ -32,6 +32,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Interact (portal, storage, loot) | E |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
+| Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
 Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 
@@ -157,7 +158,7 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 | Boss | 50% | 25% |
 
 - An elixir lies in a bag, where it counts as rare, is picked up like an item and takes a slot of the backpack. It can also wait in the chest of the vault for another character of the account.
-- Its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
+- Once chosen, its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
 - The character window shows next to each stat how many elixirs of it were drunk and how many there can be, and under the mouse both limits of the stat.
 - The balance simulator plays without elixirs, so its numbers are those of a character who has not found any.
 
@@ -298,7 +299,7 @@ The give-up range is larger than the detection range so that a monster does not 
 | Wisp | keeps away, slow projectiles all the time |
 | Toad | very tough and slow, fans of four |
 | Striga | fast, two claws from up close that close like pincers |
-| Noon witch | sickles that come back, then a needle straight ahead |
+| Noon witch | sickles that come back, then a ray of sun straight ahead |
 | Ember skull | rings of sparks |
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
@@ -362,7 +363,21 @@ A projectile has a look and a motion, and any weapon, monster or boss can combin
 | Boomerang | there and back along one line | Koshchei, Welldigger |
 | Loop | out on one side and back on the other | noon witch |
 
-Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
+Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls.
+
+The colour of a projectile fits whoever shoots it. All of them share an almost white core in a vivid ring, and nothing else in the game has these colours, so the brightness says that it hurts, and the shape and the colour say who shoots:
+
+| Colour | Projectiles | Who uses them |
+|---|---|---|
+| Blood red | fangs, claws, horns | wolves, upir, werewolf, strigas, bies |
+| Poison green | slime, thorns, evil eyes | toads, bog hag, leshy, borovoy, likho |
+| Water blue | droplets, bubbles, tridents | drowner, vodyanoy, Drowner King |
+| Fire orange | sparks, flames | ember skulls, zmey, ash smith, bies |
+| Nightmare violet | needles, feathers, spores | mora, raven, Striga Mother, toadstool, borovoy |
+| Yellow | bones, sickles, beaks, rays of sun | ghouls, scarecrow, noon witch, kikimora, bone priest |
+| Ghostly teal | wisps, skulls | wisp, Koshchei, bone priest, bog hag |
+
+Bosses and minibosses mix a few of them, and then each colour is a different attack.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -376,7 +391,8 @@ Members of a group shoot like the regular monster they resemble. Each species ha
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
-- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. The player can walk and shoot meanwhile, and only death stops it ⚑.
+- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
+- The Great Well has a shingled roof with carved ends, a windlass with a bucket, and runes in its wall that glow in turn ⚑. The same picture stands at every permanent well.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
 
 ![Wellrim](images/town.png)
@@ -385,7 +401,7 @@ Members of a group shoot like the regular monster they resemble. Each species ha
 
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 24 slots and is shared by all characters on the account, so it is how items move between them.
 
-- The vault is a small stone room with the chest and a well back to town. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
+- The vault is a small treasury with the chest on steps, a rug from it to a well back to town, shelves, old armour and heaps of gold in the light of braziers. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
 
 ### Outlands (open world)
@@ -523,7 +539,7 @@ The ground around a well glows for 1.5 s before anything bursts out of it, alway
 
 ## 8. Items
 
-Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
+Four equipped slots: weapon, class item, armour, ring. The backpack has 3 pages of 8 slots.
 
 | Kind | Source | Traits |
 |---|---|---|
@@ -552,8 +568,9 @@ Chances apply to each player separately.
 - **Luck** lowers only the chance of rare items.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
+- **Look:** ⚑ every tier of a model looks a little different, also when its effect is the same. A small trim, such as a guard, a belt or the setting of a stone, takes the colour of the tier: iron, green, steel, ivory, blue, purple, pale blue, silver, red, amber, black, lilac, fire, gold and green again. From tier 6 and from tier 11 more of the item is trimmed. The shape stays, so a model is still easy to recognise.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
-- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the chosen one, or else the first, and needs a free slot in the backpack. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
+- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and for elixirs and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the one under the mouse, or else the chosen one or the first, and needs a free slot in the backpack. Without one, an item can still change places with one in the backpack or a worn one, which then lies in the same bag. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
 
 ### Models ⚑
 
@@ -780,10 +797,10 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack and luck. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
-- **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. From a bag it goes to a free slot of the backpack.
+- **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. A click chooses the item: its description stays when the mouse leaves and gets buttons, such as Equip and Drop. On a touch screen a tap does both. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
@@ -799,7 +816,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 
 ## 13. Art style and sound
 
-- One dark, muted 32-colour palette for the whole game and UI.
+- One dark, muted palette of 30 colours for the whole game and UI, and 8 vivid ones only for monster projectiles.
 - It is always night. The ground is dark, flat and low in contrast; characters and monsters are clearly brighter than it, and monster projectiles are the brightest thing on screen. This follows the readability of Realm of the Mad God.
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
@@ -807,13 +824,13 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
-- **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
+- **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
-  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are dark red, never the reserved colours, and leave no trail.
+  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.

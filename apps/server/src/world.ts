@@ -252,7 +252,10 @@ export class Instance {
       });
   }
 
+  /** A step also stops the teleport to town. */
   queueStep(player: Player, { x, y }: Vector) {
+    // Here and not when the step is taken: one sent before the teleport may still be waiting.
+    if (x !== 0 || y !== 0) player.teleport = null;
     player.queue.push({ x, y });
     if (player.queue.length <= MAX_QUEUED_STEPS) return;
     player.queue.shift();

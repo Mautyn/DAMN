@@ -2,7 +2,7 @@ import { Tile, TileMap, type TileChange, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
-/** In art pixels. One is one tile. */
+/** In art pixels. One is one tile. Low screens have room for less height, see `.minimap`. */
 const SIZE = { width: 79, height: 41 };
 /** Half of a marker without its middle pixel and its outline. */
 const MARKER = 1;
@@ -46,7 +46,7 @@ const GROUND: Partial<Record<Tile, string>> = {
  * Where to draw a marker on the minimap, whose middle is at `centre`. Whoever is farther than it
  * reaches is shown on its edge, which tells the way to them.
  */
-export function markerAt(position: Vector, centre: Vector): Vector {
+export function markerAt(position: Vector, centre: Vector, height = SIZE.height): Vector {
   const along = (value: number, from: number, size: number) => {
     const room = MARKER + 1;
     const at = Math.floor(value) - Math.floor(from) + Math.floor(size / 2);
@@ -54,7 +54,7 @@ export function markerAt(position: Vector, centre: Vector): Vector {
   };
   return {
     x: along(position.x, centre.x, SIZE.width),
-    y: along(position.y, centre.y, SIZE.height),
+    y: along(position.y, centre.y, height),
   };
 }
 
@@ -110,6 +110,14 @@ export function createMinimap() {
   /** What is shown, because this is called on every frame. */
   let shown = '';
 
+  new ResizeObserver(() => {
+    if (canvas.clientWidth === 0) return;
+    const height = Math.round((canvas.clientHeight / canvas.clientWidth) * SIZE.width);
+    if (canvas.height === height) return;
+    canvas.height = height;
+    shown = '';
+  }).observe(canvas);
+
   function drawMarker({ x, y }: Vector, colour: string) {
     const rectangle = (fill: string, half: number) => {
       target.fillStyle = fill;
@@ -139,20 +147,20 @@ export function createMinimap() {
     /** `centre` is where the player is, or null before that is known. */
     update(centre: Vector | null) {
       if (!map || !centre) return;
-      const middle = markerAt(centre, centre);
-      const markers = party.map((member) => markerAt(member, centre));
+      const middle = markerAt(centre, centre, canvas.height);
+      const markers = party.map((member) => markerAt(member, centre, canvas.height));
       const left = middle.x - Math.floor(centre.x);
       const top = middle.y - Math.floor(centre.y);
       // Only those that fit, or there would be a crowd on the edge.
       const closed = chests
         .filter(({ x, y }) => !openChests.some((open) => open.x === x && open.y === y))
         .map(({ x, y }) => ({ x: x + left, y: y + top }))
-        .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < SIZE.height - 1);
+        .filter(({ x, y }) => x > 0 && y > 0 && x < SIZE.width - 1 && y < canvas.height - 1);
       const next = JSON.stringify([left, top, markers, closed]);
       if (next === shown) return;
       shown = next;
       target.fillStyle = COLOURS.obstacle;
-      target.fillRect(0, 0, SIZE.width, SIZE.height);
+      target.fillRect(0, 0, SIZE.width, canvas.height);
       target.drawImage(map.canvas, left, top);
       target.fillStyle = COLOURS.chest;
       for (const { x, y } of closed) target.fillRect(x - 1, y, 3, 2);

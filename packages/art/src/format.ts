@@ -6,6 +6,8 @@ export interface Sprite {
   height: number;
   /** A frame name is `animation-number`, a row is palette characters. */
   frames: Map<string, string[]>;
+  /** Marks on frames, see `tiers.ts`. A mark is a digit, anything else is a dot. */
+  trims: Map<string, string[]>;
 }
 
 /**
@@ -16,11 +18,15 @@ export interface Sprite {
  *   ...16 rows...
  *   frame idle-1 from idle-0     copy of a frame
  *   13: ..00..                   replaces row 13 (counted from 0)
+ *   trim idle-0                  marks what changes with the tier of an item, see `tiers.ts`
+ *   13: ..12..                   pixels coloured from the first, second or third step on
  */
 export function parseSprite(id: string, text: string): Sprite {
   let width = 0;
   let height = 0;
   const frames = new Map<string, string[]>();
+  const trims = new Map<string, string[]>();
+  let trim: { rows: string[]; frame: string[] } | null = null;
   let current: { name: string; rows: string[]; copied: boolean } | null = null;
 
   const fail = (line: number, message: string): never => {
@@ -68,6 +74,18 @@ export function parseSprite(id: string, text: string): Sprite {
       if (!source) return fail(n, `no frame ${from}`);
       current = { name, rows: [...source], copied: !!from };
       frames.set(name, current.rows);
+      trim = null;
+      return;
+    }
+    const trimmed = /^trim (\S+)$/.exec(line);
+    if (trimmed) {
+      finish(n);
+      const [, name = ''] = trimmed;
+      const source = frames.get(name);
+      if (!source) return fail(n, `no frame ${name}`);
+      if (trims.has(name)) fail(n, `trim ${name} already exists`);
+      trim = { rows: source.map((row) => '.'.repeat(row.length)), frame: source };
+      trims.set(name, trim.rows);
       return;
     }
     if (!current) return fail(n, 'row before the first frame');
@@ -76,15 +94,26 @@ export function parseSprite(id: string, text: string): Sprite {
     if (patch) {
       const row = Number(patch[1]);
       if (row >= current.rows.length) fail(n, `there is no row ${row}`);
+      if (trim) {
+        const marks = patch[2] ?? '';
+        if (!/^[.123]+$/.test(marks)) fail(n, 'a trim may contain only "1", "2", "3" and "."');
+        if (marks.length !== width)
+          fail(n, `row has ${marks.length} characters instead of ${width}`);
+        if ([...marks].some((mark, x) => mark !== '.' && trim?.frame[row]?.[x] === '.'))
+          fail(n, 'a trim may mark only painted pixels');
+        trim.rows[row] = marks;
+        return;
+      }
       current.rows[row] = checkRow(patch[2] ?? '', n);
       return;
     }
-    if (current.copied) fail(n, 'in a copied frame give the row number, e.g. "13: ...."');
+    if (current.copied || trim)
+      fail(n, 'in a copied frame or a trim give the row number, e.g. "13: ...."');
     current.rows.push(checkRow(line, n));
   });
   finish(lines.length);
   if (!frames.size) fail(lines.length, 'no frames');
-  return { id, width, height, frames };
+  return { id, width, height, frames, trims };
 }
 
 export interface Placement {

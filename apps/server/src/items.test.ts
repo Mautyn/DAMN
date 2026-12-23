@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   ALL_POSITIONS,
+  BACKPACK_SLOTS,
   ELIXIR_LIMITS,
   ELIXIRS,
   itemFor,
@@ -42,11 +43,12 @@ const count = async (sql: string) =>
   Number(((await db.query(`SELECT count(*) AS n FROM ${sql}`)).rows as [{ n: unknown }])[0].n);
 
 test('new items fill the backpack and then are refused', async () => {
-  for (let i = 0; i < 8; i++) await add();
+  for (let i = 0; i < BACKPACK_SLOTS; i++) await add();
   const full = await store.load(owner);
-  expect(Object.keys(layout(full))).toEqual(['4', '5', '6', '7', '8', '9', '10', '11']);
+  const positions = Array.from({ length: 24 }, (_, i) => String(i + 4));
+  expect(Object.keys(layout(full))).toEqual(positions);
   expect(await add()).toEqual(full);
-  expect(await count('items')).toBe(8);
+  expect(await count('items')).toBe(24);
   expect(await store.load({ accountId: 1, character: 2 })).toEqual(Array(ALL_POSITIONS).fill(null));
 });
 
@@ -97,6 +99,39 @@ test.each([
   const before = await store.load(owner);
   expect(layout(before)).toEqual({ 3: 'ring-1', 4: 'bow-1', 5: 'armour-1' });
   expect(await move(from, to)).toEqual(before);
+});
+
+const replace = (position: number, item: Carriable, id: string = randomUUID()) =>
+  store.replace(owner, 'mage', position, id, item);
+
+test('a new item takes the place of one in the backpack or of one that is worn', async () => {
+  await add();
+  const [ring] = (await store.load(owner)).slice(4);
+  const swapped = await replace(4, basic('weapon', 2));
+  expect(layout(swapped.carried)).toEqual({ 4: 'staff-2' });
+  // The very same copy, which can lie on the ground and come back.
+  expect(swapped.removed).toEqual(ring);
+  expect(await replace(0, basic('weapon', 1))).toMatchObject({ removed: null });
+  const { carried, removed } = await replace(0, basic('weapon', 3));
+  expect(layout(carried)).toEqual({ 0: 'staff-3', 4: 'staff-2' });
+  expect(removed?.item.id).toBe('staff-1');
+  expect(await count('items')).toBe(2);
+});
+
+test('a new item is refused where it does not fit, and then nothing changes', async () => {
+  await db.query(`INSERT INTO items (definition, account_id, character_id, place, slot)
+    VALUES ('spoon-of-doom', 1, 1, 'backpack', 1)`);
+  await add();
+  const carried = await store.load(owner);
+  const refused = { carried, removed: null };
+  expect(await replace(0, itemFor('archer', 'weapon', 1, 'basic'))).toEqual(refused);
+  expect(await replace(0, basic('ring'))).toEqual(refused);
+  expect(await replace(3, ELIXIRS.hp)).toEqual(refused);
+  // Unknown to this version, and the chest.
+  expect(await replace(5, basic('ring'))).toEqual(refused);
+  expect(await replace(POSITIONS, basic('ring'))).toEqual(refused);
+  // The same item again.
+  expect(await replace(6, basic('ring'), carried[4]?.id)).toEqual(refused);
 });
 
 test('dropping and moving at once never makes a second copy', async () => {

@@ -12,7 +12,7 @@ const GARLANDS: { dx: number; dy: number; name: AnimationName; fps?: number; fli
 /** Pixels from the ground to the hook of a lamp. */
 const HOOK = 30;
 /** Pixels from the bottom of the well up to the middle of the rings around it. */
-const WELL_MIDDLE = 18;
+const WELL_MIDDLE = 14;
 
 /**
  * What the town has besides the objects on its tiles: rings of stones around the well, and

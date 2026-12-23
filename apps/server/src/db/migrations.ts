@@ -201,4 +201,17 @@ export const migrations: readonly Migration[] = [
         ADD COLUMN last_place text
     `,
   },
+  {
+    name: '009-backpack-pages',
+    // Two more pages of 8 slots. The version before this one shows what lies there as if it were in
+    // the chest, but only until it is replaced again, and loses nothing.
+    sql: `
+      ALTER TABLE items DROP CONSTRAINT items_place_check;
+      ALTER TABLE items ADD CONSTRAINT items_place_check CHECK (
+        (place = 'equipped' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 3) OR
+        (place = 'backpack' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 23) OR
+        (place = 'storage' AND character_id IS NULL AND slot BETWEEN 0 AND 23)
+      )
+    `,
+  },
 ];

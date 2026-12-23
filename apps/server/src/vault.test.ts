@@ -20,7 +20,7 @@ test('the chest and the way out can be walked up to from the middle', () => {
   const walkable = (from: number, to: number) => {
     for (let y = from; y <= to; y++) expect(map.at(Math.floor(x), y)).toBe(Tile.cobble);
   };
-  walkable(4, 8);
-  expect(isByChest(map, { x, y: 4.5 })).toBe(true);
-  expect(wellAt(map, Location.vault, { x, y: 8.5 })).toBe(Location.town);
+  walkable(5, 9);
+  expect(isByChest(map, { x, y: 5.5 })).toBe(true);
+  expect(wellAt(map, Location.vault, { x, y: 9.5 })).toBe(Location.town);
 });

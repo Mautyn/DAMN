@@ -197,6 +197,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Groups, lairs, bosses and all six classes measured from level 1 to 50.',
   },
   {
+    id: 'item-tier-looks',
+    status: 'done',
+    title: 'Every tier looks different',
+    text: 'The trim of an item shows its tier, so a better sword no longer looks like the old one.',
+  },
+  {
     id: 'item-shadows',
     status: 'done',
     title: 'Silhouettes of missing items',
@@ -392,6 +398,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     id: 'art-style',
     status: 'done',
     title: 'Pixel art and font',
-    text: 'One dark palette of 32 colours, with every picture drawn for this game.',
+    text: 'One dark palette, with every picture drawn for this game.',
   },
 ];

@@ -28,6 +28,7 @@ import { createApp } from './app.js';
 import { COMBAT_TICKS } from './combat.js';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
+import { MAX_DROPS } from './loot.js';
 import { createMonster } from './monsters.js';
 import { OUTLANDS_SIZE } from './outlands.js';
 import { hashPassword } from './password.js';
@@ -639,6 +640,7 @@ test('a flood of requests neither duplicates an item nor loses it', async () => 
     player.ws.send(encodeClientMessage({ t: 'pickUp', drop: id }));
     player.ws.send(encodeClientMessage({ t: 'moveItem', from: 4, to: 3 }));
     player.ws.send(encodeClientMessage({ t: 'dropItem', position: 3 }));
+    player.ws.send(encodeClientMessage({ t: 'swapDrop', drop: id, position: 5 }));
     // Whatever lies there has a new number after each drop.
     const next = owner.drops[0]?.id;
     if (next) player.ws.send(encodeClientMessage({ t: 'pickUp', drop: next }));
@@ -648,6 +650,31 @@ test('a flood of requests neither duplicates an item nor loses it', async () => 
     (await db.query('SELECT id FROM items WHERE character_id = $1', [me.character])).rows.length;
   await expect.poll(async () => (await stored()) + owner.drops.length).toBe(1);
   expect(player.ws.readyState).toBe(WebSocket.OPEN);
+});
+
+test('an item on the ground changes places with an equipped one', async () => {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('drops')).toBeDefined();
+  const [instance] = app.world.instances;
+  const owner = onlyPlayer();
+  const at = { x: owner.x + 1, y: owner.y };
+  const swap = async (tier: number) => {
+    instance?.drop(owner, at, itemFor('mage', 'ring', tier, 'basic'));
+    const drop = owner.drops.at(-1)?.id ?? 0;
+    player.ws.send(encodeClientMessage({ t: 'swapDrop', drop, position: 3 }));
+    await expect
+      .poll(() => player.last('inventory')?.items)
+      .toEqual([{ position: 3, item: `ring-${tier}` }]);
+  };
+  await swap(1);
+  expect(owner.drops).toEqual([]);
+  // Also when nothing more fits on the ground, and nothing else disappears from there.
+  for (let i = 1; i < MAX_DROPS; i++) instance?.drop(owner, at, ELIXIRS.hp);
+  await swap(2);
+  expect(owner.drops).toHaveLength(MAX_DROPS);
+  expect(owner.drops.at(-1)).toMatchObject({ ...at, item: { id: 'ring-1' } });
+  expect(owner.equipment.ring?.tier).toBe(2);
 });
 
 test('leaving right after picking up an item keeps it', async () => {
