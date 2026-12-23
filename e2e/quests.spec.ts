@@ -10,7 +10,7 @@ import { signInToPlay } from './account.js';
 import { enter, walk, walkTo, watch } from './game.js';
 
 /** How far down the door of the hall is, whose prompt appears up to a tile above and below. */
-const DOOR_Y = 5.7;
+const DOOR_Y = 6;
 
 for (const [width, height] of [
   [1280, 720],
@@ -50,7 +50,7 @@ for (const [width, height] of [
 
     // Between the well and the lamps, above the stalls and past the vault. Its side stops the player
     // in the narrow way that leads up to the door.
-    await walkTo(page, seen, 'y', 17.5);
+    await walkTo(page, seen, 'y', 17.5, 0.4);
     await walkTo(page, seen, 'x', 13.9, 0.5);
     await walkTo(page, seen, 'y', 16.2, 0.4);
     await walkTo(page, seen, 'x', 14.7, 0.1);
@@ -82,7 +82,7 @@ for (const [width, height] of [
     await expect(page.getByText('Mission done:')).toBeVisible();
 
     // The door leads back to town.
-    await walkTo(page, seen, 'y', DOOR_Y, 0.4);
+    await walkTo(page, seen, 'y', DOOR_Y, 0.5);
     await walk(page, 'KeyA', seenText('G: Wellrim'));
     await page.keyboard.press('KeyG');
     await expect.poll(() => seen.location).toBe(Location.town);
