@@ -3,6 +3,7 @@ import {
   MONSTER_NAMES,
   Tile,
   TileMap,
+  type ClassId,
   type EffectState,
   type EntityState,
   type Vector,
@@ -35,6 +36,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   /** The tiles of the open chests in lairs. */
   let chests: Vector[] = [];
   let location: Location | null = null;
+  let ownClass: ClassId | undefined;
   let map = new TileMap(0, 0);
   /** Unknown until the first snapshot. */
   let level = Infinity;
@@ -50,6 +52,9 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
     volume: 1 - distanceTo(at) / HEARING,
     pan: Math.max(-1, Math.min(1, (at.x - listener.x) / HEARING)) * MAX_PAN,
   });
+
+  /** Only archers have bows, whatever these shoot. Monsters have no class. */
+  const shotOf = (shooter?: ClassId): EffectName => (shooter === 'archer' ? 'bow' : 'shoot');
 
   /** The gate of an arena is shut for as long as the boss fights. */
   const playMusic = () => {
@@ -67,6 +72,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           potions = null;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
+          ownClass = message.class;
           map = new TileMap(message.width, message.height, message.tiles);
           return playMusic();
         case 'died':
@@ -96,7 +102,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           return;
         }
         case 'fired':
-          if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
+          if (distanceTo(message.shot) < HEARING)
+            audio.play(shotOf(known.get(message.shooter)?.class), placementOf(message.shot));
           return;
         case 'effects': {
           const isNew = ({ id }: EffectState) => !effects.has(id);
@@ -139,7 +146,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
     },
     /** The player's own shot, which the server does not announce. */
     shoot() {
-      audio.play('shoot');
+      audio.play(shotOf(ownClass));
     },
   };
 }
