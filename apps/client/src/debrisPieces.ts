@@ -21,8 +21,6 @@ const JUMP = 0.35;
 export const CUTS = 4;
 /** Seconds until the blocks of a monster are gone. */
 export const REMAINS_SECONDS = 0.6;
-const SPLINTERS = 4;
-export const SPLINTER_SECONDS = 0.2;
 
 /** Where a piece is this long after it broke off, with its height already taken from `y`. */
 export function placeOf({ x, y, height, flight }: Piece, age: number): Vector {
@@ -43,19 +41,6 @@ export function remainsOf(at: Vector, width: number, height: number): Piece[] {
       height: (1 - (row + 0.5) / CUTS) * height,
       // Mostly to the sides, so that the picture falls apart instead of just sinking.
       flight: { x: (column / CUTS) * width * 1.2, y: (angle - 0.5) * height * 0.8 },
-    };
-  });
-}
-
-/** What breaks off a projectile that hits something while flying in this direction. */
-export function splintersOf(at: Vector, heading: number): Piece[] {
-  return Array.from({ length: SPLINTERS }, (_, i) => {
-    // Back where it came from, in a fan.
-    const angle = heading + Math.PI + (i - (SPLINTERS - 1) / 2) * 0.6;
-    return {
-      ...at,
-      height: 0.3,
-      flight: { x: Math.cos(angle) * 0.7, y: Math.sin(angle) * 0.7 },
     };
   });
 }

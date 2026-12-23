@@ -1010,14 +1010,17 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
-  - Only the mark on a monster struck by a special is drawn over that monster, for 0.35 s and still below all projectiles ⚑.
+  - Only two things are drawn over monsters, both below the projectiles of monsters: the mark of a special that strikes one, for 0.35 s, and the chips that fly off one that is hurt or dies, for at most 0.5 s ⚑.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
-  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
-  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
+  - Particles are blocks of 2 to 4 pixels in muted colours, at most 400 at once: in a larger fight the oldest make room for new ones ⚑.
+  - A projectile that hits something throws off four small splinters for about 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
+  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
-  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
+  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
+  - When a kill gives the player XP, a few pale blocks fly from the monster to the player ⚑.
+  - A bag with a rare item lands in a blue fountain and one with a collector item in a larger golden one. Both glimmer for as long as they lie there, so the best loot is seen from afar ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
