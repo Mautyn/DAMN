@@ -272,6 +272,9 @@ const skullWall = (hole: number, pause = 1) =>
     turn: degrees(180 + hole),
   });
 
+/** The fire of the Firebird, which crosses its whole arena. */
+const BLAZE = { look: Look.flame, speed: 5, range: 12, damage: 8 } as const;
+
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
 export type MonsterName = Exclude<keyof typeof Kind, 'player'>;
 /** Has no entry for players. */
@@ -1121,6 +1124,105 @@ export const MONSTERS: Record<MonsterKind, Species> = {
           skullWall(0),
           skullWall(-40, 1.4),
           ring(18, { ...HURL, look: Look.bone, motion: Motion.cross, speed: 4.5, pause: 1.6 }),
+        ],
+      },
+    ],
+  },
+
+  // Secret bosses, see `Secret` in dungeon.ts. Harder than the boss of the same dungeon.
+  /** Sweeps with its tail, dives through the arena, and at last burns in all directions. */
+  [Kind.firebird]: {
+    ...BOSS,
+    difficulty: 'deadly',
+    name: 'Firebird',
+    radius: 1.3,
+    hp: 1500,
+    speed: 3.8,
+    distance: 5,
+    // A tail that opens and closes, a dive, and sparks that swirl away from where it lands.
+    pattern: [
+      fan(9, degrees(13), { ...BLAZE, pause: 0.7 }),
+      fan(10, degrees(13), { ...BLAZE, pause: 0.7 }),
+      fan(5, degrees(8), { ...BLAZE, look: Look.feather, speed: 8, pause: 1 }),
+      charge(ring(16, { ...BLAZE, look: Look.spark, motion: Motion.swirl, pause: 1 })),
+      ring(20, { ...BLAZE, motion: Motion.cross, pause: 1.3 }),
+    ],
+    phases: [
+      {
+        below: 0.67,
+        central: true,
+        stands: true,
+        // Two tails that turn against each other, with a dive after each.
+        pattern: [
+          ...spiral(5, 12, 11, { ...BLAZE, pause: 0.28 }),
+          charge(ring(18, { ...BLAZE, look: Look.feather, pause: 1.8 })),
+          ...spiral(5, 12, -11, { ...BLAZE, look: Look.ray, pause: 0.28 }),
+          charge(ring(18, { ...BLAZE, look: Look.feather, pause: 1.8 })),
+        ],
+      },
+      {
+        below: 0.33,
+        summons: { kind: Kind['lesser-ember-skull'], count: 3 },
+        pattern: [
+          charge(ring(14, { ...BLAZE, pause: 0.4 })),
+          charge(ring(14, { ...BLAZE, look: Look.ray, pause: 0.4 })),
+          charge(ring(18, { ...BLAZE, pause: 1.1 })),
+          ...spiral(6, 10, 9, { ...BLAZE, motion: Motion.swirl, pause: 0.3 }),
+          ring(22, { ...BLAZE, look: Look.spark, motion: Motion.cross, pause: 1.3 }),
+        ],
+      },
+    ],
+  },
+  /** The black god under the well: darkness with curses that come back, and wells that never sleep. */
+  [Kind.chernobog]: {
+    ...BOSS,
+    difficulty: 'deadly',
+    name: 'Chernobog',
+    radius: 1.3,
+    hp: 1900,
+    speed: 3.2,
+    distance: 3.5,
+    pattern: [
+      ...horns(5.5, 0.9),
+      ring(14, { ...HURL, look: Look.skull, motion: Motion.weave, speed: 4.5, pause: 1.2 }),
+      ...burst(fan(3, degrees(24), { ...HURL, look: Look.eye, speed: 7, damage: 8 }), 3, 1),
+      ring(14, {
+        ...HURL,
+        look: Look.wisp,
+        motion: Motion.boomerang,
+        speed: 5.5,
+        range: 9,
+        pause: 1.5,
+      }),
+    ],
+    phases: [
+      {
+        below: 0.7,
+        stands: true,
+        wells: { count: 2, leaps: true, eruption: eruption(16, Look.wisp, 3.5) },
+        pattern: [
+          ...spiral(5, 12, 10, { ...HURL, look: Look.needle, speed: 4.5, pause: 0.28 }),
+          ...horns(6, 0.9),
+          ...spiral(5, 12, -10, { ...HURL, look: Look.needle, speed: 4.5, pause: 0.28 }),
+          ...horns(6, 0.9),
+        ],
+      },
+      {
+        below: 0.35,
+        central: true,
+        stands: true,
+        summons: { kind: Kind.imp, count: 2 },
+        wells: { count: 3, eruption: eruption(12, Look.wisp, 1.2) },
+        pattern: [
+          skullWall(0),
+          skullWall(40),
+          skullWall(0, 1.4),
+          ...spiral(7, 12, 8, { ...HURL, look: Look.eye, speed: 4.5, pause: 0.3 }),
+          skullWall(0),
+          skullWall(-40),
+          skullWall(0, 1.4),
+          ...spiral(7, 12, -8, { ...HURL, look: Look.eye, speed: 4.5, pause: 0.3 }),
+          ring(18, { ...HURL, look: Look.wisp, motion: Motion.cross, speed: 4.5, pause: 1.6 }),
         ],
       },
     ],

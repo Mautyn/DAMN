@@ -1,5 +1,6 @@
 import { Tile, TileMap, type TileChange, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
+import type { Exploration } from './exploration.js';
 import { el } from './ui/components.js';
 
 /** In art pixels. One is one tile. Low screens have room for less height, see `.minimap`. */
@@ -16,6 +17,7 @@ const COLOURS = {
   well: '#78b6ba',
   chest: '#e0ae3e',
   wall: '#77758a',
+  egg: '#b8452e',
 };
 const GROUND: Partial<Record<Tile, string>> = {
   [Tile.grass]: '#324a35',
@@ -43,6 +45,8 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.hallWall]: COLOURS.wall,
   [Tile.logWall]: COLOURS.wall,
   [Tile.brickWall]: COLOURS.wall,
+  [Tile.paintedEgg]: COLOURS.egg,
+  [Tile.hatchingEgg]: COLOURS.egg,
 };
 
 /**
@@ -74,21 +78,30 @@ const colourOf = (tile: Tile) => GROUND[tile] ?? COLOURS.obstacle;
 const channelsOf = (colour: string) =>
   [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
 
-/** One pixel for each tile. */
-function drawMap({ width, height, tiles }: TileMap) {
+/** One pixel for each tile. Those that nobody has seen are as dark as the outline. */
+function drawMap(map: TileMap, isKnown: Exploration['isKnown']) {
+  const { width, height, tiles } = map;
   const canvas = document.createElement('canvas');
   const target = context(canvas, width, height);
   // All pixels at once, because a million small rectangles would stop the game for a moment.
   const image = target.createImageData(width, height);
   const channels: number[][] = [];
   for (const tile of Object.values(Tile)) channels[tile] = [...channelsOf(colourOf(tile)), 255];
-  tiles.forEach((tile, i) => image.data.set(channels[tile] ?? [], i * 4));
+  const unknown = [...channelsOf(COLOURS.outline), 255];
+  tiles.forEach((tile, i) => {
+    const x = i % width;
+    image.data.set((isKnown(x, (i - x) / width) ? channels[tile] : unknown) ?? [], i * 4);
+  });
   target.putImageData(image, 0, 0);
   const set = ({ x, y, tile }: TileChange) => {
+    // The map is shared with the scene, so the change is there when somebody sees it.
+    if (!isKnown(x, y)) return;
     target.fillStyle = colourOf(tile);
     target.fillRect(x, y, 1, 1);
   };
-  return { canvas, set };
+  const reveal = (found: Vector[]) =>
+    found.forEach(({ x, y }) => set({ x, y, tile: map.at(x, y) }));
+  return { canvas, set, reveal };
 }
 
 /** The tiles of all chests in lairs. */
@@ -100,7 +113,7 @@ function chestsOf({ tiles, width }: { tiles: Uint8Array; width: number }) {
 }
 
 /** The map around the player, with markers for the party and for the closed chests of lairs. */
-export function createMinimap() {
+export function createMinimap(exploration: Exploration) {
   const canvas = el('canvas', 'minimap');
   canvas.role = 'img';
   canvas.ariaLabel = 'Minimap';
@@ -112,6 +125,11 @@ export function createMinimap() {
   let openChests: Vector[] = [];
   /** What is shown, because this is called on every frame. */
   let shown = '';
+
+  exploration.onFound((found) => {
+    map?.reveal(found);
+    shown = '';
+  });
 
   new ResizeObserver(() => {
     if (canvas.clientWidth === 0) return;
@@ -146,7 +164,10 @@ export function createMinimap() {
     root: canvas,
     receive(message: WorldMessage) {
       if (message.t === 'entered') {
-        map = drawMap(new TileMap(message.width, message.height, message.tiles));
+        map = drawMap(
+          new TileMap(message.width, message.height, message.tiles),
+          exploration.isKnown,
+        );
         party = [];
         chests = chestsOf(message);
         openChests = [];
@@ -178,7 +199,7 @@ export function createMinimap() {
       const next = JSON.stringify([left, top, markers, closed, Math.round(angle * 8)]);
       if (next === shown) return;
       shown = next;
-      target.fillStyle = COLOURS.obstacle;
+      target.fillStyle = exploration.isKnown(0, 0) ? COLOURS.obstacle : COLOURS.outline;
       target.fillRect(0, 0, SIZE.width, canvas.height);
       target.drawImage(map.canvas, left, top);
       target.fillStyle = COLOURS.chest;

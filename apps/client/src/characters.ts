@@ -207,11 +207,15 @@ export function createCharacterSelect(
     const carried: (Item | undefined)[] = [];
     for (const { position, item } of character.equipped) carried[position] = ITEMS.get(item);
     const equipment = equipmentOf(carried);
+    const beaten = bosses.filter((kind) => BOSSES.includes(kind));
+    const secrets = bosses.length - beaten.length;
     const rows = [
       ['Points', formatPoints(points)],
       ['Luck', formatLuck(luck)],
       ['Last seen', lastPlace ?? 'Nowhere yet', 'place-name'],
-      ['Bosses beaten', `${bosses.length} of ${BOSSES.length}`],
+      ['Bosses beaten', `${beaten.length} of ${BOSSES.length}`],
+      // Nobody is told that there are any.
+      ...(secrets > 0 ? [['Secret bosses beaten', String(secrets)] as const] : []),
       ['Deaths', deaths.toLocaleString('en'), deaths > 0 ? 'error' : ''],
     ] as const;
     const play = createButton(

@@ -155,7 +155,7 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 |---|---|---|---|
 | Easy | Upir, Werewolf, Drowner King | speed, dexterity | – |
 | Hard | Bog Hag, Ash Smith, Striga Mother | attack, defence | 25% |
-| Deadly | Bone Priest, Bies of the Well | health, mana | 40% |
+| Deadly | Bone Priest, Bies of the Well, [Firebird and Chernobog](#secret-bosses-) | health, mana | 40% |
 
 Both stats are equally likely, for the second elixir too. So a deadly boss leaves a single one of health or of mana in 60% of kills, two of health in 10%, two of mana in 10% and one of each in 20%.
 
@@ -507,7 +507,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 ### Dungeons
 
-Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon, and none of them comes back.
+Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and 3 to 5 branches off it, each 1 to 3 rooms long. An elite monster waits at the end of 2 or 3 of the branches ⚑. Up to two more corridors join rooms a second time, which gives another way round but never a shortcut to the boss ⚑. All monsters have the level of the dungeon, and none of them comes back.
+
+**The map is dark until somebody has been there.** On the ground and on the minimap a player sees only the floor up to 12 tiles away and the walls next to it, not what is behind a wall or a corner farther on ⚑. What has been seen stays visible, also what others of the party in the same dungeon have seen. So nobody knows which way the boss is, or whether a branch leads anywhere. A broken connection makes the map dark again.
 
 Every dungeon is about one monster of the Outlands. Only that monster opens a well to it when it dies in its own zone, and the well stays for 60 s. The boss is its lord, and the monsters inside are its servants or kin. They live in that dungeon and nowhere else. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
 
@@ -559,6 +561,25 @@ Rules of every fight with a boss, all ⚑:
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
 
+#### Secret bosses ⚑
+
+The harder dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
+
+| Dungeon | Boss | How to get to it | Hint |
+|---|---|---|---|
+| Striga's Nest | **Firebird** | warm three painted eggs, which stand in three rooms off the way (G) | It is warm. Not all eggs here belong to strigas |
+| Bottom of the Well | **Chernobog** | kill every chained bies | Chains hold it from the other side |
+
+- A secret boss has the level of its dungeon, the rules of every fight with a boss, and more HP. It is harder than the main one, but a careful player of every class can beat it alone.
+- Its loot is rolled twice, with the chance of parts of the set of the main boss each time. Its death opens a way out too, and the main boss can still be fought.
+- The Sunken Crypt is the first dungeon that players meet, so it has none.
+
+**Firebird:** a peacock of fire with eyes in its tail. It sweeps with fans of flames and dives through the arena like the Striga Mother charges. Below 67% it turns two tails of fire from the middle, one way and the other, with a dive after each. Below 33% it dives three times in a row and calls three lesser ember skulls.
+
+**Chernobog:** the black god, a horned skull with three eyes over a cloak of darkness. It throws horns, skulls that sway and curses that come back. Below 70% it leaps between the five wells of its arena, two of which erupt at a time. Below 35% it stands in the middle, calls two imps and closes walls of skulls with a single hole, while three wells erupt.
+
+![The Firebird, Chernobog, a painted egg and the dark map](images/secrets.png)
+
 #### Drowner King ⚑
 
 A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
@@ -589,7 +610,7 @@ The mother of all strigas, a pale undead with a wild red mane, the purple wings 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -859,7 +880,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login, registration and a new password in place of a forgotten one.
 2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck, and groats in town.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in town.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles.

@@ -60,5 +60,5 @@ export const RESERVED_DIR = 'monster-projectiles/';
 export const SIZES: Record<string, string[]> = {
   tiles: ['16x16'],
   characters: ['16x16'],
-  monsters: ['16x16', '24x24', '32x32', '48x48', '56x56'],
+  monsters: ['16x16', '24x24', '32x32', '48x48', '56x56', '64x64'],
 };

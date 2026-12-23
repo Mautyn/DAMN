@@ -1,4 +1,4 @@
-import { Location, portalAt, TELEPORT_TICKS, stride, wellAt } from '@damn/shared';
+import { Location, portalAt, TELEPORT_TICKS, stride, wellAt, type Vector } from '@damn/shared';
 import { speedOf } from './combat.js';
 import { endEffects } from './effects.js';
 import type { Instance, Player, Portal } from './world.js';
@@ -10,17 +10,17 @@ export interface Passage {
   portal?: Portal;
 }
 
-/**
- * The open portal or the well next to the player, or null without one. Counts from where the steps
- * sent so far lead, because that is where the player sees the character.
- */
+/** Where the steps sent so far lead, because that is where the player sees the character. */
+export function whereabouts({ map }: Instance, player: Player): Vector {
+  const speed = speedOf(player);
+  const { x, y } = player;
+  return player.queue.reduce<Vector>((from, step) => stride(map, from, step, speed), { x, y });
+}
+
+/** The open portal or the well next to the player, or null without one. */
 export function passageNear(instance: Instance, player: Player): Passage | null {
   const { map, location, portals } = instance;
-  const speed = speedOf(player);
-  const position = player.queue.reduce((from, step) => stride(map, from, step, speed), {
-    x: player.x,
-    y: player.y,
-  });
+  const position = whereabouts(instance, player);
   const portal = portalAt(portals, position);
   if (portal) return { to: portal.to, portal };
   const to = wellAt(map, location, position);

@@ -124,6 +124,13 @@ export const Tile = {
   stool: 136,
   /** Like `footprint`, but with planks around the object. */
   planksFootprint: 137,
+
+  // The secrets of dungeons, see `Secret` in dungeon.ts.
+  /** Shuts the room of a secret boss, until it falls down. */
+  crackedWall: 90,
+  paintedEgg: 91,
+  /** Someone has touched it. */
+  hatchingEgg: 92,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 

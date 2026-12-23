@@ -27,7 +27,7 @@ import type { Drop } from './loot.js';
 import { drink } from './potions.js';
 import type { ProgressStore } from './progress.js';
 import { claimQuest, refreshQuests } from './quests.js';
-import { passageNear, startTeleport, type Passage } from './travel.js';
+import { passageNear, startTeleport, whereabouts, type Passage } from './travel.js';
 import { World, type Instance, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -396,7 +396,8 @@ export function createGame(
         break;
       case 'interact': {
         const passage = passageNear(instance, player);
-        if (passage && !passage.portal?.isFull) travel(playing, passage);
+        if (!passage) instance.touch(whereabouts(instance, player));
+        else if (!passage.portal?.isFull) travel(playing, passage);
         break;
       }
       case 'claimQuest':

@@ -19,7 +19,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 36;
+export const PROTOCOL_VERSION = 37;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -76,7 +76,7 @@ export type ClientMessage =
    * that was meant for the previous place.
    */
   | { t: 'arrived' }
-  /** Go through the well next to the player. */
+  /** Go through the well next to the player, or touch what stands there, see `Secret`. */
   | { t: 'interact' }
   /** Start charging the teleport to town. */
   | { t: 'teleport' }
@@ -166,6 +166,8 @@ export const Kind = {
   hellhound: 50,
   'cursed-digger': 51,
   'chained-bies': 52,
+  firebird: 53,
+  chernobog: 54,
 } as const;
 export type Kind = (typeof Kind)[keyof typeof Kind];
 
