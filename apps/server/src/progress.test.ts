@@ -13,9 +13,9 @@ const db = {
     if (sql.startsWith('SELECT'))
       return { rows: params?.[1] === 1 ? [{ class: 'mage', ...row }] : [] };
     const [, level, xp, points, luck, healthPotions, manaPotions, ...rest] = params as number[];
-    const [deaths, bosses, lastPlace, storedQuests, coins] = rest as unknown[];
+    const [deaths, bosses, lastPlace, storedQuests, coins, unlocks, dye] = rest as unknown[];
     const quests = JSON.parse(storedQuests as string) as unknown;
-    const history = { deaths, bosses, lastPlace, quests, coins };
+    const history = { deaths, bosses, lastPlace, quests, coins, unlocks, dye };
     row = { level, xp, points, luck, healthPotions, manaPotions, ...history } as typeof row;
     return { rows: [] };
   },

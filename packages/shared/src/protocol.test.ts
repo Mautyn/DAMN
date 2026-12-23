@@ -48,6 +48,9 @@ test.each<ClientMessage>([
   { t: 'declineInvitation', player: 4_000_000_000 },
   { t: 'leaveParty' },
   { t: 'claimQuest', quest: 2 },
+  { t: 'buy', ware: 8 },
+  { t: 'wear', dye: 'curse' },
+  { t: 'wear', dye: null },
   { t: 'drink', potion: 'health' },
   { t: 'drink', potion: 'mana' },
   { t: 'drinkElixir', position: 11 },
@@ -67,6 +70,7 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'coins', coins: 3_000_000_000 },
+  { t: 'unlocks', unlocks: ['dye-moss', 'chest-page-7'] },
   {
     t: 'elixirs',
     elixirs: { hp: 1, mana: 0, attack: 12, defence: 3, speed: 4, dexterity: 5 },
@@ -188,8 +192,8 @@ test.each<ServerMessage>([
   {
     t: 'players',
     players: [
-      { id: 70_000, name: 'Oleg_the-3rd' },
-      { id: 4_000_000_000, name: '' },
+      { id: 70_000, name: 'Oleg_the-3rd', dye: 'curse' },
+      { id: 4_000_000_000, name: '', dye: null },
     ],
   },
   {

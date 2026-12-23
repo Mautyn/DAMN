@@ -7,6 +7,7 @@ import {
   encodeClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type Dye,
   type PotionKind,
   type ServerMessage,
   type Vector,
@@ -39,6 +40,7 @@ export type WorldMessage = Extract<
       | 'elixirs'
       | 'quests'
       | 'coins'
+      | 'unlocks'
       | 'drops'
       | 'portals'
       | 'chests'
@@ -114,6 +116,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'elixirs':
         case 'quests':
         case 'coins':
+        case 'unlocks':
         case 'drops':
         case 'portals':
         case 'chests':
@@ -181,6 +184,12 @@ export function connect({ onState, onWorld }: Handlers) {
       if (entered) send({ t: 'move', x, y });
     },
     /** Collects the reward for the mission in this place of the list. */
+    buy(ware: number) {
+      if (entered) send({ t: 'buy', ware });
+    },
+    wear(dye: Dye | null) {
+      if (entered) send({ t: 'wear', dye });
+    },
     claimQuest(quest: number) {
       if (entered) send({ t: 'claimQuest', quest });
     },

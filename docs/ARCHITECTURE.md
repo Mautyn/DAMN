@@ -194,10 +194,10 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 
 ## Data
 
-- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins that deleted characters have left
+- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins and purchases that deleted characters have left
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, purchases, the dye worn
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -206,7 +206,7 @@ An item is one row with one place, and database constraints allow one item per s
 
 ### Items
 
-- The chest of the vault is the storage of the account. Its 144 slots are the positions that follow those a character carries, so one `inventory` message lists both and `moveItem` moves between them. The server refuses such moves outside the vault. An account plays one character at a time, so the copy loaded with the character stays true.
+- The chest of the vault is the storage of the account. Its 216 slots, of which the last three pages have to be bought, are the positions that follow those a character carries, so one `inventory` message lists both and `moveItem` moves between them. The server refuses such moves outside the vault. An account plays one character at a time, so the copy loaded with the character stays true.
 - What items exist and what they do is a table in `packages/shared/src/itemModels.ts`. The database stores only the ID of the definition, so an ID must never change. A definition unknown to the running version keeps its place and is left alone.
 - `apps/server/src/loot.ts` rolls the loot. A drop lives in the memory of the server, in `player.drops`, and gets its database ID at once. It is lost when the server stops. Bags exist only in the client: `bags.ts` puts drops on exactly the same spot together, so the server only has to leave them there.
 - `apps/server/src/items.ts` moves items. Each change reads the items of the character, changes them with one statement and reads them again. Changes of one account wait for each other, and so does loading a character. While one is running, the game ignores further requests of that player.
@@ -224,6 +224,8 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 - The level, XP, points, luck, potions, deaths, defeated bosses and daily missions of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
 - Coins belong to the account, but each character keeps its own part in `player.progress.coins`: what it has earned minus what it has spent. So they are saved together with what they are a reward for, and two characters of an account never overwrite each other's number. The balance is the sum, `coinsOf` in `apps/server/src/coins.ts`, and `grantCoins` there is the only way to get more. The part of the other characters is a copy in `player.otherCoins`, read when the player enters. The client gets the balance in the message `coins`.
+- What is bought once, dyes and pages of the chest, works the same way: IDs from `WARES` (`packages/shared/src/shop.ts`) in `player.progress.unlocks`, those of the other characters in `player.otherUnlocks`, and both together in the message `unlocks`. `apps/server/src/shop.ts` takes the coins and gives the goods in one change of the progress, so one statement saves both. A ware travels as its place in the list, so new ones go to the end, and an ID must never change.
+- Dyes are not sprites. `apps/client/src/dyes.ts` replaces the shades of the clothes in the frames of a class when somebody wears one.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
 - Saves of one character never overtake each other. One that fails is repeated every 30 s, and until it succeeds the character cannot enter the game again, because it would start from an older state.

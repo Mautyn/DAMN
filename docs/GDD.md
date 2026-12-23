@@ -403,9 +403,9 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 - A safe zone: no monsters and no shooting. Entering heals to full.
 - Players see each other. The town has the well to the Outlands, the storage building, the ranking board and the [Moot Hall](#moot-hall-and-daily-missions-). The first three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
-- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
+- A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. The whisperer sells potions and the cloth merchant dyes, see [Groats](#groats-); the other two stalls are only decoration ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
-- **Groats** ⚑ are the coins of the game. All characters of an account share them, and neither death nor deleting a character takes any away. The top right corner shows how many there are in town and in the vault, where nobody fights. Nothing gives or takes groats yet: that is still to be decided.
+- **Groats** ⚑ are the coins of the game. All characters of an account share them, and neither death nor deleting a character takes any away. The top right corner shows how many there are in town, in the vault and in the Moot Hall, where nobody fights, and elsewhere for 3 s after some were earned. See [Groats](#groats-).
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
@@ -416,7 +416,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 
 ### Vault
 
-A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots and is shared by all characters on the account, so it is how items move between them.
+A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots, up to 9 with those [bought for groats](#groats-), and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
@@ -434,13 +434,43 @@ A big timber house at the edge of the square, with a separate location inside, l
 
 **The rewards and the requirements are not agreed yet.** These are placeholders to try the missions with:
 
-| Mission | Example on level 20 | XP, of what the next level takes | Potions |
-|---|---|---|---|
-| Easy | 12 kikimoras | 10% | 1 health |
-| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana |
-| Hard | 4 vodyanoys | 25% | 2 health, 2 mana |
+| Mission | Example on level 20 | XP, of what the next level takes | Potions | Groats |
+|---|---|---|---|---|
+| Easy | 12 kikimoras | 10% | 1 health | 60 |
+| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana | 120 |
+| Hard | 4 vodyanoys | 25% | 2 health, 2 mana | 240 |
 
 Potions that do not fit lie next to the player.
+
+### Groats ⚑
+
+Groats come from fighting and pay for comfort and looks. Equipment is never for sale, so the best of it still has to be found. **The amounts are a first guess to be tuned after playing.** Each kind of amount is in one table: `COINS` for kills, `QUEST_REWARDS` for missions and `WARES` for prices, all in `packages/shared/src`.
+
+| Killed | Chance | Groats on level 0 | On level 20 | On level 50 |
+|---|---|---|---|---|
+| Regular monster | 25% | 3 | 9 | 18 |
+| Minion | 10% | 2 | 6 | 12 |
+| Mighty monster | 50% | 4 | 12 | 24 |
+| Leader of a group | 100% | 6 | 18 | 36 |
+| Elite | 100% | 10 | 30 | 60 |
+| Miniboss | 100% | 40 | 120 | 240 |
+| Boss | 100% | 100 | 300 | 600 |
+
+- The amounts grow by a tenth per level of the monster, and those of missions, 20, 40 and 80, by a tenth per level of the character.
+- Everyone who took part in the fight gets a roll of their own, and like points the amount shrinks when the monster is far below the level of the player. Groats go straight to the account, so there is nothing to pick up.
+
+| For sale | Where | Price |
+|---|---|---|
+| Health or mana potion | the whisperer | 25 |
+| Dyes Moss, Rowan and Well Water | the cloth merchant | 400 each |
+| Dyes Amber and Plum | the cloth merchant | 1,000 each |
+| Dye Bone | the cloth merchant | 2,000 |
+| Dye Cursed | the cloth merchant | 6,000 |
+| Pages 7, 8 and 9 of the chest, in this order | the chest | 1,500, 4,000 and 8,000 |
+
+- The interaction key next to a stall opens its window. Potions go to the character, and nobody carries more of them than otherwise.
+- **Dyes** colour the clothes of a character and everyone sees them. A dye is bought once for all characters of the account, and each of them wears one or its usual colours. A dye that looks like the usual colours of a class is not offered to it. Cursed keeps changing its colour.
+- Everything costs 24,700 groats without the potions. In the balance simulator, one journey each of four classes to level 50 with the faster game brought about 16,000 to 18,000, without lairs, dungeons and missions. Only about 700 of that comes before level 20, enough for the first dye.
 
 ### Outlands (open world)
 
@@ -966,7 +996,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login, registration and a new password in place of a forgotten one.
 2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in town.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles.

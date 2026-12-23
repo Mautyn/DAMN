@@ -241,4 +241,22 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '020-shop',
+    // Three more pages of the chest too. Like before, an older version only does not show them.
+    sql: `
+      -- What the character has bought for its account. Like coins, those of an account are the ones
+      -- of all its characters and what deleted ones have left in accounts.unlocks.
+      ALTER TABLE characters
+        ADD COLUMN unlocks text[] NOT NULL DEFAULT '{}',
+        ADD COLUMN dye text;
+      ALTER TABLE accounts ADD COLUMN unlocks text[] NOT NULL DEFAULT '{}';
+      ALTER TABLE items DROP CONSTRAINT items_place_check;
+      ALTER TABLE items ADD CONSTRAINT items_place_check CHECK (
+        (place = 'equipped' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 3) OR
+        (place = 'backpack' AND character_id IS NOT NULL AND slot BETWEEN 0 AND 23) OR
+        (place = 'storage' AND character_id IS NULL AND slot BETWEEN 0 AND 215)
+      )
+    `,
+  },
 ];

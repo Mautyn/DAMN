@@ -27,9 +27,11 @@ import {
   TileMap,
   volley,
   weaponOf,
+  stallAt,
   wellAt,
   xpBetween,
   type ClassId,
+  type Dye,
   type EntityState,
   type Equipment,
   type Flight,
@@ -46,6 +48,7 @@ import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
 import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
+import type { Dresser } from './dyes.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
@@ -138,6 +141,7 @@ interface Actions {
 export function createWorldScene(
   frames: (name: AnimationName) => Texture[],
   exploration: Exploration,
+  dress: Dresser,
 ) {
   const root = new Container();
   root.visible = false;
@@ -167,6 +171,8 @@ export function createWorldScene(
   let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const shapeOf = createShapes();
+  /** What everyone here wears. */
+  let dyes = new Map<number, Dye | null>();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
   /** The projectiles of other players. */
   const foreign = new WeakSet<Flight>();
@@ -378,7 +384,12 @@ export function createWorldScene(
     if (!actor) actors.set(id, (actor = createActor(kind)));
     actor.sprite.texture =
       kind === Kind.player
-        ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
+        ? dress(
+            animatePlayer(actor, classId, entity, { x: dx, y: dy }, time),
+            classId,
+            dyes.get(id) ?? null,
+            time,
+          )
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     drawFlash(actor, kind, time);
@@ -479,6 +490,9 @@ export function createWorldScene(
       switch (message.t) {
         case 'entered':
           return enter(message);
+        case 'players':
+          dyes = new Map(message.players.map(({ id, dye }) => [id, dye]));
+          return;
         case 'snapshot':
           return receive(message);
         case 'fired':
@@ -534,6 +548,8 @@ export function createWorldScene(
       // The player stands in the middle of what the panel leaves free.
       root.position.set(Math.floor((width - PANEL_WIDTH * scale) / 2), Math.floor(height / 2));
     },
+    /** The shop of the stall that the player stands by, or null. */
+    stall: () => prediction && stallAt(map, prediction.position()),
     /** Whether the player stands by the ranking board in town. */
     atBoard: () => !!prediction && isByBoard(map, prediction.position()),
     /** Whether the player stands by the reeve, who gives the daily missions. */

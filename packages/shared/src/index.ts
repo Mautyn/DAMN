@@ -1,6 +1,7 @@
 export * from './account.js';
 export * from './character.js';
 export * from './classItem.js';
+export * from './coins.js';
 export * from './death.js';
 export * from './dungeon.js';
 export * from './elixir.js';
@@ -18,6 +19,7 @@ export * from './projectile.js';
 export * from './protocol.js';
 export * from './quest.js';
 export * from './ranking.js';
+export * from './shop.js';
 export * from './special.js';
 export * from './stats.js';
 export * from './travel.js';

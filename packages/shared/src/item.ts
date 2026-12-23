@@ -22,7 +22,9 @@ export const BACKPACK_SLOTS = BACKPACK_PAGES * PAGE_SLOTS;
 /** How many positions a character carries. */
 export const POSITIONS = ITEM_KINDS.length + BACKPACK_SLOTS;
 /** The chest in the vault, which all characters of an account share. It has pages too. */
-export const STORAGE_PAGES = 6;
+export const FREE_STORAGE_PAGES = 6;
+/** With those that can be bought, see `chestPages`. */
+export const STORAGE_PAGES = 9;
 export const STORAGE_PAGE_SLOTS = 24;
 export const STORAGE_SLOTS = STORAGE_PAGES * STORAGE_PAGE_SLOTS;
 /** The positions of the chest follow those a character carries. All of them fit in one byte. */

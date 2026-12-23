@@ -7,6 +7,7 @@ type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
   | 'shoot'
   | 'loot'
+  | 'coins'
   | `bag-${Rarity}`
   | 'levelUp'
   | 'death'
@@ -100,6 +101,8 @@ export const EFFECTS: Record<EffectName, Effect> = {
     limit: 1,
   },
   loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  /** Two coins in a palm. Quiet, because it follows many kills. */
+  coins: { notes: tune('B6 E7', 0.05, 0.18), peak: 0.16, limit: 1 },
   // The rarer, the longer and the brighter, so that nobody has to look.
   'bag-basic': { notes: THUD, peak: 0.3, limit: 3 },
   'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 0.5)], peak: 0.4, limit: 2 },

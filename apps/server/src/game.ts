@@ -22,6 +22,7 @@ import { coinsOf } from './coins.js';
 import { forgetTold } from './effects.js';
 import { carry, createInventory, type Carried, type ItemStore } from './items.js';
 import { NO_CHESTS } from './lairs.js';
+import { buy, unlocksOf, wear } from './shop.js';
 import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import { drink } from './potions.js';
@@ -81,6 +82,7 @@ interface Connection {
     elixirs?: Elixirs;
     quests?: DailyQuests;
     coins?: number;
+    unlocks?: readonly string[];
   };
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
@@ -210,20 +212,20 @@ export function createGame(
       other.hasOldChest = true;
       quit(other);
     }
-    const loadOtherCoins = async () => {
-      // What they have just earned counts too.
+    const loadShared = async () => {
+      // What they have just earned and bought counts too.
       await Promise.all(others.map(save));
-      return store.loadOtherCoins(accountId, character);
+      return store.loadShared(accountId, character);
     };
     if (find()?.hasOldChest) {
       const items = await itemStore.load(owner);
-      const otherCoins = await loadOtherCoins();
+      const shared = await loadShared();
       if (ws.readyState !== ws.OPEN) return null;
       // It may have left in the meantime.
       const waiting = find();
       if (waiting) {
         carry(waiting.player, items);
-        waiting.player.otherCoins = otherCoins;
+        Object.assign(waiting.player, shared);
         waiting.hasOldChest = false;
       }
     }
@@ -244,11 +246,11 @@ export function createGame(
     if (!loaded) return null;
     const items = await itemStore.load(owner);
     const elixirs = await itemStore.loadElixirs(owner);
-    const otherCoins = await loadOtherCoins();
+    const shared = await loadShared();
     // Closed while waiting, for example by logging out or by a newer window.
     if (ws.readyState !== ws.OPEN) return null;
     const joined = world.join(loaded.progress, loaded.class, items, elixirs);
-    joined.player.otherCoins = otherCoins;
+    Object.assign(joined.player, shared);
     const playing: Playing = { accountId, character, name: loaded.name, ...joined };
     games.set(character, playing);
     return playing;
@@ -276,7 +278,7 @@ export function createGame(
   function sendPlayers(instance: Instance) {
     const players = [...games.values()]
       .filter((playing) => playing.instance === instance)
-      .map(({ player, name }) => ({ id: player.id, name }));
+      .map(({ player, name }) => ({ id: player.id, name, dye: player.progress.dye }));
     for (const [ws, { playing }] of connections)
       if (playing?.instance === instance) send(ws, { t: 'players', players });
   }
@@ -403,6 +405,12 @@ export function createGame(
       case 'claimQuest':
         claimQuest(instance, player, message.quest);
         break;
+      case 'buy':
+        buy(instance, player, message.ware);
+        break;
+      case 'wear':
+        if (wear(instance, player, message.dye)) sendPlayers(instance);
+        break;
       case 'invite':
         world.parties.invite(instance, player, message.player);
         break;
@@ -418,7 +426,7 @@ export function createGame(
     return true;
   }
 
-  /** Tells a player about its items, those on the ground, its elixirs, missions and coins, if anything changed. */
+  /** Tells a player about its items, those on the ground, its elixirs, missions, coins and purchases, if anything changed. */
   function sendItems(ws: WebSocket, known: Connection['known'], player: Player) {
     const { items, drops, elixirs, progress } = player;
     const { quests } = progress;
@@ -430,6 +438,11 @@ export function createGame(
     if (known.coins !== coins) {
       send(ws, { t: 'coins', coins });
       known.coins = coins;
+    }
+    // What the other characters have bought cannot change while this one is played.
+    if (known.unlocks !== progress.unlocks) {
+      send(ws, { t: 'unlocks', unlocks: unlocksOf(player) });
+      known.unlocks = progress.unlocks;
     }
     if (known.elixirs !== elixirs) {
       send(ws, { t: 'elixirs', elixirs });
