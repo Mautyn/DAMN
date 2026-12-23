@@ -630,6 +630,154 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     ],
   },
 
+  // Sunken Crypt, the servants of the vodyanoy
+  /** Two quick thrusts of its trident, and then a wide one. */
+  [Kind['drowned-knight']]: {
+    ...DEFAULTS,
+    hp: 85,
+    speed: 4,
+    distance: 3,
+    pattern: [
+      { ...DROPLET, ...TRIDENT, pause: 0.5 },
+      { ...DROPLET, ...TRIDENT, pause: 1.1 },
+      fan(3, 0.35, { ...TRIDENT, speed: 7, damage: 11, pause: 1.6 }),
+    ],
+  },
+  /** Crawls up and sucks from close by. */
+  [Kind.leech]: {
+    ...DEFAULTS,
+    hp: 65,
+    speed: 4.8,
+    distance: 1.5,
+    pattern: [
+      { ...DROPLET, ...FANG, speed: 8, range: 3.5, damage: 9, pause: 0.5 },
+      { ...DROPLET, ...FANG, speed: 8, range: 3.5, damage: 9, pause: 1.1 },
+    ],
+  },
+  /** Keeps away and sings. Its waves sway from side to side. */
+  [Kind.rusalka]: {
+    ...DEFAULTS,
+    hp: 60,
+    speed: 4.8,
+    distance: 5.5,
+    pattern: [
+      fan(3, 0.3, { motion: Motion.weave, speed: 5, range: 8, damage: 11, pause: 1.3 }),
+      fan(2, 0.3, { motion: Motion.weave, speed: 5, range: 8, damage: 11, pause: 1.3 }),
+    ],
+  },
+  /** Spits twice through the gaps of the first wave, and then splashes all around. */
+  [Kind.catfish]: {
+    ...ELITE,
+    hp: 380,
+    speed: 3.6,
+    distance: 3.5,
+    pattern: [
+      fan(6, 0.35, { look: Look.bubble, motion: Motion.settle, range: 8, pause: 1 }),
+      fan(5, 0.35, { look: Look.bubble, motion: Motion.settle, range: 8, pause: 1.3 }),
+      ring(14, { motion: Motion.swirl, speed: 4.5, pause: 1.8 }),
+    ],
+  },
+
+  // Striga's Nest, those who live with the strigas
+  /** Flutters around and bites from close by. */
+  [Kind.bat]: {
+    ...DEFAULTS,
+    hp: 50,
+    distance: 2.5,
+    pattern: [{ ...DROPLET, ...FANG, motion: Motion.snake, range: 5, damage: 10, pause: 0.7 }],
+  },
+  /** Three feathers one after another, and then a spread wing. */
+  [Kind.strix]: {
+    ...DEFAULTS,
+    hp: 65,
+    speed: 4.8,
+    distance: 5.5,
+    pattern: [
+      { ...FEATHER, range: 8, pause: 0.3 },
+      { ...FEATHER, range: 8, pause: 0.3 },
+      { ...FEATHER, range: 8, pause: 1.1 },
+      fan(4, 0.35, { ...FEATHER, range: 8, pause: 1.6 }),
+    ],
+  },
+  /** Slow, and swings its bone hard. */
+  [Kind.thrall]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 3.8,
+    distance: 2,
+    pattern: [fan(3, 0.45, { ...BONE, range: 5, damage: 13, pause: 1.5 })],
+  },
+  /** The claws of a striga, wider, and feathers like those of the Striga Mother. */
+  [Kind['elder-striga']]: {
+    ...ELITE,
+    hp: 400,
+    speed: 4.8,
+    distance: 3,
+    pattern: [
+      fan(4, 0.35, { look: Look.claw, motion: Motion.cross, range: 6, damage: 11, pause: 0.9 }),
+      fan(4, 0.35, { look: Look.claw, motion: Motion.cross, range: 6, damage: 11, pause: 1.1 }),
+      ring(14, { look: Look.feather, motion: Motion.swirl, damage: 10, range: 8, pause: 1.9 }),
+    ],
+  },
+
+  // Bottom of the Well, the court of the bieses
+  /** Juggles sparks: a few at the player, then a few all around. */
+  [Kind.imp]: {
+    ...DEFAULTS,
+    hp: 60,
+    distance: 4.5,
+    pattern: [
+      fan(3, 0.3, { look: Look.spark, speed: 7, range: 7, damage: 10, pause: 1 }),
+      ring(6, { ...SPARK, damage: 10, pause: 1.6 }),
+    ],
+  },
+  /** Runs up and breathes fire. */
+  [Kind.hellhound]: {
+    ...DEFAULTS,
+    hp: 80,
+    distance: 2,
+    pattern: [
+      fan(2, 0.25, { ...FLAME, range: 4.5, damage: 10, pause: 0.8 }),
+      fan(3, 0.35, { ...FLAME, range: 4.5, damage: 10, pause: 1.3 }),
+    ],
+  },
+  /** Throws up the bones that it dug out. They come back. */
+  [Kind['cursed-digger']]: {
+    ...DEFAULTS,
+    hp: 95,
+    speed: 4,
+    distance: 4,
+    pattern: [
+      fan(3, 0.4, {
+        look: Look.bone,
+        motion: Motion.boomerang,
+        speed: 6,
+        range: 7,
+        damage: 11,
+        pause: 1.7,
+      }),
+    ],
+  },
+  /** The horns of a bies in two layers, and a ring of the skulls it is chained to. */
+  [Kind['chained-bies']]: {
+    ...ELITE,
+    hp: 450,
+    speed: 4.2,
+    distance: 4,
+    pattern: [
+      fan(5, 0.35, { ...HORN, range: 8, damage: 11, pause: 0.9 }),
+      fan(6, 0.35, { ...HORN, range: 8, damage: 11, pause: 1.2 }),
+      ring(14, {
+        look: Look.skull,
+        motion: Motion.boomerang,
+        speed: 5.5,
+        range: 8,
+        damage: 10,
+        pause: 2.1,
+      }),
+    ],
+  },
+
   // Minibosses, one for the lairs of each zone
   /** Crosses that turn by half a step, so the way out is always the same. */
   [Kind.upir]: {
@@ -822,7 +970,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
         central: true,
         stands: true,
         flood: { areas: ['left', 'right', 'top', 'bottom'], wet: 4, dry: 1.5 },
-        summons: { kind: Kind.drowner, count: 2 },
+        summons: { kind: Kind['drowned-knight'], count: 2 },
         pattern: [
           ...whirlpool(4, 14, 13),
           fan(5, degrees(12), { ...TRIDENT, speed: 7, range: 12, damage: 9, pause: 1 }),

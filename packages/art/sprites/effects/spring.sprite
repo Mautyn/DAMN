@@ -1,0 +1,22 @@
+# Living Water that splashes out.
+size 6 8
+
+frame fly-0
+..ll..
+..ll..
+llllll
+llllll
+llllll
+llllll
+..kk..
+..kk..
+
+frame fly-1
+..ll..
+..ll..
+..ll..
+..ll..
+llllll
+llllll
+..kk..
+..kk..

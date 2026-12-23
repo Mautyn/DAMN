@@ -344,7 +344,7 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 - They have 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 7 to 16 s ⚑.
 - Their homes are at least 9 tiles apart, about as far as they see, so a player fights one at a time ⚑. There is one per about 260 tiles of ground.
 - The elite of the zone, Koshchei, lives among them.
-- The bies, the mora and the likho still visit the Cinderlands, guard the shrines and live at the Bottom of the Well.
+- The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
 
 ### Projectiles ⚑
 
@@ -470,15 +470,42 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 ### Dungeons
 
-Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon and are of the kinds of its zone, and none of them comes back.
+Layouts are randomised from prepared rooms: 6 to 8 on the way from the entrance to the boss, and one or two off the way, each with an elite monster ⚑. All monsters have the level of the dungeon, and none of them comes back.
 
-The elite monster of a zone with a dungeon opens a well to it for 60 s with a chance of 30% when it dies ⚑. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+Every dungeon is about one monster of the Outlands. Only that monster opens a well to it when it dies in its own zone, and the well stays for 60 s. The boss is its lord, and the monsters inside are its servants or kin. They live in that dungeon and nowhere else. Anyone nearby can enter, up to 8 people ⚑. Death and the teleport to town work as everywhere.
+
+| Dungeon | Opened by | Chance ⚑ | Its own monsters | Its own elite |
+|---|---|---|---|---|
+| Sunken Crypt | vodyanoy | 30% | drowned knight, leech, rusalka | catfish |
+| Striga's Nest | striga | 4% | bat, strix, thrall | elder striga |
+| Bottom of the Well | great bies | 3% | imp, hellhound, cursed digger | chained bies |
+
+The vodyanoy is a rare elite, while strigas and great bieses are common. With these chances all three wells open about equally often for the number of monsters killed. Strigas that visit the Mire open none.
+
+![Dungeons, who opens them and who lives there](images/dungeon-monsters.png)
+
+| Monster | Designed HP | Way of fighting ⚑ |
+|---|---|---|
+| Drowned knight | 85 | two quick thrusts of a trident, then three tridents at once |
+| Leech | 65 | crawls up and bites twice |
+| Rusalka | 60 | keeps away and sings in waves of three and two that sway |
+| Catfish | 380 | wide fans of six and five bubbles, then a splash all around that turns |
+| Bat | 50 | flutters around and bites often |
+| Strix | 65 | an owl with the face of a striga: three quick feathers, then a fan of four |
+| Thrall | 95 | slow, swings a bone in fans of three from close by |
+| Elder striga | 400 | two fans of claws that close, then a wheel of feathers |
+| Imp | 60 | three sparks at the player, then six all around |
+| Hellhound | 80 | runs up and breathes fire twice |
+| Cursed digger | 95 | throws three bones that come back |
+| Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+
+In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 11 s and the elites 6 to 29 s, about as long as the monsters of the zone.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
 | Dungeon | Zone | Level | Boss | Fight theme |
 |---|---|---|---|---|
-| Sunken Crypt | Deepwood | 15 | **Drowner King** | waves, flooding parts of the arena |
+| Sunken Crypt | Mire | 15 | **Drowner King** | waves, flooding parts of the arena |
 | Striga's Nest | Cinderlands | 39 | **Striga Mother** | charges, summoning her young |
 | Bottom of the Well | Blacklands | 50 | **Bies of the Well** | three phases, dense projectile patterns |
 
@@ -497,12 +524,12 @@ Rules of every fight with a boss, all ⚑:
 
 #### Drowner King ⚑
 
-A drowned king with a gold crown, a beard of weeds and an anchor, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, with a gold crown, a beard of weeds, an anchor and the tridents of his master, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
 | Waves | 100–67% | walks after the player: three wide waves with room between the bubbles, each shifted by half of it, three quick volleys of tridents and a ring |
-| Flood | 67–33% | stands in the middle, calls two drowners and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
+| Flood | 67–33% | stands in the middle, calls two drowned knights and turns four arms of water, now one way and now the other, with a fan of tridents in between. Halves of the arena are flooded in turns: left, right, top, bottom |
 | Deluge | below 33% | six arms, then thick rings with a single hole that moves to the side. The floor by the walls and the middle are flooded in turns |
 
 Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and takes 12% of full HP per second, whatever the defence.
@@ -511,7 +538,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -525,7 +552,7 @@ A pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels
 
 #### Bies of the Well ⚑
 
-A huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -637,44 +664,52 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 #### Class items
 
-| Class | Model | Tiers | What sets it apart |
-|---|---|---|---|
-| Warrior | War Horn | 0–15 | – |
-| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
-| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
-| Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
-| Warrior | **Aurochs Horn** | 4–11 | +60 health |
-| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
-| Welldigger | Lantern | 0–15 | – |
-| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
-| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
-| Welldigger | **Corpse Light** | 0–6 | +4 defence |
-| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
-| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
-| Archer | Quiver | 0–15 | – |
-| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
-| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
-| Archer | **Raven Quiver** | 0–6 | +8 dexterity |
-| Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
-| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
-| Shade | Cloak | 0–15 | – |
-| Shade | Mask | 2–15 | +6 dexterity, -10 health |
-| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
-| Shade | **Mist Cloak** | 0–6 | +0.3 speed |
-| Shade | **Likho’s Mask** | 4–11 | +6 attack |
-| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
-| Mage | Tome | 0–15 | – |
-| Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
-| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
-| Mage | **Black Tome** | 0–6 | +5 attack |
-| Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
-| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
-| Herbalist | Censer | 0–15 | – |
-| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
-| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
-| Herbalist | **Widow’s Censer** | 0–6 | +30 health |
-| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed |
-| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast |
+Every rare class item, and every class item that is part of a set, does something more when used, and its use looks different: other pictures, other colours, a ring that shows how far the special reaches, and a mark on every monster it strikes. The numbers are all ⚑:
+
+- **Damage** in the table `SPECIALS` is a base like that of the class items and grows with the tier. Shares and times are the same in every tier.
+- **It costs no extra mana.** Whatever works every second or all the time ends with the effect of the item, so an attack of the Shade ends it too. Using the item again does not double it.
+- **Around what:** the spot of an aimed item, otherwise the user. The specials of sets always work around the user.
+- **Bosses and minibosses** cannot be held in place or pushed, but everything else works on them.
+- **Allies** of a horn see the ordinary look, because the special works only around its user.
+
+| Class | Model | Tiers | What sets it apart | Special |
+|---|---|---|---|---|
+| Warrior | War Horn | 0–15 | – | – |
+| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence | – |
+| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity | – |
+| Warrior | **Horn of the Hunt** | 0–6 | +4 attack | Ghost hounds bite 2 monsters within 5 tiles every second |
+| Warrior | **Aurochs Horn** | 4–11 | +60 health | A stampede hurts and pushes away monsters within 3 tiles |
+| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity | Lightning strikes 3 monsters within 6 tiles every second |
+| Welldigger | Lantern | 0–15 | – | – |
+| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence | – |
+| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed | – |
+| Welldigger | **Corpse Light** | 0–6 | +4 defence | Lost souls restore 2% health for each monster within 4 tiles, up to 8% |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence | Wisps lead you 20% faster |
+| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence | A ring of fire burns monsters within 3 tiles every second |
+| Archer | Quiver | 0–15 | – | – |
+| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed | – |
+| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health | – |
+| Archer | **Raven Quiver** | 0–6 | +8 dexterity | Ravens bring 2 mana for each monster hit, up to 8 |
+| Archer | **Hunter’s Trophy** | 4–11 | +6 attack | Traps hold monsters within 2 tiles for 1 s |
+| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack | The last star hurts all monsters within 2 tiles |
+| Shade | Cloak | 0–15 | – | – |
+| Shade | Mask | 2–15 | +6 dexterity, -10 health | – |
+| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence | – |
+| Shade | **Mist Cloak** | 0–6 | +0.3 speed | The mist restores 6% health |
+| Shade | **Likho’s Mask** | 4–11 | +6 attack | The evil eye makes monsters within 4 tiles take 15% more damage for 4 s |
+| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity | A flock of ravens hurts monsters within 3 tiles |
+| Mage | Tome | 0–15 | – | – |
+| Mage | Scroll | 2–15 | +6 dexterity, -1 defence | – |
+| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed | – |
+| Mage | **Black Tome** | 0–6 | +5 attack | Hands of the dead slow monsters within 2 tiles by 35% |
+| Mage | **Eye in a Jar** | 4–11 | +9 dexterity | The eye stops monsters within 2 tiles for 1 s |
+| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health | Skulls hunt 3 monsters within 4 tiles every second |
+| Herbalist | Censer | 0–15 | – | – |
+| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health | – |
+| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity | – |
+| Herbalist | **Widow’s Censer** | 0–6 | +30 health | Poisonous smoke hurts monsters within 3 tiles every second |
+| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed | The dance makes you and allies 15% faster |
+| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast | A spring restores 10% health to you and allies |
 
 #### Armour
 
@@ -732,6 +767,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 | Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
 | Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
 
+- **The class item of a set** has a special of the set, also when worn alone ⚑. Drowned Crown: “Cold water slows monsters within 4 tiles of you by 35%”. Mother’s Talons: “Talons tear monsters within 3 tiles of you”. Curse of the Well: “The curse burns 3 monsters within 5 tiles of you every second”. See [Class items](#class-items-1).
 - **The wave** starts at the player, wherever the class item is aimed, and reaches 4 tiles ⚑. A monster it pushes does not attack for those 0.3 s. Bosses and minibosses are too heavy for it.
 - **Every 10th hit** counts hits on all monsters together, also those of the class item. Hits without the bonus do not count.
 - **+8% damage** also applies to the class item.
@@ -827,6 +863,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
+  - Only the mark on a monster struck by a special is drawn over that monster, for 0.35 s and still below all projectiles ⚑.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.

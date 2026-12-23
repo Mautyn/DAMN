@@ -2,6 +2,7 @@ import {
   armourDefence,
   canDrink,
   CLASS_ITEMS,
+  describeSpecial,
   classOf,
   ELIXIR_LIMITS,
   fits,
@@ -100,18 +101,29 @@ function describeSet({ set }: Item, equipment: Equipment) {
   };
 }
 
-/** Describes an item. With `compare` it shows the difference from what is worn in its place. */
+/**
+ * Describes an item. With `compare` it shows the difference from what is worn in its place, and
+ * with `useKey` the key that uses a class item.
+ */
 export function describeItem(
   item: Item,
   classId: ClassId,
-  { compare, equipment }: { compare: boolean; equipment: Equipment },
+  {
+    compare,
+    equipment,
+    useKey,
+  }: { compare: boolean; equipment: Equipment; useKey?: string | undefined },
 ): ItemDescription {
   const wearer = item.class ?? classId;
   const before = numbersOf(item.kind, equipment[item.kind], wearer);
   const effects = [
     ...(item.kind === 'classItem'
-      ? [classOf(wearer).itemEffect, `Costs ${CLASS_ITEMS[wearer].mana} mana`]
+      ? [
+          classOf(wearer).itemEffect,
+          `Costs ${CLASS_ITEMS[wearer].mana} mana${useKey ? `, press ${useKey}` : ''}`,
+        ]
       : []),
+    ...(item.special ? [describeSpecial(item.special)] : []),
     ...(item.trait ? [item.trait.text] : []),
   ];
   return {

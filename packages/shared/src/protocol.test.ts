@@ -134,8 +134,8 @@ test.each<ServerMessage>([
   {
     t: 'effects',
     effects: [
-      { id: 70_000, class: 'mage', player: 80_000, x: 1.5, y: 512 },
-      { id: 2, class: 'warrior', player: 3, x: 0, y: 0 },
+      { id: 70_000, class: 'mage', special: 'curse', player: 80_000, x: 1.5, y: 512 },
+      { id: 2, class: 'warrior', special: null, player: 3, x: 0, y: 0 },
     ],
   },
   { t: 'chests', open: [] },
@@ -163,6 +163,14 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'wave', x: 1.5, y: 512 },
+  {
+    t: 'strikes',
+    special: 'thunder',
+    spots: [
+      { x: 1.5, y: 512 },
+      { x: 0, y: 7.25 },
+    ],
+  },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
   {
     t: 'players',

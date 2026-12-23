@@ -105,8 +105,6 @@ export const MAX_QUEUED_SHOTS = 2;
  * to town and back takes less, and whoever returns another day finds a new world.
  */
 export const MEMORY_TICKS = 30 * 60 * TICKS_PER_SECOND;
-/** How often an elite monster of a zone with a dungeon opens a well to it when it dies. */
-export const OPENING_CHANCE = 0.3;
 
 export interface Player extends EntityState {
   kind: typeof Kind.player;
@@ -478,8 +476,8 @@ export class Instance {
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
     else this.awaitRespawn(monster);
-    const dungeon = dungeonOpenedBy(monster.kind);
-    if (dungeon !== null && Math.random() < OPENING_CHANCE)
+    const dungeon = dungeonOpenedBy(monster.kind, zone);
+    if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
   }
 

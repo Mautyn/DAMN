@@ -1,0 +1,26 @@
+# A spear of antler from the Hunter’s Trophy, falling and stuck in the ground.
+size 6 10
+
+frame fall-0
+aa..aa
+aa..aa
+aaaaaa
+aaaaaa
+..aa..
+..aa..
+..aa..
+..aa..
+..66..
+..66..
+
+frame stuck-0
+......
+......
+......
+......
+aa..aa
+aa..aa
+aaaaaa
+aaaaaa
+..aa..
+..aa..
