@@ -256,7 +256,8 @@ export function piecesOf({ feat, x, y, spots }: FeatMessage, { dark, light }: Sh
       );
       return [
         { kind: 'picture', name: 'effects/crack/open', at, seconds: 1.1 },
-        ...[light, dark, dark].map((colour, i): Piece => ({
+        // Not the light shade: rings this big would outshine the projectiles of monsters.
+        ...[dark, '#714a34', '#714a34'].map((colour, i): Piece => ({
           kind: 'ring',
           at,
           radius: radius * (1 - i * 0.12),

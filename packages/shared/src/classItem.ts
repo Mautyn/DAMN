@@ -25,6 +25,8 @@ interface ClassItem {
 interface Fan {
   more: number;
   part: number;
+  /** Whether they fly on through everything they hit, also when those of the weapon do not. */
+  piercing?: boolean;
   /** The angle between neighbours, in radians. */
   spread: number;
 }
@@ -89,7 +91,7 @@ export const CLASS_ITEMS = {
     /** The user is at the target spot at once, up to this far away, in tiles. */
     blink: 4.5,
     /** The first attack. */
-    fan: { more: 4, part: 0.5, spread: 0.2 },
+    fan: { more: 4, part: 0.5, spread: 0.2, piercing: true },
     /** Mana for a kill with the first attack, once for each use. */
     refund: 15,
   },
@@ -128,12 +130,13 @@ export type Feat = (typeof FEATS)[number];
 export function fanOf<T extends Volley>(classId: ClassId, weapon: T): T {
   const item = CLASS_ITEMS[classId];
   if (!('fan' in item)) return weapon;
-  const { more, part, spread }: Fan = item.fan;
+  const { more, part, spread, piercing = weapon.piercing }: Fan = item.fan;
   return {
     ...weapon,
     damage: weapon.damage * part,
     projectiles: weapon.projectiles + more,
     spread: Math.max(weapon.spread, spread),
+    piercing,
   };
 }
 
