@@ -394,6 +394,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
+- A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
 - The Great Well has a shingled roof with carved ends, a windlass with a bucket, and runes in its wall that glow in turn ⚑. The same picture stands at every permanent well.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
