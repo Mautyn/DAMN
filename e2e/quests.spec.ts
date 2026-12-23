@@ -46,16 +46,14 @@ for (const [width, height] of [
     await signInToPlay(page.context());
     await page.goto('/');
     await enter(page, seen, 'Hero');
-    const me = () => seen.players.find(({ id }) => id === seen.self);
     const seenText = (text: string) => () => page.getByText(text).isVisible();
 
-    // Between the well and the lamps, above the stalls and past the vault. Its side then leads up to
-    // the door, wherever exactly the player has stopped.
-    await walkTo(page, seen, 'y', 17.3);
-    await walkTo(page, seen, 'x', 13.6);
-    await page.keyboard.down('KeyD');
-    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 16);
-    await page.keyboard.up('KeyD');
+    // Between the well and the lamps, above the stalls and past the vault. Its side stops the player
+    // in the narrow way that leads up to the door.
+    await walkTo(page, seen, 'y', 17.5);
+    await walkTo(page, seen, 'x', 13.9, 0.5);
+    await walkTo(page, seen, 'y', 16.2, 0.4);
+    await walkTo(page, seen, 'x', 14.7, 0.1);
     await walk(page, 'KeyW', seenText('G: Moot Hall'));
     await page.screenshot({ path: info.outputPath('outside.png') });
     await page.keyboard.press('KeyG');
