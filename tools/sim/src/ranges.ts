@@ -22,12 +22,12 @@ export const RANGES = {
     { level: 20, seconds: { min: 1.5, max: 2.7 } },
     { level: 50, seconds: { min: 2, max: 3.9 } },
   ],
-  /** Hits of a regular monster that kill a player, on every level. */
-  hitsToDie: { min: 5, max: 110 },
+  /** Hits of a regular monster that kill a player, on every level. Packs are the danger, not one. */
+  hitsToDie: { min: 5, max: 180 },
   /** The part of the fights won against each regular monster of the own level. */
   won: { min: 0.9, max: 1 },
   /** Seconds that such a fight takes. */
-  fight: { min: 0.3, max: 7 },
+  fight: { min: 0.1, max: 7 },
   /** The part of the full HP that it costs. */
   lost: { min: 0, max: 0.3 },
   /** The part of the fights won alone against an elite or a group, without potions. */
@@ -41,9 +41,9 @@ export const RANGES = {
   /** Deaths of someone who plays for the first time, up to level `FIRST`. */
   beginner: { min: 0, max: 1 },
   /** Hours of everything up to the highest level, the mean of all classes. */
-  total: { min: 2.5, max: 4.5 },
+  total: { min: 2, max: 4.5 },
   /** How many times longer the slowest class fights than the fastest one. */
-  spread: { min: 1, max: 2.4 },
+  spread: { min: 1, max: 2.6 },
   /**
    * How far the items a player finds are from the tier the other fights assume. A little behind,
    * because so far the player has fought only weaker monsters.

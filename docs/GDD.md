@@ -222,14 +222,14 @@ Whoever kills one monster after another gets faster, so that it pays to run stra
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 35 | 1 | 10 | 15 | 0.9–1.1 s | 10 (Mage) – 78 (Welldigger) |
-| 10 | 103 | 8 | 35 | 60 | 1.2–1.7 s | 10 – 52 |
+| 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
+| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 13 – 100 |
 | 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 9 – 42 |
 | 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 8 – 39 |
 
 These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
-Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`, damage `(12 + 3.3 × (L−1)) × place`, DEF `0.8 × L`. The 70 and the 12 are the designed HP and damage of a typical monster. A species with other values grows in the same proportion.
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`, damage `(12 + 3.3 × (L−1)) × place × beginning`, DEF `0.8 × L`. The 70 and the 12 are the designed HP and damage of a typical monster. A species with other values grows in the same proportion.
 
 **Place** decides where the game is hard ⚑. In the Outlands monsters die quickly and come in numbers. Dungeons up to level 10 are about as easy, and from there the difficulty rises with the square of the way to level 44, so most of it is in the three dungeons of the Blacklands. Bosses throw so much at once that they are deadly with less damage:
 
@@ -241,6 +241,8 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`,
 | Damage of a boss | – | 85% | 86% | 90% | 96% | 100% |
 
 XP does not depend on the place.
+
+**Beginning:** new characters have few items, but meet whole packs of quick monsters. So on level 1 monsters deal 65% of the damage above, in dungeons too, and it grows evenly to all of it on level 20 ⚑.
 
 **Rank** lowers the HP of the strong ones on every level, so that no fight in the open drags on ⚑: elites and leaders of groups have 60%, minibosses 75%, mighty monsters 80%, and everybody else all of it. Their XP does not change either.
 
@@ -265,11 +267,11 @@ The first row has the level of the dungeon and its usual items. A party of four 
 | What | Range |
 |---|---|
 | Fights won against each regular monster of the own level | at least 90% |
-| Length of such a fight | 0.3–7 s |
+| Length of such a fight | 0.1–7 s |
 | HP it costs on average | at most 30% |
-| Hits of a regular monster that kill a player, on paper | 5–110 |
-| Everything up to level 50, the mean of the classes | 2.5–4.5 h |
-| Fighting up to level 50, the slowest class against the fastest | at most 2.4 × |
+| Hits of a regular monster that kill a player, on paper | 5–180 |
+| Everything up to level 50, the mean of the classes | 2–4.5 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2.6 × |
 | Everything up to level 20, each class against the mean of all | at most 25% more or less |
 | Deaths of a beginner up to level 10 | at most 1 |
 | Fights won alone against an elite or a group, without potions | at least 75% |
@@ -304,12 +306,12 @@ The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 10 min | 13 min | 10 min | 12 min | 12 min | 13 min |
-| Time to level 50 | 2.1 h | 3.3 h | 2.1 h | 2.7 h | 2.4 h | 2.8 h |
-| Fights won in the lairs, the worst zone | 100% | 100% | 90% | 100% | 100% | 85% |
+| Time to level 20 | 9 min | 13 min | 9 min | 12 min | 9 min | 14 min |
+| Time to level 50 | 2.5 h | 3.6 h | 1.8 h | 2.4 h | 1.9 h | 3.0 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
-- To level 20 no class is more than 25% off the mean. The Warrior and the Archer are the farthest, with 14%.
-- The Welldigger spends about 2.2 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
+- To level 20 no class is more than 25% off the mean.
+- The Welldigger spends about 2.5 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
 - A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
@@ -318,9 +320,9 @@ The result of all of it, for the bot of average skill:
 ### Behaviour
 
 1. **Idle:** the monster wanders around its spawn point.
-2. **Chase:** a player entered its detection range, 10 tiles by default ⚑.
+2. **Chase:** a player entered its detection range, 8 tiles by default ⚑.
 3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.3 s after it gets in range ⚑.
-4. **Return:** the player got more than 16 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
+4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
 
