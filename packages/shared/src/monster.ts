@@ -816,18 +816,18 @@ const DESIGNED: Record<MonsterKind, Species> = {
   /** The horns of a bies in two layers, and a ring of the skulls it is chained to. */
   [Kind['chained-bies']]: {
     ...ELITE,
-    hp: 450,
+    hp: 400,
     speed: 4.2,
     distance: 4,
     pattern: [
-      fan(5, 0.35, { ...HORN, range: 8, damage: 11, pause: 0.9 }),
-      fan(6, 0.35, { ...HORN, range: 8, damage: 11, pause: 1.2 }),
+      fan(5, 0.35, { ...HORN, range: 8, damage: 10, pause: 0.9 }),
+      fan(6, 0.35, { ...HORN, range: 8, damage: 10, pause: 1.2 }),
       ring(14, {
         look: Look.skull,
         motion: Motion.boomerang,
         speed: 5.5,
         range: 8,
-        damage: 10,
+        damage: 9,
         pause: 2.1,
       }),
     ],

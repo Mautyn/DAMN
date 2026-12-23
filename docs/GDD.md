@@ -643,7 +643,7 @@ Each dungeon is built of what belongs to its lord: the barn of logs and hay, the
 | Imp | 60 | three sparks at the player, then six all around |
 | Hellhound | 80 | runs up and breathes fire twice |
 | Cursed digger | 95 | throws three bones that come back |
-| Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+| Chained bies | 400 | two layers of horns, then a ring of skulls that comes back |
 | Straw doll | 60 | throws a sickle, and a second one that comes back around |
 | Barn rat | 55 | runs up, bites twice and catches its breath |
 | Rotten pumpkin | 85 | hops about slowly and spits its light in all directions |

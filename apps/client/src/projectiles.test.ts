@@ -127,7 +127,8 @@ test('the shot of another player starts at the character, which is drawn in the 
     if (projectile && drawn) first = projectile.position.x - drawn.x;
   }
   expect(first).toBeGreaterThanOrEqual(-0.1);
-  expect(first).toBeLessThan(0.35);
+  // No farther than it flies in one frame, and this one starts 1.5 times as fast.
+  expect(first).toBeLessThan(WEAPONS.warrior.speed * 1.5 * FRAME);
 });
 
 test('the client and the server start a shot at the same point', () => {
