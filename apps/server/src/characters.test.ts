@@ -36,6 +36,7 @@ beforeEach(async () => {
     (id) => deleted.push(id),
   );
   await db.query('DELETE FROM characters');
+  await db.query('DELETE FROM items');
 });
 afterAll(async () => {
   server.close();
@@ -66,9 +67,45 @@ test('a new character appears in its slot', async () => {
   const { status, id } = await create(2, ann, '  Borys ');
   expect(status).toBe(201);
   expect(await list(ann)).toEqual([
-    { id, slot: 2, class: 'archer', name: 'Borys', level: 1, points: 0 },
+    {
+      id,
+      slot: 2,
+      class: 'archer',
+      name: 'Borys',
+      level: 1,
+      xp: 0,
+      points: 0,
+      luck: 100,
+      deaths: 0,
+      bosses: [],
+      lastPlace: null,
+      equipped: [
+        { position: 0, item: 'bow-0' },
+        { position: 1, item: 'quiver-0' },
+      ],
+    },
   ]);
   expect(await list(bob)).toEqual([]);
+});
+
+test('the list tells what a character has been through, and only what it wears', async () => {
+  const { id } = await create(1);
+  await create(2);
+  await db.query(
+    `UPDATE characters SET xp = 5, luck = 80, deaths = 2, bosses = '{36}', last_place = 'Mire'
+     WHERE id = $1`,
+    [id],
+  );
+  await db.query(
+    `INSERT INTO items (definition, account_id, character_id, place, slot)
+     VALUES ('ring-3', $1, $2, 'equipped', 3), ('ring-4', $1, $2, 'backpack', 0),
+       ('ring-5', $1, NULL, 'storage', 0)`,
+    [ann, id],
+  );
+  const [first, second] = await list(ann);
+  expect(first).toMatchObject({ xp: 5, luck: 80, deaths: 2, bosses: [36], lastPlace: 'Mire' });
+  expect(first?.equipped.map(({ item }) => item)).toEqual(['bow-0', 'quiver-0', 'ring-3']);
+  expect(second?.equipped).toHaveLength(2);
 });
 
 test('a new character has the weapon and the item of its class', async () => {

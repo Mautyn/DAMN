@@ -24,6 +24,9 @@ export const DUNGEONS: Record<DungeonLocation, Dungeon> = {
   [Location.bottom]: { zone: 'Blacklands', level: 50, boss: Kind['well-bies'] },
 };
 
+/** Every boss there is. */
+export const BOSSES: readonly MonsterKind[] = Object.values(DUNGEONS).map(({ boss }) => boss);
+
 /** How many players fit in one dungeon. */
 export const DUNGEON_CAPACITY = 8;
 

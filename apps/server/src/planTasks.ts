@@ -155,6 +155,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
+    id: 'character-camp',
+    status: 'done',
+    title: 'Characters by the campfire',
+    text: 'Your characters wait in a night camp, with their equipment, points, last place, beaten bosses and deaths.',
+  },
+  {
     id: 'plan-board',
     status: 'done',
     title: 'This board',

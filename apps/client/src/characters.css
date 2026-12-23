@@ -53,28 +53,152 @@ body:has(> #menu:not([hidden]) :is(form, #demo-note)) > #status {
 }
 
 /* Text that lies directly on the scene needs a dark background. */
-#characters > .error,
 #characters .create > .error {
   padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: var(--color-0);
 }
 
-#characters ul {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: calc(4 * var(--px));
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* The camp by the fire. campLayout.ts says where everything is, in art pixels. */
+#menu:has(.camp) {
+  align-content: end;
 }
 
-#characters li {
+/* Exactly below it is the status line. The demo has none. */
+#menu:has(.camp):not(:has(#demo-note)) {
+  padding-bottom: calc(21 * var(--px));
+}
+
+#menu:has(.camp) > footer {
+  /* Above the camp, which covers the whole screen. */
+  position: relative;
+}
+
+#characters .camp {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(var(--width) * var(--px));
+  height: calc(var(--height) * var(--px));
+}
+
+#characters .camp > h2 {
+  position: absolute;
+  top: calc(var(--y) * var(--px));
+  left: calc((var(--x) - 100) * var(--px));
+  width: calc(200 * var(--px));
+  pointer-events: none;
+}
+
+/* Text on the scene has a shadow, so that it is readable even on the light of the fire. */
+#characters .camp > :is(h2, .place) {
+  text-shadow: var(--px) var(--px) var(--color-0);
+}
+
+/* The point under the feet is --x, --y. */
+#characters .place {
+  position: absolute;
+  top: calc((var(--y) - 48) * var(--px));
+  left: calc((var(--x) - var(--label) / 2) * var(--px));
   display: grid;
   justify-items: center;
-  align-content: space-between;
-  gap: calc(2 * var(--px));
-  width: calc(100 * var(--px));
+  width: calc(var(--label) * var(--px));
+  height: auto;
+  padding: 0;
+  border: 0;
+  text-transform: none;
+  /* Only the character and its name can be clicked, because the corners may touch others. */
+  pointer-events: none;
+}
+
+#characters .place > span {
+  pointer-events: auto;
+}
+
+#characters .figure {
+  position: relative;
+  margin-bottom: calc(5 * var(--px));
+  width: calc(48 * var(--px));
+  height: calc(48 * var(--px));
+}
+
+#characters .figure > .icon {
+  opacity: 0.6;
+}
+
+#characters .place:hover .icon {
+  opacity: 1;
+}
+
+#characters .figure > .heading {
+  position: absolute;
+  inset: calc(14 * var(--px)) 0 auto;
+}
+
+#characters .name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#characters :is(.level, .empty) {
+  color: var(--text-muted);
+}
+
+#characters .empty .heading {
+  color: var(--text);
+}
+
+#characters .place[aria-pressed='true'] > .name {
+  color: var(--text-title);
+}
+
+/* What is beside the fire: the chosen character, or that there is none. */
+#characters .camp > section {
+  position: absolute;
+  top: calc(var(--y) * var(--px));
+  left: calc(var(--x) * var(--px));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: calc(var(--width) * var(--px));
+  height: calc(var(--height) * var(--px));
+  /* The frame is as thick as elsewhere, but the content comes closer to it. */
+  border-width: calc(5 * var(--px));
+}
+
+#characters .camp > .notice {
+  justify-content: center;
+  gap: calc(6 * var(--px));
+}
+
+/* The empty space above and below big letters. */
+#characters .sheet > .heading {
+  margin-block: calc(-3 * var(--px));
+}
+
+#characters .worn {
+  display: flex;
+  justify-content: center;
+  gap: calc(3 * var(--px));
+}
+
+#characters .sheet > .stats {
+  grid-template-columns: max-content 1fr;
+  grid-auto-rows: calc(11 * var(--px));
+  column-gap: calc(4 * var(--px));
+}
+
+#characters .sheet dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#characters .place-name {
+  color: var(--color-p);
+}
+
+#characters .sheet > .actions > .primary {
+  flex: 1;
 }
 
 #characters .actions {

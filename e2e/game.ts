@@ -49,8 +49,13 @@ export function watch(page: Page) {
   return seen;
 }
 
+/** Chooses a character by the fire, which shows its sheet. */
+export const choose = (page: Page, character: string) =>
+  page.getByRole('button', { name: `Choose ${character}` }).click();
+
 /** Clicks Play and waits until the character is in the world. */
 export async function enter(page: Page, seen: ReturnType<typeof watch>, character: string) {
+  await choose(page, character);
   await page.getByRole('button', { name: `Play ${character}` }).click();
   await expect.poll(() => seen.players.length).toBeGreaterThan(0);
 }

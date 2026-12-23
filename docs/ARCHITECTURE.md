@@ -34,6 +34,7 @@ Class, monster, item and drop data are files in `packages/shared`, validated by 
 The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it, so typing, password managers, keyboard focus and screen readers work without our own code.
 
 - `apps/client/src/ui/ui.css` styles every `<button>` and `<input>`, so none can look native. `components.ts` creates icons, bars, ratings, slots and item descriptions. Every component can be seen at `/gallery.html` under `pnpm dev`; that page is not in the production build.
+- The character select is drawn by Pixi (`campScene.ts`) with texts and buttons in HTML above it (`characters.ts`). Both take their places from `campLayout.ts`, which fits the camp to the screen.
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`. The screen shakes when the client sees a monster's projectile hit the player.
@@ -177,7 +178,7 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 - `accounts`: email and when it was confirmed, nickname, password hash, role
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `item_log`: history of drops and transfers, for detecting duplicates
 
@@ -198,7 +199,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ### Saving progress
 
-- The level, XP, points, luck and potions of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- The level, XP, points, luck, potions, deaths and defeated bosses of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
@@ -231,7 +232,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 - Roles are `player` and `admin`, in `Session.role`. Only a database query makes someone an admin, see `docs/DEPLOY.md`.
 - Every response has a `Content-Security-Policy` that allows only our own files: no scripts or styles written in HTML. A WebSocket whose `Origin` is another host is refused.
 - The account API is `POST /api/register`, `/api/login` and `/api/logout`, `/api/forgot`, `/api/reset` and `/api/confirm` for the links, `GET /api/account`, and `POST /api/account/password`, `/email`, `/confirm` (sends the link again), `/logout-others` and `/delete`, with JSON bodies. Logging out also closes the game connections of that session.
-- The character API is `GET /api/characters`, `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
+- The character API is `GET /api/characters` (with the progress and the equipped items), `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
 - To enter the game a client names one of its characters, and may act once the server has answered with `entered`. Naming any other closes the connection with code 4404, and so does deleting the character in play.
 - A WebSocket without a valid session is closed with code 4401 after its first message, and the client shows the login form.
 - Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account, 10 new accounts per address and 30 new characters per account in an hour, 5 links per email address in an hour, and 10 confirmations with the current password per account in 15 minutes. An IPv6 /64 network counts as one address.

@@ -1,3 +1,5 @@
+import type { MonsterKind } from './monster.js';
+
 /** Character slots and classes, see docs/GDD.md. */
 
 export const CHARACTER_SLOTS = 3;
@@ -46,14 +48,15 @@ export type ClassId = (typeof CLASSES)[number]['id'];
 
 export const classOf = (id: ClassId) => CLASSES.find((entry) => entry.id === id) ?? CLASSES[0];
 
-export interface Character {
+/** What the list of characters tells about each of them. */
+export interface Character extends Omit<Progress, 'healthPotions' | 'manaPotions'> {
   id: number;
   /** 1 to `CHARACTER_SLOTS`. */
   slot: number;
   class: ClassId;
   name: string;
-  level: number;
-  points: number;
+  /** The IDs of the equipped items by position, see `ITEM_KINDS`. */
+  equipped: { position: number; item: string }[];
 }
 
 /** What a character has achieved. The server keeps it in memory during play and saves it. */
@@ -67,6 +70,11 @@ export interface Progress {
   /** How many it carries, up to `MAX_POTIONS`. */
   healthPotions: number;
   manaPotions: number;
+  deaths: number;
+  /** The kinds of bosses it has defeated, each once. */
+  bosses: readonly MonsterKind[];
+  /** The name of the place where it was last saved, or null before that. Only for showing. */
+  lastPlace: string | null;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
@@ -77,6 +85,9 @@ export const newProgress = (): Progress => ({
   luck: 100,
   healthPotions: 2,
   manaPotions: 2,
+  deaths: 0,
+  bosses: [],
+  lastPlace: null,
 });
 
 export const isClassId = (value: unknown): value is ClassId =>

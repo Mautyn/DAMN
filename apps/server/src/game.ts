@@ -7,6 +7,7 @@ import {
   decodeClientMessage,
   encodeServerMessage,
   Location,
+  placeName,
   PROTOCOL_VERSION,
   type PortalState,
   type ServerMessage,
@@ -135,7 +136,11 @@ export function createGame(
     for (const [ws, { greeted }] of connections) if (greeted) send(ws, { t: 'online', count });
   };
 
-  const save = ({ character, player }: Playing) => store.save(character, player.progress);
+  const save = ({ character, player, instance: { location, map } }: Playing) => {
+    const distance = Math.hypot(player.x - map.width / 2, player.y - map.height / 2);
+    player.progress.lastPlace = placeName(location, distance);
+    return store.save(character, player.progress);
+  };
 
   /** Takes a character out of the world and saves it. */
   function leave(playing: Playing) {

@@ -692,7 +692,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 ## 12. Screens and UI
 
 1. Login, registration and a new password in place of a forgotten one.
-2. Character select: 3 slots, each taken (play, delete) or empty (create). The account window opens from here: change the password or the email, log out other browsers, delete the account.
+2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
@@ -712,7 +712,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
 - **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
-- **Menu:** the login form stands next to the well with the fight. The screens after it have a darker background without them.
+- **Menu:** the login form stands next to the well with the fight. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
 - **Empty equipment slots** show the silhouette of what belongs there: the basic weapon and class item of the class, armour or a ring. Backpack and chest slots take anything, so they stay blank.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.

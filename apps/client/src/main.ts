@@ -5,6 +5,7 @@ import 'pixi.js/unsafe-eval';
 import { createAccountWindow } from './accountWindow.js';
 import { loadAtlas } from './atlas.js';
 import { createBossBar } from './bossBar.js';
+import { createCampScene } from './campScene.js';
 import { createCharacterSelect } from './characters.js';
 import { createCharacterWindow } from './characterWindow.js';
 import { createAudio } from './audio/audio.js';
@@ -40,6 +41,7 @@ try {
   await document.fonts.load("12px 'Well Damn'");
   const atlas = await loadAtlas();
   const start = createStartScene(atlas);
+  const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const world = createWorldScene(atlas, () => settings.get().shake);
   const audio = createAudio();
@@ -130,15 +132,17 @@ try {
   const direction = listenToMovement(() => settings.get().keys);
   const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
-  app.stage.addChild(start.root, world.root);
+  app.stage.addChild(start.root, camp.root, world.root);
   const resize = () => {
     start.resize(app.screen.width, app.screen.height);
+    camp.resize(app.screen.width, app.screen.height);
     world.resize(app.screen.width, app.screen.height);
   };
   resize();
   app.renderer.on('resize', resize);
   app.ticker.add(({ lastTime }) => {
     if (start.root.visible) start.update(lastTime / 1000);
+    if (camp.root.visible) camp.update(lastTime / 1000);
     const input = isWindowOpen()
       ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
       : { direction: direction(), aim: aim(), item: isItemHeld() };
@@ -155,7 +159,7 @@ try {
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const isWindowOpen = () =>
     settingsWindow.isOpen() || party.isOpen() || ranking.isOpen() || death.isOpen();
-  const characters = createCharacterSelect((chosen) => {
+  const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
     ranking.play(chosen.id);
     connection.join(chosen.id);
@@ -174,7 +178,8 @@ try {
       // In the world only problems are worth covering it.
       status.hidden =
         state.kind === 'loggedOut' || resetting || (state.kind === 'online' && !choosing);
-      start.setMenu(choosing);
+      camp.root.visible = choosing;
+      start.root.visible = !choosing && !world.root.visible;
       // The list is read again whenever the screen comes back, perhaps for another account.
       if (choosing && menu.hidden) characters.refresh();
       menu.hidden = !choosing;
@@ -202,7 +207,7 @@ try {
       minimap.receive(message);
       party.receive(message);
       death.receive(message);
-      start.root.visible = false;
+      start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
     },
   });

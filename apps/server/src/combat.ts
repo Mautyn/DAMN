@@ -118,6 +118,9 @@ export function rewardKill(player: Player, monster: Monster) {
   restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
   if (monster.species.rank === 'boss') {
     regainLuck(progress);
+    // A new list, because a save may still be waiting with the old one.
+    if (!progress.bosses.includes(monster.kind))
+      progress.bosses = [...progress.bosses, monster.kind];
     player.mustSave = true;
   }
   const share = rewardShare(progress.level, monster.level);

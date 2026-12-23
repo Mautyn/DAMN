@@ -31,6 +31,7 @@ import {
   type Vector,
 } from '@damn/shared';
 import { Container, Sprite, Texture } from 'pixi.js';
+import { artScale } from './artScale.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
 import { HEARING } from './audio/worldSounds.js';
@@ -54,8 +55,6 @@ import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
 import { createTownNight } from './townNight.js';
 
-const MIN_WIDTH = 320;
-const MIN_HEIGHT = 200;
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
 const PANEL_WIDTH = 88;
 /** How high projectiles are drawn above the ground, so that they fly at the level of hands. */
@@ -394,8 +393,7 @@ export function createWorldScene(
     /** Where the player is, or null before that is known. */
     position: () => prediction && prediction.position(),
     resize(width: number, height: number) {
-      // Integer scaling only, otherwise pixels would differ in size.
-      scale = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
+      scale = artScale(width, height);
       screen = { width: width / scale / TILE, height: height / scale / TILE };
       root.scale.set(scale);
       // The player stands in the middle of what the panel leaves free.

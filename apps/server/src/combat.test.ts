@@ -21,7 +21,7 @@ import {
   type SetId,
 } from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
-import { COMBAT_TICKS, heal, playerStats, shotsPerTick } from './combat.js';
+import { COMBAT_TICKS, heal, playerStats, rewardKill, shotsPerTick } from './combat.js';
 import { carry } from './items.js';
 import { RESPAWN_TICKS, type Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
@@ -138,7 +138,7 @@ test('a dead player does nothing until the move to town, and keeps the level', (
   const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
-  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90 });
+  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90, deaths: 1 });
   expect(player.death).toEqual({
     killer: { kind: Kind.drowner, level: 1 },
     lost: { points: 5, luck: 10 },
@@ -313,6 +313,17 @@ test('everyone who hurt a monster gets their own loot, and nobody else does', ()
   expect(new Set(mage.drops.map(({ x }) => x)).size).toBe(mage.drops.length);
   run(121 * TICKS_PER_SECOND);
   expect(loot(mage)).toEqual([]);
+});
+
+test('a boss counts once for everyone who hurt it', () => {
+  const { monster, addPlayer } = arena(20);
+  const player = addPlayer();
+  rewardKill(player, monster);
+  expect(player.progress.bosses).toEqual([]);
+  monster.species = { ...monster.species, rank: 'boss' };
+  rewardKill(player, monster);
+  rewardKill(player, monster);
+  expect(player.progress.bosses).toEqual([monster.kind]);
 });
 
 test('a better weapon hits harder', () => {
