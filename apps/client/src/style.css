@@ -63,10 +63,11 @@ body:has(> .side-panel:not([hidden])) > #status {
   gap: calc(2 * var(--px));
 }
 
-/* The numbers of the pages of the backpack, right below it and as wide. */
+/* The numbers of the pages of the backpack or the chest, right below its slots and as wide. */
 .pages {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   width: calc(80 * var(--px));
   margin-top: calc(-1 * var(--px));
 }
