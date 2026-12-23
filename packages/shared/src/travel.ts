@@ -1,6 +1,7 @@
 import { Location } from './location.js';
 import { Tile, type TileMap } from './map.js';
 import { TICKS_PER_SECOND, type Vector } from './movement.js';
+import { zoneAt } from './zone.js';
 
 export const LOCATION_NAMES: Record<Location, string> = {
   [Location.town]: 'Wellrim',
@@ -10,6 +11,10 @@ export const LOCATION_NAMES: Record<Location, string> = {
   [Location.nest]: 'Striga’s Nest',
   [Location.bottom]: 'Bottom of the Well',
 };
+
+/** The name of the place this many tiles from the middle of a location: in the Outlands the zone. */
+export const placeName = (location: Location, distance: number): string =>
+  location === Location.outlands ? zoneAt(distance).name : LOCATION_NAMES[location];
 
 /** How long the teleport to town charges. The player can still move, fight and die meanwhile. */
 export const TELEPORT_TICKS = 1.5 * TICKS_PER_SECOND;

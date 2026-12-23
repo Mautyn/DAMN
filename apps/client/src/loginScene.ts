@@ -1,12 +1,11 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
+import { artScale, MIN_HEIGHT, MIN_WIDTH } from './artScale.js';
 import type { AnimationName } from './atlas.js';
 import { COLOURS, groundAt, paintLand, paintSky } from './loginBackdrop.js';
 import { layOutLogin } from './loginLayout.js';
 import { Picture, type Colour } from './picture.js';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
 
-const MIN_WIDTH = 320;
-const MIN_HEIGHT = 200;
 /** Seconds after which everything repeats. */
 const LOOP = 4;
 const TURN = 2 * Math.PI;
@@ -101,11 +100,7 @@ export function createLoginScene(frames: Frames) {
       online = value;
     },
     resize(screenWidth: number, screenHeight: number) {
-      // Integer scaling only, otherwise pixels would differ in size.
-      const scale = Math.max(
-        1,
-        Math.floor(Math.min(screenWidth / MIN_WIDTH, screenHeight / MIN_HEIGHT)),
-      );
+      const scale = artScale(screenWidth, screenHeight);
       const width = Math.ceil(screenWidth / scale);
       const height = Math.ceil(screenHeight / scale);
       root.scale.set(scale);

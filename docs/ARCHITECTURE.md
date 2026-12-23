@@ -34,6 +34,7 @@ Class, monster, item and drop data are files in `packages/shared`, validated by 
 The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it, so typing, password managers, keyboard focus and screen readers work without our own code.
 
 - `apps/client/src/ui/ui.css` styles every `<button>` and `<input>`, so none can look native. `components.ts` creates icons, bars, ratings, slots and item descriptions. Every component can be seen at `/gallery.html` under `pnpm dev`; that page is not in the production build.
+- The character select is drawn by Pixi (`campScene.ts`) with texts and buttons in HTML above it (`characters.ts`). Both take their places from `campLayout.ts`, which fits the camp to the screen.
 - One art pixel is `--px`, the same whole-number scale as in the scenes. The smallest screen is 320 × 200 art pixels. Sizes are always `calc(N * var(--px))`.
 - `pnpm art` turns `packages/art/sprites/ui/font.glyphs` into a TrueType font, and the palette and window frames into CSS variables. The font is on whole pixels only at 12 px or its multiples, multiplied by `--px`.
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`. The screen shakes when the client sees a monster's projectile hit the player.
@@ -127,7 +128,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
-`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 9200 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 6300 monsters, some of them in groups and the mighty ones each on its own, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
 `apps/server/src/roads.ts` plans the roads as lines of points with random bends, tries again until none of them comes near a lair, and paves them with the tile `road`. Players move with `stride` of `packages/shared/src/movement.ts`, on the server and in the prediction alike. On a road it takes two ordinary steps per tick, because one of double length could jump over a wall. Monsters use `walk`, so roads do not matter to them.
 
@@ -180,7 +181,7 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 - `accounts`: email and when it was confirmed, nickname, password hash, role
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -203,7 +204,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ### Saving progress
 
-- The level, XP, points, luck and potions of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- The level, XP, points, luck, potions, deaths and defeated bosses of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.
@@ -236,7 +237,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 - Roles are `player` and `admin`, in `Session.role`. Only a database query makes someone an admin, see `docs/DEPLOY.md`.
 - Every response has a `Content-Security-Policy` that allows only our own files: no scripts or styles written in HTML. A WebSocket whose `Origin` is another host is refused.
 - The account API is `POST /api/register`, `/api/login` and `/api/logout`, `/api/forgot`, `/api/reset` and `/api/confirm` for the links, `GET /api/account`, and `POST /api/account/password`, `/email`, `/confirm` (sends the link again), `/logout-others` and `/delete`, with JSON bodies. Logging out also closes the game connections of that session.
-- The character API is `GET /api/characters`, `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
+- The character API is `GET /api/characters` (with the progress and the equipped items), `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
 - To enter the game a client names one of its characters, and may act once the server has answered with `entered`. Naming any other closes the connection with code 4404, and so does deleting the character in play.
 - A WebSocket without a valid session is closed with code 4401 after its first message, and the client shows the login form.
 - Limits, kept in memory: 30 login and registration attempts per address in 15 minutes, 100 login attempts per account, 10 new accounts per address and 30 new characters per account in an hour, 5 links per email address in an hour, and 10 confirmations with the current password per account in 15 minutes. An IPv6 /64 network counts as one address.

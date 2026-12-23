@@ -3,7 +3,7 @@ import type { AnimationName } from './atlas.js';
 import type { layOutLogin } from './loginLayout.js';
 import { threshold } from './night.js';
 import { Picture, type Colour } from './picture.js';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
 
 /** From the palette. */
 export const COLOURS = {

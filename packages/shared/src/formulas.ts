@@ -27,13 +27,21 @@ const SOFTEST = 0.65;
 const HARDENED = 40;
 
 /**
+ * The part of their designed HP that the strong ones have on every level, so that no fight in the
+ * open drags on. Their XP still follows the designed HP.
+ */
+const RANK_HP: Partial<Record<MonsterRank, number>> = { elite: 0.6, leader: 0.6, miniboss: 0.75 };
+
+/**
  * Scales the designed HP of a species. Monsters near the starting point come in such numbers that
  * they have to die quickly. Bosses are met one at a time, so theirs is never lowered.
  */
 export function monsterHp(baseHp: number, level: number, rank: MonsterRank = 'regular') {
   const progress = Math.min(1, (level - 1) / (HARDENED - 1));
   const share = rank === 'boss' ? 1 : SOFTEST + (1 - SOFTEST) * progress;
-  return Math.round(share * baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2));
+  return Math.round(
+    (RANK_HP[rank] ?? 1) * share * baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2),
+  );
 }
 
 /** Scales the damage an attack has on level 1. For the usual 12 it grows by 3.3 per level. */
@@ -57,6 +65,8 @@ export function xpShare({ rank, hp }: Pick<Species, 'rank' | 'hp'>) {
       return hp / REGULAR_HP;
     case 'leader':
       return 3;
+    case 'mighty':
+      return 1.7;
     case 'minion':
       return 0.4;
     default:

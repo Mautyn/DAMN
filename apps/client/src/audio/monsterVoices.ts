@@ -174,6 +174,24 @@ const striga: Voice = {
     ),
   ],
 };
+/** Whispers behind its mask, which cracks in the end. */
+const mora: Voice = {
+  hurt: [breath(HOLLOW, 0.25, 1, { tremble: 14, opening: 1.4 }), growl(HOLLOW, 118, 86, 0.25, 0.6)],
+  death: [
+    breath(HOLLOW, 0.5, 1, { tremble: 11, opening: 1.7 }),
+    growl(HOLLOW, 90, 150, 0.45, 0.7, { opening: 1.4 }),
+    ...after(0.43, breath([1300, 600], 0.1, 1, { decay: 0.03 }), ...rattle([1100, 900, 720])),
+    ...after(0.47, growl(HOLLOW, 140, 48, 0.45, 0.9, { opening: 0.6 })),
+  ],
+};
+/** Sobs. */
+const likho: Voice = {
+  hurt: [flesh(0.3), ...barks(HOLLOW, [128, 108], 0.12, 1)],
+  death: [
+    ...barks(HOLLOW, [125, 134, 120], 0.14, 1),
+    ...after(0.43, growl(HOLLOW, 140, 46, 0.65, 1, { tremble: 8, opening: 0.7 })),
+  ],
+};
 
 /** Every monster sounds like it looks: what it is made of, and what comes out of its mouth. */
 export const VOICES: Record<MonsterName, Voice> = {
@@ -370,28 +388,10 @@ export const VOICES: Record<MonsterName, Voice> = {
   // Blacklands
   bies,
   'great-bies': resize(bies, GREAT),
-  'lesser-bies': resize(bies, LESSER),
-  /** Whispers behind its mask, which cracks in the end. */
-  mora: {
-    hurt: [
-      breath(HOLLOW, 0.25, 1, { tremble: 14, opening: 1.4 }),
-      growl(HOLLOW, 118, 86, 0.25, 0.6),
-    ],
-    death: [
-      breath(HOLLOW, 0.5, 1, { tremble: 11, opening: 1.7 }),
-      growl(HOLLOW, 90, 150, 0.45, 0.7, { opening: 1.4 }),
-      ...after(0.43, breath([1300, 600], 0.1, 1, { decay: 0.03 }), ...rattle([1100, 900, 720])),
-      ...after(0.47, growl(HOLLOW, 140, 48, 0.45, 0.9, { opening: 0.6 })),
-    ],
-  },
-  /** Sobs. */
-  likho: {
-    hurt: [flesh(0.3), ...barks(HOLLOW, [128, 108], 0.12, 1)],
-    death: [
-      ...barks(HOLLOW, [125, 134, 120], 0.14, 1),
-      ...after(0.43, growl(HOLLOW, 140, 46, 0.65, 1, { tremble: 8, opening: 0.7 })),
-    ],
-  },
+  mora,
+  'great-mora': resize(mora, GREAT),
+  likho,
+  'great-likho': resize(likho, GREAT),
   /** Bones, and the crown that rolls away. */
   koshchei: {
     hurt: [...rattle([700, 540, 620], 0.045), growl(HOLLOW, 58, 46, 0.22, 0.9)],

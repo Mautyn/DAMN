@@ -1,5 +1,5 @@
 import type { Vector } from '@damn/shared';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
 
 /** A block that flies off and lands on the ground. Distances are in tiles. */
 export interface Piece {

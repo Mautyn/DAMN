@@ -89,11 +89,11 @@ function groundIn(from: number, to: number) {
   return tiles;
 }
 
-test('the farther from the starting point, the stronger and the denser the monsters', () => {
+test('the farther from the starting point, the stronger the monsters, and the denser up to the mighty', () => {
   const distance = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
   expect(Math.min(...monsters.map(distance))).toBeGreaterThan(MONSTER_FREE - 1);
   const densities = ZONES.map((zone, i) => {
-    const { from, monsters: regular, elite } = zone;
+    const { from, monsters: regular, elite, mighty } = zone;
     const levels = levelsIn(zone);
     // Up to the border of the map, the last zone is a whole ring.
     const to = ZONES[i + 1]?.from ?? CENTRE;
@@ -101,7 +101,8 @@ test('the farther from the starting point, the stronger and the denser the monst
     for (const { kind, level, group: number } of inZone) {
       // A minion can live just across the border, so groups have their own test.
       if (number !== undefined) continue;
-      expect([...regular, ...neighboursOf(zone), elite]).toContain(kind);
+      const residents = mighty.length > 0 ? mighty : [...regular, ...neighboursOf(zone)];
+      expect([...residents, elite]).toContain(kind);
       expect(level).toBeGreaterThanOrEqual(levels.min);
       expect(level).toBeLessThanOrEqual(levels.max);
     }
@@ -110,8 +111,11 @@ test('the farther from the starting point, the stronger and the denser the monst
     const homes = inZone.filter(({ kind }) => MONSTERS[kind].rank !== 'minion').length;
     return homes / groundIn(Math.max(from, MONSTER_FREE), to);
   });
-  expect(densities).toEqual(densities.toSorted((a, b) => a - b));
-  expect(monsters.length).toBeGreaterThan(6000);
+  const crowded = densities.filter((_, i) => ZONES[i]?.mighty.length === 0);
+  expect(crowded).toEqual(crowded.toSorted((a, b) => a - b));
+  // The mighty have far more room than anybody else.
+  expect(densities.at(-1)).toBeLessThan((crowded[0] ?? 0) * 0.8);
+  expect(monsters.length).toBeGreaterThan(5000);
 });
 
 test('different monsters of different levels live side by side', () => {
@@ -135,13 +139,14 @@ test('different monsters of different levels live side by side', () => {
   }
 });
 
-test('groups of one leader and a few minions live close together in every zone', () => {
+test('groups of one leader and a few minions live close together in every zone but the hardest', () => {
   const leaders = monsters.filter(({ kind }) => MONSTERS[kind].rank === 'leader');
   expect(new Set(leaders.map(({ group }) => group)).size).toBe(leaders.length);
   expect(leaders.length).toBeGreaterThan(100);
   for (const leader of leaders) {
     // The zone goes by the middle of the tile.
     const { group } = zoneAt(Math.hypot(leader.x - CENTRE, leader.y - 0.2 - CENTRE));
+    if (!group) throw new Error('A group among the mighty');
     expect(leader.kind).toBe(group.leader);
     const minions = monsters.filter((m) => m !== leader && m.group === leader.group);
     expect(minions.length).toBeGreaterThanOrEqual(3);
@@ -152,7 +157,26 @@ test('groups of one leader and a few minions live close together in every zone',
     }
   }
   const kinds = new Set(leaders.map(({ kind }) => kind));
-  expect(kinds).toEqual(new Set(ZONES.map(({ group }) => group.leader)));
+  expect(kinds).toEqual(new Set(ZONES.flatMap(({ group }) => group?.leader ?? [])));
+});
+
+test('in the hardest zone only strong monsters live, each on its own', () => {
+  const [hardest] = ZONES.slice(-1);
+  const inside = monsters.filter(
+    ({ x, y }) => Math.hypot(x - CENTRE, y - 0.2 - CENTRE) >= (hardest?.from ?? Infinity),
+  );
+  // A minion can live just across the border.
+  const alone = inside.filter(({ group }) => group === undefined);
+  expect(alone.length).toBeGreaterThan(1000);
+  expect(new Set(alone.map(({ kind }) => MONSTERS[kind].rank))).toEqual(
+    new Set(['mighty', 'elite']),
+  );
+  expect(inside.length - alone.length).toBeLessThan(10);
+  // As far apart as they can see.
+  const crowded = alone.filter((one) =>
+    alone.some((other) => other !== one && Math.hypot(one.x - other.x, one.y - other.y) < 8.99),
+  );
+  expect(crowded).toEqual([]);
 });
 
 test('no monster lives inside a wall', () => {

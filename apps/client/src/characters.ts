@@ -1,22 +1,52 @@
 import {
+  BOSSES,
   CHARACTER_SLOTS,
   checkCharacterName,
   CLASS_ITEMS,
   CLASSES,
   classOf,
+  equipmentOf,
+  ITEM_KINDS,
+  ITEMS,
+  MAX_LEVEL,
   startingItems,
+  xpToNext,
   type Character,
   type ClassId,
+  type Item,
 } from '@damn/shared';
+import { campLayout } from './campLayout.js';
+import type { CampScene } from './campScene.js';
 import './characters.css';
 import { ratingsOf } from './classRatings.js';
-import { slotContent } from './itemInfo.js';
-import { createButton, createIcon, createRating, el } from './ui/components.js';
-import { formatPoints } from './ui/format.js';
+import { shapeOf, slotContent } from './itemInfo.js';
+import { createBar, createButton, createIcon, createRating, el } from './ui/components.js';
+import { formatLuck, formatPoints } from './ui/format.js';
 
 type Child = Node | string;
 
+/** Longer names do not fit in the panel in big letters. */
+const BIG_NAME = 8;
+const LAST_PLAYED = 'last-character';
+
 const portrait = (id: ClassId, zoom: number) => createIcon(`characters/${id}/idle-down`, zoom);
+
+/** The character played last in this browser, unless it may not remember anything. */
+function lastPlayed() {
+  try {
+    return Number(localStorage.getItem(LAST_PLAYED));
+  } catch {
+    return 0;
+  }
+}
+
+function rememberPlayed(id: number) {
+  try {
+    localStorage.setItem(LAST_PLAYED, String(id));
+  } catch {
+    // Then the first character is chosen next time.
+  }
+}
 
 /** A button that submits its form. */
 function submitButton(text: string) {
@@ -54,58 +84,174 @@ async function api(path: string, body?: unknown): Promise<Response> {
   return response;
 }
 
-/** The three character slots, the creation of a character and its deletion. */
-export function createCharacterSelect(onPlay: (character: Character) => void) {
+/** The camp with the three character slots, the creation of a character and its deletion. */
+export function createCharacterSelect(
+  camp: Pick<CampScene, 'setFigures' | 'setDimmed'>,
+  onPlay: (character: Character) => void,
+) {
   const root = document.querySelector<HTMLElement>('#characters');
   if (!root) throw new Error('Missing #characters element');
   const show = (...children: Child[]) => root.replaceChildren(...children);
   const error = el('p', 'error');
   error.role = 'alert';
   const heading = (text: string) => el('h2', 'heading caps', text);
-  const slotsTitle = () => heading('Choose your character');
+  /** The ID of the chosen character. It may be gone by now. */
+  let chosenId = lastPlayed();
 
   async function refresh() {
     error.textContent = '';
-    show(slotsTitle(), error);
+    camp.setFigures([], null);
+    showCamp([], error);
     let characters: Character[];
     try {
       ({ characters } = (await (await api('')).json()) as { characters: Character[] });
     } catch (problem) {
       error.textContent = (problem as Error).message;
-      root?.append(createButton('Try again', () => void refresh()));
+      showCamp(
+        [],
+        error,
+        createButton('Try again', () => void refresh()),
+      );
       return;
     }
+    const people = new Map<Character, HTMLButtonElement>();
+    const sheet = el('section', 'window sheet');
+    const choose = (character: Character) => {
+      chosenId = character.id;
+      for (const [other, button] of people) button.ariaPressed = String(other === character);
+      camp.setFigures(characters, character.slot);
+      sheet.ariaLabel = character.name;
+      sheet.replaceChildren(...describe(character));
+    };
     const slots = Array.from({ length: CHARACTER_SLOTS }, (_, i) => {
       const character = characters.find(({ slot }) => slot === i + 1);
-      // A screen has only one main action.
-      return character ? taken(character, character === characters[0]) : empty(i + 1);
+      if (!character) return empty(i + 1);
+      const button = person(character, () => choose(character));
+      people.set(character, button);
+      return button;
     });
-    show(slotsTitle(), el('ul', '', ...slots), error);
+    const chosen = characters.find(({ id }) => id === chosenId) ?? characters[0];
+    if (chosen) {
+      choose(chosen);
+      showCamp(slots, sheet);
+    } else
+      showCamp(
+        slots,
+        el('p', '', 'Nobody sits by the fire yet.'),
+        createButton('New character', () => createForm(1), 'primary'),
+      );
   }
 
-  function taken(character: Character, isMain: boolean) {
-    const { name, level, points } = character;
-    const play = createButton('Play', () => onPlay(character), isMain ? 'primary' : '');
-    play.ariaLabel = `Play ${name}`;
-    const remove = createButton('Delete', () => confirmDeletion(character), 'link');
-    remove.ariaLabel = `Delete ${name}`;
-    return el(
-      'li',
-      'window',
-      portrait(character.class, 3),
-      el('strong', 'title', name),
-      el('span', '', `${classOf(character.class).name} · Lv ${level}`),
-      el('span', 'muted', `${formatPoints(points)} points`),
-      el('div', 'actions', play, remove),
+  /** Shows the places by the fire, and beside them the sheet of a character or something else. */
+  function showCamp(slots: HTMLButtonElement[], ...side: HTMLElement[]) {
+    camp.setDimmed(false);
+    const [first] = side;
+    const panel = first?.classList.contains('sheet')
+      ? first
+      : el('section', 'window notice', ...side);
+    const title = el('h2', 'heading caps', 'Who goes tonight?');
+    show(el('div', 'camp', title, ...slots, panel));
+    layOut();
+  }
+
+  /** Puts everything where the scene has drawn its place. */
+  function layOut() {
+    const element = root?.querySelector<HTMLElement>('.camp');
+    if (!element) return;
+    const { width, height, title, slots, panel, labelWidth } = campLayout(innerWidth, innerHeight);
+    const place = (target: HTMLElement | null, values: Record<string, number>) => {
+      for (const [name, value] of Object.entries(values))
+        target?.style.setProperty(`--${name}`, String(value));
+    };
+    place(element, { width, height, label: labelWidth });
+    place(element.querySelector('h2'), title);
+    place(element.querySelector('section'), panel);
+    element.querySelectorAll<HTMLElement>('.place').forEach((button, i) => {
+      const spot = slots[i];
+      if (spot) place(button, { ...spot });
+    });
+  }
+  window.addEventListener('resize', layOut);
+
+  /** Only the texts of a character, which the scene draws above them. */
+  function person({ name, level }: Character, onClick: () => void) {
+    const button = createButton('', onClick, 'place');
+    button.append(
+      el('span', 'figure'),
+      el('span', 'name', name),
+      el('span', 'level', `Lv ${level}`),
     );
+    button.ariaLabel = `Choose ${name}`;
+    return button;
   }
 
   function empty(slot: number) {
-    const create = createButton('Create', () => createForm(slot));
-    create.ariaLabel = `Create a character in slot ${slot}`;
+    const button = createButton('', () => createForm(slot), 'place empty');
     const shape = portrait(CLASSES[0].id, 3);
     shape.classList.add('silhouette');
-    return el('li', 'window', shape, el('span', 'faint', 'Empty slot'), create);
+    button.append(
+      el('span', 'figure', shape, el('span', 'heading', '+')),
+      el('span', 'name', 'New character'),
+    );
+    button.ariaLabel = `Create a character in slot ${slot}`;
+    return button;
+  }
+
+  /** What the character has achieved and wears, and what can be done with it. */
+  function describe(character: Character): Child[] {
+    const { name, class: classId, level, xp, points, luck, deaths, bosses, lastPlace } = character;
+    const bar = createBar('xp', 'Experience');
+    // On the highest level there is nothing more to gain.
+    if (level < MAX_LEVEL) bar.set(xp, xpToNext(level));
+    else bar.set(1, 1);
+    const carried: (Item | undefined)[] = [];
+    for (const { position, item } of character.equipped) carried[position] = ITEMS.get(item);
+    const equipment = equipmentOf(carried);
+    const rows = [
+      ['Points', formatPoints(points)],
+      ['Luck', formatLuck(luck)],
+      ['Last seen', lastPlace ?? 'Nowhere yet', 'place-name'],
+      ['Bosses beaten', `${bosses.length} of ${BOSSES.length}`],
+      ['Deaths', deaths.toLocaleString('en'), deaths > 0 ? 'error' : ''],
+    ] as const;
+    const play = createButton(
+      'Play',
+      () => {
+        rememberPlayed(character.id);
+        onPlay(character);
+      },
+      'primary',
+    );
+    play.ariaLabel = `Play ${name}`;
+    const remove = createButton('Delete', () => confirmDeletion(character), 'link');
+    remove.ariaLabel = `Delete ${name}`;
+    return [
+      el('h3', name.length > BIG_NAME ? 'title' : 'title heading', name),
+      el('p', '', `${classOf(classId).name} · Lv ${level}`),
+      bar.root,
+      el(
+        'div',
+        'worn',
+        ...ITEM_KINDS.map((kind) => {
+          const item = equipment[kind];
+          const icon = createIcon(item ? slotContent(item).icon : shapeOf(kind, classId));
+          if (!item) icon.classList.add('silhouette');
+          const slot = el('span', `slot ${item?.rarity ?? 'basic'}`, icon);
+          slot.role = 'img';
+          slot.ariaLabel = slot.title = item?.name ?? 'Nothing';
+          return slot;
+        }),
+      ),
+      el(
+        'dl',
+        'stats',
+        ...rows.flatMap(([label, value, className = '']) => [
+          el('dt', 'muted caps', label),
+          el('dd', className, value),
+        ]),
+      ),
+      el('div', 'actions', play, remove),
+    ];
   }
 
   /**
@@ -136,6 +282,7 @@ export function createCharacterSelect(onPlay: (character: Character) => void) {
         },
       );
     });
+    camp.setDimmed(true);
     show(element);
   }
 
@@ -188,7 +335,8 @@ export function createCharacterSelect(onPlay: (character: Character) => void) {
       async () => {
         const problem = checkCharacterName(name.value.trim());
         if (problem) throw new Error(problem);
-        await api('', { slot, class: chosen, name: name.value });
+        const created = await api('', { slot, class: chosen, name: name.value });
+        chosenId = ((await created.json()) as { id: number }).id;
       },
       (back, ok) => [
         heading('New character'),

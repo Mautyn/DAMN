@@ -21,7 +21,7 @@ import {
   type SetId,
 } from '@damn/shared';
 import { afterEach, expect, test, vi } from 'vitest';
-import { COMBAT_TICKS, heal, playerStats, shotsPerTick } from './combat.js';
+import { COMBAT_TICKS, heal, playerStats, rewardKill, shotsPerTick } from './combat.js';
 import { carry } from './items.js';
 import { RESPAWN_TICKS, type Monster } from './monsters.js';
 import { startTeleport } from './travel.js';
@@ -138,7 +138,7 @@ test('a dead player does nothing until the move to town, and keeps the level', (
   const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
-  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90 });
+  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90, deaths: 1 });
   expect(player.death).toEqual({
     killer: { kind: Kind.drowner, level: 1 },
     lost: { points: 5, luck: 10 },
@@ -232,8 +232,8 @@ test('a monster forgets who hurt it once it has healed at home', () => {
   expect([first, second].map(({ progress }) => progress.xp)).toEqual([0, 15]);
 });
 
-test('elites and leaders give more XP than a regular monster, and minions less', () => {
-  const earned = (['regular', 'leader', 'minion', 'elite'] as const).map((rank) => {
+test('elites, leaders and mighty monsters give more XP than a regular monster, and minions less', () => {
+  const earned = (['regular', 'leader', 'minion', 'elite', 'mighty'] as const).map((rank) => {
     const { instance, monster, addPlayer, run } = arena(1);
     const player = addPlayer('warrior', 5);
     monster.species = { ...monster.species, rank, hp: 280 };
@@ -242,7 +242,7 @@ test('elites and leaders give more XP than a regular monster, and minions less',
     run(TICKS_PER_SECOND);
     return player.progress.xp;
   });
-  expect(earned).toEqual([15, 45, 6, 60]);
+  expect(earned).toEqual([15, 45, 6, 60, 26]);
 });
 
 test('a far too weak monster gives little XP', () => {
@@ -314,6 +314,17 @@ test('everyone who hurt a monster gets their own loot, and nobody else does', ()
   expect(mage.drops[4]).toMatchObject({ x: x - 0.6, y });
   run(121 * TICKS_PER_SECOND);
   expect(loot(mage)).toEqual([]);
+});
+
+test('a boss counts once for everyone who hurt it', () => {
+  const { monster, addPlayer } = arena(20);
+  const player = addPlayer();
+  rewardKill(player, monster);
+  expect(player.progress.bosses).toEqual([]);
+  monster.species = { ...monster.species, rank: 'boss' };
+  rewardKill(player, monster);
+  rewardKill(player, monster);
+  expect(player.progress.bosses).toEqual([monster.kind]);
 });
 
 test('a better weapon hits harder', () => {

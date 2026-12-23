@@ -59,14 +59,14 @@ test('notices a class that is stuck, too slow or slower than the others', () => 
 
 test('notices strong monsters that are too hard and an unfair start', () => {
   const hard = { ...fight, won: 0.2 };
-  const groups = [{ ...hard, monster: 'great-bies' }];
+  const groups = [{ ...hard, monster: 'great-toad' }];
   const lairs = [{ ...hard, monster: 'Blacklands' }];
   const beginner = { total: 480, deaths: 4 };
   const report = { ...good, groups, lairs, early: 4800, beginner };
   const warnings = findWarnings([good, report], [{ ...hard, monster: 'well-bies' }]);
   expect(warnings.map((text) => text.split(':')[0])).toEqual([
     'Warrior, time to level 20 against the mean',
-    'Warrior alone against great-bies, fights won',
+    'Warrior alone against great-toad, fights won',
     'Warrior in the lairs of the Blacklands, fights won',
     'Warrior, time to level 20 against the mean',
     'Warrior, deaths of a beginner up to level 10',

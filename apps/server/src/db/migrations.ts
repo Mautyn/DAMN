@@ -189,4 +189,16 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '008-character-history',
+    // Nobody counted before, so characters created earlier start from nothing too.
+    sql: `
+      ALTER TABLE characters
+        ADD COLUMN deaths integer NOT NULL DEFAULT 0 CHECK (deaths >= 0),
+        -- The numbers of the monsters in \`Kind\`, each once.
+        ADD COLUMN bosses integer[] NOT NULL DEFAULT '{}',
+        -- A name to show, such as a zone of the Outlands.
+        ADD COLUMN last_place text
+    `,
+  },
 ];

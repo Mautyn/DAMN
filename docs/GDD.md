@@ -96,7 +96,7 @@ Details, all ⚑ until the balance tests:
 - Full mana is enough for 3 to 4 uses in a row on level 1. Whoever uses the item as soon as it is ready runs out of mana in 3 to 5 s on level 1 and in 6 to 11 s on the highest level. Without potions an item can then be used every 12–17 s on level 1 and every 6–9 s on the highest level, so in the long run no effect lasts more than about half of the time.
 - **Potions** are red (health) and blue (mana). A character carries up to 6 of each, apart from the backpack, and starts with 2 of each. They stay with the character after leaving the game.
 - A health potion restores 40% of full HP at once and a mana potion 50% of full mana. Between two potions of any kind there is 1 s. A potion that would change nothing is not used up.
-- Monsters leave them behind for each participant separately: a regular one with a chance of 8%, an elite with 60%, the leader of a group with 40%, its small ones with 6%, a miniboss and a boss always. Both kinds are equally likely, and luck does not matter.
+- Monsters leave them behind for each participant separately: a regular one with a chance of 8%, a mighty one with 16%, an elite with 60%, the leader of a group with 40%, its small ones with 6%, a miniboss and a boss always. Both kinds are equally likely, and luck does not matter.
 - Walking over a potion picks it up. One that does not fit stays on the ground for 2 minutes, like items.
 
 ### Stats
@@ -149,6 +149,7 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 | Monster | Blacklands | Cinderlands |
 |---|---|---|
 | Regular | 1% | 0.5% |
+| Mighty | 2% | – |
 | Minion | 0.3% | 0.15% |
 | Leader of a group | 5% | 2.5% |
 | Elite | 10% | 5% |
@@ -173,7 +174,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
 - XP to the next level: `0.4 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 250 ⚑
-- XP from a regular monster: `10 + 5 × level`. Elites and leaders of groups give more, minions less, see section 6
+- XP from a regular monster: `10 + 5 × level`. Elites, leaders of groups and mighty monsters give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
 - A monster more than 5 levels below the player gives less and less XP and points: 15% less for each further level, 10% at minimum ⚑
@@ -182,8 +183,8 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Fights won | 19 | 80 | 370 | 971 | 2009 | 3593 |
-| Total time | about 1 min | about 5 min | about 35 min | under 2 h | about 4 h | over 8 h |
+| Fights won | 13 | 70 | 341 | 944 | 1801 | 2973 |
+| Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | over 8 h |
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
@@ -198,7 +199,7 @@ The times come from the balance simulator, whose bot fights alone whatever it me
 
 The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
-Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. The 70 is the designed HP of a typical monster. A species with other values grows in the same proportion.
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness × rank`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. The 70 is the designed HP of a typical monster. A species with other values grows in the same proportion.
 
 **Softness** keeps the many monsters near the starting point from being a chore. It is 65% on level 1 and grows evenly to 100% on level 40, so really tough monsters live only far away ⚑:
 
@@ -211,6 +212,8 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness`, dama
 | Blacklands | 88–100% |
 
 It covers everyone but the bosses of dungeons: regular monsters, elites, groups, guards and minibosses. XP does not change.
+
+**Rank** lowers the HP of the strong ones on every level, so that no fight in the open drags on ⚑: elites and leaders of groups have 60% of their designed HP, minibosses 75%, and everybody else all of it. Their XP does not change either.
 
 ### Agreed ranges ⚑
 
@@ -250,18 +253,18 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 | Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
 | Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
 
-After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so softness was added, see above, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart.
+After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so softness was added, see above, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart. Leaders of groups and other tough monsters still took too long to kill, so they lost HP by rank, see above. The toad went from 120 to 95 HP and the leshy from 110 to 90. In the simulator a fight with an elite is now about 40% shorter, one with a group 17 to 53% and a lair 3 to 46%. The hardest zone lost its small monsters, see [mighty monsters](#mighty-monsters).
 
 The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 37 min | 39 min | 27 min | 35 min | 27 min | 34 min |
-| Time to level 50 | 9.3 h | 10.3 h | 6.9 h | 8.1 h | 6.7 h | 9.1 h |
-| Fights won in the lairs, the worst zone | 100% | 100% | 95% | 100% | 90% | 80% |
+| Time to level 20 | 29 min | 32 min | 25 min | 30 min | 25 min | 29 min |
+| Time to level 50 | 10.5 h | 9.5 h | 6.6 h | 8.8 h | 7.2 h | 8.0 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 95% | 90% |
 
-- To level 20 no class is more than 25% off the mean. The Archer and the Mage are the farthest, with 19%.
-- The Welldigger spends about twice as much time fighting as the Warrior up to level 50, which is right at the agreed limit. One journey can be above it, 2.1 × in an earlier report, but the mean of the last four was 1.86 ×. The Warrior heals longer, so everything together takes both about the same.
+- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 13%.
+- The Welldigger spends about twice as much time fighting as the Warrior up to level 50, which is right at the agreed limit. One journey can be far above it, such as 2.5 × for the Herbalist in the latest report, but the mean of four was 1.91 ×. The Warrior heals longer, so everything together takes both about the same.
 - A beginner reaches level 10 in 4 to 8 minutes without dying.
 - Every class usually beats the Drowner King and the Striga Mother of its level alone. The Bies of the Well is different: alone, the Welldigger and the Herbalist win, the Shade wins half of the fights and the others hardly any. A more careful player can win with every class, and a party of four wins every time.
 - A party of four needs 31 to 65 s for a boss, in spite of the additional HP, and one player 51 to 186 s.
@@ -303,11 +306,11 @@ The give-up range is larger than the detection range so that a monster does not 
 
 **Minibosses** live only in lairs, see section 7.
 
-**Elites** have 4 to 6 times the HP of a regular monster and give as many times its XP (their designed HP divided by 70 ⚑), see one tile farther and mix fans with rings.
+**Elites** have 2.5 to 4 times the HP of a regular monster and give 4 to 6 times its XP (their designed HP divided by 70 ⚑), see one tile farther and mix fans with rings.
 
 ### Groups
 
-Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 5 **minions**, smaller than any other monster. Each zone has its own group ⚑.
+Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 5 **minions**, smaller than any other monster. Each zone but the Blacklands has its own group ⚑.
 
 | Zone | Leader | Minions | The leader's way of fighting |
 |---|---|---|---|
@@ -315,18 +318,32 @@ Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 
 | Deepwood | great wolf | lesser wolves | two double bites and a wide howl |
 | Mire | great toad | lesser toads | very wide fans, then a ring |
 | Cinderlands | great ember skull | lesser ember skulls | two dense rings, then fire straight ahead |
-| Blacklands | great bies | lesser bieses | fans of five, then a ring |
 
 | | HP | Projectile damage | XP | Basic item | Rare item |
 |---|---|---|---|---|---|
-| Leader | 2.5 to 4 times a regular monster of its kind | 12–16 on level 1 | × 3 | 35% | 1.5% |
+| Leader | 1.5 to 2.5 times a regular monster of its kind | 12–16 on level 1 | × 3 | 35% | 1.5% |
 | Minion | a third to a half | 6–7 on level 1 | × 0.4 | 4% | – |
 
-- All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes about as long to kill.
+- All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes less time to kill than they do.
 - Whoever attacks or meets one of them has the whole group to fight. Each of them gives up and goes home on its own.
 - In a fight they keep about a tile apart, so that each can be seen and hit.
 - A killed member comes back after 3 minutes, like every monster, but never into a fight that its group is still in ⚑.
 - Groups take the place of 6–8% of the regular monsters, and of 12% in the Meadows, where there would be hardly any otherwise. None live within 40 tiles of the starting point ⚑.
+
+### Mighty monsters
+
+In the open part of the Blacklands, the farthest zone, there are no groups, no visitors and none of its small monsters. Only mighty ones live there, 24 × 24 pixels large, each on its own ⚑:
+
+| Monster | Designed HP | Way of fighting |
+|---|---|---|
+| Great bies | 150 | two fans of five, then a ring |
+| Great mora | 115 | two quick volleys of three needles, then a ring that turns |
+| Great likho | 135 | wide fans of seven and six that wave, then a ring of eyes |
+
+- They have 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 7 to 16 s ⚑.
+- Their homes are at least 9 tiles apart, about as far as they see, so a player fights one at a time ⚑. There is one per about 260 tiles of ground.
+- The elite of the zone, Koshchei, lives among them.
+- The bies, the mora and the likho still visit the Cinderlands, guard the shrines and live at the Bottom of the Well.
 
 ### Projectiles ⚑
 
@@ -381,7 +398,7 @@ A 1024 × 1024 tile map with the starting point in the centre. The levels of the
 | Blacklands | above 420 | 27–39 | 40–50, from 600 tiles on | dead ground, bieses; difficulty stops rising here |
 
 - **Levels** rise slowly and evenly. In every place monsters of several levels live side by side, all equally likely, and the range gets wider farther away. So weaker and stronger ones can be chosen anywhere, and neighbouring zones share levels ⚑. The panel shows the range of the place where the player stands.
-- **Visitors:** 30% of the regular monsters come from the zones next to theirs, so about five or six kinds live side by side. They have the levels of the place where they live. Within 40 tiles of the starting point there are none ⚑.
+- **Visitors:** everywhere but in the Blacklands, 30% of the regular monsters come from the zones next to theirs, so about five or six kinds live side by side. They have the levels of the place where they live. Within 40 tiles of the starting point there are none ⚑.
 
 Each zone has its own ground, scenery and monsters ⚑. The names are the sprite names:
 
@@ -391,7 +408,7 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 | Deepwood | deepwood | spruce, stump, mushrooms | wolf, toadstool, leshy | borovoy, the forest keeper |
 | Mire | mire, bog (water) | willow, reeds, sunken skull | kikimora, wisp, toad | vodyanoy, the lord of the swamp |
 | Cinderlands | cinderlands | burnt tree, chimney, cinders | striga, noon witch, ember skull | zmey, a dragon |
-| Blacklands | blacklands | obelisk, ribs, thorns | bies, mora, likho | Koshchei the Deathless |
+| Blacklands | blacklands | obelisk, ribs, thorns | great bies, great mora, great likho | Koshchei the Deathless |
 
 **Roads:** on the old paved roads players walk at 200% of their speed. Monsters and shots stay as fast as anywhere else.
 
@@ -409,7 +426,7 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 600 tiles away, where the levels stop rising. Monsters also get denser: from one per 170 tiles of ground in the Meadows to one per 110 in the Blacklands ⚑. About 3% of them are elite, none closer than 40 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 600 tiles away, where the levels stop rising. Monsters also get denser: from one per 170 tiles of ground in the Meadows to one per 125 in the Cinderlands. In the Blacklands there is only one per 260, but each is mighty ⚑. About 3% of them are elite, none closer than 40 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Lairs ⚑
 
@@ -423,9 +440,9 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 | Cinderlands | burnt smithy | 4 | **Ash Smith** | rings with one hole to stand in; below 65% columns of sparks; below 30% both |
 | Blacklands | shrine | 5 | **Bone Priest** | aimed volleys and rings; below 70% a turning cross; below 35% alternating rings, volleys and a spiral of five arms |
 
-- The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 8 to 12 times the HP of a regular monster and gives as many times its XP.
+- The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 6 to 9 times the HP of a regular monster and gives 8 to 12 times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 10 to 80 s, and the Herbalist in up to 110 s.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 8 to 75 s, and the Herbalist in up to 95 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top. Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
@@ -508,7 +525,7 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 8 slots.
 | Kind | Source | Traits |
 |---|---|---|
 | **Basic** | all monsters | tier 0–15, depending on monster level |
-| **Rare** | elites (3%), leaders of groups (1.5%), bosses (20%) | stats about 1 tier higher and a special trait |
+| **Rare** | elites (3%), leaders of groups (1.5%), mighty monsters (0.5%), bosses (20%) | stats about 1 tier higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
 Chances apply to each player separately.
@@ -521,6 +538,7 @@ Chances apply to each player separately.
 | Elite | 50% | 3% |
 | Miniboss | 2 items, always of the best tier | 5% for each of them, always of the best tier |
 | Leader of a group | 35% | 1.5% |
+| Mighty monster | 25% | 0.5% |
 | Minion | 4% | – |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
@@ -716,7 +734,7 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 Points belong to a character. The board is shared by everyone and shows the character’s name, class, level and points, and the player’s own position. It lists the best 20 ⚑ and is at most a minute behind. It opens at the board in town, and anywhere with its button or the B key ⚑.
 
-- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, elite × 5, miniboss × 10 ⚑, boss × 50.
+- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, mighty monster × 2, elite × 5, miniboss × 10 ⚑, boss × 50.
 - Everyone who hurt the monster gets its full points. A far too weak monster gives fewer, like XP (section 3).
 - The bonus for **equipped** gear adds up across all four slots:
 
@@ -744,7 +762,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 ## 12. Screens and UI
 
 1. Login, registration and a new password in place of a forgotten one.
-2. Character select: 3 slots, each taken (play, delete) or empty (create). The account window opens from here: change the password or the email, log out other browsers, delete the account.
+2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
@@ -764,7 +782,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
 - **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. From a bag it goes to a free slot of the backpack.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
-- **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The screens after it have a dark background without them.
+- **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
 - **Empty equipment slots** show the silhouette of what belongs there: the basic weapon and class item of the class, armour or a ring. Backpack and chest slots take anything, so they stay blank.
 - **Slot borders** show rarity: grey is basic, blue is rare, gold is collector.
@@ -783,7 +801,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites and leaders of groups 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
@@ -799,4 +817,4 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.
 - A bow sounds like one: the limbs snap back, the string hums and the arrow leaves. Everything else that flies only cuts through the air ⚑.
-- Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf snarls, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. Voices are low and hoarse, never a clean whistle. The leader of a group is deeper than the regular monster it resembles and its minions are higher ⚑.
+- Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf snarls, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. Voices are low and hoarse, never a clean whistle. The leader of a group and a mighty monster are deeper than the regular monster they resemble and minions are higher ⚑.

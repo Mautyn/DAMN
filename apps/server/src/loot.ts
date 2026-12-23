@@ -43,6 +43,7 @@ export const LOOT: Record<MonsterRank, Chances> = {
   miniboss: { basic: 1, rare: 0.05, best: true, potion: 1, elixir: 0.35 },
   boss: { basic: 1, rare: 0.2, best: true, potion: 1, elixir: 0.5 },
   leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4, elixir: 0.05 },
+  mighty: { basic: 0.25, rare: 0.005, best: false, potion: 0.16, elixir: 0.02 },
   minion: { basic: 0.04, rare: 0, best: false, potion: 0.06, elixir: 0.003 },
 };
 /** The zones where elixirs drop, also in their dungeons, and the part of the chances that holds there. */

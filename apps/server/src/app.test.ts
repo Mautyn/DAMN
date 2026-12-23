@@ -466,10 +466,20 @@ const onlyPlayer = () => {
 };
 const saved = async (character: number) => {
   const sql = `SELECT level, xp, points, luck, health_potions AS "healthPotions",
-    mana_potions AS "manaPotions" FROM characters WHERE id = $1`;
+    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace" FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
-const ADVANCED = { level: 7, xp: 234, points: 56.75, luck: 90, healthPotions: 5, manaPotions: 0 };
+const ADVANCED = {
+  level: 7,
+  xp: 234,
+  points: 56.75,
+  luck: 90,
+  healthPotions: 5,
+  manaPotions: 0,
+  deaths: 3,
+  bosses: [Kind['drowner-king'], Kind['well-bies']],
+  lastPlace: 'Meadows',
+};
 
 test('after a server restart a character returns with its level, items and points', async () => {
   const me = await addPlayer();
@@ -731,7 +741,8 @@ test('a journey through the well and back keeps the connection and the character
     .poll(() => player.last('entered'), { timeout: 3000 })
     .toMatchObject({ location: Location.town, self });
   expect(onlyPlayer().hp).toBeGreaterThan(10);
-  expect(onlyPlayer().progress).toEqual(ADVANCED);
+  // Whether the arrival is saved yet decides where the character was seen last.
+  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, lastPlace: expect.any(String) as string });
   expect(player.ws.readyState).toBe(WebSocket.OPEN);
 });
 

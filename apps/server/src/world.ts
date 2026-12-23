@@ -437,6 +437,7 @@ export class Instance {
     player.isDead = true;
     const { progress } = player;
     const lost = payForDeath(progress);
+    progress.deaths++;
     player.death = {
       killer: killer && { kind: killer.kind, level: killer.level },
       lost,

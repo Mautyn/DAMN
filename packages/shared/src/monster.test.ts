@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { xpShare } from './formulas.js';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
+import { Kind } from './protocol.js';
 import { CLASS_STATS } from './stats.js';
 import { ZONES } from './zone.js';
 
@@ -36,6 +37,17 @@ test('every miniboss has phases, and each of them leaves pauses to breathe', () 
     expect(phases.length).toBeGreaterThan(0);
     for (const { pattern } of phases)
       expect(Math.max(...pattern.map(({ pause }) => pause))).toBeGreaterThanOrEqual(1);
+  }
+});
+
+test('every mighty monster is stronger than the regular one it resembles', () => {
+  for (const [mighty, regular] of [
+    [Kind['great-bies'], Kind.bies],
+    [Kind['great-mora'], Kind.mora],
+    [Kind['great-likho'], Kind.likho],
+  ] as const) {
+    expect(MONSTERS[mighty].hp).toBeGreaterThanOrEqual(1.5 * MONSTERS[regular].hp);
+    expect(xpShare(MONSTERS[mighty])).toBeGreaterThan(xpShare(MONSTERS[regular]));
   }
 });
 
