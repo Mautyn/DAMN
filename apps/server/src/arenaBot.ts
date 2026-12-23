@@ -64,6 +64,13 @@ export function enterArena(
   const run = (count: number) => {
     for (let i = 0; i < count; i++) instance.tick();
   };
+  /** Runs until the boss is done with the rite of its new phase. The players only watch. */
+  const passRite = () => {
+    do {
+      for (const player of players) player.hp = 1e6;
+      run(1);
+    } while (boss.stance);
+  };
   /** How many of these there are in the arena, with its walls. */
   const tiles = (tile: Tile) => {
     const { x, y } = boss.home;
@@ -74,7 +81,7 @@ export function enterArena(
       ),
     ).filter((other) => other === tile).length;
   };
-  return { world, instance, boss, players, run, tiles };
+  return { world, instance, boss, players, run, passRite, tiles };
 }
 
 /** How far a careful player thinks ahead, in ticks. */

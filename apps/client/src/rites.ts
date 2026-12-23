@@ -16,7 +16,7 @@ import { createWords } from './words.js';
 const COLOURS = { ward: '#e0ae3e', orbit: ['#9863b3', '#78b6ba'], spent: '#e0dac8' };
 const SHADOW = '#08070c';
 /** The blocks that circle a boss nobody can hurt. */
-const ORBIT = { blocks: 12, size: 3, width: 2.2, depth: 0.9, height: 1.2, turns: 0.35 };
+const ORBIT = { blocks: 12, size: 4, width: 2.2, depth: 0.9, height: 1.2, turns: 0.35 };
 /** The time left, in art pixels. */
 const BAR = { width: 40, height: 2 };
 /** How far above the head the words end, and how high a line of them is, in art pixels. */
@@ -103,7 +103,9 @@ export function createRites(layer: Container, view: View) {
       shown ??= build(boss.kind as MonsterKind, state);
       const { root, bar, blocks } = shown;
       const { x, y } = view.place(boss);
-      const top = -heightOf(boss.id) - ABOVE;
+      // A tall boss may stand at the edge of the screen, and the words stay on it.
+      const edge = Math.ceil(layer.toLocal({ x: 0, y: 0 }).y) + 3 * LINE;
+      const top = Math.max(-heightOf(boss.id) - ABOVE, edge - y);
       root.position.set(x, y + top);
       bar.scale.x = Math.ceil((left / total) * BAR.width) / BAR.width;
       const { width, depth, height, turns } = ORBIT;
@@ -114,7 +116,7 @@ export function createRites(layer: Container, view: View) {
           Math.round((Math.sin(angle) * depth - height) * TILE - top),
         );
         // Behind the boss they are only a shimmer.
-        block.alpha = Math.sin(angle) > 0 ? 1 : 0.35;
+        block.alpha = Math.sin(angle) > 0 ? 1 : 0.5;
       });
       if (!blocked) return;
       blocked.age += seconds;
@@ -138,8 +140,8 @@ const AILING: Record<Affliction, string> = {
   chill: '#78b6ba',
   snare: '#8f9c4c',
   burn: '#d0772b',
-  drain: '#9863b3',
-  dread: '#5b3479',
+  drain: '#40748c',
+  dread: '#9863b3',
 };
 /** How far below the feet the first word is, under the kill streak. */
 const BELOW = 18;

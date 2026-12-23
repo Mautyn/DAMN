@@ -12,6 +12,8 @@ export interface Rite {
   name: string;
   /** How long it lasts from the first moment that something can be thrown. */
   seconds: number;
+  /** Seconds for which the boss is spent afterwards, if not `RITE_SPENT`. */
+  spent?: number;
   /** In the order they come. */
   casts: Cast[];
 }

@@ -71,10 +71,14 @@ export class RiteRun {
     Object.assign(arena.boss, { stance: 'warded', charge: null });
   }
 
+  private get spent() {
+    return this.rite.spent ?? RITE_SPENT;
+  }
+
   /** Whether nobody can hurt the boss, and the ticks until that or its weakness is over. */
   get state() {
     const isWarded = this.stage !== 'spent';
-    const total = isWarded ? this.rite.seconds : RITE_SPENT;
+    const total = isWarded ? this.rite.seconds : this.spent;
     const rest = this.stage === 'gather' ? RITE_GATHER : 0;
     return { isWarded, left: Math.max(1, toTicks(total + rest) - this.age) };
   }
@@ -91,7 +95,7 @@ export class RiteRun {
       return true;
     }
     if (this.stage === 'spent') {
-      if (this.age < toTicks(RITE_SPENT)) return true;
+      if (this.age < toTicks(this.spent)) return true;
       boss.stance = null;
       return false;
     }
@@ -104,7 +108,7 @@ export class RiteRun {
       this.clear();
       this.enter('spent');
       boss.stance = 'spent';
-      expose(boss, SPENT_SHARE, toTicks(RITE_SPENT));
+      expose(boss, SPENT_SHARE, toTicks(this.spent));
     }
     return true;
   }

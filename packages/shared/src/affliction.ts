@@ -5,7 +5,7 @@ export type Affliction = 'chill' | 'snare' | 'burn' | 'drain' | 'dread';
 export const AFFLICTIONS: readonly Affliction[] = ['chill', 'snare', 'burn', 'drain', 'dread'];
 
 interface AfflictionData {
-  /** Shown above the player. */
+  /** Shown below the player. */
   name: string;
   seconds: number;
   /** The multiplier of the speed. Below zero the player walks the other way. */

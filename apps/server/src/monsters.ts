@@ -5,6 +5,7 @@ import {
   isInSight,
   monsterHp,
   MONSTERS,
+  riteOf,
   TICKS_PER_SECOND,
   walk,
   WAVE,
@@ -411,6 +412,15 @@ export function leap(monster: Monster, { x, y }: Vector) {
 /** Puts a monster back at home as if nobody had ever fought it. */
 export function reset(monster: Monster) {
   Object.assign(monster, createMonster(monster.id, monster.home), { group: monster.group });
+}
+
+/**
+ * The HP below which nothing takes a monster yet: a boss stops where its next phase begins, so
+ * that not even the strongest players skip a rite.
+ */
+export function leastHp({ kind, species, phase, maxHp }: Monster) {
+  const next = species.phases?.[phase + 1];
+  return next && riteOf(kind, phase + 1) ? next.below * maxHp : 0;
 }
 
 /**

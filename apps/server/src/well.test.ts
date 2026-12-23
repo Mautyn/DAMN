@@ -17,14 +17,14 @@ afterEach(() => void vi.restoreAllMocks());
 /** The fight with the Bies of the Well with this part of its HP left. */
 function startAt(health: number) {
   const fight = enterArena(Location.bottom, ['mage']);
-  const { boss, players, run, tiles } = fight;
+  const { boss, players, run, passRite, tiles } = fight;
   for (let tick = 0; tick < GATE_TICKS + 5; tick++) {
     // Nobody dies before the test begins.
     for (const player of players) player.hp = 1e6;
     run(1);
   }
   boss.hp = boss.maxHp * health;
-  run(1);
+  passRite();
   /** Runs until some wells glow, or until none do. Returns how many ticks it took. */
   const runUntilWells = (glow: boolean) => {
     for (let ticks = 0; ticks < 20 * TICKS_PER_SECOND; ticks++) {

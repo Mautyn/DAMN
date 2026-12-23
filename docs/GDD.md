@@ -657,6 +657,59 @@ Rules of every fight with a boss, all ⚑:
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
 
+#### Rites ⚑
+
+Each phase of a boss after the first begins with a rite: for a while nobody can hurt the boss, and all that matters is to survive. The data is in `packages/shared/src/rites.ts`.
+
+1. **Ward.** The boss rushes to the middle of its arena and turns dark, blocks circle it, a bell rings and its HP bar turns grey. The name of the rite and the time left are above it. Whatever hits it says "Immune". Nothing attacks for the first 1.4 s.
+2. **Rite.** 7–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
+3. **Spent.** For 4 s, or 6 s in the case of the Bies of the Well, the boss does nothing and takes 50% more damage. Then the phase begins.
+
+No hit takes a boss below the HP where its next phase begins, so not even the strongest players skip a rite. A boss that heals does not repeat one.
+
+| Boss | First rite | Second rite |
+|---|---|---|
+| **Grave Glutton** | *It is going to be sick*: lumps of slime that burst where they land | *Dinner is served*: rings of bones that close in on every player, and brambles under their feet |
+| **Straw King** | *Threshing*: two long blades that turn one way, then the other | *Burning the stubble*: fire in stripes that swap places, with rings of sparks |
+| **Amanita Queen** | *Spore rain*: spores that hang in the air, and a curse on every spot where a player stood | *Fairy ring*: safe with her inside the ring, then outside of it, then inside again, with dread from the corners |
+| **Elder Oak** | *The roots wake*: four roots that turn around him, and thorns that snare | *Shaking the crown*: acorns that crack open, between leaves blown from the walls |
+| **Drowner King** | *The tide*: walls of bubbles from left and right, each with one way through | *The palace sinks*: water by the walls, in the middle, by the walls, and nooses of frost |
+| **Great Weaver** | *The web*: six sticky threads across the arena, crossing needles and ones that snare | *The loom*: warp and weft: walls of needles from all four sides |
+| **Lantern Keeper** | *Lights out*: the whole floor floods but for a circle of light that moves | *He counts his lanterns*: four turning beams of wisps, puddles, and wisps that chill |
+| **Lady Midday** | *The sundial*: the hand of a dial, and the heat that follows it | *High noon*: everything burns but for two patches of shade, with burning rays from the corners |
+| **Zmey Gorynych** | *Three heads, three storms*: fire, frost and stone, each from its own side | *He burns the hoard*: a chequered floor of fire, and embers that burst |
+| **Striga Mother** | *Moulting*: nooses of feathers, and claws that snare | *The whole flock*: a wall of feathers from another side every 1.2 s |
+| **Firebird** | *It turns to ash*: rings of fire that spread like ripples, and embers that burst | *It rises again*: four turning beams of flames, and fire under every player |
+| **Mother of Nightmares** | *Close your eyes*: eyes that sway, and whoever meets them walks the wrong way | *You are still asleep*: a chequered floor of curses, needles from the walls and eyes of dread |
+| **Bies of the Well** | *The rope tightens*: four turning beams of horns, and nooses of eyes that chill | *The well has no bottom*: the whole floor is cursed but for two circles that move, with eyes that drain |
+| **Chernobog** | *Eclipse*: a shadow turns one way, and the skulls that hide in it the other | *The black sun*: the arena shrinks, and thick rings of skulls have a single hole |
+
+**Koshchei the Undying** has three: *The hare runs*, with bones that jump on from where they land, *The duck takes wing*, with walls of feathers from above and below and eggs that burst, and *The needle*, with three turning beams of needles that drain, thick rings of skulls and curses under every player.
+
+**The floor.** Whatever is about to appear shows for at least 0.7 s first. Defence does not help against any of it.
+
+| Hazard | Warning | What it does |
+|---|---|---|
+| Water | puddles | as in every flood, 12% of full HP per second |
+| Fire | embers | 14% of full HP per second |
+| Curse | glowing ground | 14% of full HP per second |
+| Brambles | sprouts | 7% of full HP per second, and 35% slower |
+| Web | sprouts | 40% slower |
+
+The tiles along a wall glow for 0.9 s where projectiles are about to come out of it.
+
+**Afflictions.** A projectile with a glow around it does something to whoever it hits. The name of the affliction is under the character, which takes on its colour.
+
+| Affliction | Glow | What it does |
+|---|---|---|
+| Chilled | blue | 35% slower for 2 s |
+| Snared | green | no walking for 0.6 s, and not again for 2.5 s |
+| Burning | orange | 2.5% of full HP per second for 3 s |
+| Drained | violet | 20% of full mana at once |
+| Dread | turquoise | walks the wrong way, a little slower, for 1.2 s, and not again for 3 s |
+
+![Six rites](images/rites.jpg)
+
 #### Secret bosses ⚑
 
 Two of the dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
@@ -678,7 +731,7 @@ Two of the dungeons hide a second boss that nothing in the game tells about, not
 
 #### The lords of the other wells ⚑
 
-Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about half a minute in the Meadows and up to 4 and a half minutes in the Blacklands. The last three need a careful player or better equipment.
+Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about 45 seconds in the Meadows and up to 5 minutes in the Blacklands. The last three need a careful player or better equipment.
 
 | Boss | Who it is | The fight |
 |---|---|---|
@@ -697,7 +750,7 @@ They leave everything other bosses do, except for collector items, because they 
 
 #### Drowner King ⚑
 
-A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, fins, a beard of weeds and an anchor, and he throws the tridents of his master, 56 × 56 pixels. A fight alone at level 15 with equipment of tier 4 takes about 1 to 1.5 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -711,7 +764,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-The mother of all strigas, a pale undead with a wild red mane, the purple wings and the feet of an owl, and long claws, 56 × 56 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, the purple wings and the feet of an owl, and long claws, 56 × 56 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 1.5 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -725,7 +778,7 @@ The mother of all strigas, a pale undead with a wild red mane, the purple wings 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 3 to 5 minutes, and most classes need better equipment. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|

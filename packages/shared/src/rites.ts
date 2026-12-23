@@ -701,6 +701,7 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
     {
       name: 'The rope tightens',
       seconds: 11,
+      spent: 6,
       casts: [
         ...beams(0, 4.8, 4, 26, HORN),
         ...beams(5.4, 5, 4, -28, HORN, 45),
@@ -710,6 +711,7 @@ export const RITES: Partial<Record<MonsterKind, readonly Rite[]>> = {
     {
       name: 'The well has no bottom',
       seconds: 12,
+      spent: 6,
       casts: [
         floor('curse', outside(disc(-5, 2, 2.9), disc(5, -2, 2.9)), 1.6, 0, 1.9),
         floor('curse', outside(disc(-4, -3, 2.9), disc(4, 3, 2.9)), 1.6, 3.7, 1.7),

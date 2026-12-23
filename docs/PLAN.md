@@ -65,7 +65,7 @@ Each task is a separate issue with a scope and completion criteria. Milestones a
 
 ## M5 Dungeons and bosses
 
-**Outcome:** 3 dungeons with bosses, guaranteed rewards and item sets. Ten more dungeons, two for each zone, came later.
+**Outcome:** 3 dungeons with bosses, guaranteed rewards and item sets. Ten more dungeons, two for each zone, came later, and then the rites of all bosses.
 
 | Issue | Task | Area | Depends on |
 |---|---|---|---|

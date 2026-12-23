@@ -441,7 +441,7 @@ export function createWorldScene(
       glow.rotation = sprite.rotation;
       glow.position.copyFrom(sprite.position);
       // It beats, so that it is not taken for another kind of projectile.
-      glow.scale.set(Math.floor(time * 6) % 2 ? 1.9 : 1.6);
+      glow.scale.set(Math.floor(time * 6) % 2 ? 1.6 : 1.35);
       glow.alpha = 0.5;
     }
     for (const [flight, { sprite, glow }] of gone) {

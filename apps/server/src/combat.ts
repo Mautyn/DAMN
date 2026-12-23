@@ -28,7 +28,7 @@ import {
   type Volley,
 } from '@damn/shared';
 import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
-import { damageTakenBy, type Monster } from './monsters.js';
+import { damageTakenBy, leastHp, type Monster } from './monsters.js';
 import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -66,7 +66,8 @@ export function hurt(target: Player | Monster, damage: number) {
   if (isPlayer) target.combat = COMBAT_TICKS;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
   const share = isPlayer ? damageTaken(target) : damageTakenBy(target);
-  target.hp = Math.max(0, target.hp - reduceDamage(damage, defence) * share);
+  const least = isPlayer ? 0 : Math.min(target.hp, leastHp(target));
+  target.hp = Math.max(least, target.hp - reduceDamage(damage, defence) * share);
   // The HP of a player is only for that player to know.
   if (!isPlayer) target.health = target.hp / target.maxHp;
   return target.hp === 0;
