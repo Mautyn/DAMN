@@ -164,6 +164,8 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `World.copyOf` first looks for the copy where someone from the traveller's party is. It may then go over 60 players, by 7 for each party at most.
 - `players` lists the names of everyone in an instance and is sent only when someone comes or goes. The client shows them as nicknames and as those who can be invited.
 - `party` has the members with their positions, the invitations and who has been invited. It is sent every 5 ticks while there is any of that, and the client replaces what it knew, so nothing has to be repeated after a reconnection. It says nothing about HP.
+- The camera turns only in the client: `apps/client/src/view.ts` turns points of the world into places on the screen and back, and the server knows nothing about it. The ground is one texture that turns as a whole, so there are no gaps between tiles. Everything upright is placed again whenever the camera turns. A large object and a boss turn around the middle of the space they take, `sizeOf` in `packages/shared/src/map.ts` and `hitRadius`, so that their pictures stay where they are solid and where they get hit.
+- A direction to walk in is rounded on its way to the server, so the client predicts its steps with the rounded one, see `sentDirection`.
 - The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
 
 ### Travelling
@@ -175,7 +177,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
 - Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
-A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is one texture computed when the player enters, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
+A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
 ## Data
 

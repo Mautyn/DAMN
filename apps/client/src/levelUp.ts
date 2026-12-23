@@ -3,7 +3,7 @@ import { Container, Sprite, Text, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { createArea } from './effects.js';
 import { levelUpAt, LEVEL_UP_SECONDS } from './levelUpFrame.js';
-import { TILE } from './tileLayer.js';
+import { TILE, type View } from './view.js';
 
 /** From the palette: the outline and gold. */
 const COLOURS = { shadow: '#08070c', text: '#e0ae3e', ring: [0xe0, 0xae, 0x3e] as const };
@@ -15,8 +15,7 @@ export function createLevelUp(
   marks: Container,
   /** Above what stands on the ground and below threats, for the sparks and the words. */
   layer: Container,
-  /** From tiles to pixels. */
-  snap: (tiles: number) => number,
+  view: View,
 ) {
   const rings = new Map<number, Texture>();
   let shown: {
@@ -83,7 +82,7 @@ export function createLevelUp(
 
       ring.visible = frame.ring !== null;
       if (frame.ring !== null) ring.texture = ringOf(frame.ring);
-      ring.position.set(snap(position.x), snap(position.y));
+      ring.position.copyFrom(view.place(position));
 
       const textures = frames('effects/spark/rise');
       frame.sparks.forEach((spark, i) => {
@@ -95,10 +94,11 @@ export function createLevelUp(
         sprite.visible = !!spark;
         if (!spark) return;
         sprite.texture = textures[spark.frame % textures.length] as Texture;
-        sprite.position.set(snap(position.x + spark.x), snap(position.y - spark.height));
+        sprite.position.copyFrom(view.place(position, { x: spark.x, y: -spark.height }));
       });
 
-      words.position.set(snap(position.x), snap(position.y) - Math.round(frame.words * TILE));
+      const { x, y } = view.place(position);
+      words.position.set(x, y - Math.round(frame.words * TILE));
     },
   };
 }

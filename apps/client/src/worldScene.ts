@@ -1,11 +1,12 @@
 import {
-  paceAt,
   CLASS_ITEMS,
   CLASSES,
   equipmentOf,
   equippedStats,
   fireRate,
   fireRateOf,
+  HIT_RADIUS,
+  hitRadius,
   isByBoard,
   isByChest,
   isSafe,
@@ -16,6 +17,8 @@ import {
   middleOf,
   MONSTER_NAMES,
   MONSTERS,
+  paceAt,
+  sentDirection,
   TICKS_PER_SECOND,
   TileMap,
   volley,
@@ -54,15 +57,18 @@ import {
   type Impact,
 } from './projectiles.js';
 import { shakeOffset } from './shake.js';
-import { createTileLayer, TILE } from './tileLayer.js';
+import { createTileLayer } from './tileLayer.js';
 import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
+import { createView, TILE } from './view.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
 const PANEL_WIDTH = 88;
-/** How high projectiles are drawn above the ground, so that they fly at the level of hands. */
-const PROJECTILE_HEIGHT = 0.3;
+/** How far the point that shoots and gets hit is from the feet, which are to the south of it. */
+const MIDDLE = -middleOf({ x: 0, y: 0 }).y;
+/** How high above their feet characters shoot and get hit on the screen, at the level of hands. */
+const HANDS = MIDDLE + 0.3;
 /** Tiles between two blocks of the trail of a projectile. */
 const TRAIL_GAP = 0.6;
 /** How visible the trails and splinters of others are. */
@@ -83,15 +89,30 @@ type Facing = 'up' | 'down' | 'side';
 interface Actor {
   root: Container;
   sprite: Sprite;
+  /** The point on the ground under the middle of its body, in tiles. */
+  at: Vector;
+  /**
+   * How far below that point the feet are on the screen, in tiles. Something big is hit far above
+   * its feet, which is to the north of them, so it has to turn around the point that is hit.
+   */
+  feet: number;
   /** Not for players, because the HP of others is never shown, and not for bosses. */
   health: { bar: Container; fill: Sprite } | null;
-  facing: Facing;
+  /**
+   * Where it looks, as a direction in the world, so that it shows another side when the camera
+   * turns. From the side it is seen when it looks at least `1 / sideways` as much to the side as up
+   * or down.
+   */
+  look: Vector & { sideways: number };
   /** The last shot, for the attack animation. */
   attack: { time: number; angle: number };
 }
 
 export interface Input {
+  /** Where to walk, on the screen. */
   direction: Vector;
+  /** Which way the camera turns: -1 is left, 1 is right. */
+  rotation: number;
   aim: Aim;
   /** Whether the key of the class item is held. */
   item: boolean;
@@ -112,7 +133,10 @@ export function createWorldScene(
   const root = new Container();
   root.visible = false;
   const camera = root.addChild(new Container());
+  const view = createView();
   const ground = camera.addChild(new Container());
+  ground.cacheAsTexture({ resolution: 1, antialias: false, scaleMode: 'nearest' });
+  const walls = camera.addChild(new Container({ sortableChildren: true }));
   /** On the ground, over the tiles. */
   const pavement = camera.addChild(new Container());
   const portals = createPortals(frames, camera.addChild(new Container()));
@@ -128,8 +152,8 @@ export function createWorldScene(
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
-  /** Only in town. */
-  let decorations: { update?: (time: number) => void; destroy(): void } | null = null;
+  /** Only in town and in the vault. */
+  let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
   /** The projectiles of other players. */
@@ -138,7 +162,7 @@ export function createWorldScene(
   let self = 0;
   let location: Location = Location.town;
   let map = new TileMap(0, 0);
-  let tiles = createTileLayer(frames, map, ground, standing);
+  let tiles = createTileLayer(frames, map, view, ground, walls, standing);
   /** The tiles of the open chests in lairs. */
   let openChests: Vector[] = [];
   let interpolation = createInterpolation();
@@ -162,7 +186,6 @@ export function createWorldScene(
   let mana = 0;
   let itemReady = 0;
   let itemAsked = -Infinity;
-  let scale = 1;
   let screen = { width: 0, height: 0 };
   let lastTime = 0;
   /** The level in the last snapshot of this place. Unknown until the first one. */
@@ -179,17 +202,18 @@ export function createWorldScene(
     openChests = [];
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
-    tiles = createTileLayer(frames, map, ground, standing);
+    tiles = createTileLayer(frames, map, view, ground, walls, standing);
     decorations?.destroy();
     decorations = null;
     if (location === Location.town)
-      decorations = createTownDecorations(frames, map, pavement, standing);
-    if (location === Location.vault) decorations = createVaultDecorations(frames, map, pavement);
+      decorations = createTownDecorations(frames, map, view, pavement, standing);
+    if (location === Location.vault)
+      decorations = createVaultDecorations(frames, map, view, pavement);
     night?.destroy();
     night = null;
     // Home and the vault are dark places with lights.
     if (isSafe(location)) {
-      night = createTownNight(map);
+      night = createTownNight(map, view);
       camera.addChildAt(night.root, camera.getChildIndex(standing) + 1);
     }
     interpolation = createInterpolation();
@@ -222,20 +246,24 @@ export function createWorldScene(
     hero.equipment = equipmentOf(carried);
   }
 
-  /** To whole screen pixels, so that nothing shakes while the camera moves. */
-  const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
-  const effects = createEffects(frames, marks, snap);
-  const debris = createDebris(marks, snap);
-  const levelUp = createLevelUp(frames, marks, celebration, snap);
+  const effects = createEffects(frames, marks, view);
+  const debris = createDebris(marks, view);
+  const levelUp = createLevelUp(frames, marks, celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
     const sprite = root.addChild(new Sprite());
     sprite.anchor.set(0.5, 1);
-    const attack = { time: -Infinity, angle: 0 };
+    const actor = {
+      root,
+      sprite,
+      at: { x: 0, y: 0 },
+      feet: hitRadius(kind) - HIT_RADIUS,
+      look: { x: 0, y: 1, sideways: 1 },
+      attack: { time: -Infinity, angle: 0 },
+    };
     // The health of a boss is in the panel, see `createBossBar`.
-    if (kind === Kind.player || MONSTERS[kind].name)
-      return { root, sprite, health: null, facing: 'down', attack };
+    if (kind === Kind.player || MONSTERS[kind].name) return { ...actor, health: null };
 
     const { width, height, border, fill: colour } = HEALTH_BAR;
     const bar = root.addChild(new Container());
@@ -249,7 +277,7 @@ export function createWorldScene(
       return part;
     };
     rectangle(border, 0);
-    return { root, sprite, health: { bar, fill: rectangle(colour, 1) }, facing: 'down', attack };
+    return { ...actor, health: { bar, fill: rectangle(colour, 1) } };
   }
 
   /** The frame of the attack animation, or null when it is over. */
@@ -275,18 +303,20 @@ export function createWorldScene(
     const walking = dx !== 0 || dy !== 0;
     const { attack } = actor;
     const attacking = time - attack.time < ATTACK_SECONDS;
-    const x = attacking ? Math.cos(attack.angle) : dx;
-    const y = attacking ? Math.sin(attack.angle) : dy;
     // While walking diagonally the side view wins, and a shot turns to the nearest direction.
-    const sideways = attacking ? Math.abs(x) >= Math.abs(y) : x !== 0;
-    if (attacking || walking) actor.facing = sideways ? 'side' : y < 0 ? 'up' : 'down';
+    if (attacking)
+      actor.look = { x: Math.cos(attack.angle), y: Math.sin(attack.angle), sideways: 1 };
+    else if (walking) actor.look = { x: dx, y: dy, sideways: 2 };
+    const { x, y } = view.toScreen(actor.look);
+    const sideways = Math.abs(x) * actor.look.sideways >= Math.abs(y);
+    const facing: Facing = sideways ? 'side' : y < 0 ? 'up' : 'down';
     // Only the side view is drawn facing one way.
     if (sideways) actor.sprite.scale.x = Math.sign(x);
 
-    const list = frames(`characters/${classId}/${walking ? 'walk' : 'idle'}-${actor.facing}`);
+    const list = frames(`characters/${classId}/${walking ? 'walk' : 'idle'}-${facing}`);
     const pace = walking ? 8 * paceAt(map, position) : 2;
     const frame = list[Math.floor(time * pace) % list.length] as Texture;
-    return attackFrame(actor, `characters/${classId}/attack-${actor.facing}`, time) ?? frame;
+    return attackFrame(actor, `characters/${classId}/attack-${facing}`, time) ?? frame;
   }
 
   function draw(entity: EntityState, dx: number, dy: number, time: number) {
@@ -302,9 +332,14 @@ export function createWorldScene(
       actor.health.bar.visible = health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
-    actor.root.position.set(snap(x), snap(y));
-    actor.root.zIndex = y;
+    const { feet } = actor;
+    actor.at = { x, y: y - feet };
+    actor.root.position.copyFrom(view.place(actor.at, { x: 0, y: feet }));
+    actor.root.zIndex = view.depth(actor.at) + feet;
   }
+
+  /** The point where the feet are of whoever a projectile at this point would hit in the middle. */
+  const below = ({ x, y }: Vector): Vector => ({ x, y: y + MIDDLE });
 
   function drawProjectiles(visible: FlyingProjectile[], time: number) {
     const gone = new Map(projectileSprites);
@@ -320,15 +355,14 @@ export function createWorldScene(
       }
       if (trail && distance - drawn.trail >= TRAIL_GAP) {
         drawn.trail = distance;
-        const { x, y } = position;
-        debris.trail({ x, y: y - PROJECTILE_HEIGHT }, trail, alphaOf(flight));
+        debris.trail(below(position), HANDS, trail, alphaOf(flight));
       }
       const { sprite } = drawn;
-      sprite.rotation = rotationOf(look, heading, time);
+      sprite.rotation = rotationOf(look, heading + view.angle(), time);
       const list = frames(name);
       sprite.texture = list[Math.floor(time * 8) % list.length] as Texture;
-      sprite.position.set(snap(position.x), snap(position.y - PROJECTILE_HEIGHT));
-      sprite.zIndex = position.y;
+      sprite.position.copyFrom(view.place(below(position), { x: 0, y: -HANDS }));
+      sprite.zIndex = view.depth(below(position)) - MIDDLE;
     }
     for (const [flight, { sprite }] of gone) {
       sprite.destroy();
@@ -339,15 +373,16 @@ export function createWorldScene(
   const alphaOf = (flight: Flight) => (foreign.has(flight) ? OTHERS_ALPHA : 1);
 
   function drawImpact({ flight, position, heading }: Impact) {
-    debris.splinter(position, heading, LOOKS[flight.shot.look].splinters, alphaOf(flight));
+    const { splinters } = LOOKS[flight.shot.look];
+    debris.splinter(below(position), HANDS, heading + view.angle(), splinters, alphaOf(flight));
   }
 
   /**
    * Whether a monster that is not there any more has died. Farther away it may only be out of
    * sight.
    */
-  function hasDied({ health, root }: Actor, player: Vector) {
-    return health && Math.hypot(root.x / TILE - player.x, root.y / TILE - player.y) < HEARING;
+  function hasDied({ health, at }: Actor, player: Vector) {
+    return health && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
   }
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
@@ -360,18 +395,25 @@ export function createWorldScene(
     else foreign.add(projectiles.add(shot, interpolation.secondsSince(tick)));
   }
 
-  /** The direction from the middle of the character to the mouse, both as drawn. */
+  /** The direction in the world from the hands of the character to the mouse, both as drawn. */
   function angleTo(aim: Aim, drawn: Vector) {
-    const { x, y } = middleOf(drawn);
-    const from = camera.toGlobal({ x: x * TILE, y: (y - PROJECTILE_HEIGHT) * TILE });
-    return Math.atan2(aim.y - from.y, aim.x - from.x);
+    const from = camera.toGlobal(view.place(drawn, { x: 0, y: -HANDS }));
+    return Math.atan2(aim.y - from.y, aim.x - from.x) - view.angle();
   }
 
-  /** The point on the ground under a character whose middle, as drawn, is under the mouse. */
+  /** The point on the ground under a character whose hands, as drawn, are under the mouse. */
   function spotAt(aim: Aim): Vector {
     const { x, y } = camera.toLocal(aim);
-    const feet = { x: x / TILE, y: y / TILE + PROJECTILE_HEIGHT };
-    return { x: feet.x, y: 2 * feet.y - middleOf(feet).y };
+    return view.pointAt({ x, y: y + HANDS * TILE });
+  }
+
+  /** From a direction on the screen to the one in the world that the server gets. */
+  function towards(direction: Vector) {
+    if (view.angle() === 0) return direction;
+    const { x, y } = view.toWorld(direction);
+    // As long as it can be, so that rounding it does not slow the player down.
+    const longest = Math.max(Math.abs(x), Math.abs(y));
+    return longest === 0 ? direction : sentDirection({ x: x / longest, y: y / longest });
   }
 
   return {
@@ -416,10 +458,17 @@ export function createWorldScene(
       const to = wellAt(map, location, position);
       return portals.nearest(position) ?? (to === null ? null : { to, isFull: false });
     },
+    /** How far the world is turned clockwise on the screen, in radians. */
+    angle: view.angle,
+    /** From a direction in the world to one on the screen. */
+    toScreen: view.toScreen,
+    /** Turns the camera back to where north is up. */
+    resetView: view.reset,
     /** Where the player is, or null before that is known. */
     position: () => prediction && prediction.position(),
     resize(width: number, height: number) {
-      scale = artScale(width, height);
+      const scale = artScale(width, height);
+      view.resize(scale);
       screen = { width: width / scale / TILE, height: height / scale / TILE };
       root.scale.set(scale);
       // The player stands in the middle of what the panel leaves free.
@@ -438,22 +487,26 @@ export function createWorldScene(
     /** The bag on the ground that the player stands by. */
     bag: () => prediction && drops.nearest(prediction.position()),
     /** Time in seconds. Calls `actions` for whatever the player does. */
-    update(time: number, { direction, aim, item }: Input, actions: Actions) {
+    update(time: number, { direction: wanted, rotation, aim, item }: Input, actions: Actions) {
       const seconds = time - lastTime;
       lastTime = time;
       if (!prediction) return;
 
+      const direction = towards(wanted);
       const position = prediction.update(seconds, direction, actions.step);
-      camera.position.set(-snap(position.x), -snap(position.y));
+      view.update(seconds, rotation, position);
+      const middle = view.place(position);
+      camera.position.set(-middle.x, -middle.y);
+      const origin = view.origin();
+      ground.position.set(origin.x, origin.y);
+      ground.rotation = view.angle();
       const others = interpolation.update(seconds).filter(({ id }) => id !== self);
       const visible = new Set([self, ...others.map(({ id }) => id)]);
       for (const [id, actor] of actors)
         if (!visible.has(id)) {
-          const { root, sprite } = actor;
-          if (hasDied(actor, position)) {
-            const feet = { x: root.x / TILE, y: root.y / TILE };
-            debris.shatter(sprite.texture, feet, sprite.scale.x < 0);
-          }
+          const { root, sprite, at, feet } = actor;
+          if (hasDied(actor, position))
+            debris.shatter(sprite.texture, at, feet, sprite.scale.x < 0);
           root.destroy({ children: true });
           actors.delete(id);
         }
@@ -491,7 +544,7 @@ export function createWorldScene(
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)
-          .map(({ id, x, y }) => ({ id, x: snap(x), y: snap(y) })),
+          .map(({ id, x, y }) => ({ id, ...view.place({ x, y }) })),
       );
       const flying = projectiles.update(seconds, [me, ...others], (impact) => {
         if (impact.target?.id === self) hitTime = time;
@@ -499,8 +552,8 @@ export function createWorldScene(
       });
       drawProjectiles(flying, time);
       debris.update(seconds);
-      drops.draw(snap);
-      portals.draw(snap, time);
+      drops.draw(view);
+      portals.draw(view, time);
       if (shakes()) {
         const offset = shakeOffset(time - hitTime);
         camera.position.x += offset.x;
@@ -508,7 +561,8 @@ export function createWorldScene(
       }
 
       tiles.update(position, screen, time);
-      decorations?.update?.(time);
+      decorations?.update(time);
+      night?.update(middle, screen.width * TILE, screen.height * TILE);
     },
   };
 }

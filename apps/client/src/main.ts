@@ -13,7 +13,7 @@ import { createWorldSounds } from './audio/worldSounds.js';
 import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
 import { createInventory } from './inventory.js';
-import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
+import { listenToAction, listenToHeld, listenToMovement, listenToRotation } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
@@ -46,7 +46,7 @@ try {
   const world = createWorldScene(atlas, () => settings.get().shake);
   const audio = createAudio();
   audio.setMusic('town');
-  const sounds = createWorldSounds(audio);
+  const sounds = createWorldSounds(audio, world.toScreen);
   const vitals = createVitals(
     (potion) => connection.drink(potion),
     (potion) => nameOf(settings.get().keys[`${potion}Potion`]),
@@ -132,6 +132,7 @@ try {
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
   };
   const direction = listenToMovement(() => settings.get().keys);
+  const rotation = listenToRotation(() => settings.get().keys);
   const isItemHeld = listenToHeld('item', () => settings.get().keys);
   const aim = listenToAim(app.canvas);
   app.stage.addChild(start.root, camp.root, world.root);
@@ -146,8 +147,8 @@ try {
     if (start.root.visible) start.update(lastTime / 1000);
     if (camp.root.visible) camp.update(lastTime / 1000);
     const input = isWindowOpen()
-      ? { direction: { x: 0, y: 0 }, aim: { ...aim(), held: false }, item: false }
-      : { direction: direction(), aim: aim(), item: isItemHeld() };
+      ? { direction: { x: 0, y: 0 }, rotation: 0, aim: { ...aim(), held: false }, item: false }
+      : { direction: direction(), rotation: rotation(), aim: aim(), item: isItemHeld() };
     world.update(lastTime / 1000, input, actions);
     // Walking away from the chest closes it.
     if (inventory.isChestOpen() && !world.atChest()) inventory.closeChest();
@@ -155,7 +156,7 @@ try {
     const now = interaction();
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
-    minimap.update(world.position());
+    minimap.update(world.position(), world.angle());
     place.update(world.position());
   });
 
@@ -239,6 +240,9 @@ try {
     listenToAction(`${potion}Potion`, keys, () => {
       if (!isWindowOpen()) connection.drink(potion);
     });
+  listenToAction('resetView', keys, () => {
+    if (!isWindowOpen()) world.resetView();
+  });
   listenToAction('teleport', keys, () => {
     if (!isWindowOpen()) connection.teleport();
   });

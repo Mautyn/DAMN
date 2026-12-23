@@ -31,7 +31,11 @@ const MUSIC: Record<Location, TrackName> = {
 };
 
 /** Finds out from the server's messages what there is to hear. */
-export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
+export function createWorldSounds(
+  audio: Pick<Audio, 'play' | 'setMusic'>,
+  /** From a direction in the world to one on the screen, which the camera may have turned. */
+  toScreen = (direction: Vector) => direction,
+) {
   let listener: Vector = { x: 0, y: 0 };
   let known = new Map<number, EntityState>();
   let effects = new Set<number>();
@@ -51,10 +55,13 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let potions: [number, number] | null = null;
 
   const distanceTo = ({ x, y }: Vector) => Math.hypot(x - listener.x, y - listener.y);
-  const placementOf = (at: Vector): Placement => ({
-    volume: 1 - distanceTo(at) / HEARING,
-    pan: Math.max(-1, Math.min(1, (at.x - listener.x) / HEARING)) * MAX_PAN,
-  });
+  const placementOf = (at: Vector): Placement => {
+    const { x } = toScreen({ x: at.x - listener.x, y: at.y - listener.y });
+    return {
+      volume: 1 - distanceTo(at) / HEARING,
+      pan: Math.max(-1, Math.min(1, x / HEARING)) * MAX_PAN,
+    };
+  };
 
   /** The gate of an arena is shut for as long as the boss fights. */
   const playMusic = () => {

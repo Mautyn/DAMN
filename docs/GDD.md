@@ -24,15 +24,18 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Action | Default |
 |---|---|
 | Move | WASD |
+| Turn the camera | Q and E, held; Z turns it back to north |
 | Aim and shoot | mouse, left button held |
 | Class item | space |
 | Drink a health potion | F |
 | Drink a mana potion | V |
 | Teleport to town | R |
-| Interact (portal, storage, loot) | E |
+| Interact (portal, storage, loot) | G |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
+
+The camera turns around the player as far as they like, a full turn in two seconds ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
 Keys can be changed in the settings, and Escape opens them. A mobile version is outside the first release ⚑.
 

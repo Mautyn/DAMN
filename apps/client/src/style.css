@@ -324,14 +324,17 @@ dialog.window.ranking {
   color: var(--text-worse);
 }
 
+/* Lower than elsewhere, so that all keys fit on the smallest screen. */
 .settings .option > button {
   min-width: calc(44 * var(--px));
+  height: calc(13 * var(--px));
+  line-height: calc(7 * var(--px));
 }
 
 .settings .pairs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: calc(2 * var(--px)) calc(8 * var(--px));
+  gap: var(--px) calc(8 * var(--px));
 }
 
 /* Two columns of long names. */
@@ -339,7 +342,7 @@ dialog.window.settings {
   width: calc(284 * var(--px));
 }
 
-/* Closer together, so that all keys fit on the smallest screen. */
+/* Closer together for the same reason. */
 .settings.window[open] {
   gap: calc(2 * var(--px));
 }

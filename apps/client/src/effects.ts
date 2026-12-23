@@ -2,7 +2,7 @@ import { CLASS_ITEMS, WAVE, type ClassId, type EffectState, type Vector } from '
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { particlesOf } from './effectParticles.js';
-import { TILE } from './tileLayer.js';
+import { TILE, type View } from './view.js';
 
 type Colour = readonly [number, number, number];
 
@@ -60,8 +60,7 @@ export function createEffects(
   frames: (name: AnimationName) => Texture[],
   /** Below everything that stands or flies, so that no effect ever covers a threat. */
   marks: Container,
-  /** From tiles to pixels. */
-  snap: (tiles: number) => number,
+  view: View,
 ) {
   const shown = new Map<
     number,
@@ -110,7 +109,7 @@ export function createEffects(
       const texture = areas.get(key) ?? createArea((WAVE.radius * step) / RING.steps, RING.edge);
       areas.set(key, texture);
       sprite.texture = texture;
-      sprite.position.set(snap(at.x), snap(at.y));
+      sprite.position.copyFrom(view.place(at));
     }
   }
 
@@ -164,7 +163,7 @@ export function createEffects(
           const texture = areaOf(state.class, effect.age);
           area.visible = !!middle && !!texture;
           if (texture) area.texture = texture;
-          if (middle) area.position.set(snap(middle.x), snap(middle.y));
+          if (middle) area.position.copyFrom(view.place(middle));
         }
         const wanted = middle ? particlesOf(state.class, effect.age, state.id) : [];
         while (particles.length < wanted.length) {
@@ -178,10 +177,8 @@ export function createEffects(
           if (!particle || !middle) return;
           const list = frames(particle.name);
           sprite.texture = list[particle.frame % list.length] as Texture;
-          sprite.position.set(
-            snap(middle.x + particle.x),
-            snap(middle.y + particle.y - particle.height),
-          );
+          const foot = { x: middle.x + particle.x, y: middle.y + particle.y };
+          sprite.position.copyFrom(view.place(foot, { x: 0, y: -particle.height }));
         });
       }
     },
