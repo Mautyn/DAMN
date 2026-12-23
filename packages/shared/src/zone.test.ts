@@ -23,30 +23,36 @@ test('neighbouring zones share levels and monsters', () => {
   ZONES.slice(1).forEach((zone, i) => {
     const before = ZONES[i] ?? zone;
     expect(levelsIn(zone).min).toBeLessThan(levelsIn(before).max);
-    expect(neighboursOf(zone)).toEqual(expect.arrayContaining([...before.monsters]));
+    // Nobody visits the mighty.
+    if (zone.mighty.length > 0) expect(neighboursOf(zone)).toEqual([]);
+    else expect(neighboursOf(zone)).toEqual(expect.arrayContaining([...before.monsters]));
     expect(neighboursOf(before)).toEqual(expect.arrayContaining([...zone.monsters]));
   });
 });
 
 test.each(ZONES.map((zone, i) => ({ ...zone, end: ZONES[i + 1]?.from ?? 800 })))(
-  '$name has its levels, its elite and its group',
+  '$name has its levels, its elite and either a group or mighty monsters',
   (zone) => {
-    const { from, end, monsters, elite, group } = zone;
+    const { from, end, monsters, elite, group, mighty } = zone;
     expect(monsterLevelsAt(from).min).toBe(levelsIn(zone).min);
     expect(monsterLevelsAt(end - 0.1).max).toBe(levelsIn(zone).max);
     expect(MONSTERS[elite].rank).toBe('elite');
-    expect(MONSTERS[group.leader].rank).toBe('leader');
-    expect(MONSTERS[group.minion].rank).toBe('minion');
+    expect(mighty.length > 0).toBe(group === null);
+    if (group) {
+      expect(MONSTERS[group.leader].rank).toBe('leader');
+      expect(MONSTERS[group.minion].rank).toBe('minion');
+    }
+    for (const kind of mighty) expect(MONSTERS[kind].rank).toBe('mighty');
     for (const kind of monsters) expect(MONSTERS[kind].rank).toBe('regular');
   },
 );
 
 test('every monster is at home in exactly one zone', () => {
-  const kinds = ZONES.flatMap(({ monsters, elite, group }) => [
+  const kinds = ZONES.flatMap(({ monsters, elite, group, mighty }) => [
     ...monsters,
     elite,
-    group.leader,
-    group.minion,
+    ...(group ? [group.leader, group.minion] : []),
+    ...mighty,
   ]);
   // Minibosses live only in lairs and bosses in dungeons, some with helpers of their own.
   const others = Object.entries(MONSTERS).filter(

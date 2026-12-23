@@ -8,6 +8,7 @@ import type { MonsterRank } from './monster.js';
 const POINT_SHARES: Record<MonsterRank, number> = {
   regular: 1,
   leader: 3,
+  mighty: 2,
   minion: 0.4,
   elite: 5,
   miniboss: 10,

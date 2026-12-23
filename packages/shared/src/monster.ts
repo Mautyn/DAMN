@@ -26,9 +26,10 @@ export const CHARGE_WIDTH = 1.4;
 
 /**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
- * a group, and a miniboss lives in a lair.
+ * a group, a miniboss lives in a lair, and a mighty monster walks alone in the hardest zone.
  */
-export type MonsterRank = 'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion';
+export type MonsterRank =
+  'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty';
 
 /** Another way of fighting, for a monster that is hurt. */
 export interface Phase {
@@ -84,7 +85,7 @@ export interface Species {
   set?: SetId;
   /** How close to its middle a projectile has to pass. `HIT_RADIUS` unless it is big. */
   radius?: number;
-  /** The designed HP, before `monsterHp` scales it with the level and softens the early ones. */
+  /** The designed HP, before `monsterHp` scales it with the level and the rank. */
   hp: number;
   /** Tiles per second. */
   speed: number;
@@ -125,6 +126,7 @@ const MINIBOSS = {
   leash: 13,
 } as const;
 const LEADER = { ...DEFAULTS, rank: 'leader', detection: 9 } as const;
+const MIGHTY = { ...DEFAULTS, rank: 'mighty', detection: 9 } as const;
 const MINION = { ...DEFAULTS, rank: 'minion' } as const;
 
 /** Sees its whole arena, so nobody there is safe from it. */
@@ -342,7 +344,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Throws branches in wide fans. */
   [Kind.leshy]: {
     ...DEFAULTS,
-    hp: 110,
+    hp: 90,
     speed: 3.8,
     distance: 5,
     pattern: [
@@ -392,7 +394,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
   /** Tough, slow and spits widely. */
   [Kind.toad]: {
     ...DEFAULTS,
-    hp: 120,
+    hp: 95,
     speed: 3,
     distance: 3,
     pattern: [fan(4, 0.4, { ...BUBBLE, range: 6, pause: 1.7 })],
@@ -590,10 +592,12 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     distance: 3,
     pattern: [ring(4, { ...SPARK, range: 6, damage: 7, pause: 1.8 })],
   },
-  /** Charges like the lesser ones, but takes up the whole path. */
+
+  // Mighty monsters of the Blacklands
+  /** Charges like the small ones, but takes up the whole path. */
   [Kind['great-bies']]: {
-    ...LEADER,
-    hp: 260,
+    ...MIGHTY,
+    hp: 150,
     speed: 4.8,
     distance: 3,
     pattern: [
@@ -602,13 +606,30 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       ring(12, { look: Look.spark, motion: Motion.heave, damage: 12 }),
     ],
   },
-  [Kind['lesser-bies']]: {
-    ...MINION,
-    hp: 40,
-    speed: 5,
-    distance: 2,
-    pattern: [{ ...DROPLET, ...HORN, speed: 8, range: 5, damage: 7, pause: 1.2 }],
+  /** Three quick needles, again a little later, and a scream all around. */
+  [Kind['great-mora']]: {
+    ...MIGHTY,
+    hp: 115,
+    distance: 6,
+    pattern: [
+      fan(3, 0.3, { ...NEEDLE, pause: 0.5 }),
+      fan(3, 0.3, { ...NEEDLE, pause: 1.4 }),
+      ring(10, { look: Look.needle, motion: Motion.swirl, range: 8, pause: 1.8 }),
+    ],
   },
+  /** Wide fans that wave, the second through the gaps of the first, and then eyes all around. */
+  [Kind['great-likho']]: {
+    ...MIGHTY,
+    hp: 135,
+    speed: 4.4,
+    distance: 5,
+    pattern: [
+      fan(7, 0.25, { ...EYE, damage: 10, pause: 1.3 }),
+      fan(6, 0.25, { ...EYE, damage: 10, pause: 1.5 }),
+      ring(12, { ...EYE, damage: 10, pause: 1.8 }),
+    ],
+  },
+
   // Minibosses, one for the lairs of each zone
   /** Crosses that turn by half a step, so the way out is always the same. */
   [Kind.upir]: {

@@ -87,7 +87,8 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.thorns],
     thicketShare: 0.4,
     thickets: 0.2,
-    roominess: 110,
+    // As far apart as `SOLITUDE` puts them.
+    roominess: 256,
   },
 };
 
@@ -109,6 +110,11 @@ const GROUP_RADIUS = 2.2;
 const NOVICE = 40;
 /** At most one monster or group lives in each square of this many tiles, so that they do not crowd. */
 const TERRITORY = 8;
+/**
+ * Mighty monsters live only in every such row and column of these squares, so that whoever fights
+ * one does not wake up the next.
+ */
+const SOLITUDE = 2;
 
 /** Tiles from the starting point to the middle of a tile. */
 const distanceOf = (x: number, y: number) =>
@@ -241,12 +247,16 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const y = top + Math.floor(random() * TERRITORY);
       const distance = distanceOf(x, y);
       const zone = zoneAt(distance);
-      const { name, monsters, elite, group } = zone;
+      const { name, monsters, elite, group, mighty } = zone;
       const neighbours = neighboursOf(zone);
       const { min, max } = monsterLevelsAt(distance);
       // All drawn before anything is skipped, so that a lair changes only the place it stands on.
-      const isEmpty = random() > TERRITORY ** 2 / LANDSCAPES[name].roominess;
-      const regular = monsters[Math.floor(random() * monsters.length)] as MonsterKind;
+      const isAlone = mighty.length > 0;
+      const isCrowded = isAlone && [left, top].some((at) => (at / TERRITORY) % SOLITUDE !== 0);
+      const ground = (TERRITORY * (isAlone ? SOLITUDE : 1)) ** 2;
+      const isEmpty = random() > ground / LANDSCAPES[name].roominess || isCrowded;
+      const residents: readonly MonsterKind[] = isAlone ? mighty : monsters;
+      const regular = residents[Math.floor(random() * residents.length)] as MonsterKind;
       const isElite = random() < ELITE_SHARE && distance >= NOVICE;
       const isVisitor = randomKind() < VISITOR_SHARE && distance >= NOVICE;
       const visitor = neighbours[Math.floor(randomKind() * neighbours.length)] ?? regular;
@@ -261,7 +271,7 @@ export function populate(map: TileMap, seed: number, lairs: readonly Lair[] = []
       const kind = isElite ? elite : isVisitor ? visitor : regular;
       // Its body is in the middle of the tile.
       const home = { x: x + 0.5, y: y + 0.7, kind, level };
-      if (!isElite && distance >= NOVICE && randomGroup() < group.share) {
+      if (group && !isElite && distance >= NOVICE && randomGroup() < group.share) {
         const leader = { ...home, kind: group.leader, group: groups + 1 };
         const minions = minionsOf(leader, group.minion, map, randomGroup);
         if (minions.length >= MINIONS.min) {

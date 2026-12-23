@@ -12,6 +12,7 @@ import {
   rewardShare,
   xpToNext,
 } from './formulas.js';
+import type { MonsterRank } from './monster.js';
 import { MAX_LEVEL } from './stats.js';
 
 test('the damage of a player grows with the weapon, its tier and attack', () => {
@@ -52,6 +53,16 @@ test('monsters get their full HP only far away, but a boss has it on every level
   expect(share(39)).toBeLessThan(1);
   expect(share(40)).toBe(1);
   expect(share(MAX_LEVEL)).toBe(1);
+});
+
+test('elites, leaders and minibosses have less than their designed HP on every level', () => {
+  for (const level of [1, 20, MAX_LEVEL]) {
+    const share = (rank: MonsterRank) => monsterHp(1e6, level, rank) / monsterHp(1e6, level);
+    expect(share('elite')).toBeCloseTo(0.6);
+    expect(share('leader')).toBeCloseTo(0.6);
+    expect(share('miniboss')).toBeCloseTo(0.75);
+    expect(share('mighty')).toBe(1);
+  }
 });
 
 test('a monster more than 5 levels below gives less and less, but at least 10%', () => {
