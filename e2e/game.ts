@@ -63,3 +63,36 @@ export async function enter(page: Page, seen: ReturnType<typeof watch>, characte
   // The test hears of the world before a slow page does, which ignores the keys until then.
   await expect(page.locator('.side-panel')).toBeVisible();
 }
+
+/** Holds a key until the condition holds. On a slow page the player goes on for a while after that. */
+export async function walk(page: Page, key: string, until: () => Promise<boolean> | boolean) {
+  await page.keyboard.down(key);
+  await expect.poll(until, { intervals: [20] }).toBe(true);
+  await page.keyboard.up(key);
+}
+
+/**
+ * Walks along one axis of the world until the player stands still within `near` tiles of a place. A
+ * slow page lets go of a key late, even by several tiles, so whoever goes too far comes back.
+ */
+export async function walkTo(
+  page: Page,
+  seen: ReturnType<typeof watch>,
+  axis: 'x' | 'y',
+  target: number,
+  near = 0.6,
+) {
+  const at = () => seen.players.find(({ id }) => id === seen.self)?.[axis] ?? NaN;
+  const [back, forth] = axis === 'x' ? ['KeyA', 'KeyD'] : ['KeyW', 'KeyS'];
+  await expect(async () => {
+    const before = at();
+    await page.waitForTimeout(500);
+    const now = at();
+    expect(now).toBe(before);
+    const away = target - now;
+    // A bit less than it takes at about 6 tiles per second.
+    if (Math.abs(away) > near)
+      await page.keyboard.press(away > 0 ? forth : back, { delay: Math.abs(away) * 130 });
+    expect(Math.abs(away)).toBeLessThanOrEqual(near);
+  }).toPass({ intervals: [100], timeout: 40_000 });
+}

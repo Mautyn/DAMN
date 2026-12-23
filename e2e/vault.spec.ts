@@ -1,14 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Location } from '../packages/shared/src/location.js';
 import { signInToPlay } from './account.js';
-import { enter, watch } from './game.js';
-
-/** Holds a key until the condition holds. */
-async function walk(page: Page, key: string, until: () => Promise<boolean> | boolean) {
-  await page.keyboard.down(key);
-  await expect.poll(until, { intervals: [20] }).toBe(true);
-  await page.keyboard.up(key);
-}
+import { enter, walk, walkTo, watch } from './game.js';
 
 for (const [width, height] of [
   [1280, 720],
@@ -26,7 +19,6 @@ for (const [width, height] of [
     expect(second.status()).toBe(201);
     await page.goto('/');
 
-    const me = () => seen.players.find(({ id }) => id === seen.self);
     const item = page.getByRole('article');
     const chest = page.getByRole('region', { name: 'Chest' });
     const backpack = page.getByRole('group', { name: 'Backpack' });
@@ -36,8 +28,8 @@ for (const [width, height] of [
     /** From the start of the town through the door of the vault and up to the chest. */
     async function openChest() {
       // Between the well and the lamps, above the stalls.
-      await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
-      await walk(page, 'KeyA', () => (me()?.x ?? Infinity) < 18.5);
+      await walkTo(page, seen, 'y', 17.3);
+      await walkTo(page, seen, 'x', 17.5, 1.2);
       await walk(page, 'KeyW', seenText('G: Vault'));
       await page.keyboard.press('KeyG');
       await expect.poll(() => seen.location).toBe(Location.vault);

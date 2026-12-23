@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signInToPlay } from './account.js';
-import { enter, watch } from './game.js';
+import { enter, walkTo, watch } from './game.js';
 
 for (const [width, height] of [
   [1280, 720],
@@ -57,14 +57,14 @@ for (const [width, height] of [
     await expect(bag.getByRole('button', pickaxe)).toBeVisible();
     await page.screenshot({ path: info.outputPath('drop.png') });
 
+    const bagY = seen.players.find(({ id }) => id === seen.self)?.y ?? NaN;
     // Too far to reach it, and back. Down, because a lamp may stand in the way on the sides.
     await page.keyboard.down('KeyS');
     await expect(prompt).toBeHidden();
     await expect(bag).toBeHidden();
     await page.keyboard.up('KeyS');
-    await page.keyboard.down('KeyW');
+    await walkTo(page, seen, 'y', bagY, 0.5);
     await expect(prompt).toBeVisible();
-    await page.keyboard.up('KeyW');
     await page.keyboard.press('KeyG');
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Equip' }).click();

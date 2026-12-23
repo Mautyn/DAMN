@@ -1,4 +1,4 @@
-import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expect, test, type WebSocketRoute } from '@playwright/test';
 import { Location } from '../packages/shared/src/location.js';
 import {
   decodeClientMessage,
@@ -7,14 +7,10 @@ import {
 } from '../packages/shared/src/protocol.js';
 import { questOf } from '../packages/shared/src/quest.js';
 import { signInToPlay } from './account.js';
-import { enter, watch } from './game.js';
+import { enter, walk, walkTo, watch } from './game.js';
 
-/** Holds a key until the condition holds. */
-async function walk(page: Page, key: string, until: () => Promise<boolean> | boolean) {
-  await page.keyboard.down(key);
-  await expect.poll(until, { intervals: [20] }).toBe(true);
-  await page.keyboard.up(key);
-}
+/** How far down the door of the hall is, whose prompt appears up to a tile above and below. */
+const DOOR_Y = 5.7;
 
 for (const [width, height] of [
   [1280, 720],
@@ -55,8 +51,8 @@ for (const [width, height] of [
 
     // Between the well and the lamps, above the stalls and past the vault. Its side then leads up to
     // the door, wherever exactly the player has stopped.
-    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
-    await walk(page, 'KeyA', () => (me()?.x ?? Infinity) < 14.2);
+    await walkTo(page, seen, 'y', 17.3);
+    await walkTo(page, seen, 'x', 13.6);
     await page.keyboard.down('KeyD');
     await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 16);
     await page.keyboard.up('KeyD');
@@ -88,7 +84,7 @@ for (const [width, height] of [
     await expect(page.getByText('Mission done:')).toBeVisible();
 
     // The door leads back to town.
-    await walk(page, 'KeyS', () => (me()?.y ?? 0) > 6);
+    await walkTo(page, seen, 'y', DOOR_Y, 0.4);
     await walk(page, 'KeyA', seenText('G: Wellrim'));
     await page.keyboard.press('KeyG');
     await expect.poll(() => seen.location).toBe(Location.town);
