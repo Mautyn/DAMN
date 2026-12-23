@@ -11,7 +11,7 @@ import {
   type Item,
   type MonsterKind,
   type Vector,
-  type Zone,
+  type Group,
 } from '@damn/shared';
 import { playerStats } from '../../../apps/server/src/combat.js';
 import { endEffects } from '../../../apps/server/src/effects.js';
@@ -143,7 +143,7 @@ const GROUP_RADIUS = 1.9;
 /** Fights a leader and as many of its minions as follow it on average. */
 export function fightGroup(
   player: Player,
-  { leader, minion }: Zone['group'],
+  { leader, minion }: Group,
   level: number,
   rules?: Rules,
 ) {

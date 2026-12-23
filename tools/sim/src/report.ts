@@ -31,7 +31,7 @@ export interface ClassReport {
   onPaper: OnPaper[];
   /** Against the regular monsters of every level. */
   duels: (Duel & { monster: string })[];
-  /** Alone against the elite in the middle of each zone. */
+  /** Alone against the elite in the middle of each zone, and the mighty on its highest level. */
   elites: (Duel & { monster: string })[];
   /** Alone against the group of each zone, on the highest level of the zone. */
   groups: (Battle & { monster: string })[];
@@ -82,11 +82,18 @@ export function reportOn(classId: ClassId): ClassReport {
     duels: LEVELS.flatMap((level) =>
       regularsOn(level).map((kind) => named(duel(classId, kind, level))),
     ),
-    elites: ZONES.map((zone) => named(duel(classId, zone.elite, typicalLevel(levelsIn(zone))))),
-    groups: ZONES.map((zone) => ({
-      ...againstGroup(classId, zone, levelsIn(zone).max),
-      monster: nameOf(zone.group.leader),
-    })),
+    elites: ZONES.flatMap((zone) => [
+      named(duel(classId, zone.elite, typicalLevel(levelsIn(zone)))),
+      ...zone.mighty.map((kind) => named(duel(classId, kind, levelsIn(zone).max))),
+    ]),
+    groups: ZONES.flatMap((zone) =>
+      zone.group
+        ? {
+            ...againstGroup(classId, zone.group, levelsIn(zone).max),
+            monster: nameOf(zone.group.leader),
+          }
+        : [],
+    ),
     lairs: ZONES.map(({ name }) => ({ ...againstLair(classId, name), monster: name })),
     bosses: DUNGEON_LOCATIONS.map((location) => ({
       ...againstBoss([classId], location),
@@ -171,7 +178,7 @@ export function render(reports: ClassReport[], party: PartyReport, warnings: str
     }),
     '## Strong monsters, alone',
     'Seconds of a won fight / HP lost / fights won. Potions and healing can make the HP lost more than 100%.',
-    'Elites, without potions:',
+    'Elites and mighty monsters, without potions:',
     battles('elites'),
     'Groups, without potions, on the highest level of each zone:',
     battles('groups'),

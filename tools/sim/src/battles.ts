@@ -4,7 +4,7 @@ import {
   newProgress,
   type ClassId,
   type DungeonLocation,
-  type Zone,
+  type Group,
   type ZoneName,
 } from '@damn/shared';
 import { heal, playerStats } from '../../../apps/server/src/combat.js';
@@ -63,13 +63,8 @@ function repeat(level: number, seed: number, fights: number, run: (i: number) =>
   };
 }
 
-/** Alone against the group of this zone, without potions. */
-export const againstGroup = (
-  classId: ClassId,
-  { group }: Pick<Zone, 'group'>,
-  level: number,
-  fights = FIGHTS,
-) =>
+/** Alone against a group, without potions. */
+export const againstGroup = (classId: ClassId, group: Group, level: number, fights = FIGHTS) =>
   repeat(level, 100 * level, fights, () => {
     const player = prepare(classId, level);
     const { hp } = playerStats(player);
