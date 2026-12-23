@@ -151,7 +151,7 @@ export interface EntityState {
   class?: ClassId;
 }
 
-/** An item on the ground that only this player sees. */
+/** An item on the ground that only this player sees. Those on the same spot share a bag. */
 export interface DropState extends Vector {
   id: number;
   /** The ID in `ITEMS`, or that of a potion. */

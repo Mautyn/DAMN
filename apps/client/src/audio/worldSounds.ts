@@ -7,6 +7,7 @@ import {
   type EntityState,
   type Vector,
 } from '@damn/shared';
+import { bagsOf } from '../bags.js';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
@@ -18,6 +19,8 @@ import type { TrackName } from './music.js';
  */
 export const HEARING = 13;
 const MAX_PAN = 0.7;
+/** Loot is never quieter than this, however far away its monster died. */
+const MIN_LOOT_VOLUME = 0.6;
 const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
@@ -38,6 +41,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let map = new TileMap(0, 0);
   /** Unknown until the first snapshot. */
   let level = Infinity;
+  /** The IDs of what lies on the ground for the player. Unknown until the first list. */
+  let drops: Set<number> | null = null;
   /** How many items the player carries. Unknown until the first list. */
   let items = Infinity;
   /** How many potions of each kind the player carries. Unknown until the first snapshot. */
@@ -61,6 +66,7 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           known = new Map();
           effects = new Set();
           chests = [];
+          drops = null;
           level = Infinity;
           potions = null;
           if (location !== null && location !== message.location) audio.play('travel');
@@ -79,6 +85,17 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
           return;
+        case 'drops': {
+          const before = drops;
+          drops = new Set(message.drops.map(({ id }) => id));
+          // Those that already lay there before a lost connection are not news.
+          if (!before) return;
+          for (const { at, rarity } of bagsOf(message.drops.filter(({ id }) => !before.has(id)))) {
+            const { volume, pan } = placementOf(at);
+            audio.play(`bag-${rarity}`, { volume: Math.max(MIN_LOOT_VOLUME, volume), pan });
+          }
+          return;
+        }
         case 'chests': {
           // Those that were open before the player came are not news.
           const isNew = ({ x, y }: Vector) => !chests.some((old) => old.x === x && old.y === y);

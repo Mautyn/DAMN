@@ -66,6 +66,14 @@ describe('effects', () => {
     expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.01);
   });
 
+  it('rings longer for rarer bags', () => {
+    const lengths = (['basic', 'rare', 'collector'] as const).map(
+      (rarity) => renderEffect(`bag-${rarity}`).length,
+    );
+    expect(lengths).toEqual(lengths.toSorted((a, b) => a - b));
+    expect(new Set(lengths).size).toBe(3);
+  });
+
   it('leaves out effects that a large fight has too many of', () => {
     const allows = createLimiter();
     let started = 0;
@@ -258,6 +266,20 @@ describe('world sounds', () => {
     expect(items(0, 4)).toEqual(['loot']);
     expect(items(0, 5)).toEqual([]);
     expect(items(0)).toEqual([]);
+  });
+
+  it('hears what falls on the ground by its rarity, but not what already lay there', () => {
+    const { receive, heard, enter } = start();
+    const drops = (...items: [id: number, x: number, item: string][]) =>
+      receive({ t: 'drops', drops: items.map(([id, x, item]) => ({ id, x, y: 0, item })) });
+    expect(drops([1, 0, 'ring-0'])).toEqual([]);
+    // One bag sounds once, like the rarest item in it, and is heard from far away.
+    expect(drops([1, 0, 'ring-0'], [2, 12, 'bow-6'], [3, 12, 'rare-bow-6'])).toEqual(['bag-rare']);
+    expect(heard[0]?.placement?.volume).toBe(0.6);
+    expect(drops([2, 12, 'bow-6'], [3, 12, 'rare-bow-6'])).toEqual([]);
+    expect(drops([4, 1, 'ring-0'], [5, 0, 'potion-health'])).toEqual(['bag-basic']);
+    enter(Location.town);
+    expect(drops([6, 0, 'ring-0'])).toEqual([]);
   });
 
   it('hears a class item once, when it is used', () => {

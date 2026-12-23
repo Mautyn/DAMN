@@ -308,9 +308,10 @@ test('everyone who hurt a monster gets their own loot, and nobody else does', ()
   ]);
   expect(loot(archer)).toEqual(['bow-6', 'sword-6', 'rare-bow-6', 'rare-sword-6', 'potion-health']);
   expect(loot(watcher)).toEqual([]);
-  expect(mage.drops[0]).toMatchObject({ x: monster.x, y: monster.y });
-  // Each lies on its own spot, or the first one would keep the others from being picked up.
-  expect(new Set(mage.drops.map(({ x }) => x)).size).toBe(mage.drops.length);
+  // All items share a bag, and the potion lies next to it.
+  const { x, y } = monster;
+  expect(mage.drops.slice(0, 4).map((drop) => [drop.x, drop.y])).toEqual(Array(4).fill([x, y]));
+  expect(mage.drops[4]).toMatchObject({ x: x - 0.6, y });
   run(121 * TICKS_PER_SECOND);
   expect(loot(mage)).toEqual([]);
 });

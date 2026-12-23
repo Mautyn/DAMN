@@ -474,13 +474,13 @@ Chances apply to each player separately.
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
 - **Kind:** each of the four slots is equally likely. A weapon or a class item suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
-- **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The label of an item on the ground names its class if it is not the player’s own.
+- **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The description of an item names its class if it is not the player’s own.
 - **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
 - **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - A new character starts with a weapon and a class item of tier 0. An empty slot works like tier 0 without any bonus.
-- **On the ground** an item is a sack, brown for basic and blue for rare. It lies there for 2 minutes, disappears when its owner leaves the location, and there are at most 20 per player. Picking one up takes the interact key within 1.5 tiles and a free slot in the backpack. A dropped item can be picked up again by the same player only.
+- **On the ground** items lie in a bag. Everything one monster or one chest leaves is in the same bag, and so are items dropped on the same spot; only potions lie next to it. The bag looks like the rarest item inside: brown for basic, blue for rare and golden for a part of a set. It falls with a sound of its own rarity: a dull thud, a short chime or a long ringing ⚑. No names are shown on the ground. Within 1.5 tiles of a bag its items appear in the panel, below the backpack. The interact key takes the chosen one, or else the first, and needs a free slot in the backpack. Items lie there for 2 minutes, disappear when their owner leaves the location, and there are at most 20 per player. A dropped item can be picked up again by the same player only.
 
 ### Models ⚑
 
@@ -627,7 +627,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). They lie on the ground in a golden sack.
+- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
@@ -707,10 +707,10 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack and luck. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, backpack and luck. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
 - **Item description** opens next to the panel. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. From a bag it goes to a free slot of the backpack.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to the well with the fight. The screens after it have a darker background without them.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
