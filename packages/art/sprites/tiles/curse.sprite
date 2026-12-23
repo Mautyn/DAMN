@@ -1,56 +1,57 @@
-# Darkness that hurts whoever stands in it. Brighter than the light that warns of it.
+# Darkness that hurts whoever stands in it: bright runes on dark slabs, so that it differs from
+# any purple floor and from the light that warns of it.
 size 16 16
 
 frame base-0
-ssssssssssssssss
-ssssssssssssssss
-srrrrrssssssssss
-srrrrrssssssssss
-srrttrssssssssss
-srrttrssssssssss
-srrrrrssssssssss
-ssssssssssssssss
-ssssssssssssssss
-sssssssssrrrrrss
-sssssssssrrrrrss
-sssssssssrrttrss
-sssssssssrrttrss
-sssssssssrrrrrss
-ssssssssssssssss
-ssssssssssssssss
+rrrrrrrrrrrrrrrr
+rsssssssssssssss
+rsssttssssssssss
+rsstsstsssssssss
+rstrrrrtssssssss
+rstrrrrtssssssss
+rsstsstsssssssss
+rsssttssssssssss
+rsssssssssssssss
+rssssssssssttsss
+rssssssssstsstss
+rsssssssstrrrrts
+rsssssssstrrrrts
+rssssssssstsstss
+rssssssssssttsss
+rsssssssssssssss
 
 frame base-1
-ssssssssssssssss
-ssssssssrrrrrsss
-ssssssssrrrrrsss
-ssssssssrrttrsss
-ssssssssrrttrsss
-ssssssssrrrrrsss
-ssssssssssssssss
-ssssssssssssssss
-ssssssssssssssss
-ssrrrrrsssssssss
-ssrrrrrsssssssss
-ssrrttrsssssssss
-ssrrttrsssssssss
-ssrrrrrsssssssss
-ssssssssssssssss
-ssssssssssssssss
+rrrrrrrrrrrrrrrr
+rsssssssssssssss
+rssssssssssttsss
+rssssssssstsstss
+rsssssssstrrrrts
+rsssssssstrrrrts
+rssssssssstsstss
+rssssssssssttsss
+rsssssssssssssss
+rsssttssssssssss
+rsstsstsssssssss
+rstrrrrtssssssss
+rstrrrrtssssssss
+rsstsstsssssssss
+rsssttssssssssss
+rsssssssssssssss
 
 frame base-2
-ssssssssssssssss
-ssssssssssssssss
-ssssssssssssssss
-ssssssssssssssss
-ssssssssssssssss
-ssssrrrrrsssssss
-ssssrrrrrsssssss
-ssssrrttrsssssss
-ssssrrttrsssssss
-ssssrrrrrsssssss
-ssssssssssssssss
-ssssssssssrrrrrs
-ssssssssssrrrrrs
-ssssssssssrrttrs
-ssssssssssrrttrs
-ssssssssssrrrrrs
+rrrrrrrrrrrrrrrr
+rsssssssssssssss
+rssssssttsssssss
+rssssstsstssssss
+rsssstrrrrtsssss
+rsssstrrrrtsssss
+rssssstsstssssss
+rssssssttsssssss
+rsssssssssssssss
+rsssssssttssssss
+rsssssstsstsssss
+rssssstrrrrtssss
+rssssstrrrrtssss
+rsssssstsstsssss
+rsssssssttssssss
+rsssssssssssssss

@@ -725,7 +725,7 @@ Rules of every fight with a boss, all ⚑:
 Each phase of a boss after the first begins with a rite: for a while nobody can hurt the boss, and all that matters is to survive. The data is in `packages/shared/src/rites.ts`.
 
 1. **Ward.** The boss rushes to the middle of its arena and turns dark, blocks circle it, a bell rings and its HP bar turns grey. The name of the rite and the time left are above it. Whatever hits it says "Immune". Nothing attacks for the first 1.4 s.
-2. **Rite.** 7–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
+2. **Rite.** 5.5–12.5 s of attacks, longer on stronger bosses. They come in the same order every time, so a player can learn them. The water, the wells and the helpers of the phase wait.
 3. **Spent.** For 4 s, or 6 s in the case of the Bies of the Well, the boss does nothing and takes 50% more damage. Then the phase begins.
 
 No hit takes a boss below the HP where its next phase begins, so not even the strongest players skip a rite. A boss that heals does not repeat one.

@@ -49,6 +49,8 @@ export const BEGINNER: Skill = {
 const FORESIGHT = 0.6;
 /** It does not lure the monster farther than this from its home, or the monster would turn back. */
 const ARENA = 12;
+/** How far it stays from a boss during a rite, in tiles. */
+const AWAY = 5.5;
 /** How much farther away the strong ones of a group may seem, in tiles, so that the weak die first. */
 const WEAK_FIRST = 4;
 
@@ -211,7 +213,9 @@ export class Bot {
     const { player, monster } = this;
     const { map } = this.instance;
     const speed = speedOf(player);
-    const wanted = player.weapon.range * this.skill.distance;
+    const usual = player.weapon.range * this.skill.distance;
+    // Next to a boss that nobody can hurt there is nothing to do but to get hit.
+    const wanted = monster.stance === 'warded' ? Math.max(usual, AWAY) : usual;
     // Shooting where the monster is now would miss one that backs away.
     const target = this.meetingPoint(FORESIGHT / 2);
     // Behind a wall there is nothing to shoot at, so it walks around it.
