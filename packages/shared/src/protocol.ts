@@ -8,6 +8,7 @@ import type { Vector } from './movement.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
 import type { Look, Motion, Shot } from './projectile.js';
+import { FEATS, type Feat } from './classItem.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
 import type { QuestState } from './quest.js';
 import type { PortalState } from './travel.js';
@@ -19,7 +20,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -44,7 +45,7 @@ const DROP_BYTES = 8;
 const EFFECT_BYTES = 14;
 const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
-const STATUS_BYTES = 20;
+const STATUS_BYTES = 21;
 const WAVE_BYTES = 4;
 const DIED_BYTES = 20;
 /** In place of the number of a special when an effect has none. */
@@ -368,6 +369,11 @@ export type ServerMessage =
   | { t: 'wave'; x: number; y: number }
   /** What a special does to these monsters right now, by where they stand. Only for the eye. */
   | { t: 'strikes'; special: SpecialId; spots: Vector[] }
+  /**
+   * The class item of a player does this here right now. `spots` is where a leap or a blink began,
+   * followed by the monsters that a leap stunned, or the monsters that thorns hurt. Only for the eye.
+   */
+  | { t: 'feat'; feat: Feat; player: number; x: number; y: number; spots: Vector[] }
   /** What class items do to the player. Sent only when that changes, and for every use. */
   | {
       t: 'status';
@@ -378,7 +384,11 @@ export type ServerMessage =
       /** Multipliers of the player's stats, exact because the client predicts with them. */
       speed: number;
       fireRate: number;
+      /** Whether the next attack is a fan, see `fanOf`. */
+      fans: boolean;
     }
+  /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
+  | { t: 'streak'; kills: number }
   /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
   | { t: 'players'; players: NamedPlayer[] }
   /**
@@ -453,7 +463,9 @@ const SERVER = {
   elixirs: 17,
   quests: 30,
   strikes: 18,
+  feat: 20,
   coins: 31,
+  streak: 32,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -772,6 +784,19 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'feat': {
+      const to = new Writer();
+      to.u8(FEATS.indexOf(message.feat));
+      to.u32(message.player);
+      to.u16(packPosition(message.x));
+      to.u16(packPosition(message.y));
+      to.list(message.spots, ({ x, y }) => {
+        to.u16(packPosition(x));
+        to.u16(packPosition(y));
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'died': {
       const { killer, lost, left } = message;
       view = frame(type, DIED_BYTES);
@@ -789,6 +814,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint16(3, message.cooldown);
       view.setFloat64(5, message.speed);
       view.setFloat64(13, message.fireRate);
+      view.setUint8(21, Number(message.fans));
       break;
     case 'inventory':
       view = packItems(type, message.items, 1, (to, at, { position }) => to.setUint8(at, position));
@@ -810,6 +836,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
     case 'coins':
       view = frame(type, 4);
       view.setUint32(1, message.coins);
+      break;
+    case 'streak':
+      view = frame(type, 2);
+      view.setUint16(1, Math.min(0xffff, message.kills));
       break;
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
@@ -966,6 +996,17 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         })),
       };
     }
+    case SERVER.feat: {
+      const from = new Reader(view);
+      const spot = () => ({ x: from.u16() / POSITION_STEPS, y: from.u16() / POSITION_STEPS });
+      return {
+        t: 'feat',
+        feat: FEATS[from.u8()] ?? 'blast',
+        player: from.u32(),
+        ...spot(),
+        spots: from.list(spot),
+      };
+    }
     case SERVER.died: {
       const kind = view.getUint8(1);
       return {
@@ -982,6 +1023,7 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         cooldown: view.getUint16(3),
         speed: view.getFloat64(5),
         fireRate: view.getFloat64(13),
+        fans: view.getUint8(21) === 1,
       };
     case SERVER.inventory:
       return {
@@ -1004,6 +1046,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
+    case SERVER.streak:
+      return { t: 'streak', kills: view.getUint16(1) };
     case SERVER.drops:
       return {
         t: 'drops',

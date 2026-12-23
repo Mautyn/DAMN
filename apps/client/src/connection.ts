@@ -34,11 +34,13 @@ export type WorldMessage = Extract<
       | 'effects'
       | 'wave'
       | 'strikes'
+      | 'feat'
       | 'status'
       | 'inventory'
       | 'elixirs'
       | 'quests'
       | 'coins'
+      | 'streak'
       | 'drops'
       | 'portals'
       | 'chests'
@@ -114,6 +116,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'elixirs':
         case 'quests':
         case 'coins':
+        case 'streak':
         case 'drops':
         case 'portals':
         case 'chests':
@@ -121,6 +124,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'effects':
         case 'wave':
         case 'strikes':
+        case 'feat':
         case 'status':
         case 'players':
         case 'party':

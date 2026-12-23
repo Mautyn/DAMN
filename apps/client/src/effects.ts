@@ -2,7 +2,9 @@ import {
   CLASS_ITEMS,
   specialOf,
   WAVE,
+  type ClassId,
   type EffectState,
+  type Feat,
   type SpecialId,
   type Vector,
 } from '@damn/shared';
@@ -10,6 +12,8 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { lookOf, STRIKES, type Colour } from './effectLooks.js';
 import { particlesOf } from './effectParticles.js';
+import { createFeats } from './feats.js';
+import type { Particles } from './particles.js';
 import { TILE, type View } from './view.js';
 
 /** The blast of the Tome: a ring that grows in a few steps. */
@@ -26,6 +30,14 @@ const RING = { edge: [0x78, 0xb6, 0xba] as const, steps: 6, seconds: WAVE.second
 /** Areas are drawn in blocks of this many art pixels. */
 const BLOCK = 4;
 const FILL_ALPHA = 130;
+/** Whose item does what. */
+const FEAT_CLASSES: Record<Feat, ClassId> = {
+  leap: 'warrior',
+  quake: 'welldigger',
+  blink: 'shade',
+  blast: 'mage',
+  thorns: 'herbalist',
+};
 /** How visible the effects of others are, because many of them can overlap in a party. */
 const OTHERS_ALPHA = 0.5;
 
@@ -60,6 +72,7 @@ export function createEffects(
   /** Above the monsters and below all projectiles, for what is seen on a monster for a moment. */
   blows: Container,
   view: View,
+  particles: Particles,
 ) {
   const shown = new Map<
     number,
@@ -69,7 +82,7 @@ export function createEffects(
       root: Container;
       area: Sprite;
       ring: Sprite;
-      particles: Sprite[];
+      pictures: Sprite[];
     }
   >();
   const areas = new Map<string, Texture>();
@@ -89,6 +102,8 @@ export function createEffects(
     if (!texture) areas.set(key, (texture = createArea(radius, edge, fill)));
     return texture;
   }
+
+  const feats = createFeats(frames, { marks, blows }, view, particles, circle, BLOCK);
 
   /** The picture of the reach of an item at this moment, or null when there is nothing to show. */
   function areaOf({ class: classId, special }: EffectState, age: number) {
@@ -159,7 +174,7 @@ export function createEffects(
             root,
             area: addArea(root),
             ring: addArea(root),
-            particles: [],
+            pictures: [],
           });
         }
       for (const [id, { root }] of gone) {
@@ -186,6 +201,23 @@ export function createEffects(
       }
     },
 
+    /** Someone's item does something in this moment. */
+    feat(
+      message: Parameters<typeof feats.perform>[0],
+      self: number,
+      picture: Parameters<typeof feats.perform>[3],
+    ) {
+      const user = [...shown.values()].find(
+        ({ state }) =>
+          state.player === message.player && FEAT_CLASSES[message.feat] === state.class,
+      );
+      const item = user?.state ?? { class: FEAT_CLASSES[message.feat], special: null };
+      feats.perform(message, item, message.player === self, picture);
+    },
+    /** How high above the ground a player is right now, in tiles. */
+    heightOf: feats.heightOf,
+    lunge: feats.lunge,
+
     /** Removes everything at once. */
     clear() {
       for (const { root } of shown.values()) root.destroy({ children: true });
@@ -194,6 +226,7 @@ export function createEffects(
       waves.clear();
       for (const { sprite } of hits) sprite.destroy();
       hits.clear();
+      feats.clear();
     },
 
     /** Whether this player is hidden from monsters. */
@@ -204,8 +237,15 @@ export function createEffects(
     update(seconds: number, positionOf: (player: number) => Vector | undefined) {
       drawWaves(seconds);
       drawHits(seconds);
+      feats.update(seconds);
+      const glowing = [...shown.values()].flatMap(({ state, root }) => {
+        const at = CLASS_ITEMS[state.class].range === 0 && positionOf(state.player);
+        // Hiding would make no sense with sparks around.
+        return at && state.class !== 'shade' ? [{ state, at, alpha: root.alpha }] : [];
+      });
+      feats.glow(glowing, seconds);
       for (const effect of shown.values()) {
-        const { state, root, area, ring, particles } = effect;
+        const { state, root, area, ring, pictures } = effect;
         const user = positionOf(state.player);
         const middle = CLASS_ITEMS[state.class].range > 0 ? state : user;
         const put = (sprite: Sprite, at: Vector | undefined, texture: Texture | null) => {
@@ -215,14 +255,15 @@ export function createEffects(
         };
         put(area, middle, areaOf(state, effect.age));
         put(ring, user, ringOf(state, effect.age));
+        if (effect.age === 0) feats.begin(state, user, root.alpha);
         effect.age += seconds;
         const wanted = middle ? particlesOf(state.class, state.special, effect.age, state.id) : [];
-        while (particles.length < wanted.length) {
+        while (pictures.length < wanted.length) {
           const sprite = root.addChild(new Sprite());
           sprite.anchor.set(0.5, 1);
-          particles.push(sprite);
+          pictures.push(sprite);
         }
-        particles.forEach((sprite, i) => {
+        pictures.forEach((sprite, i) => {
           const particle = wanted[i];
           sprite.visible = !!particle;
           if (!particle || !middle) return;

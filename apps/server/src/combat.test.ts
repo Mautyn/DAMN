@@ -85,7 +85,7 @@ test('a monster is as strong as its level, also after it comes back', () => {
 test('a hit takes HP from a player by class, level and defence, and it slowly comes back', () => {
   for (const [classId, level, monsterLevel] of [
     ['mage', 1, 1],
-    ['welldigger', 1, 1],
+    ['welldigger', 1, 5],
     ['warrior', 12, 14],
   ] as const) {
     const fight = arena(monsterLevel);
@@ -121,7 +121,8 @@ test('the player learns the own HP and nobody else does', () => {
 
 test('a dead player does nothing until the move to town, and keeps the level', () => {
   const world = new World();
-  const fight = arena();
+  // Monsters of the first level barely scratch.
+  const fight = arena(5);
   const { instance, run } = fight;
   const player = fight.addPlayer();
   Object.assign(player.progress, { xp: 30, points: 50 });
@@ -140,7 +141,7 @@ test('a dead player does nothing until the move to town, and keeps the level', (
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
   expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90, deaths: 1 });
   expect(player.death).toEqual({
-    killer: { kind: Kind.drowner, level: 1 },
+    killer: { kind: Kind.drowner, level: 5 },
     lost: { points: 5, luck: 10 },
     left: { points: 45, luck: 90 },
   });
@@ -189,7 +190,7 @@ test('a player counts as fighting while chased and for a while after the last hi
 });
 
 test('death stops the teleport to town', () => {
-  const fight = arena();
+  const fight = arena(5);
   const player = fight.addPlayer();
   startTeleport(fight.instance, player);
   player.hp = 1;
@@ -277,8 +278,8 @@ test('a higher level walks and shoots faster', () => {
     run(1);
     return { distance: x - player.x, shots: shotsPerTick(player) };
   };
-  expect(paceAt(1).distance).toBeCloseTo(6.8 / TICKS_PER_SECOND);
-  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(7.4 / TICKS_PER_SECOND);
+  expect(paceAt(1).distance).toBeCloseTo(7.5 / TICKS_PER_SECOND);
+  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(8.2 / TICKS_PER_SECOND);
   expect(paceAt(MAX_LEVEL).shots).toBeGreaterThan(paceAt(1).shots);
 });
 
@@ -344,8 +345,8 @@ test('armour protects, a ring adds health, and rare ones also heal', () => {
   const armour = itemFor('mage', 'armour', 3, 'rare');
   equip(player, null, null, armour, itemFor('mage', 'ring', 3, 'rare'));
   const { hp, defence } = playerStats(player);
-  expect({ hp, defence }).toEqual({ hp: 90 + 42, defence: 1 + 9 });
-  expect(fight.instance.snapshot(player).maxHp).toBe(132);
+  expect({ hp, defence }).toEqual({ hp: 90 + 50, defence: 1 + 11 });
+  expect(fight.instance.snapshot(player).maxHp).toBe(140);
 
   player.hp = 50;
   fight.run(TICKS_PER_SECOND);

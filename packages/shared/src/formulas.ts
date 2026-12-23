@@ -21,32 +21,73 @@ export const REGENERATION = 0.01;
 /** The part of the full mana that a character regains each second. */
 export const MANA_REGENERATION = 0.02;
 
-/** The part of their designed HP that monsters have on level 1. It grows evenly up to `HARDENED`. */
-const SOFTEST = 0.65;
-/** From this level, which lives only far from the starting point, monsters have all of their designed HP. */
-const HARDENED = 40;
+/**
+ * The part of its designed HP and damage that a monster in the Outlands has. There are many of them,
+ * so they have to die quickly, and what makes them exciting is their speed.
+ */
+const OUTLANDS = { hp: 0.5, damage: 0.85 };
+/** The same in the easiest dungeons and in the hardest ones. */
+const DUNGEON = {
+  hp: { first: 0.6, last: 1.2 },
+  damage: { first: 0.85, last: 1.1 },
+};
+/** Bosses throw so much at once that they are deadly with less. */
+const DUNGEON_BOSS: typeof DUNGEON = {
+  hp: { first: 0.8, last: 1.3 },
+  damage: { first: 0.85, last: 1 },
+};
+/** Up to the first level dungeons are the easiest, and from the last one on they are the hardest. */
+const DUNGEON_LEVELS = { first: 10, last: 44 };
+
+/** How strong a monster of a dungeon is. Most of the way to the hardest ones is near its end. */
+function inDungeon(what: keyof typeof DUNGEON, level: number, rank: MonsterRank) {
+  const { first, last } = (rank === 'boss' ? DUNGEON_BOSS : DUNGEON)[what];
+  const way = (level - DUNGEON_LEVELS.first) / (DUNGEON_LEVELS.last - DUNGEON_LEVELS.first);
+  return first + (last - first) * Math.max(0, Math.min(1, way)) ** 2;
+}
 
 /**
  * The part of their designed HP that the strong ones have on every level, so that no fight in the
  * open drags on. Their XP still follows the designed HP.
  */
-const RANK_HP: Partial<Record<MonsterRank, number>> = { elite: 0.6, leader: 0.6, miniboss: 0.75 };
+const RANK_HP: Partial<Record<MonsterRank, number>> = {
+  elite: 0.6,
+  leader: 0.6,
+  miniboss: 0.75,
+  mighty: 0.8,
+};
 
-/**
- * Scales the designed HP of a species. Monsters near the starting point come in such numbers that
- * they have to die quickly. Bosses are met one at a time, so theirs is never lowered.
- */
-export function monsterHp(baseHp: number, level: number, rank: MonsterRank = 'regular') {
-  const progress = Math.min(1, (level - 1) / (HARDENED - 1));
-  const share = rank === 'boss' ? 1 : SOFTEST + (1 - SOFTEST) * progress;
+/** The part of their damage that monsters have on level 1. It grows to all of it by `until`. */
+const GENTLE = { first: 0.65, until: 20 };
+
+/** New characters have few items and little HP, but meet whole packs of quick monsters. */
+const gentle = (level: number) =>
+  GENTLE.first + (1 - GENTLE.first) * Math.min(1, (level - 1) / (GENTLE.until - 1));
+
+/** Scales the designed HP of a species. The difficulty of the game is in the farthest dungeons. */
+export function monsterHp(
+  baseHp: number,
+  level: number,
+  rank: MonsterRank = 'regular',
+  isInDungeon = false,
+) {
+  const share = isInDungeon ? inDungeon('hp', level, rank) : OUTLANDS.hp;
   return Math.round(
     (RANK_HP[rank] ?? 1) * share * baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2),
   );
 }
 
-/** Scales the damage an attack has on level 1. For the usual 12 it grows by 3.3 per level. */
-export const monsterDamage = (baseDamage: number, level: number) =>
-  baseDamage * (1 + (3.3 / 12) * (level - 1));
+/** Scales the designed damage of an attack. For the usual 12 the design adds 3.3 per level. */
+export const monsterDamage = (
+  baseDamage: number,
+  level: number,
+  rank: MonsterRank = 'regular',
+  isInDungeon = false,
+) =>
+  (isInDungeon ? inDungeon('damage', level, rank) : OUTLANDS.damage) *
+  gentle(level) *
+  baseDamage *
+  (1 + (3.3 / 12) * (level - 1));
 
 export const monsterDefence = (level: number) => 0.8 * level;
 
@@ -83,7 +124,7 @@ export const rewardShare = (playerLevel: number, monsterLevel: number) =>
 
 /** XP needed to get from this level to the next one. The first levels take only a few kills. */
 export const xpToNext = (level: number) =>
-  Math.round(0.4 * level ** 3 + 6 * level ** 2 + 35 * level);
+  Math.round(0.3 * level ** 3 + 5 * level ** 2 + 32 * level);
 
 /** Adds XP and returns how many levels that gave. On the highest level XP no longer counts. */
 export function gainXp(progress: Progress, xp: number) {

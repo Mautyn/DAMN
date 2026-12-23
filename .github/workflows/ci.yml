@@ -74,11 +74,11 @@ jobs:
             tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha) || return 1
             head_tree=$(gh api "$api/git/commits/$head" --jq .tree.sha) || return 1
             [ "$tree" = "$head_tree" ] || return 1
-            # All five parts of the job `e2e`.
+            # All six parts of the job `e2e`.
             passed=$(gh api "$api/commits/$head/check-runs?per_page=100" --jq '[.check_runs[]
               | select(.app.slug == "github-actions" and .conclusion == "success") | .name
               | select(startswith("e2e ("))] | unique | length') || return 1
-            [ "$passed" = 5 ]
+            [ "$passed" = 6 ]
           }
           e2e=success
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
@@ -102,11 +102,12 @@ jobs:
       # The job `scope` counts the parts.
       matrix:
         include:
-          - { part: 1, tests: '--grep-invert screens.spec --shard=1/3' }
-          - { part: 2, tests: '--grep-invert screens.spec --shard=2/3' }
-          - { part: 3, tests: '--grep-invert screens.spec --shard=3/3' }
-          - { part: 4, tests: 'screens.spec --grep 2560' }
-          - { part: 5, tests: 'screens.spec --grep-invert 2560' }
+          - { part: 1, tests: '--grep-invert screens.spec --shard=1/4' }
+          - { part: 2, tests: '--grep-invert screens.spec --shard=2/4' }
+          - { part: 3, tests: '--grep-invert screens.spec --shard=3/4' }
+          - { part: 4, tests: '--grep-invert screens.spec --shard=4/4' }
+          - { part: 5, tests: 'screens.spec --grep 2560' }
+          - { part: 6, tests: 'screens.spec --grep-invert 2560' }
     steps:
       - uses: actions/checkout@v5
       - run: npm install -g pnpm@10.28.0

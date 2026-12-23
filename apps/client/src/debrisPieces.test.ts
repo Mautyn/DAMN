@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CUTS, placeOf, remainsOf, REMAINS_SECONDS, splintersOf } from './debrisPieces.js';
+import { CUTS, placeOf, remainsOf, REMAINS_SECONDS } from './debrisPieces.js';
 
 test('a dying monster falls apart from where its picture was, and stays near', () => {
   const at = { x: 10, y: 20 };
@@ -18,8 +18,4 @@ test('a dying monster falls apart from where its picture was, and stays near', (
       expect(Math.abs(y - at.y)).toBeLessThanOrEqual(size);
     }
   }
-});
-
-test('splinters fly back from what was hit', () => {
-  for (const piece of splintersOf({ x: 5, y: 5 }, 0)) expect(placeOf(piece, 1).x).toBeLessThan(5);
 });

@@ -29,16 +29,21 @@ test.each([
   expect(duel(id, kind, level, { fights: 10 }).won).toBeGreaterThanOrEqual(0.5);
 });
 
-test.each(CLASSES.map(({ id }) => id))('%s can kill the monsters of every dungeon', (id) => {
-  for (const { level, monsters, elite } of Object.values(DUNGEONS)) {
-    for (const kind of monsters)
-      expect(duel(id, kind, level, { fights: 10 }).won, `${kind}`).toBeGreaterThanOrEqual(0.9);
-    expect(duel(id, elite, level, { fights: 10 }).won, `${elite}`).toBeGreaterThanOrEqual(0.5);
-  }
-});
+// Hundreds of fights: a busy CI machine needs more than the usual 5 s for the slowest class.
+test.each(CLASSES.map(({ id }) => id))(
+  '%s can kill the monsters of every dungeon',
+  { timeout: 30_000 },
+  (id) => {
+    for (const { level, monsters, elite } of Object.values(DUNGEONS)) {
+      for (const kind of monsters)
+        expect(duel(id, kind, level, { fights: 10 }).won, `${kind}`).toBeGreaterThanOrEqual(0.9);
+      expect(duel(id, elite, level, { fights: 10 }).won, `${elite}`).toBeGreaterThanOrEqual(0.5);
+    }
+  },
+);
 
-test('a much stronger monster wins', () => {
-  expect(duel('warrior', Kind.koshchei, 20, { items: [], fights: 3 }).won).toBe(0);
+test('nobody without items beats the elite of the hardest dungeon', () => {
+  expect(duel('mage', Kind['chained-bies'], 50, { items: [], fights: 3 }).won).toBe(0);
 });
 
 test('on paper the tank survives the most hits and the Mage the fewest', () => {

@@ -27,7 +27,7 @@ const WANDER_SPEED = 0.5;
 /** Seconds between two walks of an idle monster. */
 const REST = { min: 1, max: 4 };
 /** Seconds between noticing that a player is in range and the first attack. */
-const REACTION = 0.4;
+const REACTION = 0.3;
 /** Seconds without attacks when a monster changes its way of fighting. */
 const CHANGE = 1.2;
 /** Seconds without attacks after a leap. */
@@ -64,6 +64,8 @@ export interface Spawn extends Vector {
   lair?: Lair;
   /** Monsters of a map with the same number belong to one group. */
   group?: number;
+  /** Whether it lives in a dungeon, where monsters are tougher the higher their level is. */
+  isInDungeon?: boolean;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
 }
@@ -120,14 +122,14 @@ const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min))
 
 /** Creates a monster at home and adds it to its group. */
 export function createMonster(id: number, home: Spawn, group = new Set<Monster>()): Monster {
-  const { kind } = home;
+  const { kind, level, isInDungeon } = home;
   const species = MONSTERS[kind];
-  const hp = monsterHp(species.hp, home.level, species.rank);
+  const hp = monsterHp(species.hp, level, species.rank, isInDungeon);
   const monster: Monster = {
     id,
     kind,
     species,
-    level: home.level,
+    level,
     x: home.x,
     y: home.y,
     health: 1,
@@ -225,6 +227,16 @@ export function push(monster: Monster, from: Vector) {
       ? { x: (monster.x - from.x) / away, y: (monster.y - from.y) / away }
       : { x: Math.cos(monster.id), y: Math.sin(monster.id) };
   monster.pushed = { ...direction, ticks: ticks(WAVE.seconds) };
+}
+
+/** Drags a monster next to a spot, but not farther than this, unless it is too heavy. */
+export function pull(monster: Monster, to: Vector, most: number) {
+  if (isHeavy(monster)) return;
+  const away = distance(monster, to);
+  const seconds = Math.min(most, away - PERSONAL_SPACE) * (WAVE.seconds / WAVE.push);
+  if (ticks(seconds) <= 0) return;
+  const direction = { x: (to.x - monster.x) / away, y: (to.y - monster.y) / away };
+  monster.pushed = { ...direction, ticks: ticks(seconds) };
 }
 
 /**

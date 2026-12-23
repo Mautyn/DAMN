@@ -44,12 +44,12 @@ Keys can be changed in the settings, except Tab, and Escape opens them. A mobile
 
 | Class | Role | Weapon | Weapon base | Range (tiles) | Projectile speed (tiles/s) | Shots/s | What sets it apart |
 |---|---|---|---|---|---|---|---|
-| **Warrior** | melee damage | sword | 31 | 3.5 | 14 | 1.6 | highest damage, has to get close |
-| **Welldigger** | tank | pickaxe | 36 | 4.5 | 12 | 1.1 | most HP and defence, projectile pierces targets |
-| **Archer** | ranged | bow | 25 | 9 | 18 | 1.6 | longest range and fastest projectiles |
-| **Shade** | mobile assassin | daggers | 20 | 5.5 | 16 | 2.2 | fastest movement and fastest attacks |
-| **Mage** | area damage | staff | 14 | 8 | 15 | 1.6 × 2 projectiles | high damage, least HP |
-| **Herbalist** | support | wand | 28 | 8 | 16 | 1.5 | heals allies, weaker attack |
+| **Warrior** | melee damage | sword | 31 | 3.5 | 17 | 1.6 | highest damage, has to get close |
+| **Welldigger** | tank | pickaxe | 36 | 4.5 | 15 | 1.1 | most HP and defence, projectile pierces targets |
+| **Archer** | ranged | bow | 25 | 9 | 22 | 1.6 | longest range and fastest projectiles |
+| **Shade** | mobile assassin | daggers | 20 | 5.5 | 20 | 2.2 | fastest movement and fastest attacks |
+| **Mage** | area damage | staff | 14 | 8 | 19 | 1.6 × 2 projectiles | high damage, least HP |
+| **Herbalist** | support | wand | 28 | 8 | 20 | 1.5 | heals allies, weaker attack |
 
 The weapon base is the damage of one projectile before the formulas below. The healing of the Herbalist is its class item. The two projectiles of the Mage wind around each other, so both can hit one target at any distance ⚑.
 
@@ -74,22 +74,24 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 
 | Class | Item | Effect | Duration | Mana |
 |---|---|---|---|---|
-| Warrior | War Horn | +40% fire rate and +15% movement for the user, half the bonus for nearby allies | 4 s | 28 |
-| Welldigger | Lantern | draws monsters' attention, −30% damage taken | 4 s | 28 |
-| Archer | Quiver | a rain of arrows at the target spot, slows by 40% | 2 s | 24 |
-| Shade | Cloak | invisible to monsters, the first attack afterwards deals +75% | 3 s | 26 |
-| Mage | Tome | an explosion at the target spot, then burning ground | 2 s | 28 |
-| Herbalist | Censer | heals the user and allies within 5 tiles | 4 s | 40 |
+| Warrior | War Horn | a leap towards the mouse that hurts and stuns monsters, then +40% fire rate and +15% movement, half of both for nearby allies | 4 s | 28 |
+| Welldigger | Lantern | drags monsters in, then a quake hurts them; draws their attention, −30% damage taken | 4 s | 28 |
+| Archer | Quiver | a rain of arrows at the target spot, slows by 40%; meanwhile the bow shoots three arrows at once | 2 s | 24 |
+| Shade | Cloak | a blink towards the mouse, invisible to monsters; the first attack is five daggers and +75% | 3 s | 26 |
+| Mage | Tome | an explosion at the target spot, then burning ground; whatever the item kills explodes too | 2 s | 28 |
+| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt monsters nearby | 4 s | 40 |
 
 Details, all ⚑ until the balance tests:
 
 - **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
-- **War Horn:** reaches allies within 5 tiles at the moment of use. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
-- **Lantern:** draws all monsters within 8 tiles, except those on their way home.
-- **Quiver:** up to 9 tiles away, radius 2 tiles, one hit per second with a base of 35.
-- **Cloak:** an attack ends it. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
-- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12.
-- **Censer:** restores 30% of full HP over the whole duration.
+- **Every use has to feel strong:** something happens at once (a jump, a quake, an explosion), it works on many monsters, and each class does it in its own way. The screen never shakes.
+- **Jumps** of the Warrior (up to 4 tiles) and the Shade (up to 4.5) end at the mouse when it is closer, so the mouse next to the character means staying in place. Walls stop them, and they stop the teleport to town like a step.
+- **War Horn:** the landing has a base of 30 within 2.2 tiles and stuns for 0.6 s, except bosses and minibosses. The bonus reaches allies within 5 tiles at the moment of use. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
+- **Lantern:** draws all monsters within 8 tiles, except those on their way home. Those within 5 tiles are dragged up to 3 tiles closer, except bosses and minibosses, and 0.4 s after the use the quake hurts everything within 5 tiles with a base of 30.
+- **Quiver:** up to 9 tiles away, radius 2 tiles, two hits per second with a base of 20. Each attack during the rain has 2 more arrows, and every arrow deals half of the usual damage.
+- **Cloak:** an attack ends it. The first attack has 4 more daggers. All of them pierce, and each deals half of the damage with the bonus. A kill with it gives back 15 mana, once for each use. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
+- **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12. Each monster killed by any of it explodes 0.15 s later with a base of 30 within 1.8 tiles, which can go on from monster to monster, up to 12 times for each use.
+- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 14, and each of them gives everyone healed 0.5% of full HP more.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
 - Class items do not work in town. Death and going to another place end the effect.
 
@@ -110,12 +112,12 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.0→6.4 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 12→69 | 8→74 | 5.8→6.2 | 8→23 |
-| Archer | 110→796 | 100→180 | 12→84 | 2→25 | 6.4→7.0 | 12→35 |
-| Shade | 115→1050 | 100→180 | 11→81 | 3→58 | 6.8→7.4 | 14→41 |
-| Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.1→6.5 | 11→34 |
-| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.2→6.6 | 10→29 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.6→7.1 | 10→29 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→74 | 6.4→6.9 | 8→23 |
+| Archer | 110→796 | 100→180 | 12→84 | 2→25 | 7.0→7.7 | 12→35 |
+| Shade | 115→1050 | 100→180 | 11→81 | 3→58 | 7.5→8.2 | 14→41 |
+| Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.7→7.2 | 11→34 |
+| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→7.3 | 10→29 |
 
 The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
 
@@ -142,12 +144,12 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1750 | 210 | 109 | 91 | 6.75 | 45 |
-| Welldigger | 1745 | 220 | 84 | 94 | 6.6 | 33 |
-| Archer | 936 | 250 | 104 | 37 | 7.7 | 61 |
-| Shade | 1190 | 240 | 101 | 70 | 8.2 | 67 |
-| Mage | 769 | 350 | 130 | 27 | 7.1 | 50 |
-| Herbalist | 1011 | 370 | 96 | 37 | 7.2 | 41 |
+| Warrior | 1750 | 210 | 109 | 91 | 7.45 | 45 |
+| Welldigger | 1745 | 220 | 84 | 94 | 7.3 | 33 |
+| Archer | 936 | 250 | 104 | 37 | 8.4 | 61 |
+| Shade | 1190 | 240 | 101 | 70 | 9.0 | 67 |
+| Mage | 769 | 350 | 130 | 27 | 7.8 | 50 |
+| Herbalist | 1011 | 370 | 96 | 37 | 7.9 | 41 |
 
 **Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
 
@@ -174,7 +176,7 @@ Every participant gets a roll of their own, and luck does not matter.
 - An elixir lies in a bag, where it counts as rare, is picked up like an item and takes a slot of the backpack. It can also wait in the chest of the vault for another character of the account.
 - Once chosen, its description has the button **Drink**. It works on every level, also before 50, and in every place. One that the class can no longer drink is not used up.
 - The character window shows next to each stat how many elixirs of it were drunk and how many there can be, and under the mouse both limits of the stat.
-- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any. Tried separately on level 50, 20 fights for each class: a character with all 100 elixirs beats the Bies of the Well alone in 85–100% of fights, in 44 to 144 s, and still loses more than its full HP on the way, so it lives on potions. Without elixirs the Warrior and the Archer never win alone, and the Mage wins 10%.
+- The balance simulator plays without elixirs, so its numbers are those of a character who has not found any. What they and rare items change is in [Difficulty and equipment](#difficulty-and-equipment-).
 
 ### Formulas
 
@@ -188,7 +190,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `0.4 × L³ + 6 × L² + 35 × L`, rounded. The first level takes 3 kills, the tenth about 20 and the last one about 250 ⚑
+- XP to the next level: `0.3 × L³ + 5 × L² + 32 × L`, rounded. Without a kill streak the first level takes 3 kills, the tenth about 19 and the last one about 190 ⚑
 - XP from a regular monster: `10 + 5 × level`. Elites, leaders of groups and mighty monsters give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
@@ -199,37 +201,66 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
-| Fights won | 13 | 70 | 341 | 944 | 1801 | 2973 |
-| Total time | about 1 min | about 5 min | about 30 min | under 2 h | about 4 h | over 8 h |
+| Fights won | 16 | 61 | 252 | 640 | 1223 | 2009 |
+| Total time | under 1 min | about 2 min | about 13 min | about 35 min | about 1.4 h | about 2.6 h |
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
+
+### Kill streaks ⚑
+
+Whoever kills one monster after another gets faster, so that it pays to run straight to the next one. A streak lasts 6 s after the last kill, and each kill after the first adds this much, up to the tenth:
+
+| | For each kill | At most |
+|---|---|---|
+| Movement | +2% | +18% |
+| Fire rate | +3% | +27% |
+| XP | +3% | +27% |
+
+- It works everywhere, and every participant of a fight gets the kill. The bonuses multiply those of class items.
+- From the second kill on, the number stands below the feet of the character over a bar of the time left. From the tenth on it is ember instead of gold. Only the player sees their own.
+- Death and going to another place end it.
 
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
-| 1 | 46 | 1 | 12 | 15 | 1.1–1.5 s | 9 (Mage) – 43 (Welldigger) |
-| 10 | 151 | 8 | 42 | 60 | 1.8–2.5 s | 8 – 30 |
-| 20 | 436 | 16 | 75 | 110 | 2.9–4.0 s | 7 – 26 |
-| 50 | 2598 | 40 | 174 | 260 | 4.7–7.2 s | 7 – 24 |
+| 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
+| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 13 – 100 |
+| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 9 – 42 |
+| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 8 – 39 |
 
-The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
+These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
-Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × softness × rank`, damage `12 + 3.3 × (L−1)`, DEF `0.8 × L`. The 70 is the designed HP of a typical monster. A species with other values grows in the same proportion.
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`, damage `(12 + 3.3 × (L−1)) × place × beginning`, DEF `0.8 × L`. The 70 and the 12 are the designed HP and damage of a typical monster. A species with other values grows in the same proportion.
 
-**Softness** keeps the many monsters near the starting point from being a chore. It is 65% on level 1 and grows evenly to 100% on level 40, so really tough monsters live only far away ⚑:
+**Place** decides where the game is hard ⚑. In the Outlands monsters die quickly and come in numbers. Dungeons up to level 10 are about as easy, and from there the difficulty rises with the square of the way to level 44, so most of it is in the three dungeons of the Blacklands. Bosses throw so much at once that they are deadly with less damage:
 
-| Zone | Part of the designed HP |
-|---|---|
-| Meadows | 65–69% |
-| Deepwood | 66–78% |
-| Mire | 72–87% |
-| Cinderlands | 80–99% |
-| Blacklands | 88–100% |
+| Part of the design | Outlands | Dungeon, level 1–10 | 20 | 30 | 39 | 44–50 |
+|---|---|---|---|---|---|---|
+| HP | 50% | 60% | 65% | 81% | 104% | 120% |
+| HP of a boss | – | 80% | 84% | 97% | 116% | 130% |
+| Damage | 85% | 85% | 87% | 94% | 103% | 110% |
+| Damage of a boss | – | 85% | 86% | 90% | 96% | 100% |
 
-It covers everyone but the bosses of dungeons: regular monsters, elites, groups, guards and minibosses. XP does not change.
+XP does not depend on the place.
 
-**Rank** lowers the HP of the strong ones on every level, so that no fight in the open drags on ⚑: elites and leaders of groups have 60% of their designed HP, minibosses 75%, and everybody else all of it. Their XP does not change either.
+**Beginning:** new characters have few items, but meet whole packs of quick monsters. So on level 1 monsters deal 65% of the damage above, in dungeons too, and it grows evenly to all of it on level 20 ⚑.
+
+**Rank** lowers the HP of the strong ones on every level, so that no fight in the open drags on ⚑: elites and leaders of groups have 60%, minibosses 75%, mighty monsters 80%, and everybody else all of it. Their XP does not change either.
+
+**Pace:** the speeds and pauses in the table of monsters are designed values too ⚑. Monsters walk 12% faster than that. Projectiles fly 25% faster and attacks come 18% more often, but only 6% and 4% for bosses, whose arenas are full of projectiles with gaps to find.
+
+### Difficulty and equipment ⚑
+
+The hardest dungeons are meant for a party, or for someone who has collected rare items and elixirs. Fights won alone, with 3 potions of each kind, the mean of the six classes of the simulator with 8 fights each:
+
+| Equipment on level 50 | Mother of Nightmares | Koshchei the Undying | Bies of the Well |
+|---|---|---|---|
+| Basic items, no elixirs | 85% | 42% | 17% |
+| Rare items, half of the elixirs | 100% | 98% | 79% |
+| Collector items, all elixirs | 100% | 100% | 98% |
+
+The first row has the level of the dungeon and its usual items. A party of four wins all of these fights in every row.
 
 ### Agreed ranges ⚑
 
@@ -238,17 +269,17 @@ It covers everyone but the bosses of dungeons: regular monsters, elites, groups,
 | What | Range |
 |---|---|
 | Fights won against each regular monster of the own level | at least 90% |
-| Length of such a fight | 0.3–12 s |
-| HP it costs on average | at most half |
-| Hits of a regular monster that kill a player, on paper | 5–75 |
-| Everything up to level 50, the mean of the classes | 8–13 h |
-| Fighting up to level 50, the slowest class against the fastest | at most 2 × |
+| Length of such a fight | 0.1–7 s |
+| HP it costs on average | at most 30% |
+| Hits of a regular monster that kill a player, on paper | 5–180 |
+| Everything up to level 50, the mean of the classes | 2–4.5 h |
+| Fighting up to level 50, the slowest class against the fastest | at most 2.6 × |
 | Everything up to level 20, each class against the mean of all | at most 25% more or less |
 | Deaths of a beginner up to level 10 | at most 1 |
 | Fights won alone against an elite or a group, without potions | at least 75% |
 | Fights won alone in a lair, with 3 potions of each kind | at least 60% |
 | Fights won by a party of four against a boss, with 3 potions of each kind | at least 75% |
-| Mean tier of the items found on the way against the usual one | from 1.5 below to 1 above |
+| Mean tier of the items found on the way against the usual one | from 1.8 below to 1.5 above |
 
 Weapons with a short range get their users hit much more often, so the Warrior, the Welldigger and the Shade gain more HP or DEF per level than the others ⚑. For the same reason the aimed fans of elites and minibosses are wide enough for only one projectile to hit someone close by.
 
@@ -269,28 +300,30 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 | Herbalist on level 50 | 74 ATK | 80 ATK | the longest fights with elites, groups and in lairs of the ranged classes |
 | Welldigger on level 1 | 10 ATK | 12 ATK | the slowest way to level 20, 22% longer than the mean |
 
-After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so softness was added, see above, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart. Leaders of groups and other tough monsters still took too long to kill, so they lost HP by rank, see above. The toad went from 120 to 95 HP and the leshy from 110 to 90. In the simulator a fight with an elite is now about 40% shorter, one with a group 17 to 53% and a lair 3 to 46%. The hardest zone lost its small monsters, see [mighty monsters](#mighty-monsters).
+After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so monsters near the start lost HP, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart. Leaders of groups and other tough monsters still took too long to kill, so they lost HP by rank, see above. The toad went from 120 to 95 HP and the leshy from 110 to 90. In the simulator a fight with an elite is now about 40% shorter, one with a group 17 to 53% and a lair 3 to 46%. The hardest zone lost its small monsters, see [mighty monsters](#mighty-monsters).
+
+Later the same person asked for a faster game with its difficulty in the dungeons. That brought the places, the pace and the kill streaks above, more monsters in the Outlands, and faster players and projectiles.
 
 The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 29 min | 32 min | 25 min | 30 min | 25 min | 29 min |
-| Time to level 50 | 10.5 h | 9.5 h | 6.6 h | 8.8 h | 7.2 h | 8.0 h |
-| Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 95% | 90% |
+| Time to level 20 | 9 min | 13 min | 9 min | 12 min | 9 min | 14 min |
+| Time to level 50 | 2.5 h | 3.6 h | 1.8 h | 2.4 h | 1.9 h | 3.0 h |
+| Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
-- To level 20 no class is more than 25% off the mean. The Welldigger is the farthest, with 13%.
-- The Welldigger spends about twice as much time fighting as the Warrior up to level 50, which is right at the agreed limit. One journey can be far above it, such as 2.5 × for the Herbalist in the latest report, but the mean of four was 1.91 ×. The Warrior heals longer, so everything together takes both about the same.
-- A beginner reaches level 10 in 4 to 8 minutes without dying.
-- Every class usually beats the Drowner King and the Striga Mother of its level alone. The Bies of the Well is different: alone, the Welldigger and the Herbalist win, the Shade wins half of the fights and the others hardly any. A more careful player can win with every class, and a party of four wins every time.
-- A party of four needs 31 to 65 s for a boss, in spite of the additional HP, and one player 51 to 186 s.
-- Not measured: whole dungeons on the way to the boss, rare and collector items on purpose, and parties outside the arenas.
+- To level 20 no class is more than 25% off the mean.
+- The Welldigger spends about 2.5 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
+- A beginner reaches level 10 in 2 to 4 minutes without dying.
+- Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
+- A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
+- Not measured: whole dungeons on the way to the boss, and parties outside the arenas.
 
 ### Behaviour
 
 1. **Idle:** the monster wanders around its spawn point.
-2. **Chase:** a player entered its detection range, 8 tiles by default.
-3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
+2. **Chase:** a player entered its detection range, 8 tiles by default ⚑.
+3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.3 s after it gets in range ⚑.
 4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
@@ -299,7 +332,7 @@ A monster hit from beyond its detection range chases whoever hit it ⚑. One hit
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
 
-**Drowner:** slow (4.5 tiles/s), fights from 4 tiles away. Its pattern is two single droplets and then a fan of three ⚑.
+**Drowner:** slow (5 tiles/s), fights from 4 tiles away. Its pattern is two single droplets and then a fan of three ⚑.
 
 **The others** ⚑ differ in speed, distance and pattern:
 
@@ -337,8 +370,8 @@ Some monsters live in groups of one **leader**, 24 × 24 pixels large, and 3 to 
 
 | | HP | Projectile damage | XP | Basic item | Rare item |
 |---|---|---|---|---|---|
-| Leader | 1.5 to 2.5 times a regular monster of its kind | 12–16 on level 1 | × 3 | 35% | 1.5% |
-| Minion | a third to a half | 6–7 on level 1 | × 0.4 | 4% | – |
+| Leader | 1.5 to 2.5 times a regular monster of its kind | 10–14 on level 1 | × 3 | 35% | 1.5% |
+| Minion | a third to a half | 5–6 on level 1 | × 0.4 | 4% | – |
 
 - All multipliers are ⚑. A whole group gives as much XP as 4 to 5 regular monsters and takes less time to kill than they do.
 - Whoever attacks or meets one of them has the whole group to fight. Each of them gives up and goes home on its own.
@@ -356,8 +389,8 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 | Great mora | 115 | two quick volleys of three needles, then a ring that turns |
 | Great likho | 135 | wide fans of seven and six that wave, then a ring of eyes |
 
-- They have 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 7 to 16 s ⚑.
-- Their homes are at least 9 tiles apart, about as far as they see, so a player fights one at a time ⚑. There is one per about 260 tiles of ground.
+- They are designed with 1.5 to 2 times the HP of the regular monster they resemble and give 1.7 times its XP. In the simulator a fight with one on level 50 takes 2 to 6 s ⚑.
+- Their homes are at least 9 tiles apart, and usually farther than they see, so a player mostly fights one at a time ⚑. There is one per about 260 tiles of ground.
 - The elite of the zone, Koshchei, lives among them.
 - The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
 
@@ -394,7 +427,7 @@ The colour of a projectile fits whoever shoots it. All of them share an almost w
 
 Bosses and minibosses mix a few of them, and then each colour is a different attack.
 
-**Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
+**Speed:** 5.8 tiles/s at most, while the slowest class moves at 6.4. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
 ## 7. World
 
@@ -470,7 +503,7 @@ Each zone has its own ground, scenery and monsters ⚑. The names are the sprite
 **Roads:** on the old paved roads players walk at 150% of their speed. Monsters and shots stay as fast as anywhere else.
 
 - Four roads leave the starting point diagonally. Each forks at the outer border of the Deepwood, so eight reach 60 tiles into the Blacklands ⚑. They wind unevenly, are from 3 to about 11 tiles wide with ragged edges, and have overgrown patches away from their middle. On the minimap they are light lines ⚑.
-- The way from the starting point to the Blacklands takes 42 to 57 s by road, depending on the class at level 50, instead of 57 to 68 s in a straight line across the country, where the scenery and the monsters also stand in the way.
+- The way from the starting point to the Blacklands takes 38 to 51 s by road, depending on the class at level 50, instead of 51 to 61 s in a straight line across the country, where the scenery and the monsters also stand in the way.
 - No single monster lives on a road, and lairs are at least 8 tiles away from it ⚑. Those who live beside it still notice whoever passes, but cannot keep up.
 
 Each ground has a matching `-edge` sprite that overlaps the neighbouring ground.
@@ -483,7 +516,7 @@ Each zone mixes open ground with thickets: spruce woods, graveyards, the ruins o
 
 ![Zones with their monsters](images/zones.png)
 
-The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 600 tiles away, where the levels stop rising. Monsters also get denser: from one per 170 tiles of ground in the Meadows to one per 125 in the Cinderlands. In the Blacklands there is only one per 260, but each is mighty ⚑. About 3% of them are elite, none closer than 40 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
+The first monsters live 18 tiles from the starting point, more than they can see, so nobody is attacked on arrival ⚑. Only the corners of the map are 600 tiles away, where the levels stop rising. Monsters also get denser: from one per 120 tiles of ground in the Meadows to one per 100 in the Cinderlands ⚑. In the Blacklands there is only one per 260, but each is mighty ⚑. About 3% of them are elite, none closer than 40 tiles to the starting point ⚑. A killed monster comes back after 3 minutes ⚑. One copy of the world holds up to 60 players, and the next ones go to another copy ⚑.
 
 ### Lairs ⚑
 
@@ -499,7 +532,7 @@ Lairs are small buildings of the Outlands that players walk into straight from t
 
 - The miniboss and its guards have the middle level of the place where the lair stands. A miniboss has 6 to 9 times the HP of a regular monster and gives 8 to 12 times its XP.
 - It pauses for 1.2 s when a phase changes. In phases with spirals and crosses it stands still, so that the pattern can be read. It never goes far from its lair. As it heals, it goes back to its earlier phases.
-- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 8 to 75 s, and the Herbalist in up to 95 s.
+- In the simulator every class of the miniboss's level usually clears a lair alone with 3 potions of each kind, in 6 to 45 s.
 - **The chest** opens when the miniboss dies. In front of it everyone who took part, and is still in the Outlands, finds two basic items of the best tier, each with a 5% chance of a rare one on top, and a guaranteed elixir, see [Elixirs](#elixirs-). Like all loot, it is rolled for each player, who sees only their own.
 - **Cleared for good:** once its miniboss is dead, nobody returns to a lair and its chest stays open and empty. Guards killed while the miniboss lives return after 3 minutes ⚑. They wait until nobody is inside, but no longer than 5 more minutes.
 - That also holds after a visit to town or a dungeon: when a copy of the world closes, the next one that opens takes over its cleared lairs. They are forgotten when nobody has been in the Outlands for 30 minutes, or when the server restarts, which in the demo is a refresh of the page ⚑.
@@ -553,7 +586,7 @@ Each dungeon is built of what belongs to its lord: the barn of logs and hay, the
 | Imp | 60 | three sparks at the player, then six all around |
 | Hellhound | 80 | runs up and breathes fire twice |
 | Cursed digger | 95 | throws three bones that come back |
-| Chained bies | 450 | two layers of horns, then a ring of skulls that comes back |
+| Chained bies | 400 | two layers of horns, then a ring of skulls that comes back |
 | Straw doll | 60 | throws a sickle, and a second one that comes back around |
 | Barn rat | 55 | runs up, bites twice and catches its breath |
 | Rotten pumpkin | 85 | hops about slowly and spits its light in all directions |
@@ -595,7 +628,7 @@ Each dungeon is built of what belongs to its lord: the barn of logs and hay, the
 | Iron duck | 75 | feathers that are blades |
 | Mimic | 460 | snaps shut twice, then throws its gold around |
 
-In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 11 s and the elites 6 to 29 s, about as long as the monsters of the zone.
+In the simulator every class of the dungeon's level usually beats each of them alone without potions. The regular ones take 1 to 12 s and the elites 2 to 40 s, and in the Blacklands they are clearly harder than the monsters outside.
 
 ![The entrance of a dungeon](images/dungeon.png)
 
@@ -649,7 +682,7 @@ Two of the dungeons hide a second boss that nothing in the game tells about, not
 
 #### The lords of the other wells ⚑
 
-Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about 50 s in the Meadows and up to 3 and a half minutes in the Blacklands.
+Ten bosses stand 56 × 56 pixels tall. The simulator plays each of them alone with a player of the level of the dungeon who dodges and has equipment of its tier: every class can win, in about half a minute in the Meadows and up to 4 and a half minutes in the Blacklands. The last three need a careful player or better equipment.
 
 | Boss | Who it is | The fight |
 |---|---|---|
@@ -737,7 +770,7 @@ Chances apply to each player separately.
 - **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The description of an item names its class if it is not the player’s own.
 - **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
-- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as one tier higher.
+- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as two tiers higher and a part of a set as three ⚑, so rarer equipment makes the hardest dungeons easier.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - **Look:** ⚑ every tier of a model looks different, also when its effect is the same. The shape stays, so a model is still easy to recognise.
   - **Weapons** are made of another material in every tier, blade, guard and grip alike: chipped rust, iron, riveted green bronze, steel with gold, ivory with gold studs, blue with shining runes, purple with green eyes, pale blue among stars, silver with a navy edge, dripping blood, amber in golden light, cracked black, starry purple, fire, gold with rubies and ghost light. From tier 6 spikes grow out of the blade, and from tier 11 there are more of them and the weapon glows.
@@ -898,7 +931,7 @@ Every rare class item, and every class item that is part of a set, does somethin
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as one tier higher, like rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
+- **Parts of a set** are of the best tier their boss drops and count as three tiers higher, one more than rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
 - **Guaranteed boss reward:** a basic item of the dungeon's top tier, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
@@ -1010,14 +1043,17 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
-  - Only the mark on a monster struck by a special is drawn over that monster, for 0.35 s and still below all projectiles ⚑.
+  - Only two things are drawn over monsters, both below the projectiles of monsters: the mark of a special that strikes one, for 0.35 s, and the chips that fly off one that is hurt or dies, for at most 0.5 s ⚑.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
-  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
-  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
+  - Particles are blocks of 2 to 4 pixels in muted colours, at most 400 at once: in a larger fight the oldest make room for new ones ⚑.
+  - A projectile that hits something throws off four small splinters for about 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
+  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
-  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
+  - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
+  - When a kill gives the player XP, a few pale blocks fly from the monster to the player ⚑.
+  - A bag with a rare item lands in a blue fountain and one with a collector item in a larger golden one. Both glimmer for as long as they lie there, so the best loot is seen from afar ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.

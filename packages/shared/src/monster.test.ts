@@ -36,7 +36,7 @@ test('every miniboss has phases, and each of them leaves pauses to breathe', () 
   for (const { phases = [] } of minibosses) {
     expect(phases.length).toBeGreaterThan(0);
     for (const { pattern } of phases)
-      expect(Math.max(...pattern.map(({ pause }) => pause))).toBeGreaterThanOrEqual(1);
+      expect(Math.max(...pattern.map(({ pause }) => pause))).toBeGreaterThanOrEqual(0.8);
   }
 });
 

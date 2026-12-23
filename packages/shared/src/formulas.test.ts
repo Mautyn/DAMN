@@ -35,10 +35,10 @@ test('dexterity raises the fire rate', () => {
 
 test.each([
   // The table in docs/GDD.md, section 6.
-  { level: 1, hp: 46, defence: 1, damage: 12, xp: 15 },
-  { level: 10, hp: 151, defence: 8, damage: 42, xp: 60 },
-  { level: 20, hp: 436, defence: 16, damage: 75, xp: 110 },
-  { level: 50, hp: 2598, defence: 40, damage: 174, xp: 260 },
+  { level: 1, hp: 35, defence: 1, damage: 7, xp: 15 },
+  { level: 10, hp: 103, defence: 8, damage: 29, xp: 60 },
+  { level: 20, hp: 266, defence: 16, damage: 63, xp: 110 },
+  { level: 50, hp: 1299, defence: 40, damage: 148, xp: 260 },
 ])('a monster of level $level is as strong as designed', ({ level, hp, defence, damage, xp }) => {
   expect(monsterHp(70, level)).toBe(hp);
   expect(Math.round(monsterDefence(level))).toBe(defence);
@@ -46,23 +46,29 @@ test.each([
   expect(monsterXp(level)).toBe(xp);
 });
 
-test('monsters get their full HP only far away, but a boss has it on every level', () => {
-  const share = (level: number) => monsterHp(1e6, level) / monsterHp(1e6, level, 'boss');
-  const shares = Array.from({ length: MAX_LEVEL }, (_, i) => share(i + 1));
-  expect(shares).toEqual(shares.toSorted((a, b) => a - b));
-  expect(shares[0]).toBeCloseTo(0.65);
-  expect(share(39)).toBeLessThan(1);
-  expect(share(40)).toBe(1);
-  expect(share(MAX_LEVEL)).toBe(1);
+test('the higher the level, the harder dungeons are compared to the Outlands', () => {
+  for (const strength of [
+    (level: number, isInDungeon: boolean) => monsterHp(1e6, level, 'regular', isInDungeon),
+    (level: number, isInDungeon: boolean) => monsterDamage(12, level, 'regular', isInDungeon),
+  ]) {
+    const share = (level: number) => strength(level, true) / strength(level, false);
+    const shares = Array.from({ length: 35 }, (_, i) => share(i + 10));
+    for (const [i, value] of shares.entries())
+      expect(value).toBeGreaterThan(i === 0 ? 0.99 : (shares[i - 1] as number));
+    expect(share(MAX_LEVEL)).toBeCloseTo(share(44));
+    // Most of it comes at the end.
+    const middle = shares[Math.floor(shares.length / 2)] as number;
+    expect(share(44) - middle).toBeGreaterThan(2 * (middle - (shares[0] as number)));
+  }
 });
 
-test('elites, leaders and minibosses have less than their designed HP on every level', () => {
+test('elites, leaders, minibosses and the mighty have less than their designed HP on every level', () => {
   for (const level of [1, 20, MAX_LEVEL]) {
     const share = (rank: MonsterRank) => monsterHp(1e6, level, rank) / monsterHp(1e6, level);
     expect(share('elite')).toBeCloseTo(0.6);
     expect(share('leader')).toBeCloseTo(0.6);
     expect(share('miniboss')).toBeCloseTo(0.75);
-    expect(share('mighty')).toBe(1);
+    expect(share('mighty')).toBeCloseTo(0.8);
   }
 });
 
@@ -76,9 +82,9 @@ test('a monster more than 5 levels below gives less and less, but at least 10%',
 });
 
 test('the XP curve follows the formula and only rises', () => {
-  expect(xpToNext(1)).toBe(41);
-  expect(xpToNext(10)).toBe(1350);
-  expect(xpToNext(49)).toBe(63_181);
+  expect(xpToNext(1)).toBe(37);
+  expect(xpToNext(10)).toBe(1120);
+  expect(xpToNext(49)).toBe(48_868);
   for (let level = 2; level < MAX_LEVEL; level++)
     expect(xpToNext(level)).toBeGreaterThan(xpToNext(level - 1));
 });
@@ -93,8 +99,8 @@ test('the first levels take a few kills and each later one takes more', () => {
 
 test('XP above what a level needs counts towards the next one', () => {
   const progress = newProgress();
-  expect(gainXp(progress, 40)).toBe(0);
-  expect(progress).toMatchObject({ level: 1, xp: 40 });
+  expect(gainXp(progress, 36)).toBe(0);
+  expect(progress).toMatchObject({ level: 1, xp: 36 });
   expect(gainXp(progress, 11)).toBe(1);
   expect(progress).toMatchObject({ level: 2, xp: 10 });
   expect(gainXp(progress, xpToNext(2) + xpToNext(3))).toBe(2);

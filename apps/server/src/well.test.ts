@@ -18,7 +18,11 @@ afterEach(() => void vi.restoreAllMocks());
 function startAt(health: number) {
   const fight = enterArena(Location.bottom, ['mage']);
   const { boss, players, run, tiles } = fight;
-  run(GATE_TICKS + 5);
+  for (let tick = 0; tick < GATE_TICKS + 5; tick++) {
+    // Nobody dies before the test begins.
+    for (const player of players) player.hp = 1e6;
+    run(1);
+  }
   boss.hp = boss.maxHp * health;
   run(1);
   /** Runs until some wells glow, or until none do. Returns how many ticks it took. */
