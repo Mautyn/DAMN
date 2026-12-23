@@ -291,7 +291,7 @@ The result of all of it, for the bot of average skill:
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default.
 3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.4 s after it gets in range ⚑.
-4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back, ignoring everyone on the way who does not hit it.
+4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
 

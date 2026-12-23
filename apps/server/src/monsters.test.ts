@@ -24,6 +24,7 @@ import { Instance, VIEW, World, type Player } from './world.js';
 
 const DROWNER = MONSTERS[Kind.drowner];
 const DROWNER_HP = monsterHp(DROWNER.hp, 1);
+const DROPLET_RANGE = Math.max(...DROWNER.pattern.map(({ range }) => range));
 const HOME = { x: 50, y: 50, level: 1, kind: Kind.drowner };
 
 /** One monster on an open map, or on this one, and players who stand where they are put. */
@@ -144,6 +145,42 @@ test('hit on its way home, it fights back unless it is too far away', () => {
     provoke(monster, player);
     expect(monster.state).toBe(state);
   }
+});
+
+/** Sends a monster home from the end of its leash and counts its shots, with a player next to it. */
+function chaseHome(changes: Partial<Species>, dy: number, map?: TileMap) {
+  const { instance, monster, addPlayer, run } = arena(changes, map);
+  Object.assign(monster, { x: HOME.x + DROWNER.leash, state: 'return' });
+  const player = addPlayer(DROWNER.leash, dy);
+  let shots = 0;
+  run(2, () => {
+    shots += instance.firedNear(player).length;
+    Object.assign(player, { x: monster.x, hp: 1e6 });
+  });
+  return { monster, shots };
+}
+
+test('on its way home it keeps shooting at a player in range without stopping', () => {
+  const { monster, shots } = chaseHome({}, 4);
+  expect(shots).toBeGreaterThan(1);
+  expect(monster.state).toBe('return');
+  // As far as it gets in this time without shooting.
+  expect(monster.x).toBeCloseTo(HOME.x + DROWNER.leash - 2 * DROWNER.speed, 1);
+});
+
+test('on its way home it does not shoot beyond its range or at a wall', () => {
+  expect(chaseHome({}, DROPLET_RANGE + 0.5).shots).toBe(0);
+  const map = new TileMap(100, 100);
+  map.fill(Tile.tree, 40, 52, 40, 1);
+  expect(chaseHome({}, 4, map).shots).toBe(0);
+});
+
+test('on its way home it does not charge, but goes on with its other attacks', () => {
+  const [shot] = DROWNER.pattern;
+  if (!shot) throw new Error('No attack');
+  const { monster, shots } = chaseHome({ pattern: [{ ...shot, charge: 18 }, shot] }, 4);
+  expect(monster.charge).toBeNull();
+  expect(shots).toBeGreaterThan(1);
 });
 
 /** A leader with two minions, and a loner of the same kind next to them. */

@@ -262,13 +262,13 @@ export function act(
 
   if (monster.state === 'return') {
     goHome(monster, map);
-    return null;
+    return shootOnTheWay(monster, map, players, pattern);
   }
 
   if (monster.target && hasEscaped(monster, monster.target, players)) monster.target = null;
   // Someone else may be close enough to go on with.
   if (!monster.target) {
-    const found = nearest(monster, players);
+    const found = nearest(monster, players, species.detection);
     if (found) pursue(monster, found);
   }
   const { target } = monster;
@@ -312,17 +312,51 @@ export function act(
 
   const volley = pattern[monster.attack];
   if (monster.state !== 'fight' || monster.wait > 0 || !volley) return null;
-  monster.wait = ticks(volley.pause);
-  monster.attack = (monster.attack + 1) % pattern.length;
-  const aim = Math.atan2(target.y - monster.y, target.x - monster.x);
+  prepareNext(monster, pattern, volley.pause);
   if (volley.charge) {
+    const aim = angleTo(monster, target);
     const { x, y } = monster;
     const warning = ticks(CHARGE_WARNING);
     monster.charge = { from: { x, y }, to: endOfRun(map, monster, aim), warning, attack: volley };
     return null;
   }
-  return { volley, angle: (volley.fixed ? 0 : aim) + (volley.turn ?? 0) };
+  return aimAt(monster, target, volley);
 }
+
+/**
+ * Lets a monster on its way home attack the closest player it can reach and see, without stopping
+ * or turning back. It leaves out charges, which would take it away from home.
+ */
+function shootOnTheWay(
+  monster: Monster,
+  map: TileMap,
+  players: ReadonlySet<EntityState>,
+  pattern: Attack[],
+) {
+  const volley = pattern[monster.attack];
+  if (monster.state !== 'return' || monster.wait > 0 || !volley) return null;
+  if (volley.charge) {
+    prepareNext(monster, pattern, 0);
+    return null;
+  }
+  const target = nearest(monster, players, volley.range, map);
+  if (!target) return null;
+  prepareNext(monster, pattern, volley.pause);
+  return aimAt(monster, target, volley);
+}
+
+/** Moves on to the next attack of the pattern, which comes after this many seconds. */
+function prepareNext(monster: Monster, pattern: Attack[], pause: number) {
+  monster.wait = ticks(pause);
+  monster.attack = (monster.attack + 1) % pattern.length;
+}
+
+const angleTo = (from: Vector, to: Vector) => Math.atan2(to.y - from.y, to.x - from.x);
+
+const aimAt = (monster: Monster, target: Vector, volley: Attack) => ({
+  volley,
+  angle: (volley.fixed ? 0 : angleTo(monster, target)) + (volley.turn ?? 0),
+});
 
 /** The last point before something stands in the way. */
 function endOfRun(map: TileMap, { x, y }: Vector, angle: number): Vector {
@@ -379,12 +413,18 @@ function changePhase(monster: Monster): Omit<Phase, 'below'> {
 const hasEscaped = (monster: Monster, target: EntityState, players: ReadonlySet<EntityState>) =>
   !players.has(target) || distance(monster, target) > monster.species.giveUp;
 
-function nearest(monster: Monster, players: ReadonlySet<EntityState>) {
+/** The closest player within this range, and with a map only one that no wall hides. */
+function nearest(
+  monster: Monster,
+  players: ReadonlySet<EntityState>,
+  range: number,
+  map?: TileMap,
+) {
   let found: EntityState | null = null;
-  let closest = monster.species.detection;
+  let closest = range;
   for (const player of players) {
     const away = distance(monster, player);
-    if (away > closest) continue;
+    if (away > closest || (map && !isInSight(map, monster, player))) continue;
     found = player;
     closest = away;
   }
