@@ -194,7 +194,7 @@ for (const [width, height] of [
     await turnTo(2).hover();
     await expect(turnTo(2)).toHaveAttribute('aria-pressed', 'true');
     await backpack.getByRole('button').nth(5).hover();
-    await expect(backpack.locator('.target')).toHaveCount(8);
+    await expect(backpack.locator('.target:visible')).toHaveCount(8);
     await page.mouse.up();
     await expect(backpack.getByRole('button').nth(5)).toHaveAccessibleName('Worn Pickaxe');
     await expect(backpack.getByRole('button')).toHaveCount(8);
