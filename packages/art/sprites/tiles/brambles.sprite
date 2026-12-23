@@ -1,0 +1,56 @@
+# Brambles, which scratch and hold whoever walks through them.
+size 16 16
+
+frame base-0
+ffeedddddddddddd
+ffeedddddddddddd
+eefggddddddddddd
+eefggddddddddddd
+ddffffddddddddee
+ddddffddddddddee
+ddddffffddddeedd
+ddddddffddddeedd
+ddddddffffeggddd
+ddddddddffeggddd
+ddddddddeeffdddd
+ddddddddeeffdddd
+ddddddeeddffffdd
+ddddddggddddffdd
+ddddeeggddddffff
+ddddeeddddddddff
+
+frame base-1
+dddddddddddddddd
+ddddddeeddddffdd
+ddddddeeddddffdd
+ddddeeddggddffff
+ddddeeddggddddff
+ffeeddddddddddff
+ffeedddddddddddd
+eeffdddddddddddd
+eeffdddddddddddd
+ddggffddddddddee
+ddggffddddddddee
+ddddffffddddeedd
+ddddddffddddeedd
+ddddddffffeeggdd
+ddddddddffeeggdd
+ddddddddeeffdddd
+
+frame base-2
+eeddddffdddddddd
+eeddddffdddddddd
+ddddddffffddddee
+ddddddddffdddgge
+ddddddddffffeggd
+dddddggdddffeedd
+dddddggdddeeffdd
+ddddddddddeeffdd
+ddddddddeeddffff
+ddddddddeeddddff
+ffddddeeddddddff
+ffddddeedggddddd
+ffffeedddggddddd
+ddffeedddddddddd
+ddeeffdddddddddd
+ddeeffdddddddddd

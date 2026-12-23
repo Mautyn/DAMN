@@ -12,6 +12,7 @@ import {
   type SpecialId,
   type Vector,
 } from '@damn/shared';
+import { afflictedSpeed } from './afflictions.js';
 import { damageBy, playerStats } from './combat.js';
 import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
 import { streakOf } from './streak.js';
@@ -35,12 +36,12 @@ export interface ItemState {
   /** The multiplier of speed from a special. It does not add up with that of a horn. */
   haste: { ticks: number; speed: number };
   /** What the client already knows, to send only changes. */
-  told: { effects: string; status: string };
+  told: { effects: string; status: string; rite: string; afflictions: string };
 }
 
 const NO_BOOST = { ticks: 0, speed: 1, fireRate: 1 };
 const NO_HASTE = { ticks: 0, speed: 1 };
-const toldNothing = () => ({ effects: '', status: '' });
+const toldNothing = () => ({ effects: '', status: '', rite: '', afflictions: '' });
 
 export const createItemState = (): ItemState => ({
   tier: 0,
@@ -65,10 +66,10 @@ export const damageTaken = (player: Player) =>
     ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
     : 1;
 
-/** The multiplier of the speed of this player, also from a kill streak. */
+/** The multiplier of the speed of this player, also from a kill streak and afflictions. */
 export const itemSpeed = (player: Player) => {
   const { boost, haste } = player.item;
-  return Math.max(boost.speed, haste.speed) * streakOf(player).speed;
+  return Math.max(boost.speed, haste.speed) * streakOf(player).speed * afflictedSpeed(player);
 };
 
 /** The same for the fire rate. */
@@ -83,8 +84,10 @@ export function ambush({ class: classId, item }: Player) {
   return multiplier;
 }
 
-/** Ends everything that class items do to this player, apart from the cooldown. */
-export function endEffects({ item }: Player) {
+/** Ends everything that class items and monsters do to this player, apart from the cooldown. */
+export function endEffects(player: Player) {
+  const { item } = player;
+  player.afflictions = {};
   item.active = 0;
   item.wanted = null;
   item.ambush = 0;
@@ -215,7 +218,7 @@ export class Effects {
     // The client counts the ticks down by itself, so only the turning points matter.
     const status = [active > 0, speed, fireRate].join();
     const ids = effects.map(({ id }) => id).join();
-    player.item.told = { effects: ids, status };
+    player.item.told = { ...told, effects: ids, status };
     const waves = this.waves.seen.filter(
       ({ x, y }) =>
         Math.abs(x - player.x) <= view.x + WAVE.radius &&

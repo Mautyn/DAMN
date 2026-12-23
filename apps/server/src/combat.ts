@@ -87,13 +87,19 @@ export function regenerate(player: Player) {
   player.mana = Math.min(mana, player.mana + (mana * MANA_REGENERATION) / TICKS_PER_SECOND);
 }
 
-/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
-export function drown(player: Player) {
+/**
+ * Takes away what one tick costs that takes this part of the full HP each second. Returns whether
+ * the player has none left.
+ */
+export function wither(player: Player, share: number) {
   player.combat = COMBAT_TICKS;
-  const damage = (playerStats(player).hp * FLOOD_DAMAGE) / TICKS_PER_SECOND;
+  const damage = (playerStats(player).hp * share) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;
 }
+
+/** Takes away the HP that one tick in deep water costs. Returns whether the player has none left. */
+export const drown = (player: Player) => wither(player, FLOOD_DAMAGE);
 
 /** Counts a hit of a player on a monster, for the bonus that heals every few hits. */
 export function countHit(player: Player) {

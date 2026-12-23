@@ -101,6 +101,9 @@ export function createWorldSounds(
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
           return playMusic();
+        case 'rite':
+          if (message.rite) audio.play(message.rite.isWarded ? 'ward' : 'spent');
+          return;
         case 'inventory':
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;

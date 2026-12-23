@@ -1,3 +1,4 @@
+import { AFFLICTIONS, type Affliction } from './affliction.js';
 import { CLASSES, type ClassId } from './character.js';
 import type { Losses } from './death.js';
 import { ELIXIR_STATS, type Elixirs } from './elixir.js';
@@ -19,7 +20,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 40;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -284,6 +285,18 @@ export interface Death {
   left: Losses;
 }
 
+/** A boss in its rite or spent after one, see `Rite`. */
+export interface RiteState {
+  /** The ID of the boss. */
+  boss: number;
+  /** The index of the phase that the rite belongs to. */
+  phase: number;
+  /** Whether nobody can hurt the boss. Otherwise it is spent and takes more damage. */
+  isWarded: boolean;
+  /** Ticks until that is over. */
+  left: number;
+}
+
 /** The state after one server tick. */
 export interface Snapshot {
   t: 'snapshot';
@@ -379,6 +392,10 @@ export type ServerMessage =
       speed: number;
       fireRate: number;
     }
+  /** The boss here begins a rite, is spent, or fights again. Sent only when that changes. */
+  | { t: 'rite'; rite: RiteState | null }
+  /** Everything that ails the player and for how many ticks. Sent only when one comes or ends. */
+  | { t: 'afflictions'; afflictions: { id: Affliction; left: number }[] }
   /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
   | { t: 'streak'; kills: number }
   /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
@@ -457,6 +474,8 @@ const SERVER = {
   strikes: 18,
   coins: 31,
   streak: 32,
+  rite: 50,
+  afflictions: 51,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -702,10 +721,18 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
     }
     case 'fired': {
       const { look, motion, mirrored, piercing, hostile, x, y, angle, speed, range } = message.shot;
+      const { affliction } = message.shot;
       view = frame(type, FIRED_BYTES);
       view.setUint32(1, message.tick);
       view.setUint8(5, look);
-      view.setUint8(6, Number(piercing) | (Number(hostile) << 1) | (Number(mirrored) << 2));
+      // Bits 3 to 5 are the number of the affliction, or 0.
+      view.setUint8(
+        6,
+        Number(piercing) |
+          (Number(hostile) << 1) |
+          (Number(mirrored) << 2) |
+          ((affliction ? AFFLICTIONS.indexOf(affliction) + 1 : 0) << 3),
+      );
       view.setUint16(7, Math.round(x * POSITION_STEPS));
       view.setUint16(9, Math.round(y * POSITION_STEPS));
       view.setUint16(11, packAngle(angle));
@@ -814,6 +841,27 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 4);
       view.setUint32(1, message.coins);
       break;
+    case 'rite': {
+      const to = new Writer();
+      const { rite } = message;
+      if (rite) {
+        to.u32(rite.boss);
+        to.u8(rite.phase);
+        to.u8(Number(rite.isWarded));
+        to.u16(rite.left);
+      }
+      view = to.frame(type);
+      break;
+    }
+    case 'afflictions': {
+      const to = new Writer();
+      to.list(message.afflictions, ({ id, left }) => {
+        to.u8(AFFLICTIONS.indexOf(id));
+        to.u16(left);
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'streak':
       view = frame(type, 2);
       view.setUint16(1, Math.min(0xffff, message.kills));
@@ -894,7 +942,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         location: view.getUint8(10) as Location,
         tiles: unpackTiles(data.subarray(1 + ENTERED_BYTES), view.getUint16(5) * view.getUint16(7)),
       };
-    case SERVER.fired:
+    case SERVER.fired: {
+      const affliction = AFFLICTIONS[((view.getUint8(6) >> 3) & 7) - 1];
       return {
         t: 'fired',
         tick: view.getUint32(1),
@@ -910,8 +959,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           angle: unpackAngle(view.getUint16(11)),
           speed: view.getUint16(13) / POSITION_STEPS,
           range: view.getUint16(15) / POSITION_STEPS,
+          ...(affliction && { affliction }),
         },
       };
+    }
     case SERVER.effects: {
       const effects: EffectState[] = [];
       for (let at = 1; at < data.length; at += EFFECT_BYTES)
@@ -1011,6 +1062,24 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
+    case SERVER.rite: {
+      if (data.length === 1) return { t: 'rite', rite: null };
+      const from = new Reader(view);
+      const rite = {
+        boss: from.u32(),
+        phase: from.u8(),
+        isWarded: from.u8() === 1,
+        left: from.u16(),
+      };
+      return { t: 'rite', rite };
+    }
+    case SERVER.afflictions: {
+      const from = new Reader(view);
+      return {
+        t: 'afflictions',
+        afflictions: from.list(() => ({ id: AFFLICTIONS[from.u8()] ?? 'chill', left: from.u16() })),
+      };
+    }
     case SERVER.streak:
       return { t: 'streak', kills: view.getUint16(1) };
     case SERVER.drops:

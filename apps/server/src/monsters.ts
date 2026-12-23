@@ -52,6 +52,8 @@ const TOLERANCE = 1;
  * leash and heal at home before anyone with a short weapon could kill it.
  */
 const BACKING_SPEED = 0.4;
+/** How fast a boss gets to the middle for a rite, in tiles per second. */
+const GATHERING_SPEED = 11;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -114,6 +116,11 @@ export interface Monster extends EntityState {
   pace: number;
   /** Where something is pushing it, as a vector of length 1, and for how many more ticks. */
   pushed: Vector & { ticks: number };
+  /**
+   * Only for bosses, see `RiteRun`: during a rite it stands in the middle of its arena and nobody
+   * can hurt it, and after one it does nothing at all.
+   */
+  stance: 'warded' | 'spent' | null;
   /** The share of damage it takes on top of the usual, for this many ticks. */
   exposed: { share: number; ticks: number };
 }
@@ -150,6 +157,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     charge: null,
     pace: 1,
     pushed: { x: 0, y: 0, ticks: 0 },
+    stance: null,
     exposed: { share: 0, ticks: 0 },
   };
   group.add(monster);
@@ -192,7 +200,7 @@ export function lure(monster: Monster, player: EntityState) {
 
 /** Makes a monster stop and look around for this many ticks, because its target has vanished. */
 export function lose(monster: Monster, ticks: number) {
-  if (monster.state === 'return') return;
+  if (monster.state === 'return' || monster.stance) return;
   monster.target = null;
   enter(monster, 'idle');
   monster.rest = ticks;
@@ -236,11 +244,13 @@ export function push(monster: Monster, from: Vector) {
 export function recover(monster: Monster) {
   if (monster.sore > 0) monster.sore--;
   if (monster.exposed.ticks > 0) monster.exposed.ticks--;
-  const { state, hp, maxHp, sore } = monster;
-  if (hp === maxHp || sore > 0 || (state !== 'idle' && state !== 'return')) return;
+  const { state, hp, maxHp, sore, stance } = monster;
+  if (hp === maxHp || sore > 0 || stance || (state !== 'idle' && state !== 'return')) return;
   monster.hp = Math.min(maxHp, hp + (maxHp * HEALING) / TICKS_PER_SECOND);
   monster.health = monster.hp / maxHp;
-  if (monster.hp === maxHp) monster.attackers.clear();
+  if (monster.hp < maxHp) return;
+  monster.attackers.clear();
+  monster.phase = -1;
 }
 
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
@@ -252,6 +262,10 @@ export function act(
   const { species, home } = monster;
   const { pattern, stands, central } = changePhase(monster);
   if (monster.wait > 0) monster.wait--;
+  if (monster.stance) {
+    if (monster.stance === 'warded') step(monster, map, home, GATHERING_SPEED);
+    return null;
+  }
   if (monster.charge) return runCharge(monster, monster.charge, map);
 
   if (monster.pushed.ticks > 0) {
@@ -399,10 +413,14 @@ export function reset(monster: Monster) {
   Object.assign(monster, createMonster(monster.id, monster.home), { group: monster.group });
 }
 
-/** Finds how the monster fights with the HP it has now. */
+/**
+ * Finds how the monster fights with the HP it has now. One that has healed a little does not go
+ * back to an earlier phase, or a boss would repeat its rite.
+ */
 function changePhase(monster: Monster): Omit<Phase, 'below'> {
   const { pattern, phases = [] } = monster.species;
-  const phase = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
+  const reached = phases.findLastIndex(({ below }) => monster.hp <= below * monster.maxHp);
+  const phase = Math.max(reached, monster.phase);
   if (phase !== monster.phase) {
     monster.phase = phase;
     monster.attack = 0;

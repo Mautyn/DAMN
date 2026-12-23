@@ -5,6 +5,7 @@ import {
   secretOf,
   touchableAt,
   DUNGEONS,
+  feetOf,
   Flight,
   hitRadius,
   isDungeon,
@@ -19,6 +20,7 @@ import {
   stride,
   weaponOf,
   zoneAt,
+  type Attack,
   type Carriable,
   type ClassId,
   type Death,
@@ -35,6 +37,7 @@ import {
   type Volley,
   type Weapon,
 } from '@damn/shared';
+import { afflict, afflictionsOf, suffer, type Afflictions } from './afflictions.js';
 import { BossFight, Changes, type Arena } from './arena.js';
 import {
   COMBAT_TICKS,
@@ -146,6 +149,7 @@ export interface Player extends EntityState {
   /** Hits on monsters since the last one that healed, see `countHit`. */
   hits: number;
   item: ItemState;
+  afflictions: Afflictions;
   streak: Streak;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
@@ -201,7 +205,12 @@ interface Projectile {
   age: number;
   /** A piercing projectile hits each target once. */
   hit: Set<Player | Monster>;
+  /** What it turns into where it ends without a hit. */
+  bursts?: Attack | undefined;
 }
+
+/** How far from a wall a projectile that hit it bursts, in tiles, so that the pieces can fly. */
+const WALL_MARGIN = 0.2;
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
 
@@ -267,7 +276,7 @@ export class Instance {
         monsters: this.monsters,
         nextId: this.nextId,
         kill: (player, killer) => this.die(player, killer),
-        erupt: (at, attack) => this.fire(boss, attack, attack.turn ?? 0, 1, at),
+        fire: (at, attack, angle) => this.fire(boss, attack, angle, 1, at),
       }),
     );
   }
@@ -361,6 +370,8 @@ export class Instance {
       } while (player.queue.length > 1 && player.allowance >= 1);
       collectPotions(player);
       this.effects.act(player);
+      const killer = suffer(player);
+      if (killer) this.die(player, killer);
     }
     this.effects.tick();
     const surroundings = new Surroundings(this.players, AWAKE_REACH);
@@ -409,7 +420,7 @@ export class Instance {
   /** Fires from where the shooter stands, unless told otherwise. */
   private fire(
     shooter: Player | Monster,
-    fired: Volley,
+    fired: Volley & Pick<Attack, 'bursts'>,
     angle: number,
     multiplier = 1,
     from: Vector = shooter,
@@ -417,7 +428,8 @@ export class Instance {
     const damage = damageOf(shooter, fired) * multiplier;
     for (const shot of volley(fired, from, angle)) {
       const flight = new Flight(this.map, shot);
-      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set() });
+      const { bursts } = fired;
+      this.projectiles.add({ shooter, flight, damage, age: 0, hit: new Set(), bursts });
       const message: Fired = { t: 'fired', tick: this.ticks, shooter: shooter.id, shot };
       this.fired.push({ shooter, message });
     }
@@ -431,6 +443,7 @@ export class Instance {
     if (this.projectiles.size === 0) return;
     const monsters: Grid<Player | Monster> = this.monstersByPlace();
     const players = new Grid<Player | Monster>(this.players);
+    const bursting: Projectile[] = [];
     for (const projectile of this.projectiles) {
       const { shooter, flight, damage, hit } = projectile;
       const from = flight.distanceAfter(projectile.age / TICKS_PER_SECOND);
@@ -448,15 +461,28 @@ export class Instance {
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
         hit.add(target);
         this.hit(target, shooter, damage);
+        const { affliction } = flight.shot;
+        if (affliction && target.kind === Kind.player && shooter.kind !== Kind.player)
+          afflict(target, affliction, shooter);
       }
-      if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing))
+      if (to >= flight.length || (hit.size > 0 && !flight.shot.piercing)) {
         this.projectiles.delete(projectile);
+        if (projectile.bursts && hit.size === 0) bursting.push(projectile);
+      }
+    }
+    for (const { shooter, flight, bursts } of bursting) {
+      // The boss may have died in this very tick.
+      if (!bursts || !isAlive(shooter)) continue;
+      const end = Math.max(0, flight.length - WALL_MARGIN);
+      const heading = bursts.fixed ? 0 : flight.heading(end);
+      this.fire(shooter, bursts, heading + (bursts.turn ?? 0), 1, feetOf(flight.at(end)));
     }
   }
 
   /** The damage is before the defence of the target. */
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
     if (this.fights.some((fight) => fight.isOutOfReach(target, attacker))) return;
+    if (target.kind !== Kind.player && target.stance === 'warded') return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
       if (isDead) this.die(target, attacker.kind === Kind.player ? null : attacker);
@@ -619,9 +645,30 @@ export class Instance {
     };
   }
 
-  /** What has changed in the class items at work and in the kill streak, for this player. */
+  /** What has changed in everything that is at work here, for this player. */
   effectsNear(player: Player) {
-    return [...this.effects.tell(player, VIEW), ...tellStreak(player)];
+    return [...this.effects.tell(player, VIEW), ...tellStreak(player), ...this.tellRites(player)];
+  }
+
+  /** What has changed in the rite of a boss and in what ails this player. */
+  private tellRites(player: Player): ServerMessage[] {
+    const { rite, afflictions } = player.item.told;
+    const state = this.fights.map(({ riteState }) => riteState).find(Boolean) ?? null;
+    const ails = afflictionsOf(player).map((id) => ({
+      id,
+      left: player.afflictions[id]?.left ?? 0,
+    }));
+    const now = {
+      rite: state ? [state.boss, state.phase, state.isWarded].join() : '',
+      afflictions: ails.map(({ id }) => id).join(),
+    };
+    player.item.told = { ...player.item.told, ...now };
+    return [
+      ...(now.rite === rite ? [] : [{ t: 'rite', rite: state } as const]),
+      ...(now.afflictions === afflictions
+        ? []
+        : [{ t: 'afflictions', afflictions: ails } as const]),
+    ];
   }
 
   /** The IDs of the monsters that this player has hurt in the last tick, in any way. */
@@ -733,6 +780,7 @@ export class World {
       charge: 1,
       hits: 0,
       item: createItemState(),
+      afflictions: {},
       streak: noStreak(),
       showsProjectiles: false,
       progress,

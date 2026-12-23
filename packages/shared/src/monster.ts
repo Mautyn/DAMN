@@ -1,3 +1,4 @@
+import { degrees, DROPLET, fan, ring } from './attacks.js';
 import type { SetId } from './itemModels.js';
 import { HIT_RADIUS, Look, Motion, type Volley } from './projectile.js';
 import { Kind } from './protocol.js';
@@ -15,6 +16,8 @@ export interface Attack extends Volley {
    * where it stops. This is the damage to whoever is in the way.
    */
   charge?: number;
+  /** Fired where each of these projectiles ends without hitting anyone. Only in rites. */
+  bursts?: Attack;
 }
 
 /** Seconds for which the lane of a charge can be seen before it, enough to walk out of it. */
@@ -152,31 +155,6 @@ const BOSS = {
   leash: 24,
 } as const;
 
-const DROPLET: Attack = {
-  look: Look.droplet,
-  speed: 7,
-  range: 7,
-  piercing: false,
-  hostile: true,
-  damage: 12,
-  projectiles: 1,
-  spread: 0,
-  pause: 0.9,
-};
-
-/** A fan of projectiles with this angle between neighbours. */
-const fan = (projectiles: number, spread: number, changes: Partial<Attack> = {}): Attack => ({
-  ...DROPLET,
-  projectiles,
-  spread,
-  ...changes,
-});
-/** Projectiles in all directions. */
-const ring = (projectiles: number, changes: Partial<Attack> = {}) =>
-  fan(projectiles, (2 * Math.PI) / projectiles, { speed: 5, pause: 2, ...changes });
-
-/** A turn of this many degrees. */
-const degrees = (angle: number) => (angle * Math.PI) / 180;
 /** Arms that turn a little with every attack, and then a pause to breathe. */
 const spiral = (arms: number, steps: number, step: number, changes: Partial<Attack> = {}) =>
   Array.from({ length: steps }, (_, i) =>
