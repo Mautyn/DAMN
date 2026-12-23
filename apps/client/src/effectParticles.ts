@@ -1,6 +1,6 @@
 import { CLASS_ITEMS, type ClassId, type Vector } from '@damn/shared';
 import type { AnimationName } from './atlas.js';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
 
 /** One small picture of an effect. */
 export interface Particle {

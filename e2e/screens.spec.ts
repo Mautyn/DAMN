@@ -71,6 +71,7 @@ for (const [width, height] of [
     const play = page.getByRole('button', { name: 'Play Borys' });
     await expect(play).toBeVisible();
     await expectToFit(page, menu);
+    await expectToFit(page, page.locator('.sheet'));
     // The status line covers none of the buttons.
     const logout = await page.getByRole('button', { name: 'Log out' }).boundingBox();
     const status = await page.getByRole('status').boundingBox();

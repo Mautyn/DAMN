@@ -1,7 +1,7 @@
 import { Tile, type TileMap, type Vector } from '@damn/shared';
 import { Sprite, type Container, type Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
 
 /** Pixels per tile. */
 export const TILE = 16;

@@ -1,4 +1,4 @@
-import { Location, LOCATION_NAMES, monsterLevelsAt, zoneAt, type Vector } from '@damn/shared';
+import { Location, monsterLevelsAt, placeName, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
@@ -30,10 +30,8 @@ export function createPlace() {
     update(position: Vector | null) {
       if (!position) return;
       const distance = Math.hypot(position.x - centre.x, position.y - centre.y);
-      const [where, monsters] =
-        location === Location.outlands
-          ? [zoneAt(distance).name, levelsAt(distance)]
-          : [LOCATION_NAMES[location], ''];
+      const where = placeName(location, distance);
+      const monsters = location === Location.outlands ? levelsAt(distance) : '';
       if (where + monsters === shown) return;
       shown = where + monsters;
       name.textContent = where;

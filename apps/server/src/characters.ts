@@ -33,8 +33,14 @@ export function createCharacters(
 
   async function list(req: IncomingMessage) {
     const { rows } = await db.query(
-      `SELECT id, slot, class, name, level, points FROM characters
-       WHERE account_id = $1 ORDER BY slot`,
+      `SELECT id, slot, class, name, level, xp, points, luck, deaths, bosses,
+         last_place AS "lastPlace",
+         (SELECT coalesce(json_agg(json_build_object('position', i.slot, 'item', definition)
+                                   ORDER BY i.slot), '[]')
+          FROM items i
+          WHERE i.account_id = c.account_id AND character_id = c.id AND place = 'equipped'
+         ) AS equipped
+       FROM characters c WHERE account_id = $1 ORDER BY slot`,
       [await account(req)],
     );
     return { status: 200, body: { characters: rows as Character[] } };
