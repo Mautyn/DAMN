@@ -15,13 +15,15 @@ export interface Reward {
   xp: number;
   healthPotions: number;
   manaPotions: number;
+  /** On level 0, see `coinsAt`. */
+  coins: number;
 }
 
 /** Starting values, not agreed yet. */
 export const QUEST_REWARDS: Record<QuestGrade, Reward> = {
-  easy: { xp: 0.1, healthPotions: 1, manaPotions: 0 },
-  medium: { xp: 0.15, healthPotions: 1, manaPotions: 1 },
-  hard: { xp: 0.25, healthPotions: 2, manaPotions: 2 },
+  easy: { xp: 0.1, healthPotions: 1, manaPotions: 0, coins: 20 },
+  medium: { xp: 0.15, healthPotions: 1, manaPotions: 1, coins: 40 },
+  hard: { xp: 0.25, healthPotions: 2, manaPotions: 2, coins: 80 },
 };
 
 /** Which monsters count. Every condition given has to be met. */

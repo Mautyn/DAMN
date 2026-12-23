@@ -1,6 +1,7 @@
 import type { MonsterKind } from './monster.js';
 import type { Nemesis } from './nemesis.js';
 import type { DailyQuests } from './quest.js';
+import type { Dye } from './shop.js';
 
 /** Character slots and classes, see docs/GDD.md. */
 
@@ -89,6 +90,10 @@ export interface Progress {
    * the sum over all characters of the account.
    */
   coins: number;
+  /** The IDs of `WARES` it has bought for its account once and for all. Replaced on every change. */
+  unlocks: readonly string[];
+  /** The colour of its clothes, or null for the usual one. */
+  dye: Dye | null;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
@@ -105,6 +110,8 @@ export const newProgress = (): Progress => ({
   nemesis: null,
   quests: { day: '', list: [] },
   coins: 0,
+  unlocks: [],
+  dye: null,
 });
 
 export const isClassId = (value: unknown): value is ClassId =>

@@ -7,6 +7,7 @@ import {
   encodeClientMessage,
   PROTOCOL_VERSION,
   type ClientMessage,
+  type Dye,
   type PotionKind,
   type ServerMessage,
   type Vector,
@@ -43,6 +44,7 @@ export type WorldMessage = Extract<
       | 'coins'
       | 'streak'
       | 'nemesis'
+      | 'unlocks'
       | 'drops'
       | 'portals'
       | 'descent'
@@ -121,6 +123,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'coins':
         case 'streak':
         case 'nemesis':
+        case 'unlocks':
         case 'drops':
         case 'portals':
         case 'descent':
@@ -191,6 +194,12 @@ export function connect({ onState, onWorld }: Handlers) {
       if (entered) send({ t: 'move', x, y });
     },
     /** Collects the reward for the mission in this place of the list. */
+    buy(ware: number) {
+      if (entered) send({ t: 'buy', ware });
+    },
+    wear(dye: Dye | null) {
+      if (entered) send({ t: 'wear', dye });
+    },
     claimQuest(quest: number) {
       if (entered) send({ t: 'claimQuest', quest });
     },

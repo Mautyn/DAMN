@@ -176,6 +176,8 @@ export interface Player extends EntityState {
   progress: Progress;
   /** The coins of the rest of its account, a copy of what is in the database. */
   otherCoins: number;
+  /** What the rest of its account has bought once and for all, a copy like `otherCoins`. */
+  otherUnlocks: readonly string[];
   /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
   isDead: boolean;
   /** What the client still has to be told about the last death. */
@@ -953,6 +955,7 @@ export class World {
       showsProjectiles: false,
       progress,
       otherCoins: 0,
+      otherUnlocks: [],
       isDead: false,
       death: null,
       combat: 0,

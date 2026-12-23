@@ -12,6 +12,7 @@ import type { Tile } from './map.js';
 import type { OverflowStage, OverflowState } from './overflow.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import { FEATS, type Feat } from './classItem.js';
+import { DYES, WARES, type Dye } from './shop.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
 import type { QuestState } from './quest.js';
 import type { PortalState } from './travel.js';
@@ -23,7 +24,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 41;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -57,6 +58,8 @@ const NO_SPECIAL = 255;
 const NO_CURSE = 255;
 /** In place of the kind of a monster when none is to blame. */
 const NO_KILLER = 255;
+/** In place of the number of a dye when someone wears none. */
+const NO_DYE = 255;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
 
 /** What the player wants to do. The server decides what happens. */
@@ -115,7 +118,11 @@ export type ClientMessage =
   | { t: 'declineInvitation'; player: number }
   | { t: 'leaveParty' }
   /** Collect the reward for a mission, by its place in `quests`. Works only next to the reeve. */
-  | { t: 'claimQuest'; quest: number };
+  | { t: 'claimQuest'; quest: number }
+  /** Buy something, by its place in `WARES`. Works only next to whoever sells it. */
+  | { t: 'buy'; ware: number }
+  /** Put on a dye that the account owns, or the usual colours. Works only by the stall with dyes. */
+  | { t: 'wear'; dye: Dye | null };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -378,6 +385,8 @@ export type ServerMessage =
   | { t: 'quests'; quests: readonly QuestState[] }
   /** How many coins the account has. Sent like `inventory`. */
   | { t: 'coins'; coins: number }
+  /** What the account has bought once and for all, as IDs in `WARES`. Sent like `inventory`. */
+  | { t: 'unlocks'; unlocks: readonly string[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
   /**
@@ -430,8 +439,8 @@ export type ServerMessage =
     }
   /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
   | { t: 'streak'; kills: number }
-  /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
-  | { t: 'players'; players: NamedPlayer[] }
+  /** Everyone in the instance, including the player. Sent whenever someone comes, goes or changes clothes. */
+  | { t: 'players'; players: (NamedPlayer & { dye: Dye | null })[] }
   /**
    * The rest of the player's party, who invites the player, and the IDs of those the player has
    * invited. Sent a few times per second while there is any of that, and once when it is over.
@@ -460,6 +469,8 @@ const CLIENT = {
   drinkElixir: 18,
   swapDrop: 19,
   claimQuest: 30,
+  buy: 44,
+  wear: 45,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -482,6 +493,8 @@ const CLIENT_PAYLOAD = {
   drinkElixir: 1,
   swapDrop: 5,
   claimQuest: 1,
+  buy: 1,
+  wear: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -510,7 +523,11 @@ const SERVER = {
   streak: 32,
   descent: 43,
   nemesis: 41,
+  unlocks: 44,
 } as const;
+
+const packDye = (dye: Dye | null) => (dye ? DYES.indexOf(dye) : NO_DYE);
+const unpackDye = (index: number) => DYES[index] ?? null;
 
 function frame(type: number, payloadBytes = 0) {
   const view = new DataView(new ArrayBuffer(1 + payloadBytes));
@@ -681,6 +698,8 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   }
   if (message.t === 'dropItem' || message.t === 'drinkElixir') view.setUint8(1, message.position);
   if (message.t === 'claimQuest') view.setUint8(1, message.quest);
+  if (message.t === 'buy') view.setUint8(1, message.ware);
+  if (message.t === 'wear') view.setUint8(1, packDye(message.dye));
   return new Uint8Array(view.buffer);
 }
 
@@ -734,6 +753,9 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.leaveParty && data.length === 1) return { t: 'leaveParty' };
   if (type === CLIENT.claimQuest && data.length === 2)
     return { t: 'claimQuest', quest: view.getUint8(1) };
+  if (type === CLIENT.buy && data.length === 2) return { t: 'buy', ware: view.getUint8(1) };
+  if (type === CLIENT.wear && data.length === 2)
+    return { t: 'wear', dye: unpackDye(view.getUint8(1)) };
   return null;
 }
 
@@ -916,6 +938,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'unlocks': {
+      const to = new Writer();
+      to.list(
+        WARES.filter(({ id }) => message.unlocks.includes(id)),
+        (ware) => to.u8(WARES.indexOf(ware)),
+      );
+      view = to.frame(type);
+      break;
+    }
     case 'coins':
       view = frame(type, 4);
       view.setUint32(1, message.coins);
@@ -946,7 +977,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     case 'players': {
       const to = new Writer();
-      to.list(message.players, (player) => to.player(player));
+      to.list(message.players, (player) => {
+        to.player(player);
+        to.u8(packDye(player.dye));
+      });
       view = to.frame(type);
       break;
     }
@@ -1169,6 +1203,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         t: 'elixirs',
         elixirs: Object.fromEntries(ELIXIR_STATS.map((stat, i) => [stat, view.getUint8(1 + i)])),
       };
+    case SERVER.unlocks: {
+      const from = new Reader(view);
+      return { t: 'unlocks', unlocks: from.list(() => WARES[from.u8()]?.id ?? '') };
+    }
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
     case SERVER.streak:
@@ -1195,7 +1233,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.players: {
       const from = new Reader(view);
-      return { t: 'players', players: from.list(from.player) };
+      return {
+        t: 'players',
+        players: from.list(() => ({ ...from.player(), dye: unpackDye(from.u8()) })),
+      };
     }
     case SERVER.party: {
       const from = new Reader(view);

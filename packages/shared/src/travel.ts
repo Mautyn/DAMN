@@ -2,6 +2,7 @@ import { secretOf } from './dungeon.js';
 import { Location } from './location.js';
 import { Tile, type TileMap } from './map.js';
 import { TICKS_PER_SECOND, type Vector } from './movement.js';
+import type { Shop } from './shop.js';
 import { zoneAt } from './zone.js';
 
 export const LOCATION_NAMES: Record<Location, string> = {
@@ -59,6 +60,8 @@ const SIZES = {
   [Tile.chest]: { left: 1, right: 1, above: 1 },
   [Tile.rankingBoard]: { left: 1, right: 1, above: 1 },
   [Tile.reeve]: { left: 1, right: 1, above: 1 },
+  [Tile.stallMagic]: { left: 1, right: 1, above: 2 },
+  [Tile.stallCloth]: { left: 1, right: 1, above: 2 },
 } as Partial<Record<Tile, { left: number; right: number; above: number }>>;
 /** From the edge of an object to the point under the player's feet, in tiles. */
 const REACH = 1;
@@ -142,6 +145,12 @@ export const isByChest = (map: TileMap, position: Vector) =>
 /** Whether a player standing on this point can talk to the reeve about the daily missions. */
 export const isByReeve = (map: TileMap, position: Vector) =>
   objectAt(map, Tile.reeve, position) !== null;
+
+/** The shop of the stall next to a player standing on this point, or null. */
+export function stallAt(map: TileMap, position: Vector): Shop | null {
+  if (objectAt(map, Tile.stallMagic, position)) return 'potions';
+  return objectAt(map, Tile.stallCloth, position) && 'dyes';
+}
 
 /** Whether a player standing on this point can read the ranking board. */
 export const isByBoard = (map: TileMap, position: Vector) =>

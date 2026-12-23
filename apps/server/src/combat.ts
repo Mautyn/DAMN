@@ -26,10 +26,12 @@ import {
   monsterPoints,
   pointsBonus,
   rewardShare,
+  rollCoins,
   TICKS_PER_SECOND,
   xpShare,
   type Volley,
 } from '@damn/shared';
+import { grantCoins } from './coins.js';
 import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
 import { damageTakenBy, type Monster } from './monsters.js';
 import { countKill, streakOf } from './streak.js';
@@ -121,7 +123,7 @@ function restore(player: Player, health: number, power = 0) {
   player.mana = Math.min(mana, player.mana + mana * power);
 }
 
-/** Gives a player the full, unshared XP and points for a monster, and luck for a boss. */
+/** Gives a player the full, unshared XP, points and coins for a monster, and luck for a boss. */
 export function rewardKill(player: Player, monster: Monster) {
   const { progress, equipment } = player;
   restore(player, healOnKillOf(equipment), manaOnKillOf(equipment));
@@ -135,6 +137,7 @@ export function rewardKill(player: Player, monster: Monster) {
   const share = rewardShare(progress.level, monster.level);
   progress.points +=
     monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
+  grantCoins(player, rollCoins({ rank: monster.species.rank, level: monster.level }, share));
   countKill(player);
   const xp = monsterXp(monster.level) * xpShare(monster.species) * share * streakOf(player).xp;
   // A new level heals.

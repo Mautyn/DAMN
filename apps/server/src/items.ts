@@ -2,6 +2,7 @@ import {
   ALL_POSITIONS,
   canDrink,
   carriableOf,
+  chestPages,
   ELIXIR_STATS,
   equipmentOf,
   fits,
@@ -11,6 +12,7 @@ import {
   Location,
   POSITIONS,
   powerOf,
+  STORAGE_PAGE_SLOTS,
   weaponOf,
   type Carriable,
   type ClassId,
@@ -19,6 +21,7 @@ import {
 } from '@damn/shared';
 import type { Db } from './db/migrate.js';
 import { reachableDrop } from './loot.js';
+import { unlocksOf } from './shop.js';
 import type { Instance, Player } from './world.js';
 
 /** One copy of an item or an elixir. */
@@ -290,6 +293,9 @@ export function createInventory(store: ItemStore) {
       change(bearer, async () => {
         const away = bearer.instance.location !== Location.vault;
         if (away && (isStored(from) || isStored(to))) return bearer.player.items;
+        // Whatever lies on a page that is not theirs any more can still be taken.
+        const open = POSITIONS + chestPages(unlocksOf(bearer.player)) * STORAGE_PAGE_SLOTS;
+        if (to >= open) return bearer.player.items;
         return store.move(bearer, bearer.player.class, from, to);
       }),
 
