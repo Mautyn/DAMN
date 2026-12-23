@@ -10,7 +10,7 @@ import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { lookOf, STRIKES, type Colour } from './effectLooks.js';
 import { particlesOf } from './effectParticles.js';
-import { TILE } from './tileLayer.js';
+import { TILE, type View } from './view.js';
 
 /** The blast of the Tome: a ring that grows in a few steps. */
 const BLAST = { steps: 3, seconds: 0.2 };
@@ -59,8 +59,7 @@ export function createEffects(
   marks: Container,
   /** Above the monsters and below all projectiles, for what is seen on a monster for a moment. */
   blows: Container,
-  /** From tiles to pixels. */
-  snap: (tiles: number) => number,
+  view: View,
 ) {
   const shown = new Map<
     number,
@@ -75,7 +74,13 @@ export function createEffects(
   >();
   const areas = new Map<string, Texture>();
   const waves = new Set<{ at: Vector; age: number; sprite: Sprite }>();
-  const hits = new Set<{ list: Texture[]; age: number; sprite: Sprite }>();
+  const hits = new Set<{
+    list: Texture[];
+    age: number;
+    sprite: Sprite;
+    at: Vector;
+    height: number;
+  }>();
 
   /** The same circle is drawn only once. */
   function circle(radius: number, edge: Colour, fill?: Colour) {
@@ -120,17 +125,20 @@ export function createEffects(
         continue;
       }
       sprite.texture = circle((WAVE.radius * step) / RING.steps, RING.edge);
-      sprite.position.set(snap(at.x), snap(at.y));
+      sprite.position.copyFrom(view.place(at));
     }
   }
 
   function drawHits(seconds: number) {
     for (const hit of hits) {
-      const { list, sprite } = hit;
+      const { list, sprite, at, height } = hit;
       const frame = Math.floor((hit.age / STRIKE_SECONDS) * 3);
       hit.age += seconds;
-      if (frame < 3) sprite.texture = list[frame % list.length] as Texture;
-      else {
+      if (frame < 3) {
+        sprite.texture = list[frame % list.length] as Texture;
+        // The camera may turn meanwhile.
+        sprite.position.copyFrom(view.place(at, { x: 0, y: -height }));
+      } else {
         sprite.destroy();
         hits.delete(hit);
       }
@@ -173,8 +181,8 @@ export function createEffects(
       for (const { x, y } of spots) {
         const sprite = blows.addChild(new Sprite());
         sprite.anchor.set(0.5, 1);
-        sprite.position.set(snap(x), snap(y - height));
-        hits.add({ list: frames(name), age: 0, sprite });
+        sprite.position.copyFrom(view.place({ x, y }, { x: 0, y: -height }));
+        hits.add({ list: frames(name), age: 0, sprite, at: { x, y }, height });
       }
     },
 
@@ -203,7 +211,7 @@ export function createEffects(
         const put = (sprite: Sprite, at: Vector | undefined, texture: Texture | null) => {
           sprite.visible = !!at && !!texture;
           if (texture) sprite.texture = texture;
-          if (at) sprite.position.set(snap(at.x), snap(at.y));
+          if (at) sprite.position.copyFrom(view.place(at));
         };
         put(area, middle, areaOf(state, effect.age));
         put(ring, user, ringOf(state, effect.age));
@@ -221,10 +229,8 @@ export function createEffects(
           const list = frames(particle.name);
           sprite.texture = list[particle.frame % list.length] as Texture;
           sprite.scale.x = particle.isMirrored ? -1 : 1;
-          sprite.position.set(
-            snap(middle.x + particle.x),
-            snap(middle.y + particle.y - particle.height),
-          );
+          const foot = { x: middle.x + particle.x, y: middle.y + particle.y };
+          sprite.position.copyFrom(view.place(foot, { x: 0, y: -particle.height }));
         });
       }
     },

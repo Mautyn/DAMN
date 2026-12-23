@@ -509,6 +509,15 @@ function unpackTiles(packed: Uint8Array, size: number) {
   return tiles;
 }
 
+/**
+ * The direction that the server gets when this one is sent. The client predicts its steps with it,
+ * because only the same direction leads to the same place.
+ */
+export const sentDirection = ({ x, y }: Vector): Vector => ({
+  x: Math.round(x * DIRECTION_STEPS) / DIRECTION_STEPS,
+  y: Math.round(y * DIRECTION_STEPS) / DIRECTION_STEPS,
+});
+
 export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuffer> {
   const view = frame(CLIENT[message.t], CLIENT_PAYLOAD[message.t]);
   if (message.t === 'join') view.setUint32(1, message.character);

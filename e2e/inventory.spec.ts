@@ -51,7 +51,7 @@ for (const [width, height] of [
     await item.getByRole('button', { name: 'Drop' }).click();
     await expect(backpack.getByRole('button', pickaxe)).toHaveCount(0);
     // Next to the bag there is no name, only what to press. What is inside is in the panel.
-    const prompt = page.getByText('E: Take');
+    const prompt = page.getByText('G: Take');
     const bag = page.getByRole('group', { name: 'Bag' });
     await expect(prompt).toBeVisible();
     await expect(bag.getByRole('button', pickaxe)).toBeVisible();
@@ -65,7 +65,7 @@ for (const [width, height] of [
     await page.keyboard.down('KeyW');
     await expect(prompt).toBeVisible();
     await page.keyboard.up('KeyW');
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyG');
     await backpack.getByRole('button', pickaxe).click();
     await item.getByRole('button', { name: 'Equip' }).click();
     await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
@@ -87,7 +87,7 @@ for (const [width, height] of [
     const backpack = page.getByRole('group', { name: 'Backpack' });
     const item = page.getByRole('article');
     const pickaxe = { name: 'Worn Pickaxe' };
-    const prompt = page.getByText('E: Take');
+    const prompt = page.getByText('G: Take');
 
     // To the backpack, back again, and onto the ground.
     const free = backpack.getByRole('button', { name: 'Empty backpack slot' });
@@ -111,7 +111,7 @@ for (const [width, height] of [
     await page.mouse.up();
     await expect(equipment.getByRole('button', { name: 'No weapon' })).toBeVisible();
     await expect(prompt).toBeVisible();
-    await page.keyboard.press('KeyE');
+    await page.keyboard.press('KeyG');
     await backpack
       .getByRole('button', pickaxe)
       .dragTo(equipment.getByRole('button', { name: 'No weapon' }));

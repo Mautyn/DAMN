@@ -1,6 +1,6 @@
 import { Texture } from 'pixi.js';
 
-const COLOUR = [8, 7, 12] as const;
+export const COLOUR = [8, 7, 12] as const;
 const STEPS = 6;
 /** How much wider than high the light on the ground is, because the ground is seen at an angle. */
 export const FLATTENING = 1.3;
@@ -74,6 +74,19 @@ export function createNight(width: number, height: number, max: number, lights: 
   }
 
   return dither(width, height, COLOUR, max, (x, y) => depth[y * width + x] ?? 0);
+}
+
+/**
+ * The darkness around one light in the middle, as big as the light reaches. Where a few of them
+ * overlap, the brightest one counts, so they are drawn with the blend mode `min`.
+ */
+export function createLight(max: number, radius: number, fade: number) {
+  const reach = radius + fade;
+  const height = 2 * Math.ceil(reach / FLATTENING);
+  return dither(2 * reach, height, COLOUR, max, (x, y) => {
+    const distance = Math.hypot(x + 0.5 - reach, (y + 0.5 - height / 2) * FLATTENING);
+    return Math.max(0, Math.min(1, (distance - radius) / fade));
+  });
 }
 
 /** Coloured light on the ground, strongest up to `radius` and gone `fade` pixels farther. */

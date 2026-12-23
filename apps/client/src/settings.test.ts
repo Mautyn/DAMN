@@ -51,10 +51,25 @@ test('an action added later gets another key when its own is taken', () => {
     item: 'Space',
     healthPotion: 'KeyF',
     manaPotion: 'KeyV',
-    interact: 'KeyW',
+    rotateLeft: 'KeyQ',
+    rotateRight: 'KeyW',
+    resetView: 'KeyZ',
+    interact: 'KeyG',
     teleport: 'KeyR',
     character: 'KeyI',
     party: 'KeyP',
     ranking: 'KeyB',
   });
+});
+
+test('keys stored before the camera could turn leave E to it', () => {
+  const stored = { up: 'KeyT', interact: 'KeyE' };
+  const { keys } = createSettings(() => memory(JSON.stringify({ keys: stored }))).get();
+  expect(keys).toEqual({ ...DEFAULT_KEYS, up: 'KeyT' });
+});
+
+test('a player can still choose E for interacting', () => {
+  const chosen = bind(DEFAULT_KEYS, 'interact', 'KeyE');
+  const { keys } = createSettings(() => memory(JSON.stringify({ keys: chosen }))).get();
+  expect(keys).toEqual({ ...DEFAULT_KEYS, interact: 'KeyE', rotateRight: 'KeyG' });
 });

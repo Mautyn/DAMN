@@ -27,8 +27,8 @@ for (const [width, height] of [
     // Between the well and the lamps, above the stalls, and up to the board.
     await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
     await walk(page, 'KeyD', () => (me()?.x ?? 0) > 31);
-    await walk(page, 'KeyW', () => page.getByText('E: Read the ranking').isVisible());
-    await page.keyboard.press('KeyE');
+    await walk(page, 'KeyW', () => page.getByText('G: Read the ranking').isVisible());
+    await page.keyboard.press('KeyG');
     await expect(board).toContainText('You have no points yet.');
     await page.screenshot({ path: info.outputPath('ranking.png') });
     const box = await board.boundingBox();
