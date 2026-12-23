@@ -171,9 +171,9 @@ const BORDER = 14;
  * The first ones leave room for weak monsters around the starting point. New players would die to
  * the guards otherwise.
  */
-const NEAREST = 37;
+const NEAREST = 60;
 /** The farthest the middle of a building can be from the starting point. */
-const FARTHEST = 236;
+const FARTHEST = 480;
 /** How far a building may be from its even place around the starting point, as a part of a gap. */
 const SCATTER = 0.25;
 
@@ -202,12 +202,8 @@ export function planLairs(centre: number, seed: number): Lair[] {
     const { count, miniboss, drawing } = LAIRS[name];
     const width = drawing[0]?.length ?? 0;
     const height = drawing.length;
-    // Those of the first zone reach into the second, whose own ones stand behind them.
-    const nearest = Math.max(NEAREST + i * 2 * BORDER, from + BORDER);
-    const farthest = Math.max(
-      nearest,
-      Math.min(FARTHEST, (ZONES[i + 1]?.from ?? Infinity) - BORDER),
-    );
+    const nearest = Math.max(NEAREST, from + BORDER);
+    const farthest = Math.min(FARTHEST, (ZONES[i + 1]?.from ?? Infinity) - BORDER);
     const start = random();
     return Array.from({ length: count }, (_, n): Lair => {
       const turn = (start + n + (random() * 2 - 1) * SCATTER) / count;

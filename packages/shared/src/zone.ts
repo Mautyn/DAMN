@@ -28,11 +28,11 @@ export const ZONES = [
     levels: { min: 1, max: 1 },
     monsters: [Kind.drowner, Kind.ghoul, Kind.raven],
     elite: Kind.scarecrow,
-    group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.35 },
+    group: { leader: Kind['great-ghoul'], minion: Kind['lesser-ghoul'], share: 0.12 },
   },
   {
     name: 'Deepwood',
-    from: 40,
+    from: 80,
     levels: { min: 2, max: 6 },
     monsters: [Kind.wolf, Kind.toadstool, Kind.leshy],
     elite: Kind.borovoy,
@@ -40,7 +40,7 @@ export const ZONES = [
   },
   {
     name: 'Mire',
-    from: 90,
+    from: 180,
     levels: { min: 9, max: 15 },
     monsters: [Kind.kikimora, Kind.wisp, Kind.toad],
     elite: Kind.vodyanoy,
@@ -48,7 +48,7 @@ export const ZONES = [
   },
   {
     name: 'Cinderlands',
-    from: 150,
+    from: 300,
     levels: { min: 18, max: 26 },
     monsters: [Kind.striga, Kind['noon-witch'], Kind['ember-skull']],
     elite: Kind.zmey,
@@ -56,7 +56,7 @@ export const ZONES = [
   },
   {
     name: 'Blacklands',
-    from: 210,
+    from: 420,
     levels: { min: 27, max: 39 },
     monsters: [Kind.bies, Kind.mora, Kind.likho],
     elite: Kind.koshchei,
@@ -68,7 +68,7 @@ export type ZoneName = (typeof ZONES)[number]['name'];
 /** No monster lives closer to the starting point, so that nobody is attacked on arrival. */
 export const MONSTER_FREE = 18;
 /** From here on monsters do not get any stronger. Only the corners of the map are this far. */
-const HARDEST = { from: 300, levels: { min: 40, max: 50 } };
+const HARDEST = { from: 600, levels: { min: 40, max: 50 } };
 
 /** The zone this many tiles from the starting point. */
 export const zoneAt = (distance: number) =>

@@ -61,16 +61,25 @@ function context(canvas: HTMLCanvasElement, width: number, height: number) {
   return result;
 }
 
+const colourOf = (tile: Tile) => GROUND[tile] ?? COLOURS.obstacle;
+/** The red, green and blue of a colour such as `#e0dac8`. */
+const channelsOf = (colour: string) =>
+  [1, 3, 5].map((at) => parseInt(colour.slice(at, at + 2), 16));
+
 /** One pixel for each tile. */
-function drawMap(map: TileMap) {
+function drawMap({ width, height, tiles }: TileMap) {
   const canvas = document.createElement('canvas');
-  const target = context(canvas, map.width, map.height);
+  const target = context(canvas, width, height);
+  // All pixels at once, because a million small rectangles would stop the game for a moment.
+  const image = target.createImageData(width, height);
+  const channels: number[][] = [];
+  for (const tile of Object.values(Tile)) channels[tile] = [...channelsOf(colourOf(tile)), 255];
+  tiles.forEach((tile, i) => image.data.set(channels[tile] ?? [], i * 4));
+  target.putImageData(image, 0, 0);
   const set = ({ x, y, tile }: TileChange) => {
-    target.fillStyle = GROUND[tile] ?? COLOURS.obstacle;
+    target.fillStyle = colourOf(tile);
     target.fillRect(x, y, 1, 1);
   };
-  for (let y = 0; y < map.height; y++)
-    for (let x = 0; x < map.width; x++) set({ x, y, tile: map.at(x, y) });
   return { canvas, set };
 }
 

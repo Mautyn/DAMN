@@ -44,7 +44,7 @@ test.each(ZONES.map(({ name, from }, i) => ({ name, from, ground: GROUNDS[i] as 
   '$name is a ring with its own ground',
   ({ from, ground, i }) => {
     // The borders are ragged, so not up to the last tile.
-    const inside = count(from + 6, (ZONES[i + 1]?.from ?? 256) - 6);
+    const inside = count(from + 11, (ZONES[i + 1]?.from ?? CENTRE) - 11);
     const others = GROUNDS.filter((other) => other !== ground);
     for (const other of others) expect(inside.get(other) ?? 0).toBe(0);
     const total = [...inside.values()].reduce((sum, n) => sum + n, 0);
@@ -110,16 +110,16 @@ test('the farther from the starting point, the stronger and the denser the monst
     return homes / groundIn(Math.max(from, MONSTER_FREE), to);
   });
   expect(densities).toEqual(densities.toSorted((a, b) => a - b));
-  expect(monsters.length).toBeGreaterThan(2000);
+  expect(monsters.length).toBeGreaterThan(6000);
 });
 
 test('different monsters of different levels live side by side', () => {
   const near = (x: number, y: number) =>
     monsters.filter((m) => m.group === undefined && Math.hypot(m.x - x, m.y - y) < 30);
   const around = [
-    near(CENTRE + 70, CENTRE),
-    near(CENTRE, CENTRE - 120),
-    near(CENTRE - 180, CENTRE),
+    near(CENTRE + 140, CENTRE),
+    near(CENTRE, CENTRE - 240),
+    near(CENTRE - 360, CENTRE),
   ];
   for (const some of around) {
     const levels = some.map(({ level }) => level);
@@ -127,7 +127,7 @@ test('different monsters of different levels live side by side', () => {
     expect(new Set(some.map(({ kind }) => kind)).size).toBeGreaterThanOrEqual(5);
   }
   // But nothing from another zone waits for new characters.
-  const first = monsters.filter(({ x, y }) => Math.hypot(x - CENTRE, y - CENTRE) < 25);
+  const first = monsters.filter(({ x, y }) => Math.hypot(x - CENTRE, y - CENTRE) < 39);
   for (const { kind, level } of first) {
     expect([...ZONES[0].monsters, ZONES[0].elite]).toContain(kind);
     expect(level).toBeLessThanOrEqual(3);
@@ -188,7 +188,7 @@ test('every zone has its lairs, which do not touch and have only their own monst
 
 test('new players meet weak monsters before the guards of a lair', () => {
   const away = ({ x, y }: Vector) => Math.hypot(x - CENTRE, y - CENTRE);
-  const first = monsters.filter((monster) => away(monster) < 25);
+  const first = monsters.filter((monster) => away(monster) < 39);
   expect(new Set(first.map(({ kind }) => MONSTERS[kind].rank))).toEqual(new Set(['regular']));
   const guards = lairs.flatMap(({ spawns }) => spawns);
   expect(Math.min(...guards.map(away))).toBeGreaterThan(Math.min(...monsters.map(away)) + 8);
@@ -217,5 +217,5 @@ test('the map does not take long to send', () => {
     height,
     tiles,
   });
-  expect(message.length).toBeLessThan(80_000);
+  expect(message.length).toBeLessThan(300_000);
 });

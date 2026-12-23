@@ -14,13 +14,13 @@ import type { Spawn } from './monsters.js';
 import { createNoise, createRandom } from './random.js';
 import { isClear } from './route.js';
 
-export const OUTLANDS_SIZE = 512;
+export const OUTLANDS_SIZE = 1024;
 /** The starting point, on both axes. */
 const CENTRE = OUTLANDS_SIZE / 2;
 /** Every copy of the Outlands has the same map, so a place is the same place in each of them. */
 const SEED = 22;
 /** How far the ground of a zone reaches into the next one, in tiles. */
-const RAGGEDNESS = 5;
+const RAGGEDNESS = 10;
 /** Nothing but the well stands this close to the starting point, in tiles. */
 const CLEARING = 14;
 /** Tiles of thorns around the whole map. */
@@ -49,7 +49,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.grave, Tile.grave, Tile.fence, Tile.tree],
     thicketShare: 0.14,
     thickets: 0.15,
-    roominess: 120,
+    roominess: 170,
   },
   Deepwood: {
     ground: Tile.deepwood,
@@ -58,7 +58,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.spruce],
     thicketShare: 0.45,
     thickets: 0.35,
-    roominess: 110,
+    roominess: 155,
   },
   Mire: {
     ground: Tile.mire,
@@ -67,7 +67,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.willow, Tile.reeds, Tile.reeds],
     thicketShare: 0.16,
     thickets: 0.25,
-    roominess: 100,
+    roominess: 140,
   },
   Cinderlands: {
     ground: Tile.cinderlands,
@@ -77,7 +77,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.chimney, Tile.cinders, Tile.cinders],
     thicketShare: 0.12,
     thickets: 0.2,
-    roominess: 90,
+    roominess: 125,
   },
   Blacklands: {
     ground: Tile.blacklands,
@@ -86,7 +86,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.thorns],
     thicketShare: 0.4,
     thickets: 0.2,
-    roominess: 80,
+    roominess: 110,
   },
 };
 
@@ -102,18 +102,20 @@ const GROUP_RADIUS = 2.2;
  * No group, elite or visitor lives closer to the starting point, so that new characters meet single
  * and weak monsters first.
  */
-const NOVICE = 26;
+const NOVICE = 40;
 /** At most one monster or group lives in each square of this many tiles, so that they do not crowd. */
 const TERRITORY = 8;
 
 /** Tiles from the starting point to the middle of a tile. */
-const distanceOf = (x: number, y: number) => Math.hypot(x + 0.5 - CENTRE, y + 0.5 - CENTRE);
+const distanceOf = (x: number, y: number) =>
+  // Several times faster than `Math.hypot`, and the map has a million tiles.
+  Math.sqrt((x + 0.5 - CENTRE) ** 2 + (y + 0.5 - CENTRE) ** 2);
 
 /** Generates the open world. From every walkable tile there is a way to all the others. */
 export function generateOutlands(seed: number, lairs: readonly Lair[] = []) {
   const random = createRandom(seed);
   const pick = (tiles: Tile[]) => tiles[Math.floor(random() * tiles.length)] as Tile;
-  const borders = createNoise(random, OUTLANDS_SIZE, 10);
+  const borders = createNoise(random, OUTLANDS_SIZE, 20);
   const thickets = createNoise(random, OUTLANDS_SIZE, 9);
   const ponds = createNoise(random, OUTLANDS_SIZE, 8);
   const landscapeAt = (x: number, y: number) => {
@@ -188,23 +190,26 @@ function clearWay(
 /** Marks with 1 every tile a character can walk to from this point. */
 export function reachable(map: TileMap, from: Vector) {
   const reached = new Uint8Array(map.width * map.height);
-  const start = Math.floor(from.y) * map.width + Math.floor(from.x);
-  reached[start] = 1;
-  const queue = [start];
-  for (const tile of queue) {
+  // Every tile gets in at most once.
+  const queue = new Int32Array(reached.length);
+  let length = 0;
+  const add = (x: number, y: number) => {
+    const tile = y * map.width + x;
+    reached[tile] = 1;
+    queue[length++] = tile;
+  };
+  const visit = (x: number, y: number) => {
+    if (!reached[y * map.width + x] && !map.isSolid(x, y)) add(x, y);
+  };
+  add(Math.floor(from.x), Math.floor(from.y));
+  for (let i = 0; i < length; i++) {
+    const tile = queue[i] ?? 0;
     const x = tile % map.width;
     const y = (tile - x) / map.width;
-    for (const [nx, ny] of [
-      [x + 1, y],
-      [x - 1, y],
-      [x, y + 1],
-      [x, y - 1],
-    ] as const) {
-      const next = ny * map.width + nx;
-      if (map.isSolid(nx, ny) || reached[next]) continue;
-      reached[next] = 1;
-      queue.push(next);
-    }
+    visit(x + 1, y);
+    visit(x - 1, y);
+    visit(x, y + 1);
+    visit(x, y - 1);
   }
   return reached;
 }

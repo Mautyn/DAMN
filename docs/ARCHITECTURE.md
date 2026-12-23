@@ -49,7 +49,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - Walking consists of steps of one tick. The client sends each step it takes and predicts it with the same code as the server (`packages/shared/src/movement.ts`). A snapshot says how many steps it includes, so the client repeats the later ones from there and smooths out any difference.
 - The server allows one step per tick on average. After a network hiccup a player can catch up on at most 5 steps, so a modified client cannot walk faster or through walls.
 - Other players are interpolated and drawn 2 ticks (100 ms) in the past.
-- The server sends the tile map when a player enters an instance, with runs of equal tiles shortened: about 65 KB for the Outlands. The client draws only the part on the screen.
+- The server sends the tile map when a player enters an instance, with runs of equal tiles shortened: about 250 KB for the Outlands. The client draws only the part on the screen.
 - Projectiles: a shot is a trajectory (start, angle, speed, range, motion) that ends at the first wall, computed by the same code on both sides (`packages/shared/src/projectile.ts`). The server sends it once, as a "fired" event. The client replays the flight, and the server alone decides hits.
 - The motions are data too: `COURSES` in the same file describes each with a change of speed, a swing, a bend and a return, which can be combined. A new one is one more entry there and in `Motion`, and a weapon or an attack uses it in its `motion` field. A curve is flown as a chain of short straight lines, so walls and hits are exact on it. What a projectile looks like is `apps/client/src/looks.ts`.
 - The client takes a monster that is gone from the snapshot, but was near enough to be seen, for dead. From this come both the sound and the blocks it breaks into.
@@ -85,14 +85,14 @@ The client sends intentions only: direction, aim, item use. The server computes 
 
 `pnpm build`, then `pnpm load browser` measures the page itself: one browser in a fight of 60 players, with everyone's projectiles, and the demo.
 
-Measured on 2026-12-22 on a 2.3 GHz cloud machine with 4 cores and PostgreSQL 16:
+The server was measured on 2026-12-23 and the page on 2026-12-22, on a 2.3 GHz cloud machine with 4 cores and PostgreSQL 16:
 
 | Server, 100 players | Median tick | 95% | 99% | Longest |
 |---|---|---|---|---|
-| 60 all over the two hardest zones, 400 to 770 projectiles | 7.7 ms | 10.7 ms | 12.1 ms | 15.4 ms |
-| 60 in one endless fight | 6.5 ms | 9.5 ms | 10.3 ms | 12.3 ms |
+| 60 all over the two hardest zones, 370 to 610 projectiles | 8.3 ms | 13.0 ms | 18.1 ms | 21.6 ms |
+| 60 in one endless fight | 7.3 ms | 11.5 ms | 17.4 ms | 19.4 ms |
 
-The server used a quarter of one core and 120 MB, and sent each player 4 to 19 KB per second.
+The server used a quarter of one core and 200 MB, and sent each player 3 to 19 KB per second.
 
 | Work of the page for one frame, of the 16.7 ms there are | Median | 95% | 99% |
 |---|---|---|---|
@@ -125,7 +125,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
-`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under 0.1 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 3200 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
+`apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in about 0.2 s when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 9400 monsters, some of them in groups, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
 ### Lairs
 
@@ -158,7 +158,7 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `World.copyOf` first looks for the copy where someone from the traveller's party is. It may then go over 60 players, by 7 for each party at most.
 - `players` lists the names of everyone in an instance and is sent only when someone comes or goes. The client shows them as nicknames and as those who can be invited.
 - `party` has the members with their positions, the invitations and who has been invited. It is sent every 5 ticks while there is any of that, and the client replaces what it knew, so nothing has to be repeated after a reconnection. It says nothing about HP.
-- The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has.
+- The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
 
 ### Travelling
 

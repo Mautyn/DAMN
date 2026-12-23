@@ -4,7 +4,7 @@ import { createMonster, type Monster } from './monsters.js';
 import { passageNear } from './travel.js';
 import { OPENING_CHANCE, World, type Instance, type Player } from './world.js';
 
-const SPOT = { x: 256.5, y: 280.5 };
+const SPOT = { x: 512.5, y: 536.5 };
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -13,7 +13,7 @@ function besideWell() {
   const world = new World(Location.outlands);
   const { instance: outlands, player } = world.join(newProgress(), 'mage');
   Object.assign(player, SPOT);
-  const portal = outlands.open(Location.crypt, { x: 257, y: 281 }, PORTAL_TICKS);
+  const portal = outlands.open(Location.crypt, { x: 513, y: 537 }, PORTAL_TICKS);
   return { world, outlands, player, portal };
 }
 
@@ -74,7 +74,7 @@ test('after a teleport to town the well of the town leads to the starting point'
   const dungeon = go(world, outlands, player);
   const town = world.travel(dungeon, player, { to: Location.town });
   world.travel(town, player, { to: Location.outlands });
-  expect(Math.abs(player.y - 256)).toBeLessThanOrEqual(1);
+  expect(Math.abs(player.y - 512)).toBeLessThanOrEqual(1);
 });
 
 test('everyone who enters the same well meets, up to its capacity', () => {
