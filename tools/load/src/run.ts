@@ -26,7 +26,7 @@ export interface Result extends Report {
 /** How long the last one walks through the town. */
 const ARRIVAL_MS = 5000;
 /** In front of the Great Well. */
-export const GREAT_WELL = { x: 23.5, y: 17.4 };
+export const GREAT_WELL = { x: 32.5, y: 25.4 };
 
 function rolesOf({ outlands, dungeon, town }: Crew): Role[] {
   const many = (count: number, goal: Role['goal'], x: number, y: number) =>
@@ -34,10 +34,10 @@ function rolesOf({ outlands, dungeon, town }: Crew): Role[] {
   return [
     ...many(outlands, Location.outlands, GREAT_WELL.x, GREAT_WELL.y),
     // See `DOORS` in server.ts.
-    ...many(dungeon, Location.crypt, 20, 22.5),
-    ...many(dungeon, Location.nest, 24.5, 25),
-    ...many(dungeon, Location.bottom, 29, 22.5),
-    ...many(town, null, 24.5, 22),
+    ...many(dungeon, Location.crypt, 27.5, 29.5),
+    ...many(dungeon, Location.nest, 33.5, 33),
+    ...many(dungeon, Location.bottom, 39.5, 29.5),
+    ...many(town, null, 33.5, 30),
   ];
 }
 

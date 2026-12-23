@@ -39,10 +39,10 @@ test('the nearest open portal within reach is the one to enter', () => {
 
 test('the door of the vault leads in from the town and its well leads out', () => {
   const town = new TileMap(20, 20);
-  town.fill(Tile.footprint, 8, 7, 5, 4);
+  town.fill(Tile.grassFootprint, 7, 6, 7, 5);
   town.fill(Tile.vault, 10, 10);
   expect(wellAt(town, Location.town, { x: 8, y: 11.5 })).toBe(Location.vault);
-  expect(wellAt(town, Location.town, { x: 14.1, y: 9 })).toBeNull();
+  expect(wellAt(town, Location.town, { x: 15.1, y: 9 })).toBeNull();
   expect(wellAt(map, Location.vault, { x: 10.5, y: 11.5 })).toBe(Location.town);
 });
 

@@ -26,13 +26,18 @@ interface TownLight extends Omit<Light, 'x'> {
 const STALL: TownLight = { y: -14, radius: 22, fade: 40, glow: 'lamp' };
 const LIGHTS: Partial<Record<Tile, TownLight>> = {
   [Tile.well]: { y: -14, radius: 40, fade: 110, glow: 'magic' },
-  [Tile.vault]: { y: -4, radius: 24, fade: 70, glow: 'magic' },
+  [Tile.vault]: { y: -18, radius: 34, fade: 80, glow: 'magic' },
   [Tile.lamp]: { y: -4, radius: 24, fade: 80, glow: 'lamp', glowY: -8 },
   [Tile.chest]: { y: -10, radius: 20, fade: 60 },
   [Tile.brazier]: { y: -14, radius: 34, fade: 90, glow: 'fire' },
   [Tile.goldHeap]: { y: -8, radius: 22, fade: 40 },
-  // Its window.
+  [Tile.rankingBoard]: { y: -16, radius: 18, fade: 50, glow: 'lamp' },
+  // Their windows.
   [Tile.cottage]: { x: 8, y: -4, radius: 12, fade: 60, glow: 'lamp' },
+  [Tile.tallCottage]: { x: -8, y: -14, radius: 16, fade: 60, glow: 'lamp' },
+  [Tile.longCottage]: { y: -10, radius: 30, fade: 60, glow: 'lamp' },
+  [Tile.hut]: { x: 8, y: -8, radius: 12, fade: 55, glow: 'magic' },
+  [Tile.windmill]: { y: -20, radius: 24, fade: 70, glow: 'lamp' },
   [Tile.inn]: { y: -24, radius: 44, fade: 60, glow: 'lamp', glowY: -4 },
   // Its forge.
   [Tile.smithy]: { x: 22, y: -10, radius: 26, fade: 50, glow: 'fire' },

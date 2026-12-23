@@ -8,7 +8,7 @@ const up = { x: 0, y: -1 };
 
 test('the wells of the town and the Outlands are within reach', () => {
   const { instance: town, player } = join(Location.town);
-  Object.assign(player, { x: 24.5, y: 17.4 });
+  Object.assign(player, { x: 33.5, y: 25.4 });
   expect(passageNear(town, player)).toEqual({ to: Location.outlands });
 
   const { instance: outlands, player: other } = join(Location.outlands);
@@ -18,7 +18,7 @@ test('the wells of the town and the Outlands are within reach', () => {
 
 test('a player reaches the well with the steps still waiting', () => {
   const { instance, player } = join(Location.town);
-  Object.assign(player, { x: 24.5, y: 18.5 });
+  Object.assign(player, { x: 33.5, y: 26.5 });
   expect(passageNear(instance, player)).toBeNull();
   for (let i = 0; i < 3; i++) instance.queueStep(player, up);
   expect(passageNear(instance, player)).toEqual({ to: Location.outlands });

@@ -24,9 +24,9 @@ for (const [width, height] of [
 
     const me = () => seen.players.find(({ id }) => id === seen.self);
     const board = page.getByRole('dialog', { name: 'Ranking' });
-    // Between the well and the lamps, above the stalls, and up to the board.
-    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 17.8);
-    await walk(page, 'KeyD', () => (me()?.x ?? 0) > 31);
+    // Between the well and the lamp, and up to the board.
+    await walk(page, 'KeyW', () => (me()?.y ?? Infinity) < 25.8);
+    await walk(page, 'KeyD', () => (me()?.x ?? 0) > 41);
     await walk(page, 'KeyW', () => page.getByText('G: Read the ranking').isVisible());
     await page.keyboard.press('KeyG');
     await expect(board).toContainText('You have no points yet.');

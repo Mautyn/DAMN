@@ -1,4 +1,4 @@
-# Withered Meadows grass: a plain tile, two with a tuft and a rare one with a bone.
+# Withered Meadows grass: a plain tile, two with tufts and a rare one with a bone.
 size 16 16
 
 frame base-0
@@ -7,27 +7,68 @@ ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
+ffffffffffffeeff
+ffffffffffffffff
+ffffffffffffffff
+ffeeffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
+fffffeefffffffff
+ffffffffffffffff
+ffffffffffffffff
+
+frame base-1
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
+ffefffffffffffff
+fffegeffffffffff
+ffffefffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffefffff
+fffffffffffegeff
+ffffffffffffefff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 ffffffffffffffff
 
-frame base-1 from base-0
-6: ffffeffeffffffff
-7: fffffeefffffffff
+frame base-2
+ffffffffffffffff
+ffffffffffffffff
+ffffffffefgfffff
+fffffffffegeffff
+ffffffffffefffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+fffefgffffffffff
+ffffegefffffffff
+fffffeffffffefgf
+fffffffffffffege
+ffffffffffffffef
+ffffffffffffffff
 
-frame base-2 from base-0
-11: fffffffffeffefff
-12: ffffffffffeeffff
-
-frame base-3 from base-0
-7: ffff4fff4fffffff
-8: fffff444ffffffff
-9: ffff4fff4fffffff
+frame base-3
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffff5fe5ffffffff
+fffff555geffffff
+ffff5ff5efffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
+ffffffffffffffff
