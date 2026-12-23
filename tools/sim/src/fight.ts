@@ -77,6 +77,8 @@ export const nextId = () => ++lastId;
 /** Brings a player to a place, ready for a fight. */
 export function enter(instance: Instance, player: Player, { x, y }: Vector) {
   Object.assign(player, { x, y, isDead: false, drops: [], shots: [], queue: [] });
+  // Nobody comes back for revenge, or it would join the next fight.
+  player.progress.nemesis = null;
   instance.players.add(player);
 }
 

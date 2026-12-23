@@ -165,7 +165,9 @@ describe('world sounds', () => {
   it('hears the own death instead of the way to town', () => {
     const { receive, enter } = start();
     const nothing = { points: 0, luck: 0 };
-    expect(receive({ t: 'died', killer: null, lost: nothing, left: nothing })).toEqual(['death']);
+    expect(
+      receive({ t: 'died', killer: null, lost: nothing, left: nothing, nemesis: null }),
+    ).toEqual(['death']);
     expect(enter(Location.town)).toEqual([]);
     expect(enter(Location.outlands)).toEqual(['travel']);
   });

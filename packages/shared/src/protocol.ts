@@ -5,6 +5,7 @@ import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { MonsterKind } from './monster.js';
 import type { Vector } from './movement.js';
+import type { CrownedState, Nemesis } from './nemesis.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
 import type { Look, Motion, Shot } from './projectile.js';
@@ -19,7 +20,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -46,7 +47,6 @@ const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
 const WAVE_BYTES = 4;
-const DIED_BYTES = 20;
 /** In place of the number of a special when an effect has none. */
 const NO_SPECIAL = 255;
 /** In place of the kind of a monster when none is to blame. */
@@ -282,6 +282,8 @@ export interface Death {
   lost: Losses;
   /** What is left. */
   left: Losses;
+  /** Who waits for revenge now, if the killer does. */
+  nemesis: Pick<Nemesis, 'name' | 'kills'> | null;
 }
 
 /** The state after one server tick. */
@@ -353,6 +355,11 @@ export type ServerMessage =
   | { t: 'coins'; coins: number }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
+  /**
+   * The nemesis that waits for the player in the Outlands, and all those near the player. Sent like
+   * `inventory`. It becomes null only through revenge.
+   */
+  | { t: 'nemesis'; own: Nemesis | null; near: CrownedState[] }
   /** All open portals near the player. Sent only when that changes. */
   | { t: 'portals'; portals: PortalState[] }
   /**
@@ -454,6 +461,7 @@ const SERVER = {
   quests: 30,
   strikes: 18,
   coins: 31,
+  nemesis: 41,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -520,6 +528,11 @@ class Writer {
     this.u16(value >>> 16);
     this.u16(value);
   }
+  f64(value: number) {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, value);
+    this.bytes.push(...new Uint8Array(view.buffer));
+  }
   /** Only ASCII characters. */
   text(value: string) {
     this.u8(value.length);
@@ -549,6 +562,7 @@ class Reader {
   u8 = () => this.view.getUint8(this.at++);
   u16 = () => this.view.getUint16((this.at += 2) - 2);
   u32 = () => this.view.getUint32((this.at += 4) - 4);
+  f64 = () => this.view.getFloat64((this.at += 8) - 8);
   text = () => String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
   player = (): NamedPlayer => ({ id: this.u32(), name: this.text() });
   list = <T>(read: () => T): T[] => Array.from({ length: this.u8() }, read);
@@ -773,14 +787,38 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     }
     case 'died': {
-      const { killer, lost, left } = message;
-      view = frame(type, DIED_BYTES);
-      view.setUint8(1, killer?.kind ?? NO_KILLER);
-      view.setUint8(2, killer?.level ?? 0);
-      view.setFloat64(3, lost.points);
-      view.setFloat64(11, left.points);
-      view.setUint8(19, lost.luck);
-      view.setUint8(20, left.luck);
+      const { killer, lost, left, nemesis } = message;
+      const to = new Writer();
+      to.u8(killer?.kind ?? NO_KILLER);
+      to.u8(killer?.level ?? 0);
+      to.f64(lost.points);
+      to.f64(left.points);
+      to.u8(lost.luck);
+      to.u8(left.luck);
+      to.list(nemesis ? [nemesis] : [], ({ name, kills }) => {
+        to.text(name);
+        to.u16(kills);
+      });
+      view = to.frame(type);
+      break;
+    }
+    case 'nemesis': {
+      const to = new Writer();
+      to.list(message.own ? [message.own] : [], ({ name, kind, level, x, y, kills, stake }) => {
+        to.text(name);
+        to.u8(kind);
+        to.u8(level);
+        to.u16(packPosition(x));
+        to.u16(packPosition(y));
+        to.u16(kills);
+        to.f64(stake.points);
+        to.u16(stake.luck);
+      });
+      to.list(message.near, ({ id, name, isOwn }) => {
+        to.player({ id, name });
+        to.u8(Number(isOwn));
+      });
+      view = to.frame(type);
       break;
     }
     case 'status':
@@ -967,12 +1005,35 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     }
     case SERVER.died: {
-      const kind = view.getUint8(1);
+      const from = new Reader(view);
+      const kind = from.u8();
+      const level = from.u8();
+      const [lostPoints, leftPoints] = [from.f64(), from.f64()];
+      const [lostLuck, leftLuck] = [from.u8(), from.u8()];
+      const [nemesis = null] = from.list(() => ({ name: from.text(), kills: from.u16() }));
       return {
         t: 'died',
-        killer: kind === NO_KILLER ? null : { kind: kind as MonsterKind, level: view.getUint8(2) },
-        lost: { points: view.getFloat64(3), luck: view.getUint8(19) },
-        left: { points: view.getFloat64(11), luck: view.getUint8(20) },
+        killer: kind === NO_KILLER ? null : { kind: kind as MonsterKind, level },
+        lost: { points: lostPoints, luck: lostLuck },
+        left: { points: leftPoints, luck: leftLuck },
+        nemesis,
+      };
+    }
+    case SERVER.nemesis: {
+      const from = new Reader(view);
+      const [own = null] = from.list(() => ({
+        name: from.text(),
+        kind: from.u8() as MonsterKind,
+        level: from.u8(),
+        x: from.u16() / POSITION_STEPS,
+        y: from.u16() / POSITION_STEPS,
+        kills: from.u16(),
+        stake: { points: from.f64(), luck: from.u16() },
+      }));
+      return {
+        t: 'nemesis',
+        own,
+        near: from.list(() => ({ ...from.player(), isOwn: from.u8() === 1 })),
       };
     }
     case SERVER.status:

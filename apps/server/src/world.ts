@@ -1,4 +1,6 @@
 import {
+  canBeNemesis,
+  crownKiller,
   DUNGEON_CAPACITY,
   dungeonOpenedBy,
   MONSTERS,
@@ -21,10 +23,12 @@ import {
   zoneAt,
   type Carriable,
   type ClassId,
+  type CrownedState,
   type Death,
   type Elixirs,
   type EntityState,
   type Equipment,
+  type Losses,
   type Potion,
   type PortalState,
   type Progress,
@@ -80,6 +84,7 @@ import {
   type Monster,
   type Spawn,
 } from './monsters.js';
+import { Nemeses } from './nemesis.js';
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
@@ -222,6 +227,7 @@ export class Instance {
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
   private readonly lairs: Lairs;
+  private readonly nemeses: Nemeses;
   /** The tiles that differ from the map the players got. */
   readonly changes: Changes;
   /** One for every boss that players can get to. */
@@ -245,6 +251,13 @@ export class Instance {
       players: this.players,
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
+    });
+    this.nemeses = new Nemeses({
+      map,
+      players: this.players,
+      monsters: this.monsters,
+      nextId,
+      appear: (monster) => this.appear(monster),
     });
     const groups = new Map<number, Set<Monster>>();
     for (const home of homes) {
@@ -333,6 +346,7 @@ export class Instance {
     for (const home of this.lairs.returning(this.ticks, this.players))
       this.appear(createMonster(this.nextId(), home));
     for (const portal of this.portals) if (portal.closes <= this.ticks) this.portals.delete(portal);
+    if (this.location === Location.outlands) this.nemeses.tick(this.ticks);
     this.moveProjectiles();
     for (const player of this.players) {
       expireDrops(player, this.ticks);
@@ -493,17 +507,40 @@ export class Instance {
     const { progress } = player;
     const lost = payForDeath(progress);
     progress.deaths++;
+    const nemesis = this.nemesisAfter(player, killer, lost);
+    if (nemesis) progress.nemesis = nemesis;
     player.death = {
       killer: killer && { kind: killer.kind, level: killer.level },
       lost,
       left: { points: progress.points, luck: progress.luck },
+      nemesis: nemesis && { name: nemesis.name, kills: nemesis.kills },
     };
     clearActions(player);
     for (const monster of this.monsters) if (monster.target === player) monster.target = null;
   }
 
+  /** Who waits for the revenge of a player killed right now. Null if this killer cannot. */
+  private nemesisAfter(player: Player, killer: Monster | null, lost: Losses) {
+    if (!killer || !canBeNemesis(killer.species.rank)) return null;
+    // A dungeon closes, so from there it follows the player out.
+    const place = this.location === Location.outlands ? killer.home : player.origin;
+    if (!place) return null;
+    const { kind, level } = killer;
+    const isSame = killer.crown?.owner === player;
+    const at = { kind, level, x: place.x, y: place.y };
+    return crownKiller(player.progress.nemesis, at, isSame, lost);
+  }
+
+  /** Call it when a player has left. */
+  forget(player: Player) {
+    this.players.delete(player);
+    this.nemeses.leave(player);
+  }
+
   private kill(monster: Monster) {
     this.monsters.delete(monster);
+    // Before the loot, because it restores luck.
+    const avenger = this.nemeses.bury(monster, this.ticks);
     monster.group.delete(monster);
     const { rank, difficulty } = monster.species;
     const isSecret = secretOf(this.location)?.boss === monster.kind;
@@ -519,13 +556,17 @@ export class Instance {
       rewardKill(player, monster);
       countForQuests(player, { kind: monster.kind, rank, zone });
       const { class: classId, progress } = player;
+      const source = player === avenger ? 'nemesis' : rank;
       const items: Carriable[] = Array.from({ length: rolls }, () =>
-        rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
+        rollLoot(
+          { rank: source, level: monster.level, set },
+          { class: classId, luck: progress.luck },
+        ),
       ).flat();
       if (difficulty) items.push(...rollBossElixirs(difficulty));
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
-      const potion = rollPotion(rank);
+      const potion = rollPotion(source);
       // The loot of a miniboss lies in front of its chest. Items on one spot share a bag.
       const { x, y } = chest ? { x: chest.x + 0.5, y: chest.y + 1.9 } : monster;
       for (const item of items) this.drop(player, { x, y }, item);
@@ -537,7 +578,7 @@ export class Instance {
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
-    else this.awaitRespawn(monster);
+    else if (!monster.crown?.isGuest) this.awaitRespawn(monster);
     const dungeon = dungeonOpenedBy(monster.kind, zone);
     if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
@@ -576,6 +617,15 @@ export class Instance {
     return [...this.portals].filter(
       ({ x, y }) => Math.abs(x - player.x) <= VIEW.x && Math.abs(y - player.y) <= VIEW.y,
     );
+  }
+
+  /** The nemeses this player can see. */
+  crownedNear(player: Player): CrownedState[] {
+    return this.nemeses
+      .near(player, VIEW)
+      .flatMap(({ id, crown }) =>
+        crown ? [{ id, name: crown.name, isOwn: crown.owner === player }] : [],
+      );
   }
 
   /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
@@ -770,7 +820,7 @@ export class World {
   }
 
   leave(instance: Instance, player: Player) {
-    instance.players.delete(player);
+    instance.forget(player);
     if (instance.players.size > 0) return;
     this.instances.delete(instance);
     const lairs = instance.clearedLairs;

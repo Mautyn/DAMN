@@ -45,6 +45,7 @@ import { artScale } from './artScale.js';
 import type { AnimationName } from './atlas.js';
 import type { WorldMessage } from './connection.js';
 import { HEARING } from './audio/worldSounds.js';
+import { createCrowns } from './crowns.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
@@ -157,6 +158,10 @@ export function createWorldScene(
   const threats = camera.addChild(new Container());
   const nicknames = createNicknames(
     camera.addChildAt(new Container({ sortableChildren: true }), camera.getChildIndex(threats)),
+  );
+  const crowns = createCrowns(
+    frames,
+    camera.addChildAt(new Container(), camera.getChildIndex(threats)),
   );
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Strikes of class items on monsters, for a moment. */
@@ -476,6 +481,7 @@ export function createWorldScene(
     root,
     receive(message: WorldMessage) {
       nicknames.receive(message);
+      crowns.receive(message);
       switch (message.t) {
         case 'entered':
           return enter(message);
@@ -618,6 +624,15 @@ export function createWorldScene(
         others
           .filter(({ kind }) => kind === Kind.player)
           .map(({ id, x, y }) => ({ id, ...view.place({ x, y }) })),
+      );
+      crowns.draw(
+        others.flatMap(({ id, kind }) => {
+          const actor = actors.get(id);
+          if (!actor || kind === Kind.player) return [];
+          const { x, y } = actor.root.position;
+          const [picture] = frames(monsterFrames(kind, 'idle'));
+          return [{ id, x, y, height: picture?.height ?? TILE }];
+        }),
       );
       const flying = projectiles.update(seconds, [me, ...others], drawImpact);
       drawProjectiles(flying, time);

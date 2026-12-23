@@ -164,6 +164,14 @@ The town, vault, Moot Hall, Outlands and dungeons are separate instances in one 
 - `player.death` holds what the death screen shows. The message `died` is sent right before `entered` and repeated after a reconnection, until the client answers with `arrived`.
 - `player.combat` counts down the ticks for which a player still counts as fighting. The game looks at it when a player leaves, whatever the reason, because a modified client can close the connection with any code.
 
+### Nemesis
+
+- `packages/shared/src/nemesis.ts` has the rules and numbers: who can become one, its strength, its names and what revenge gives back. Its loot is the entry `nemesis` of `LOOT` in `apps/server/src/loot.ts`.
+- `player.progress.nemesis` is only a record: kind, level, place, name, kills and what they cost. It is saved with the rest of the progress, in the column `nemesis` of `characters`, as JSON.
+- `Nemeses` in `apps/server/src/nemesis.ts` turns the record into a monster in the copy of the Outlands where the player is. The idle monster with that home gets the `crown`, and if nobody lives there a guest comes, which leaves with the player. A new version of the map may have something in that place, so a guest looks for free ground nearby.
+- The message `nemesis` has the player’s own and the crowned monsters nearby. It is sent only when that changes. The own one becomes null only through revenge, from which the client makes its announcement.
+- The simulator clears the nemesis before every fight, because it would join the next one.
+
 ### Parties
 
 - `apps/server/src/parties.ts` keeps parties and invitations in memory. They are not saved, because a party ends when its players leave the world.
@@ -197,7 +205,7 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 - `accounts`: email and when it was confirmed, nickname, password hash, role, the coins that deleted characters have left
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, the nemesis
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates

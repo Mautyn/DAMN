@@ -17,6 +17,7 @@ import {
   type Vector,
 } from '@damn/shared';
 import type { Lair } from './lairs.js';
+import type { Crown } from './nemesis.js';
 import { isClear, nextWaypoint } from './route.js';
 
 /** How long a killed monster is gone, unless it never comes back. */
@@ -114,6 +115,8 @@ export interface Monster extends EntityState {
   pushed: Vector & { ticks: number };
   /** The share of damage it takes on top of the usual, for this many ticks. */
   exposed: { share: number; ticks: number };
+  /** Only a nemesis has one, see `Nemeses`. */
+  crown: Crown | null;
 }
 
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
@@ -149,6 +152,7 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     pace: 1,
     pushed: { x: 0, y: 0, ticks: 0 },
     exposed: { share: 0, ticks: 0 },
+    crown: null,
   };
   group.add(monster);
   return monster;

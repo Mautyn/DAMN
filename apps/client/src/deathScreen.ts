@@ -29,9 +29,17 @@ export function describeLosses({ lost, left }: Pick<DiedMessage, 'lost' | 'left'
   ];
 }
 
+/** Tells the player that the killer waits for revenge, and what for. */
+export function describeNemesis({ name, kills }: NonNullable<DiedMessage['nemesis']>) {
+  return kills === 1
+    ? `It is ${name} now and wears a crown. Take revenge in the Outlands to get back what you lost.`
+    : `${name} has killed you ${kills} times and gets stronger. Revenge gives back all that it took.`;
+}
+
 /** Says who killed the player and what that cost. The character is already safe in town. */
 export function createDeathScreen() {
   const cause = el('p');
+  const grudge = el('p');
   const losses = el('dl');
   const note = el('p', 'muted');
   const close = createButton('Continue', () => dialog.close(), 'primary');
@@ -40,6 +48,7 @@ export function createDeathScreen() {
     'window death',
     el('h2', 'heading error', 'You died'),
     cause,
+    grudge,
     losses,
     el('p', '', 'You keep your level and items.'),
     note,
@@ -66,10 +75,12 @@ export function createDeathScreen() {
     isOpen: () => dialog.open,
     receive(message: WorldMessage) {
       if (message.t !== 'died') return;
-      const { killer, left } = message;
+      const { killer, left, nemesis } = message;
       cause.textContent = killer
         ? `Killed by: ${monsterName(killer.kind)}, level ${killer.level}`
         : 'Drowned in deep water';
+      grudge.textContent = nemesis && describeNemesis(nemesis);
+      grudge.hidden = !nemesis;
       const rows = describeLosses(message);
       losses.replaceChildren(
         ...rows.flatMap((row) => [

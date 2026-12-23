@@ -15,12 +15,13 @@ export function createProgressStore(db: Db) {
   async function write(character: number) {
     for (let next; (next = unsaved.get(character));) {
       const { level, xp, points, luck, healthPotions, manaPotions } = next;
-      const { deaths, bosses, lastPlace, quests, coins } = next;
+      const { deaths, bosses, lastPlace, quests, coins, nemesis } = next;
       try {
         await db.query(
           `UPDATE characters SET level = $2, xp = $3, points = $4, luck = $5,
              health_potions = $6, mana_potions = $7, deaths = $8, bosses = $9::integer[],
-             last_place = $10, quests = $11::jsonb, coins = $12 WHERE id = $1`,
+             last_place = $10, quests = $11::jsonb, coins = $12, nemesis = $13::jsonb
+           WHERE id = $1`,
           [
             character,
             level,
@@ -34,6 +35,7 @@ export function createProgressStore(db: Db) {
             lastPlace,
             JSON.stringify(quests),
             coins,
+            nemesis && JSON.stringify(nemesis),
           ],
         );
       } catch (error) {
@@ -78,7 +80,7 @@ export function createProgressStore(db: Db) {
       const { rows } = await db.query(
         `SELECT name, class, level, xp, points, luck,
            health_potions AS "healthPotions", mana_potions AS "manaPotions",
-           deaths, bosses, last_place AS "lastPlace", quests, coins
+           deaths, bosses, last_place AS "lastPlace", quests, coins, nemesis
          FROM characters WHERE id = $1 AND account_id = $2`,
         [character, accountId],
       );

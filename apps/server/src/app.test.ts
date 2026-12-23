@@ -386,6 +386,7 @@ test('the dead are moved to town with their progress, which is saved at once', a
       killer: { kind: Kind.drowner, level: 4 },
       lost: { points: 10, luck: 10 },
       left: { points: 90, luck: 90 },
+      nemesis: { name: expect.any(String) as string, kills: 1 },
     },
   ]);
   // Before the place, so that the client knows why it is there.
@@ -470,7 +471,7 @@ const onlyPlayer = () => {
 };
 const saved = async (character: number) => {
   const sql = `SELECT level, xp, points, luck, health_potions AS "healthPotions",
-    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace", coins
+    mana_potions AS "manaPotions", deaths, bosses, last_place AS "lastPlace", coins, nemesis
     FROM characters WHERE id = $1`;
   return (await db.query(sql, [character])).rows[0];
 };
@@ -485,6 +486,15 @@ const ADVANCED = {
   bosses: [Kind['drowner-king'], Kind['well-bies']],
   lastPlace: 'Meadows',
   coins: 120,
+  nemesis: {
+    name: 'Gorzyn the Grim',
+    kind: Kind.wolf,
+    level: 6,
+    x: 300.25,
+    y: 511.5,
+    kills: 2,
+    stake: { points: 12.5, luck: 20 },
+  },
 };
 
 test('after a server restart a character returns with its level, items and points', async () => {

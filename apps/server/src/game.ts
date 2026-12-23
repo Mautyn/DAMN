@@ -11,7 +11,9 @@ import {
   PROTOCOL_VERSION,
   questDay,
   type DailyQuests,
+  type CrownedState,
   type Elixirs,
+  type Nemesis,
   type PortalState,
   type ServerMessage,
   type Vector,
@@ -81,7 +83,10 @@ interface Connection {
     elixirs?: Elixirs;
     quests?: DailyQuests;
     coins?: number;
+    nemesis?: Nemesis | null;
   };
+  /** The nemeses nearby its client knows, to notice changes. */
+  crowned: CrownedState[];
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
   /** The list of open chests its client knows. */
@@ -461,6 +466,19 @@ export function createGame(
     connection.portals = portals;
   }
 
+  /** Tells a player about its nemesis and those nearby, if anything changed. */
+  function sendNemesis(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const { known, crowned } = connection;
+    const { nemesis: own } = player.progress;
+    const near = instance.crownedNear(player);
+    const isSame =
+      near.length === crowned.length && near.every(({ id }, i) => crowned[i]?.id === id);
+    if (known.nemesis === own && isSame) return;
+    send(ws, { t: 'nemesis', own, near });
+    known.nemesis = own;
+    connection.crowned = near;
+  }
+
   /** Tells a player which chests in lairs are open, if anything changed. */
   function sendChests(ws: WebSocket, connection: Connection, { openChests }: Instance) {
     if (connection.chests === openChests) return;
@@ -486,6 +504,7 @@ export function createGame(
       playing: null,
       arrived: false,
       known: {},
+      crowned: [],
       portals: [],
       chests: NO_CHESTS,
       changes: 0,
@@ -532,6 +551,7 @@ export function createGame(
       sendItems(ws, known, playing.player);
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
+      sendNemesis(ws, connection, playing);
       sendChests(ws, connection, playing.instance);
       sendTiles(ws, connection, playing.instance);
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
