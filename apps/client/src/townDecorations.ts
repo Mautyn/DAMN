@@ -49,8 +49,9 @@ export function createTownDecorations(
           (x + (flip ? dx : 0) + 0.5) * TILE + (flip ? 1 : 0),
           (Math.min(y, y + dy) + 1) * TILE - HOOK,
         );
-        // Just in front of both lamps and of what stands between them.
-        garland.zIndex = Math.max(y, y + dy) + 1.01;
+        // In front of the farther lamp, but behind a stall next to the nearer one, or it would cover
+        // the face of the seller.
+        garland.zIndex = Math.min(y, y + dy) + 1.01;
         if (fps) animated.push({ sprite: garland, list, fps });
       }
     }
