@@ -18,6 +18,8 @@ export interface Note {
   /** After how many seconds the volume falls to about a third. Constant when left out. */
   decay?: number;
   vibrato?: boolean;
+  /** How many times a second it nearly fades out: slow is a wail, fast a growl or a croak. */
+  tremble?: number;
 }
 
 /** Fades at both ends of a note. Without them every note would click. */
@@ -27,7 +29,15 @@ const VIBRATO = { after: 0.25, rate: 5.5, depth: 0.006 };
 
 /** Adds a note to the samples. What does not fit continues at the start, so that music can loop. */
 export function addNote(samples: Float32Array, note: Note) {
-  const { wave, frequency, slideTo = frequency, seconds, volume, decay = Infinity } = note;
+  const {
+    wave,
+    frequency,
+    slideTo = frequency,
+    seconds,
+    volume,
+    decay = Infinity,
+    tremble = 0,
+  } = note;
   const start = Math.round(note.at * SAMPLE_RATE);
   const length = Math.round(seconds * SAMPLE_RATE);
   const random = createRandom();
@@ -41,8 +51,9 @@ export function addNote(samples: Float32Array, note: Note) {
 
     const value = wave === 'noise' ? noise : oscillate(wave, phase, step);
     const fade = Math.min(1, time / ATTACK, (seconds - time) / RELEASE);
+    const strength = 1 - 0.45 * (1 - Math.cos(2 * Math.PI * tremble * time));
     const at = (start + i) % samples.length;
-    samples[at] = (samples[at] ?? 0) + value * volume * fade * Math.exp(-time / decay);
+    samples[at] = (samples[at] ?? 0) + value * volume * strength * fade * Math.exp(-time / decay);
 
     phase += step;
     if (phase >= 1) {

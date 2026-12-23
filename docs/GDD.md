@@ -743,3 +743,4 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.
+- Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf yelps, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. The leader of a group is deeper than the regular monster it resembles and its minions are higher ⚑.

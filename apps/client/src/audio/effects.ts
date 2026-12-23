@@ -1,16 +1,12 @@
+import type { MonsterName } from '@damn/shared';
+import { VOICES } from './monsterVoices.js';
 import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
 
-export type EffectName =
-  | 'shoot'
-  | 'hit'
-  | 'kill'
-  | 'loot'
-  | 'levelUp'
-  | 'death'
-  | 'travel'
-  | 'item'
-  | 'explosion'
-  | 'drink';
+type Cry = 'hurt' | 'death';
+type MonsterEffect = `${MonsterName}-${Cry}`;
+type CommonEffect =
+  'shoot' | 'loot' | 'levelUp' | 'death' | 'travel' | 'item' | 'explosion' | 'drink';
+export type EffectName = CommonEffect | MonsterEffect;
 
 interface Effect {
   notes: Note[];
@@ -18,7 +14,16 @@ interface Effect {
   peak: number;
   /** How many may sound at once. More would only add noise, so the rest are left out. */
   limit: number;
+  /** Effects of the same crowd share their limit. */
+  crowd?: Cry;
+  /** Seconds before the same effect may start again. */
+  gap?: number;
 }
+
+/** The same effect started twice within this time only sounds louder, not like two. */
+const MIN_GAP = 0.03;
+/** A cry with every hit of a fast weapon would be a stutter. */
+const HURT_GAP = 0.12;
 
 /** Notes one after another. The last one rings. */
 const tune = (names: string, step: number, ring: number): Note[] =>
@@ -31,8 +36,16 @@ const tune = (names: string, step: number, ring: number): Note[] =>
     decay: i === all.length - 1 ? ring / 3 : step * 2,
   }));
 
+const MONSTER_EFFECTS = Object.fromEntries(
+  Object.entries(VOICES).flatMap(([name, { hurt, death, volume = 1 }]): [string, Effect][] => [
+    [`${name}-hurt`, { notes: hurt, peak: 0.3 * volume, limit: 4, crowd: 'hurt', gap: HURT_GAP }],
+    [`${name}-death`, { notes: death, peak: 0.42 * volume, limit: 4, crowd: 'death' }],
+  ]),
+) as Record<MonsterEffect, Effect>;
+
 /** The effects heard all the time are short and quiet, the rare ones may stand out. */
 export const EFFECTS: Record<EffectName, Effect> = {
+  ...MONSTER_EFFECTS,
   shoot: {
     notes: [
       { wave: 'noise', frequency: 3000, slideTo: 9000, at: 0, seconds: 0.12, volume: 0.6 },
@@ -40,30 +53,6 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.22,
     limit: 4,
-  },
-  hit: {
-    notes: [
-      { wave: 'square', frequency: 240, slideTo: 70, at: 0, seconds: 0.1, volume: 0.7 },
-      { wave: 'noise', frequency: 5000, at: 0, seconds: 0.06, volume: 0.8, decay: 0.02 },
-    ],
-    peak: 0.35,
-    limit: 4,
-  },
-  kill: {
-    notes: [
-      { wave: 'square', frequency: 330, slideTo: 40, at: 0, seconds: 0.35, volume: 0.6 },
-      {
-        wave: 'noise',
-        frequency: 4000,
-        slideTo: 600,
-        at: 0.04,
-        seconds: 0.4,
-        volume: 0.9,
-        decay: 0.15,
-      },
-    ],
-    peak: 0.4,
-    limit: 3,
   },
   item: {
     notes: [
@@ -123,19 +112,17 @@ export function renderEffect(name: EffectName): Float32Array<ArrayBuffer> {
   return samples;
 }
 
-/** The same effect started twice within this time only sounds louder, not like two. */
-const MIN_GAP = 0.03;
-
 /** Decides which effects to leave out, so that a large fight neither overloads nor deafens. */
 export function createLimiter() {
-  const playing = new Map<EffectName, { start: number; end: number }[]>();
+  const playing = new Map<string, { name: EffectName; start: number; end: number }[]>();
   /** Times in seconds. */
   return (name: EffectName, now: number, seconds: number) => {
-    const active = (playing.get(name) ?? []).filter(({ end }) => end > now);
-    playing.set(name, active);
-    if (active.length >= EFFECTS[name].limit) return false;
-    if (active.some(({ start }) => now - start < MIN_GAP)) return false;
-    active.push({ start: now, end: now + seconds });
+    const { limit, crowd = name, gap = MIN_GAP } = EFFECTS[name];
+    const active = (playing.get(crowd) ?? []).filter(({ end }) => end > now);
+    playing.set(crowd, active);
+    if (active.length >= limit) return false;
+    if (active.some((other) => other.name === name && now - other.start < gap)) return false;
+    active.push({ name, start: now, end: now + seconds });
     return true;
   };
 }

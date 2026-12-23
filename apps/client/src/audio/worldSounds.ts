@@ -1,6 +1,6 @@
 import {
-  Kind,
   Location,
+  MONSTER_NAMES,
   Tile,
   TileMap,
   type EffectState,
@@ -113,9 +113,12 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           const heard: { name: EffectName; at: Vector }[] = [];
           for (const [id, before] of known) {
             const after = now.get(id);
-            if (after && after.health < before.health) heard.push({ name: 'hit', at: after });
-            // Players who are gone have only left.
-            if (!after && before.kind !== Kind.player) heard.push({ name: 'kill', at: before });
+            const monster = MONSTER_NAMES.get(before.kind);
+            // The HP of players is secret, and those who are gone have only left.
+            if (!monster) continue;
+            if (!after) heard.push({ name: `${monster}-death`, at: before });
+            else if (after.health < before.health)
+              heard.push({ name: `${monster}-hurt`, at: after });
           }
           known = now;
           // Nearest first, because not all of them may fit.
