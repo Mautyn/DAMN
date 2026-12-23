@@ -37,6 +37,8 @@ export const GATE_TICKS = 4 * TICKS_PER_SECOND;
 const SUMMON_DISTANCE = 4;
 /** How far from the walls the water of `edge` reaches, in tiles. */
 const EDGE = 3;
+/** How far apart the wells in the arena of a dead boss are at least, in tiles. */
+const APART = 3.5;
 /** A boss does not leap out of a well this close to it, in tiles. */
 const TOO_CLOSE = 2;
 
@@ -105,6 +107,8 @@ export class BossFight {
   /** What the floor and the door are when nothing happens to them. */
   private readonly floor: TileChange[] = [];
   private readonly door: TileChange[];
+  /** The usual tile of the floor. */
+  private readonly ground: Tile | undefined;
   /** The mouths of the wells in the floor, if it has any, and those about to erupt. */
   private readonly wells: Vector[] = [];
   private awake: Vector[] = [];
@@ -126,11 +130,11 @@ export class BossFight {
     const { left, top, width, height, door } = arena;
     const tileOf = ({ x, y }: Vector) => ({ x, y, tile: changes.at(x, y) });
     this.door = door.map(tileOf);
-    const ground = this.door[0]?.tile;
+    this.ground = this.door[0]?.tile;
     for (let y = top + 1; y < top + height - 1; y++)
       for (let x = left + 1; x < left + width - 1; x++) {
         const tile = tileOf({ x, y });
-        if (tile.tile === ground) this.floor.push(tile);
+        if (tile.tile === this.ground) this.floor.push(tile);
         if (tile.tile === Tile.shaft) this.wells.push({ x, y });
       }
   }
@@ -182,6 +186,25 @@ export class BossFight {
     }
   }
 
+  /** Up to this many places in the arena with nothing around them, apart from this one and each other. */
+  freeSpots(from: Vector, count: number): Vector[] {
+    const { x, y } = this.boss.home;
+    const away = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+    const around = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ dx, dy })));
+    const isFree = (tile: Vector) =>
+      around.every(({ dx, dy }) => this.changes.at(tile.x + dx, tile.y + dy) === this.ground);
+    const spots = this.floor
+      .filter(isFree)
+      .map((tile) => ({ x: tile.x + 0.5, y: tile.y + 0.5 }))
+      // Those near the middle are the easiest to notice.
+      .toSorted((a, b) => away(a, { x, y }) - away(b, { x, y }));
+    const chosen: Vector[] = [];
+    for (const spot of spots)
+      if (chosen.length < count && [from, ...chosen].every((other) => away(spot, other) >= APART))
+        chosen.push(spot);
+    return chosen;
+  }
+
   /** Call it when a monster dies. The death of the boss opens the gate. */
   end(monster: Monster) {
     if (monster === this.boss) this.clear();
@@ -229,7 +252,7 @@ export class BossFight {
     this.phase = this.boss.phase;
     this.age = 0;
     const { species, home, level } = this.boss;
-    const { isInDungeon } = home;
+    const { haste, isInDungeon } = home;
     const { kind, count = 0 } = species.phases?.[this.phase]?.summons ?? {};
     if (kind === undefined) return;
     for (let i = 0; i < count; i++) {
@@ -238,7 +261,8 @@ export class BossFight {
         x: home.x + Math.cos(angle) * SUMMON_DISTANCE,
         y: home.y + Math.sin(angle) * SUMMON_DISTANCE,
       };
-      const helper = createMonster(this.place.nextId(), { ...at, kind, level, isInDungeon });
+      const common = { kind, level, haste, isInDungeon };
+      const helper = createMonster(this.place.nextId(), { ...at, ...common });
       this.helpers.push(helper);
       this.place.monsters.add(helper);
     }

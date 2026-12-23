@@ -15,6 +15,7 @@ import {
   type Species,
   type TileMap,
   type Vector,
+  type Volley,
 } from '@damn/shared';
 import type { Lair } from './lairs.js';
 import { isClear, nextWaypoint } from './route.js';
@@ -68,6 +69,8 @@ export interface Spawn extends Vector {
   isInDungeon?: boolean;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
+  /** The multiplier of its speed under a curse. */
+  haste?: number;
 }
 
 export interface Charge {
@@ -212,6 +215,18 @@ export function hold(monster: Monster, ticks: number) {
 export function expose(monster: Monster, share: number, ticks: number) {
   if (monster.exposed.ticks === 0 || share >= monster.exposed.share)
     monster.exposed = { share, ticks };
+}
+
+/** What a monster does when it dies under the curse of the last breath, with projectiles of its own. */
+const LAST_BREATH = { projectiles: 8, damage: 10, speed: 4.5, range: 4.5 };
+
+/** The ring that bursts out of a monster when it dies under the curse of the last breath. */
+export function lastBreath({ species: { pattern } }: Monster): Volley | null {
+  const [first] = pattern;
+  if (!first) return null;
+  const { look, piercing, hostile } = first;
+  const spread = (2 * Math.PI) / LAST_BREATH.projectiles;
+  return { look, piercing, hostile, spread, ...LAST_BREATH };
 }
 
 /** The multiplier of the damage a monster takes. */
@@ -445,7 +460,7 @@ function nearest(
 
 /** Walks straight towards a point for one tick, but not past it. */
 function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
-  const pace = speed * monster.pace;
+  const pace = speed * monster.pace * (monster.home.haste ?? 1);
   const length = pace / TICKS_PER_SECOND;
   if (length === 0) return;
   const direction = { x: (to.x - monster.x) / length, y: (to.y - monster.y) / length };

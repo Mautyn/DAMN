@@ -153,9 +153,9 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
   {
     id: 'deeper-well',
-    status: 'queued',
+    status: 'done',
     title: 'Deeper and deeper',
-    text: 'After the boss of a Blacklands dungeon you can take the reward or jump deeper. Each floor is harder, adds a curse of your choice and raises the chance of rare items. The board shows the deepest floors. A goal for level 50 with rare items and elixirs.',
+    text: 'After the boss of a Blacklands dungeon you can leave with the reward or go deeper. Each level is harder, adds a curse of your choice and raises the chance of rare items. Dying costs half of the reward.',
     by: 'Game tester',
   },
   {

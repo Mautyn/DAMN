@@ -179,6 +179,8 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 #travel > p {
+  text-align: center;
+  white-space: pre-line;
   padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: var(--color-0);
 }
@@ -458,4 +460,24 @@ dialog.window.quests {
   color: var(--text-title);
   text-align: center;
   pointer-events: none;
+}
+
+/* The curses and the reward, in the corner away from the panel. It never catches a click. */
+.descent {
+  position: fixed;
+  inset: 0 auto auto 0;
+  display: grid;
+  gap: calc(2 * var(--px));
+  width: calc(90 * var(--px));
+  pointer-events: none;
+}
+
+.descent .worse {
+  color: var(--text-worse);
+}
+
+.descent > .reward {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(1 * var(--px));
 }

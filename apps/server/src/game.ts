@@ -86,6 +86,8 @@ interface Connection {
   portals: PortalState[];
   /** The list of open chests its client knows. */
   chests: readonly Vector[];
+  /** What its client knows about the levels of a dungeon, as text to notice changes. */
+  descent: string;
   /** The last change of the map its client knows. */
   changes: number;
   /** Whether its client may still show a party or an invitation that is over by now. */
@@ -286,6 +288,7 @@ export function createGame(
     connection.arrived = false;
     connection.portals = [];
     connection.chests = NO_CHESTS;
+    connection.descent = '';
     connection.changes = instance.changes.last;
     const { location, map } = instance;
     const { width, height, tiles } = map;
@@ -468,6 +471,15 @@ export function createGame(
     send(ws, { t: 'chests', open: [...openChests] });
   }
 
+  /** Tells a player about the levels of the dungeon, the curses and the reward, if anything changed. */
+  function sendDescent(ws: WebSocket, connection: Connection, { instance, player }: Playing) {
+    const descent = instance.descentOf(player);
+    const text = descent ? JSON.stringify(descent) : '';
+    if (connection.descent === text) return;
+    connection.descent = text;
+    if (descent) send(ws, { t: 'descent', ...descent });
+  }
+
   /** Tells a player which tiles have changed, if any. */
   function sendTiles(ws: WebSocket, connection: Connection, { changes }: Instance) {
     if (connection.changes === changes.last) return;
@@ -488,6 +500,7 @@ export function createGame(
       known: {},
       portals: [],
       chests: NO_CHESTS,
+      descent: '',
       changes: 0,
       knowsParty: true,
     };
@@ -530,6 +543,8 @@ export function createGame(
       // Everything goes to the system at once, because each call to it costs more than a snapshot.
       connection.socket?.cork();
       sendItems(ws, known, playing.player);
+      // Before the snapshot, because it says how far the player sees.
+      sendDescent(ws, connection, playing);
       send(ws, playing.instance.snapshot(playing.player));
       sendPortals(ws, connection, playing);
       sendChests(ws, connection, playing.instance);

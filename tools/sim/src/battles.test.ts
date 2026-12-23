@@ -1,6 +1,6 @@
 import { Location, ZONES, type Group } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { againstBoss, againstGroup, againstLair } from './battles.js';
+import { againstBoss, againstDepth, againstGroup, againstLair } from './battles.js';
 
 const groups = ZONES.flatMap(({ group }): Group[] => (group ? [group] : []));
 
@@ -30,3 +30,9 @@ test('an average party beats the last boss, and an average Mage alone does not',
   expect(party.won).toBeGreaterThanOrEqual(0.6);
   expect(againstBoss(['mage'], Location.bottom, 3).won).toBeLessThan(0.6);
 }, 30_000);
+
+test('better gear gets a player deeper below the Blacklands', () => {
+  expect(againstDepth(['warrior'], 1, 10).won).toBeGreaterThanOrEqual(0.4);
+  expect(againstDepth(['warrior'], 5, 10).won).toBeLessThan(0.3);
+  expect(againstDepth(['welldigger'], 5, 10, 'collector').won).toBeGreaterThanOrEqual(0.6);
+}, 60_000);

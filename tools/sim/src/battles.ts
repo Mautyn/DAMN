@@ -1,19 +1,26 @@
 import {
+  below,
   DUNGEONS,
   ELIXIR_LIMITS,
   ELIXIR_STATS,
   ITEM_KINDS,
   itemFor,
   MAX_TIER,
+  Location,
+  MAX_LEVEL,
   MAX_POTIONS,
   newProgress,
+  topOf,
   type ClassId,
+  type CurseId,
+  type Descent,
   type DungeonLocation,
   type Group,
   type Stats,
   type ZoneName,
 } from '@damn/shared';
 import { heal, playerStats } from '../../../apps/server/src/combat.js';
+import { generateDungeon } from '../../../apps/server/src/dungeon.js';
 import { isMiniboss, type Lair } from '../../../apps/server/src/lairs.js';
 import { createOutlands } from '../../../apps/server/src/outlands.js';
 import { nextWaypoint } from '../../../apps/server/src/route.js';
@@ -130,6 +137,32 @@ export function againstLair(classId: ClassId, zone: ZoneName, fights = FIGHTS): 
   });
 }
 
+/**
+ * Players of the highest level against the boss of a level below the Blacklands, on the way that
+ * the first choices lead to. It is each time another one.
+ */
+export function againstDepth(
+  classes: ClassId[],
+  depth: number,
+  fights = FIGHTS,
+  gear?: Gear,
+): Battle {
+  return repeat(MAX_LEVEL, 100 + depth, fights, () => {
+    const top = Location.bottom;
+    let way: Descent & { location: DungeonLocation } = {
+      location: top,
+      ...(topOf(top) as Descent),
+    };
+    for (let i = 0; i < depth; i++) way = below(way.location, way)[0] ?? way;
+    const { location, ...descent } = way;
+    const plan = generateDungeon(location, Math.floor(Math.random() * 2 ** 32), descent);
+    const spawns = plan.monsters.filter(({ isBoss }) => isBoss);
+    const { map, start } = plan;
+    const instance = new Instance(nextId, map, spawns, location, start, undefined, plan, descent);
+    return fightBoss(instance, classes, MAX_LEVEL, gear, descent.curses);
+  });
+}
+
 /** Players against the boss of a dungeon, who meet it with full HP. */
 export function againstBoss(
   classes: ClassId[],
@@ -141,15 +174,25 @@ export function againstBoss(
   return repeat(level, 7 * location, fights, () => {
     const { instance, player: guide } = new World(location).join(newProgress(), 'mage');
     instance.players.delete(guide);
-    const boss = [...instance.monsters].find(({ home }) => home.isBoss);
-    if (!boss) throw new Error('No boss');
-    for (const monster of instance.monsters)
-      if (monster !== boss) instance.monsters.delete(monster);
-    const team = classes.map((id) => prepare(id, level, POTIONS, gear));
-    const hp = mean(team.map((player) => playerStats(player).hp));
-    team.forEach((player, i) => enter(instance, player, { x: boss.x - 3 + 2 * i, y: boss.y + 5 }));
-    const isWon = () => !instance.monsters.has(boss);
-    const result = battle(instance, { timeout: 400, isWon });
-    return { ...result, lost: result.lost / hp };
+    return fightBoss(instance, classes, level, gear);
   });
+}
+
+/** A fight with the boss of this dungeon alone. */
+function fightBoss(
+  instance: Instance,
+  classes: ClassId[],
+  level: number,
+  gear?: Gear,
+  curses: readonly CurseId[] = [],
+): Fight {
+  const boss = [...instance.monsters].find(({ home }) => home.isBoss);
+  if (!boss) throw new Error('No boss');
+  for (const monster of instance.monsters) if (monster !== boss) instance.monsters.delete(monster);
+  const team = classes.map((id) => ({ ...prepare(id, level, POTIONS, gear), curses }));
+  const hp = mean(team.map((player) => playerStats(player).hp));
+  team.forEach((player, i) => enter(instance, player, { x: boss.x - 3 + 2 * i, y: boss.y + 5 }));
+  const isWon = () => !instance.monsters.has(boss);
+  const result = battle(instance, { timeout: 400, isWon });
+  return { ...result, lost: result.lost / hp };
 }

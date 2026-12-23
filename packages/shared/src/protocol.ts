@@ -1,5 +1,6 @@
 import { CLASSES, type ClassId } from './character.js';
 import type { Losses } from './death.js';
+import { CURSE_IDS, type CurseId } from './curse.js';
 import { ELIXIR_STATS, type Elixirs } from './elixir.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
@@ -50,6 +51,8 @@ const WAVE_BYTES = 4;
 const DIED_BYTES = 20;
 /** In place of the number of a special when an effect has none. */
 const NO_SPECIAL = 255;
+/** In place of a curse when a way down has none. */
+const NO_CURSE = 255;
 /** In place of the kind of a monster when none is to blame. */
 const NO_KILLER = 255;
 const MAX_POSITION = 0xffff / POSITION_STEPS;
@@ -286,6 +289,19 @@ export interface Death {
 }
 
 /** The state after one server tick. */
+/** What a player should know before going farther down, or up. */
+export interface DescentState {
+  depth: number;
+  /** Everything that works on this level. */
+  curses: readonly CurseId[];
+  /** Whether the boss is dead, so that there is a way down and the reward can be taken away. */
+  isCleared: boolean;
+  /** The portals that lead down and what each adds to the curses, if anything is left to add. */
+  ways: { portal: number; curse: CurseId | null }[];
+  /** The IDs of what the player gets on the way out. Dying or leaving too early costs half of it. */
+  reward: readonly string[];
+}
+
 export interface Snapshot {
   t: 'snapshot';
   tick: number;
@@ -356,6 +372,11 @@ export type ServerMessage =
   | { t: 'drops'; drops: DropState[] }
   /** All open portals near the player. Sent only when that changes. */
   | { t: 'portals'; portals: PortalState[] }
+  /**
+   * How deep the player is below a dungeon that has levels below it. Sent on entering and after
+   * every change.
+   */
+  | ({ t: 'descent' } & DescentState)
   /**
    * The tiles of all chests in lairs that are open. The others are closed. Sent only when that
    * changes, and after `entered` if any is open.
@@ -466,6 +487,7 @@ const SERVER = {
   feat: 20,
   coins: 31,
   streak: 32,
+  descent: 43,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -841,6 +863,19 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 2);
       view.setUint16(1, Math.min(0xffff, message.kills));
       break;
+    case 'descent': {
+      const to = new Writer();
+      to.u8(message.depth);
+      to.list(message.curses, (curse) => to.u8(CURSE_IDS.indexOf(curse)));
+      to.u8(Number(message.isCleared));
+      to.list(message.ways, ({ portal, curse }) => {
+        to.u32(portal);
+        to.u8(curse ? CURSE_IDS.indexOf(curse) : NO_CURSE);
+      });
+      to.list(message.reward, (id) => to.text(id));
+      view = to.frame(type);
+      break;
+    }
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
@@ -1048,6 +1083,17 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       return { t: 'coins', coins: view.getUint32(1) };
     case SERVER.streak:
       return { t: 'streak', kills: view.getUint16(1) };
+    case SERVER.descent: {
+      const from = new Reader(view);
+      return {
+        t: 'descent',
+        depth: from.u8(),
+        curses: from.list(() => CURSE_IDS[from.u8()] ?? CURSE_IDS[0]),
+        isCleared: from.u8() === 1,
+        ways: from.list(() => ({ portal: from.u32(), curse: CURSE_IDS[from.u8()] ?? null })),
+        reward: from.list(from.text),
+      };
+    }
     case SERVER.drops:
       return {
         t: 'drops',

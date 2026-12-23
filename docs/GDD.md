@@ -659,6 +659,38 @@ Rules of every fight with a boss, all ⚑:
 - The panel shows its name and HP, with a notch where each phase begins.
 - A boss is worth 20 regular monsters of its level in XP, as many as it has times their designed HP.
 
+#### Deeper and deeper ⚑
+
+Below the three dungeons of the Blacklands there is always another one. When the boss dies, its items and elixirs do not fall on the ground: the well holds them as a reward, separately for everyone who fought. Next to the way out, up to three black wells open, and each player chooses:
+
+- **Leave** through the well or by the teleport to town: the whole reward lies at the player's feet on arrival.
+- **Go deeper** with the reward still at stake. Each of the three wells leads to another dungeon and has a curse of its own, which stays until the player leaves.
+
+Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game loses the reward like anything else on the ground.
+
+- A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
+- With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
+- Entering a deeper level restores all HP and mana.
+- The chance of a rare item from the boss, and of a part of its set, grows by a quarter of the usual one with each level, up to three times: 20%, 25%, 30% and so on up to 60%.
+- The reward has at most 20 items. When there are more, basic ones are left behind first.
+- A party chooses together by walking into the same well. Whoever chooses another one goes alone.
+- There is no last level. Once all curses work, one well is left and only the monsters get stronger.
+
+| Curse | What it does |
+|---|---|
+| Thirst | potions restore half as much |
+| Silence | mana comes back half as fast |
+| Darkness | players see 6 tiles far instead of 12 |
+| Open Wounds | HP does not come back by itself |
+| Frailty | players take 20% more damage |
+| Haste | monsters are 20% faster, but not their projectiles |
+| the Swarm | no place for a monster is empty, and an elite waits in every branch |
+| the Last Breath | a monster that dies bursts into a ring of 8 projectiles, except for bosses |
+
+The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work and the reward.
+
+In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest.
+
 #### Secret bosses ⚑
 
 Two of the dungeons hide a second boss that nothing in the game tells about, not even the list of beaten bosses until one is beaten. A corridor off the way ends at a cracked wall with something glowing behind it. A player next to it reads a hint. When the condition is met, the wall falls down for good, everyone in the dungeon reads and hears it, and the boss is there.
