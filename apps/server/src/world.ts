@@ -266,6 +266,8 @@ export class Instance {
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
+  /** The IDs of the monsters whose projectiles were taken away in the last tick. */
+  disarmed: number[] = [];
   /** The monsters that each player has hurt in the last tick. */
   private struck = new Map<Player, Set<Monster>>();
   /** The monsters by place, until they move or a new one appears. */
@@ -430,6 +432,7 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
+    this.disarmed = [];
     this.struck.clear();
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
@@ -691,6 +694,7 @@ export class Instance {
     const { set } = MONSTERS[lord];
     const { lair } = monster.home;
     const wellChest = this.overflows?.bury(monster) ?? null;
+    if (wellChest) this.disarm(monster);
     const chest = lair && isMiniboss(monster.home) ? lair.chest : wellChest;
     const isGuardian = this.guardian?.boss === monster;
     const rolls = chest ? CHEST_ROLLS : isSecret ? SECRET_ROLLS : 1;
@@ -734,6 +738,13 @@ export class Instance {
     const dungeon = dungeonOpenedBy(monster.kind, zone);
     if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
+  }
+
+  /** Takes away everything that this monster has fired, so that it hurts nobody any more. */
+  private disarm(monster: Monster) {
+    for (const projectile of this.projectiles)
+      if (projectile.shooter === monster) this.projectiles.delete(projectile);
+    this.disarmed.push(monster.id);
   }
 
   /** What the curse of the last breath makes of the death of a monster. */

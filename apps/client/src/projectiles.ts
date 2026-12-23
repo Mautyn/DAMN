@@ -45,14 +45,26 @@ export interface Impact extends FlyingProjectile {
 
 /** Replays flights from their trajectories. What they hit is up to the server. */
 export function createProjectiles(map: TileMap) {
-  const flying = new Map<Flight, { seconds: number; distance: number }>();
+  const flying = new Map<
+    Flight,
+    { seconds: number; distance: number; shooter: number | undefined }
+  >();
 
   return {
     /** `seconds` is how long ago it was fired. Below zero it waits before it appears. */
-    add(shot: Shot, seconds = 0) {
+    add(shot: Shot, seconds = 0, shooter?: number) {
       const flight = new Flight(map, shot);
-      flying.set(flight, { seconds, distance: flight.distanceAfter(Math.max(0, seconds)) });
+      flying.set(flight, {
+        seconds,
+        distance: flight.distanceAfter(Math.max(0, seconds)),
+        shooter,
+      });
       return flight;
+    },
+
+    /** Takes away everything that this shooter has fired. */
+    removeOf(shooter: number) {
+      for (const [flight, state] of flying) if (state.shooter === shooter) flying.delete(flight);
     },
 
     /**

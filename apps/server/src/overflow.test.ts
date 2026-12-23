@@ -1,4 +1,5 @@
 import {
+  Flight,
   Kind,
   Location,
   MONSTERS,
@@ -7,10 +8,11 @@ import {
   Tile,
   TileMap,
   ZONES,
+  type Shot,
   type Vector,
 } from '@damn/shared';
 import { expect, test } from 'vitest';
-import type { Monster } from './monsters.js';
+import { createMonster, type Monster } from './monsters.js';
 import {
   CHEST_TICKS,
   DRY_TICKS,
@@ -26,6 +28,19 @@ const SIZE = 300;
 const TILE = { x: 215, y: 150 };
 /** Next to the well, on the level of the monsters there. */
 const BESIDE = { x: 223.5, y: 150.5 };
+
+const SHOT: Shot = {
+  look: 0,
+  motion: 0,
+  mirrored: false,
+  x: 100,
+  y: 100,
+  angle: 0,
+  speed: 0.1,
+  range: 6,
+  piercing: false,
+  hostile: true,
+};
 
 let lastId = 1_000_000;
 /** A bare copy of the Outlands with players who cannot die. */
@@ -98,6 +113,26 @@ test('three waves and a miniboss come out, and then there is a chest', () => {
   expect(overflows.near(TILE)).toBeNull();
   expect(instance.openChests).toEqual([]);
   expect(map.tiles).toEqual(before);
+});
+
+test('what the miniboss has thrown vanishes when he dies, and nothing else does', () => {
+  const { instance, overflows, player } = setUp();
+  const keeper = reachBoss(instance, overflows, player);
+  const other = createMonster(++lastId, { ...BESIDE, kind: Kind.drowner, level: 1 }, new Set());
+  // Slow, so that they still fly when he is dead.
+  for (const shooter of [keeper, other]) {
+    const flight = new Flight(instance.map, SHOT);
+    instance.projectiles.add({ shooter, flight, damage: 1, age: 0, hit: new Set() });
+  }
+  const shooters = () => [...instance.projectiles].map(({ shooter }) => shooter);
+  expect(shooters()).toContain(keeper);
+  kill(instance, player, keeper);
+  expect(shooters()).not.toContain(keeper);
+  expect(shooters()).toContain(other);
+  // The clients are told once.
+  expect(instance.disarmed).toEqual([keeper.id]);
+  run(instance, 1);
+  expect(instance.disarmed).toEqual([]);
 });
 
 test('the ground trembles first, and whoever stays there is pushed away from the well', () => {
