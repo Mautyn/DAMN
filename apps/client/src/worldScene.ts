@@ -55,6 +55,7 @@ import {
 } from './projectiles.js';
 import { shakeOffset } from './shake.js';
 import { createTileLayer, TILE } from './tileLayer.js';
+import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
@@ -111,6 +112,8 @@ export function createWorldScene(
   root.visible = false;
   const camera = root.addChild(new Container());
   const ground = camera.addChild(new Container());
+  /** On the ground, over the tiles. */
+  const pavement = camera.addChild(new Container());
   const portals = createPortals(frames, camera.addChild(new Container()));
   /** Class items at work. On the ground, so that they never cover anyone or any projectile. */
   const marks = camera.addChild(new Container());
@@ -123,7 +126,9 @@ export function createWorldScene(
   );
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
-  let night: Sprite | null = null;
+  let night: ReturnType<typeof createTownNight> | null = null;
+  /** Only in town. */
+  let decorations: ReturnType<typeof createTownDecorations> | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
   /** The projectiles of other players. */
@@ -174,11 +179,16 @@ export function createWorldScene(
     map = new TileMap(message.width, message.height, message.tiles);
     tiles.destroy();
     tiles = createTileLayer(frames, map, ground, standing);
-    night?.destroy({ texture: true, textureSource: true });
+    decorations?.destroy();
+    decorations =
+      location === Location.town ? createTownDecorations(frames, map, pavement, standing) : null;
+    night?.destroy();
     night = null;
     // Home and the vault are dark places with lights.
-    if (isSafe(location))
-      night = camera.addChildAt(createTownNight(map), camera.getChildIndex(standing) + 1);
+    if (isSafe(location)) {
+      night = createTownNight(map);
+      camera.addChildAt(night.root, camera.getChildIndex(standing) + 1);
+    }
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
     // Whoever stayed in the previous place did not die.
@@ -495,6 +505,7 @@ export function createWorldScene(
       }
 
       tiles.update(position, screen, time);
+      decorations?.update(time);
     },
   };
 }

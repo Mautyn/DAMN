@@ -34,9 +34,9 @@ function rolesOf({ outlands, dungeon, town }: Crew): Role[] {
   return [
     ...many(outlands, Location.outlands, GREAT_WELL.x, GREAT_WELL.y),
     // See `DOORS` in server.ts.
-    ...many(dungeon, Location.crypt, 17, 22),
+    ...many(dungeon, Location.crypt, 20, 22.5),
     ...many(dungeon, Location.nest, 24.5, 25),
-    ...many(dungeon, Location.bottom, 32, 22),
+    ...many(dungeon, Location.bottom, 29, 22.5),
     ...many(town, null, 24.5, 22),
   ];
 }

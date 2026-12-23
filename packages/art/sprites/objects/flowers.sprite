@@ -1,0 +1,20 @@
+# Meadow flowers. The frames are variants.
+size 16 7
+
+frame idle-0
+....l........6..
+...lql..6...6q6.
+.t..l..6q6...6..
+tqt.g...6..l.g..
+.t..g.h.g.lql.g.
+.ggghggggh.lghg.
+..g..gg..g.g.g..
+
+frame idle-1
+..........n.....
+..n..q...n6n..t.
+.nqn.qpq..n..tqt
+..n...q..g.g..t.
+..g.h.g..g.g..g.
+.ghggg.gghgghgg.
+..g.gg..g..g.g..

@@ -78,16 +78,37 @@ export const Tile = {
 
   /** Old roads of the Outlands, on which players walk faster, see `stride`. */
   road: 49,
+
+  // The market of Wellrim. Its barrels are the ones of the lairs.
+  inn: 50,
+  innSign: 51,
+  smithy: 52,
+  smithySign: 53,
+  stallFood: 54,
+  stallMagic: 55,
+  stallCloth: 56,
+  stallFruit: 57,
+  /** Unlike other trees it has a footprint, because its crown would hide whoever is behind it. */
+  linden: 58,
+  flowerbed: 59,
+  bench: 60,
+  cart: 61,
+  crate: 62,
+  signpost: 63,
+  flowers: 64,
+  cat: 65,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
 /**
- * Ground and low plants that can be walked through. Everything else is an object that stands in the
+ * Ground, low plants and a cat that can be walked through. Everything else is an object that stands in the
  * way, given by its bottom middle tile.
  */
 const WALKABLE = new Set<Tile>([
   Tile.mushrooms,
   Tile.reeds,
+  Tile.flowers,
+  Tile.cat,
   Tile.grass,
   Tile.cobble,
   Tile.deepwood,
