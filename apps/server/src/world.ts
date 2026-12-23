@@ -59,7 +59,7 @@ import {
 } from './effects.js';
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
-import { isMiniboss, Lairs, type Cleared } from './lairs.js';
+import { isMiniboss, LAIRS, Lairs, NO_CHESTS, type Cleared } from './lairs.js';
 import {
   addDrop,
   CHEST_ROLLS,
@@ -81,6 +81,7 @@ import {
   type Spawn,
 } from './monsters.js';
 import { createOutlands } from './outlands.js';
+import { firstCalm, Overflows } from './overflow.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
 import { Surroundings } from './surroundings.js';
@@ -159,6 +160,8 @@ export interface Player extends EntityState {
   combat: number;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
+  /** Ticks of walking or fighting in the Outlands until a well overflows near it. */
+  calm: number;
   /** Where a player in a dungeon came from and goes back to. */
   origin: Origin | null;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
@@ -222,6 +225,10 @@ export class Instance {
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
   private readonly lairs: Lairs;
+  /** Only where wells can overflow, see `allowOverflows`. */
+  private overflows: Overflows | null = null;
+  /** The open chests of lairs and those of wells. A new list after every change. */
+  private chests = { ofLairs: NO_CHESTS, ofWells: NO_CHESTS, all: NO_CHESTS };
   /** The tiles that differ from the map the players got. */
   readonly changes: Changes;
   /** One for every boss that players can get to. */
@@ -232,7 +239,7 @@ export class Instance {
   constructor(
     private readonly nextId: () => number,
     readonly map: TileMap,
-    homes: Spawn[],
+    private readonly homes: Spawn[],
     readonly location: Location = Location.outlands,
     private readonly start: Vector = { x: map.width / 2, y: map.height / 2 },
     /** Lairs cleared in an earlier copy. */
@@ -256,6 +263,27 @@ export class Instance {
     const boss = [...this.monsters].find(({ home }) => home.isBoss);
     if (dungeon && boss) this.prepareFight(dungeon.arena, boss);
     this.secret = dungeon?.secret ?? null;
+  }
+
+  /** From now on wells overflow near the players here. */
+  allowOverflows() {
+    this.overflows = new Overflows({
+      map: this.map,
+      changes: this.changes,
+      start: this.start,
+      homes: this.homes,
+      players: this.players,
+      monsters: this.monsters,
+      portals: this.portals,
+      nextId: this.nextId,
+      appear: (monster) => this.appear(monster),
+    });
+    return this.overflows;
+  }
+
+  /** The nearest well that overflows and that this player knows of. */
+  overflowNear(player: Player) {
+    return this.overflows?.near(player) ?? null;
   }
 
   private prepareFight(arena: Arena, boss: Monster) {
@@ -380,6 +408,7 @@ export class Instance {
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
     for (const fight of this.fights) fight.tick();
+    this.overflows?.tick();
     this.monsterGrid = null;
   }
 
@@ -511,9 +540,12 @@ export class Instance {
     const lord = isDungeon(this.location) && isSecret ? DUNGEONS[this.location].boss : monster.kind;
     const { set } = MONSTERS[lord];
     const { lair } = monster.home;
-    const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
+    const wellChest = this.overflows?.bury(monster) ?? null;
+    const chest = lair && isMiniboss(monster.home) ? lair.chest : wellChest;
     const rolls = chest ? CHEST_ROLLS : isSecret ? SECRET_ROLLS : 1;
     const zone = this.zoneOf(monster);
+    // The miniboss of a well lives in every zone, so its elixirs are those of the lairs there.
+    const rating = wellChest ? MONSTERS[LAIRS[zone].miniboss].difficulty : difficulty;
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
@@ -522,7 +554,7 @@ export class Instance {
       const items: Carriable[] = Array.from({ length: rolls }, () =>
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
-      if (difficulty) items.push(...rollBossElixirs(difficulty));
+      if (rating) items.push(...rollBossElixirs(rating));
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
       const potion = rollPotion(rank);
@@ -537,7 +569,7 @@ export class Instance {
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
-    else this.awaitRespawn(monster);
+    else if (!monster.home.overflow) this.awaitRespawn(monster);
     const dungeon = dungeonOpenedBy(monster.kind, zone);
     if (dungeon !== null && Math.random() < DUNGEONS[dungeon].chance)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
@@ -561,9 +593,13 @@ export class Instance {
     return portal;
   }
 
-  /** The tiles of the open chests in lairs. A new list after every change. */
+  /** The tiles of the open chests. A new list after every change. */
   get openChests() {
-    return this.lairs.openChests;
+    const ofLairs = this.lairs.openChests;
+    const ofWells = this.overflows?.chests ?? NO_CHESTS;
+    if (ofLairs !== this.chests.ofLairs || ofWells !== this.chests.ofWells)
+      this.chests = { ofLairs, ofWells, all: [...ofLairs, ...ofWells] };
+    return this.chests.all;
   }
 
   /** The lairs nobody returns to, also in the next copy. */
@@ -651,7 +687,9 @@ function createInstance(location: Location, nextId: () => number, cleared: () =>
       return new Instance(nextId, createMootHall(), [], location);
     case Location.outlands: {
       const { map, monsters } = createOutlands();
-      return new Instance(nextId, map, monsters, location, undefined, cleared());
+      const outlands = new Instance(nextId, map, monsters, location, undefined, cleared());
+      outlands.allowOverflows();
+      return outlands;
     }
     default: {
       const seed = Math.floor(Math.random() * 2 ** 32);
@@ -736,6 +774,7 @@ export class World {
       death: null,
       combat: 0,
       teleport: null,
+      calm: firstCalm(),
       origin: null,
       mustSave: false,
     };

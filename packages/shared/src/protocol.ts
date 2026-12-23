@@ -7,6 +7,7 @@ import type { MonsterKind } from './monster.js';
 import type { Vector } from './movement.js';
 import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
+import type { OverflowStage, OverflowState } from './overflow.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
 import type { QuestState } from './quest.js';
@@ -19,7 +20,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -46,6 +47,7 @@ const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
 const STATUS_BYTES = 20;
 const WAVE_BYTES = 4;
+const OVERFLOW_BYTES = 5;
 const DIED_BYTES = 20;
 /** In place of the number of a special when an effect has none. */
 const NO_SPECIAL = 255;
@@ -218,6 +220,8 @@ export const Kind = {
   'iron-duck': 107,
   mimic: 108,
   'deathless-king': 109,
+  /** The miniboss of the wells that overflow. */
+  studnik: 120,
   firebird: 53,
   chernobog: 54,
 } as const;
@@ -362,6 +366,11 @@ export type ServerMessage =
   | { t: 'chests'; open: Vector[] }
   /** Tiles that have changed since `entered`, such as the gate of an arena or a flooded floor. */
   | { t: 'tiles'; tiles: TileChange[] }
+  /**
+   * The nearest well that overflows, or null without one. Sent when it reaches another stage, and
+   * when the player comes near or goes away.
+   */
+  | { t: 'overflow'; well: OverflowState | null }
   /** All effects near the player. Sent only when an effect appears or ends. */
   | { t: 'effects'; effects: EffectState[] }
   /** A wave spreads from here right now, see `WAVE`. */
@@ -454,6 +463,7 @@ const SERVER = {
   quests: 30,
   strikes: 18,
   coins: 31,
+  overflow: 40,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -753,6 +763,15 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'overflow': {
+      const { well } = message;
+      view = frame(type, well ? OVERFLOW_BYTES : 0);
+      if (!well) break;
+      view.setUint16(1, packPosition(well.x));
+      view.setUint16(3, packPosition(well.y));
+      view.setUint8(5, well.stage);
+      break;
+    }
     case 'struck':
       view = frame(type, message.monsters.length * 4);
       message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
@@ -955,6 +974,12 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         x: view.getUint16(1) / POSITION_STEPS,
         y: view.getUint16(3) / POSITION_STEPS,
       };
+    case SERVER.overflow: {
+      if (data.length === 1) return { t: 'overflow', well: null };
+      const x = view.getUint16(1) / POSITION_STEPS;
+      const y = view.getUint16(3) / POSITION_STEPS;
+      return { t: 'overflow', well: { x, y, stage: view.getUint8(5) as OverflowStage } };
+    }
     case SERVER.strikes: {
       const from = new Reader(view);
       return {

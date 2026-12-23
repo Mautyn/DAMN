@@ -188,7 +188,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 }
 
 /* High above the player, because it says what happens elsewhere. */
-#secrets {
+.notice {
   position: fixed;
   inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
   margin: auto;

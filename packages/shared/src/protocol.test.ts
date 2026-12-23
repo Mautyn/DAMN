@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { ALL_POSITIONS } from './item.js';
 import { Location } from './location.js';
 import { Tile } from './map.js';
+import { OverflowStage } from './overflow.js';
 import {
   decodeClientMessage,
   decodeServerMessage,
@@ -176,6 +177,8 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'wave', x: 1.5, y: 512 },
+  { t: 'overflow', well: null },
+  { t: 'overflow', well: { x: 700.5, y: 3.5, stage: OverflowStage.boss } },
   {
     t: 'strikes',
     special: 'thunder',

@@ -64,6 +64,8 @@ export interface Spawn extends Vector {
   lair?: Lair;
   /** Monsters of a map with the same number belong to one group. */
   group?: number;
+  /** Whether it climbed out of a well that overflows. Then it never comes back. */
+  overflow?: boolean;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
 }
@@ -161,7 +163,7 @@ function enter(monster: Monster, state: Monster['state']) {
 }
 
 /** Makes a monster chase someone, and the idle members of its group with it. */
-function pursue(monster: Monster, target: EntityState) {
+export function pursue(monster: Monster, target: EntityState) {
   monster.target = target;
   enter(monster, 'chase');
   for (const mate of monster.group) if (mate.state === 'idle') pursue(mate, target);

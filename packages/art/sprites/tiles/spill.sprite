@@ -1,0 +1,43 @@
+# Shallow cursed water around a well that overflows. Harmless.
+size 16 16
+
+frame base-0
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrsssssrrrrrrrr
+rrrrssrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrsssssrrrrrrr
+rrrttssrsssssrrr
+rrrrrrrrrssrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+rrrrrrrrrrrrrrrr
+
+frame base-1 from base-0
+2: rrsssrrrrrrrrrrr
+3: rrrsrrrrrrrrrrrr
+5: rrrrsssrrrrrrrrr
+6: rrrrrsrrrrrrrrrr
+7: rrrrrrrrrrrrrrrr
+8: rrrrrrrsssrrrrrr
+9: rrrrrrrrsrrrrrrr
+10: rrrrrrrrttrrrrrr
+11: rrrrrrrrrrrrrrrr
+12: rrrrrrrrrrrrrrrr
+
+frame base-2 from base-0
+1: rrrrrrrrrssssrrr
+2: rrrrrrrrrrsrrrrr
+3: rrrrttrrrrrrrrrr
+6: rrrrrrrrrrrrrrrr
+7: rrrrrrrrrrrrrrrr
+10: rrrrrrrrrrrrrrrr
+11: rrrrsssrrrrrrrrr
+12: rrrrrssssrrrrrrr
+13: rrrrrrsrrrrrrrrr

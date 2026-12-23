@@ -228,7 +228,8 @@ test('players cannot damage each other, and their bodies do not stop projectiles
   run(20);
   // The shot went right through the other player.
   expect(hp()).toEqual([HIT]);
-  expect({ ...other, allowance: 0, charge: 0 }).toEqual({ ...before, allowance: 0, charge: 0 });
+  const counters = { allowance: 0, charge: 0, calm: 0 };
+  expect({ ...other, ...counters }).toEqual({ ...before, ...counters });
   const seen = instance.snapshot(other).entities.find(({ id }) => id === other.id);
   expect(seen?.health).toBe(1);
 });

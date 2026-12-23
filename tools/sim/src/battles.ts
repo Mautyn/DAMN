@@ -1,7 +1,11 @@
 import {
   DUNGEONS,
   MAX_POTIONS,
+  monsterLevelsAt,
   newProgress,
+  OverflowStage,
+  TileMap,
+  typicalLevel,
   type ClassId,
   type DungeonLocation,
   type Group,
@@ -97,6 +101,35 @@ export function againstLair(classId: ClassId, zone: ZoneName, fights = FIGHTS): 
     const instance = new Instance(nextId, map, lair.spawns);
     enter(instance, player, beside(lair, map));
     const isWon = () => ![...instance.monsters].some(({ home }) => isMiniboss(home));
+    const result = battle(instance, { timeout: 300, isWon });
+    return { ...result, lost: result.lost / hp };
+  });
+}
+
+/** How far from the starting point the wells of a zone are tried, in tiles. */
+const WELLS: Record<ZoneName, number> = {
+  Meadows: 60,
+  Deepwood: 130,
+  Mire: 240,
+  Cinderlands: 360,
+  Blacklands: 520,
+};
+
+/** Players against a well that overflows, on open ground without anybody else. */
+export function againstWell(classes: ClassId[], zone: ZoneName, fights = FIGHTS): Battle {
+  const level = typicalLevel(monsterLevelsAt(WELLS[zone]));
+  return repeat(level, 3000 + WELLS[zone], fights, () => {
+    const map = new TileMap(1200, 200);
+    const tile = { x: 600 + WELLS[zone], y: 100 };
+    const instance = new Instance(nextId, map, []);
+    const overflows = instance.allowOverflows();
+    const team = classes.map((id) => prepare(id, level, POTIONS));
+    const hp = mean(team.map((player) => playerStats(player).hp));
+    team.forEach((player, i) => enter(instance, player, { x: tile.x - 9, y: tile.y + 2 * i }));
+    overflows.open(tile);
+    // The bot needs somebody to fight.
+    while (instance.monsters.size === 0) instance.tick();
+    const isWon = () => overflows.near(tile)?.stage === OverflowStage.chest;
     const result = battle(instance, { timeout: 300, isWon });
     return { ...result, lost: result.lost / hp };
   });

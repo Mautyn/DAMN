@@ -389,6 +389,17 @@ export const VOICES: Record<MonsterName, Voice> = {
     ],
   },
 
+  // The wells that overflow
+  /** Gurgles in his bucket. At the end it falls down the well. */
+  studnik: {
+    hurt: [...clang(310, 0.14, 0.4), ...bubbles([190, 240], 0.06)],
+    death: [
+      ...bubbles([260, 220, 180, 140], 0.1),
+      ...after(0.35, slide('triangle', 300, 45, 0.9, 1, { tremble: 10 })),
+      ...after(1.1, ...clang(230, 0.4, 0.6), splash(0.5, 0.9)),
+    ],
+  },
+
   // Sunken Crypt
   /** Hollow armour full of water. */
   'drowned-knight': {

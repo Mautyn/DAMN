@@ -1,6 +1,6 @@
 import { Location, ZONES, type Group } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { againstBoss, againstGroup, againstLair } from './battles.js';
+import { againstBoss, againstGroup, againstLair, againstWell } from './battles.js';
 
 const groups = ZONES.flatMap(({ group }): Group[] => (group ? [group] : []));
 
@@ -21,6 +21,17 @@ test.each([
   '%s can clear a lair of the %s alone',
   (id, zone) => {
     expect(againstLair(id, zone, 10).won).toBeGreaterThanOrEqual(0.5);
+  },
+  30_000,
+);
+
+test.each([
+  ['welldigger', 'Deepwood'],
+  ['warrior', 'Blacklands'],
+] as const)(
+  '%s can close a well in the %s alone',
+  (id, zone) => {
+    expect(againstWell([id], zone, 5).won).toBeGreaterThanOrEqual(0.6);
   },
   30_000,
 );

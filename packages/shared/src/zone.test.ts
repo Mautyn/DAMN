@@ -56,7 +56,7 @@ test('every monster is at home in exactly one zone or dungeon', () => {
     ...mighty,
   ]);
   const dungeons = Object.values(DUNGEONS).flatMap(({ monsters, elite }) => [...monsters, elite]);
-  // Minibosses live only in lairs. A boss may have helpers that come only when it calls.
+  // Minibosses live only in lairs and in wells that overflow. A boss may have helpers that come only when it calls.
   const others = Object.entries(MONSTERS).filter(
     ([kind, { rank }]) =>
       rank !== 'miniboss' && rank !== 'boss' && Number(kind) !== Kind['lesser-striga'],

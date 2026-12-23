@@ -26,7 +26,7 @@ export const CHARGE_WIDTH = 1.4;
 
 /**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
- * a group, a miniboss lives in a lair, and a mighty monster walks alone in the hardest zone.
+ * a group, a miniboss lives in a lair or in a well that overflows, and a mighty monster walks alone in the hardest zone.
  */
 export type MonsterRank =
   'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty';
@@ -1465,6 +1465,46 @@ export const MONSTERS: Record<MonsterKind, Species> = {
           }),
           fan(3, 0.3, { damage: 10, look: Look.skull, speed: 9, range: 9, pause: 0.7 }),
           ...spiral(5, 10, 9, { damage: 10, look: Look.eye }),
+        ],
+      },
+    ],
+  },
+
+  // The wells that overflow
+  /** The old man of the wells. Splashes, then turns the water around him, then lets it all out. */
+  [Kind.studnik]: {
+    ...MINIBOSS,
+    // What he drops is as good as in the lairs of the zone, see `kill` in world.ts.
+    difficulty: 'hard',
+    hp: 700,
+    speed: 4,
+    distance: 4,
+    // Follows farther than those who guard a building.
+    giveUp: 18,
+    leash: 18,
+    pattern: [
+      fan(5, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 10, pause: 0.9 }),
+      fan(4, 0.3, { look: Look.droplet, motion: Motion.weave, range: 9, damage: 10, pause: 0.9 }),
+      ring(12, { look: Look.bubble, motion: Motion.settle, range: 9, damage: 10, pause: 1.6 }),
+    ],
+    phases: [
+      {
+        below: 0.65,
+        stands: true,
+        pattern: [
+          ...spiral(3, 12, 13, { look: Look.droplet, damage: 10 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 10, pause: 1.4 }),
+          ...spiral(3, 12, -13, { look: Look.droplet, damage: 10 }),
+          ring(14, { look: Look.bubble, motion: Motion.cross, range: 9, damage: 10, pause: 1.4 }),
+        ],
+      },
+      {
+        below: 0.3,
+        pattern: [
+          holedRing(0, { look: Look.bubble, damage: 10, pause: 0.8 }),
+          holedRing(40, { look: Look.bubble, damage: 10, pause: 0.8 }),
+          holedRing(-40, { look: Look.bubble, damage: 10, pause: 1.1 }),
+          ...burst(fan(3, 0.35, { look: Look.droplet, speed: 9, range: 9, damage: 10 }), 3, 1.3),
         ],
       },
     ],

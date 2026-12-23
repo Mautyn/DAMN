@@ -21,6 +21,7 @@ import {
   middleOf,
   MONSTER_NAMES,
   MONSTERS,
+  OverflowStage,
   paceAt,
   sentDirection,
   TICKS_PER_SECOND,
@@ -177,7 +178,7 @@ export function createWorldScene(
   const createTiles = () =>
     createTileLayer(frames, map, view, ground, walls, standing, exploration.isKnown);
   let tiles = createTiles();
-  exploration.onFound((found) => tiles.reveal(found));
+  exploration.onFound((found) => tiles.redrawAround(found));
   /** The tiles of the open chests in lairs. */
   let openChests: Vector[] = [];
   let interpolation = createInterpolation();
@@ -497,11 +498,16 @@ export function createWorldScene(
           return tiles.openChests(openChests);
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
-          return tiles.redraw(message.tiles);
+          return tiles.redrawAround(message.tiles);
         case 'effects':
           return effects.receive(message.effects, self);
         case 'wave':
           return effects.wave(message);
+        case 'overflow':
+          // Everyone who climbs out comes with a wave, and so does the chest.
+          if (message.well && message.well.stage !== OverflowStage.rumble)
+            effects.wave(message.well);
+          return;
         case 'strikes':
           return effects.strike(message.special, message.spots);
         case 'struck':

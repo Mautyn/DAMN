@@ -137,6 +137,13 @@ export const Tile = {
   /** Floor that a slanted wall of the vault runs across, so nobody can stand on it. */
   vaultEdge: 74,
 
+  // A well that overflows in the Outlands, see `OverflowStage`.
+  /** Like `footprint`, but with cursed water around the object. */
+  spillFootprint: 119,
+  overflowingWell: 120,
+  /** Shallow cursed water around it. Harmless. */
+  spill: 121,
+
   /** The house in town with the daily missions, and what is inside. */
   mootHall: 130,
   hallWall: 131,
@@ -177,6 +184,7 @@ const WALKABLE = new Set<Tile>([
   Tile.shaft,
   Tile.waking,
   Tile.road,
+  Tile.spill,
   Tile.earth,
   Tile.stubble,
   Tile.dreamBoards,
@@ -189,6 +197,7 @@ const WALKABLE = new Set<Tile>([
  */
 const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.well, [3, 3]],
+  [Tile.overflowingWell, [3, 3]],
   [Tile.vault, [5, 4]],
   [Tile.chest, [3, 2]],
   [Tile.rankingBoard, [3, 2]],

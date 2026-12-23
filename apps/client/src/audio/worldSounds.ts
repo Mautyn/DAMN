@@ -1,6 +1,7 @@
 import {
   Location,
   MONSTER_NAMES,
+  OverflowStage,
   Tile,
   TileMap,
   type EffectState,
@@ -21,6 +22,8 @@ export const HEARING = 13;
 const MAX_PAN = 0.7;
 /** Loot is never quieter than this, however far away its monster died. */
 const MIN_LOOT_VOLUME = 0.6;
+/** A well that overflows is heard at least this loud, because it calls everyone around. */
+const MIN_WELL_VOLUME = 0.3;
 const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
@@ -128,6 +131,16 @@ export function createWorldSounds(
           for (const chest of message.open.filter(isNew))
             if (distanceTo(chest) < HEARING) audio.play('loot', placementOf(chest));
           chests = message.open;
+          return;
+        }
+        case 'overflow': {
+          if (!message.well) return;
+          const { volume, pan } = placementOf(message.well);
+          const isStart = message.well.stage === OverflowStage.rumble;
+          audio.play(isStart ? 'rumble' : 'gush', {
+            volume: Math.max(MIN_WELL_VOLUME, volume),
+            pan,
+          });
           return;
         }
         case 'fired':
