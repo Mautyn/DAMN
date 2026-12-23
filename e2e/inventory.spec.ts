@@ -21,7 +21,17 @@ for (const [width, height] of [
     const pickaxe = { name: 'Worn Pickaxe' };
     await expect(equipment.getByRole('button', { name: 'Worn Lantern' })).toBeVisible();
 
+    // The mouse over an item is enough to see its stats. Only a click makes them stay.
+    await equipment.getByRole('button', pickaxe).hover();
+    await expect(item.getByRole('heading', pickaxe)).toBeVisible();
+    await expect(item.getByRole('button')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('hover.png') });
+    await page.mouse.move(width / 3, height / 2);
+    await expect(item).toBeHidden();
     await equipment.getByRole('button', pickaxe).click();
+    await equipment.getByRole('button', { name: 'Worn Lantern' }).hover();
+    await expect(item.getByRole('heading', { name: 'Worn Lantern' })).toBeVisible();
+    await page.mouse.move(width / 3, height / 2);
     await expect(item.getByRole('heading', pickaxe)).toBeVisible();
     await page.screenshot({ path: info.outputPath('item.png') });
     // The description fits on the screen.
@@ -84,6 +94,7 @@ for (const [width, height] of [
     await equipment.getByRole('button', pickaxe).dragTo(free.last());
     await expect(backpack.getByRole('button').last()).toHaveAccessibleName('Worn Pickaxe');
     // Dragging does not choose the item, and a weapon is no armour.
+    await page.mouse.move(width / 3, height / 2);
     await expect(item).toBeHidden();
     await backpack
       .getByRole('button', pickaxe)
@@ -139,6 +150,8 @@ for (const [width, height] of [
       await expect(bag.getByRole('button', thing)).toBeVisible();
     }
     await expect(bag.getByRole('button')).toHaveCount(2);
+    await bag.getByRole('button', pickaxe).hover();
+    await expect(item.getByRole('heading', pickaxe)).toBeVisible();
     await bag.getByRole('button', lantern).click();
     await expect(item.getByRole('heading', lantern)).toBeVisible();
     await page.screenshot({ path: info.outputPath('bag.png') });
@@ -152,3 +165,20 @@ for (const [width, height] of [
     await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
     await expect(bag).toBeHidden();
   });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true });
+  test('a tap shows an item with its buttons', async ({ page }) => {
+    const seen = watch(page);
+    await signInToPlay(page.context());
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+
+    const item = page.getByRole('article');
+    const pickaxe = page.getByRole('button', { name: 'Worn Pickaxe' });
+    await pickaxe.tap();
+    await expect(item.getByRole('button', { name: 'Unequip' })).toBeVisible();
+    await pickaxe.tap();
+    await expect(item).toBeHidden();
+  });
+});
