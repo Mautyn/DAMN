@@ -97,6 +97,12 @@ export const Tile = {
   signpost: 63,
   flowers: 64,
   cat: 65,
+
+  // The furniture of the vault. Its crates and barrels are the ones of the market.
+  brazier: 66,
+  vaultShelf: 67,
+  armourStand: 68,
+  goldHeap: 69,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 

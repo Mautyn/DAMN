@@ -27,6 +27,8 @@ const LIGHTS: Partial<Record<Tile, TownLight>> = {
   [Tile.vault]: { y: -4, radius: 24, fade: 70, glow: 'magic' },
   [Tile.lamp]: { y: -4, radius: 24, fade: 80, glow: 'lamp', glowY: -8 },
   [Tile.chest]: { y: -10, radius: 20, fade: 60 },
+  [Tile.brazier]: { y: -14, radius: 34, fade: 90, glow: 'fire' },
+  [Tile.goldHeap]: { y: -8, radius: 22, fade: 40 },
   // Its window.
   [Tile.cottage]: { x: 8, y: -4, radius: 12, fade: 60, glow: 'lamp' },
   [Tile.inn]: { y: -24, radius: 44, fade: 60, glow: 'lamp', glowY: -4 },
