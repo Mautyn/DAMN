@@ -48,9 +48,9 @@ for (const [width, height] of [
     await enter(page, seen, 'Hero');
     const seenText = (text: string) => () => page.getByText(text).isVisible();
 
-    // Between the well and the lamps, above the stalls and past the vault. Its side stops the player
-    // in the narrow way that leads up to the door.
-    await walkTo(page, seen, 'y', 17.5);
+    // Up to the well, which stops the player above the lamps, and past the vault. Its side stops the
+    // player in the narrow way that leads up to the door.
+    await walkTo(page, seen, 'y', 17, 0.5);
     await walkTo(page, seen, 'x', 13.9, 0.5);
     await walkTo(page, seen, 'y', 16.2, 0.4);
     await walkTo(page, seen, 'x', 14.7, 0.1);
