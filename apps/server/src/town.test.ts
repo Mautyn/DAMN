@@ -54,7 +54,7 @@ test('the middle of the square is free', () => {
       expect(map.isSolid(x, y), `${x}, ${y}`).toBe(false);
 });
 
-test('flowers and the cat stand in nobody’s way', () => {
+test('flowers and the home of the cat stand in nobody’s way', () => {
   for (const tile of [Tile.flowers, Tile.cat]) {
     const found = find(tile);
     expect(found.length).toBeGreaterThan(0);

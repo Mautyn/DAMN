@@ -44,6 +44,7 @@ import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
+import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
@@ -58,7 +59,6 @@ import {
   type FlyingProjectile,
   type Impact,
 } from './projectiles.js';
-import { shakeOffset } from './shake.js';
 import { createTileLayer } from './tileLayer.js';
 import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
@@ -108,6 +108,8 @@ interface Actor {
   look: Vector & { sideways: number };
   /** The last shot, for the attack animation. */
   attack: { time: number; angle: number };
+  /** The colour that covers it after a hit, and when that started. */
+  flash: { cover: Sprite; time: number };
 }
 
 export interface Input {
@@ -127,11 +129,7 @@ interface Actions {
 }
 
 /** The map with everyone on it. The camera follows the player's own character. */
-export function createWorldScene(
-  frames: (name: AnimationName) => Texture[],
-  /** Whether the player wants the screen to shake. */
-  shakes: () => boolean,
-) {
+export function createWorldScene(frames: (name: AnimationName) => Texture[]) {
   const root = new Container();
   root.visible = false;
   const camera = root.addChild(new Container());
@@ -159,6 +157,7 @@ export function createWorldScene(
   /** Only in the safe places. */
   let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
+  const shapeOf = createShapes();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
   /** The projectiles of other players. */
   const foreign = new WeakSet<Flight>();
@@ -194,8 +193,8 @@ export function createWorldScene(
   let lastTime = 0;
   /** The level in the last snapshot of this place. Unknown until the first one. */
   let level = Infinity;
-  /** When the player was last hit, for the screen shake. */
-  let hitTime = -Infinity;
+  /** The HP in the last snapshot of this place. */
+  let life = { hp: 0, maxHp: 0 };
 
   function enter(message: Extract<WorldMessage, { t: 'entered' }>) {
     self = message.self;
@@ -232,6 +231,7 @@ export function createWorldScene(
     effects.clear();
     levelUp.clear();
     level = Infinity;
+    life = { hp: 0, maxHp: 0 };
     boost = noBoost;
     itemReady = 0;
     root.visible = true;
@@ -241,9 +241,20 @@ export function createWorldScene(
     if (snapshot.level > level) levelUp.start();
     hero.level = level = snapshot.level;
     mana = snapshot.mana;
+    const { hp, maxHp } = snapshot;
+    // Taking off a ring lowers both, which does not hurt.
+    if (hp < life.hp && maxHp >= life.maxHp) flash(self);
+    life = { hp, maxHp };
     interpolation.receive(snapshot);
     if (prediction) prediction.receive(snapshot);
     else prediction = createPrediction(map, snapshot, () => stats().speed * boost.speed);
+  }
+
+  /** Shows that someone was hit. */
+  function flash(id: number) {
+    const shown = actors.get(id)?.flash;
+    const kind = id === self ? PLAYER_FLASH : MONSTER_FLASH;
+    if (shown) shown.time = flashStart(kind, shown.time, lastTime);
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
@@ -260,6 +271,9 @@ export function createWorldScene(
     const root = standing.addChild(new Container());
     const sprite = root.addChild(new Sprite());
     sprite.anchor.set(0.5, 1);
+    const cover = root.addChild(new Sprite());
+    cover.anchor.set(0.5, 1);
+    cover.tint = (kind === Kind.player ? PLAYER_FLASH : MONSTER_FLASH).colour;
     const actor = {
       root,
       sprite,
@@ -267,6 +281,7 @@ export function createWorldScene(
       feet: hitRadius(kind) - HIT_RADIUS,
       look: { x: 0, y: 1, sideways: 1 },
       attack: { time: -Infinity, angle: 0 },
+      flash: { cover, time: -Infinity },
     };
     // The health of a boss is in the panel, see `createBossBar`.
     if (kind === Kind.player || MONSTERS[kind].name) return { ...actor, health: null };
@@ -325,6 +340,18 @@ export function createWorldScene(
     return attackFrame(actor, `characters/${classId}/attack-${facing}`, time) ?? frame;
   }
 
+  /** Covers a character that was just hit, in the picture it has right now. */
+  function drawFlash({ sprite, flash: { cover, time: start } }: Actor, kind: Kind, time: number) {
+    const now = flashAt(kind === Kind.player ? PLAYER_FLASH : MONSTER_FLASH, time - start);
+    sprite.position.x = now?.shift ?? 0;
+    cover.visible = !!now;
+    if (!now) return;
+    cover.texture = shapeOf(sprite.texture);
+    cover.position.copyFrom(sprite.position);
+    cover.scale.copyFrom(sprite.scale);
+    cover.alpha = now.alpha * sprite.alpha;
+  }
+
   function draw(entity: EntityState, dx: number, dy: number, time: number) {
     const { id, kind, x, y, health, class: classId = CLASSES[0].id } = entity;
     let actor = actors.get(id);
@@ -334,6 +361,7 @@ export function createWorldScene(
         ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
+    drawFlash(actor, kind, time);
     if (actor.health) {
       actor.health.bar.visible = health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
@@ -454,6 +482,8 @@ export function createWorldScene(
           return effects.wave(message);
         case 'strikes':
           return effects.strike(message.special, message.spots);
+        case 'struck':
+          return message.monsters.forEach(flash);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
           itemReady = lastTime + message.cooldown / TICKS_PER_SECOND;
@@ -556,19 +586,11 @@ export function createWorldScene(
           .filter(({ kind }) => kind === Kind.player)
           .map(({ id, x, y }) => ({ id, ...view.place({ x, y }) })),
       );
-      const flying = projectiles.update(seconds, [me, ...others], (impact) => {
-        if (impact.target?.id === self) hitTime = time;
-        drawImpact(impact);
-      });
+      const flying = projectiles.update(seconds, [me, ...others], drawImpact);
       drawProjectiles(flying, time);
       debris.update(seconds);
       drops.draw(view);
       portals.draw(view, time);
-      if (shakes()) {
-        const offset = shakeOffset(time - hitTime);
-        camera.position.x += offset.x;
-        camera.position.y += offset.y;
-      }
 
       tiles.update(position, screen, time);
       decorations?.update(time);

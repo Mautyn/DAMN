@@ -42,7 +42,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
   // Lets the player hear how loud effects are now.
   effects.input.addEventListener('change', onEffects);
 
-  const toggle = (label: string, name: 'projectiles' | 'shake') => {
+  const toggle = (label: string, name: 'projectiles') => {
     const button = createButton('', () => settings.set({ [name]: !settings.get()[name] }));
     button.role = 'switch';
     button.ariaLabel = label;
@@ -87,7 +87,6 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
       ...keys.map(({ action, button }) =>
         el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
       ),
-      toggle('Screen shake', 'shake'),
       toggle('Others’ shots', 'projectiles'),
     ),
     close,

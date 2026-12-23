@@ -19,7 +19,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 35;
+export const PROTOCOL_VERSION = 36;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -284,6 +284,8 @@ export type ServerMessage =
    * the flight and only the server knows what it hits. The player's own are never sent.
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
+  /** The player has just hurt these monsters, with a weapon or a class item. Only for the eye. */
+  | { t: 'struck'; monsters: number[] }
   /**
    * Everything the player carries and everything in the chest of its account, as IDs in `ITEMS`
    * or of elixirs. Sent on entering and after every change.
@@ -380,6 +382,7 @@ const SERVER = {
   entered: 3,
   snapshot: 4,
   fired: 5,
+  struck: 19,
   effects: 6,
   status: 7,
   inventory: 8,
@@ -693,6 +696,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
         view.setUint8(at + 4, tile);
       });
       break;
+    case 'struck':
+      view = frame(type, message.monsters.length * 4);
+      message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
+      break;
     case 'wave':
       view = frame(type, WAVE_BYTES);
       view.setUint16(1, packPosition(message.x));
@@ -875,6 +882,11 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
           tile: view.getUint8(at + 4) as Tile,
         });
       return { t: 'tiles', tiles };
+    }
+    case SERVER.struck: {
+      const monsters: number[] = [];
+      for (let at = 1; at < data.length; at += 4) monsters.push(view.getUint32(at));
+      return { t: 'struck', monsters };
     }
     case SERVER.wave:
       return {

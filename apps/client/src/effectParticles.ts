@@ -12,8 +12,10 @@ export interface Particle {
   y: number;
   /** How high above that place it is, in tiles. */
   height: number;
-  /** Drawn facing right, and this one goes left. */
-  isMirrored?: boolean;
+  /** Which way it goes on the ground, if its picture faces that way. It is drawn facing right. */
+  heading?: Vector;
+  /** How far below that place it is on the screen, however the camera is turned, in tiles. */
+  below?: number;
 }
 
 /** How far around a player the pictures appear that show who is affected, in tiles. */
@@ -67,9 +69,9 @@ function place(
         const angle = ((i + random(seed, 3)) / count) * 2 * Math.PI;
         // Fast at first, like anything thrown.
         const away = (layer.reach ?? AROUND) * (1 - (1 - part) ** 2);
-        const x = Math.cos(angle) * away;
+        const heading = { x: Math.cos(angle), y: Math.sin(angle) };
         const frame = Math.floor(age * ONCE_RATE * 0.5);
-        return { frame, x, y: Math.sin(angle) * away, height: 0, isMirrored: x < 0 };
+        return { frame, x: heading.x * away, y: heading.y * away, height: 0, heading };
       });
     case 'puff': {
       const frame = Math.floor(layer.seconds ? (age / layer.seconds) * 3 : age * ONCE_RATE);
@@ -87,19 +89,20 @@ function place(
       return each(count, () => ({
         frame: Math.min(2, Math.floor(age * ONCE_RATE)),
         x: 0,
-        y: BELOW,
+        y: 0,
+        below: BELOW,
         height: 0,
       }));
     case 'orbit':
       return each(count, (i) => {
         const angle = (age * layer.turns + i / count) * 2 * Math.PI;
-        const y = Math.sin(angle) * layer.reach;
+        const [x, y] = [Math.cos(angle), Math.sin(angle)];
         return {
           frame: Math.floor(age * 2 * LOOP_RATE) + i,
-          x: Math.cos(angle) * layer.reach,
-          y,
+          x: x * layer.reach,
+          y: y * layer.reach,
           height: 0,
-          isMirrored: y * layer.turns > 0,
+          heading: { x: -y * layer.turns, y: x * layer.turns },
         };
       });
     case 'rain':
