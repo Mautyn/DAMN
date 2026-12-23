@@ -155,6 +155,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
   },
 
   {
+    id: 'special-class-items',
+    status: 'done',
+    title: 'Special effects of rare class items',
+    text: 'Every rare class item and every one from a boss does something of its own when used: hounds bite, traps hold monsters, ravens bring mana. Each looks different too.',
+  },
+  {
     id: 'character-camp',
     status: 'done',
     title: 'Characters by the campfire',

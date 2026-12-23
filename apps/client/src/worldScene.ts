@@ -125,6 +125,8 @@ export function createWorldScene(
     camera.addChildAt(new Container({ sortableChildren: true }), camera.getChildIndex(threats)),
   );
   const celebration = camera.addChildAt(new Container(), camera.getChildIndex(threats));
+  /** Strikes of class items on monsters, for a moment. */
+  const blows = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
   /** Only in town. */
@@ -221,7 +223,7 @@ export function createWorldScene(
 
   /** To whole screen pixels, so that nothing shakes while the camera moves. */
   const snap = (tiles: number) => Math.round(tiles * TILE * scale) / scale;
-  const effects = createEffects(frames, marks, snap);
+  const effects = createEffects(frames, marks, blows, snap);
   const debris = createDebris(marks, snap);
   const levelUp = createLevelUp(frames, marks, celebration, snap);
 
@@ -401,6 +403,8 @@ export function createWorldScene(
           return effects.receive(message.effects, self);
         case 'wave':
           return effects.wave(message);
+        case 'strikes':
+          return effects.strike(message.special, message.spots);
         case 'status':
           boost = { speed: message.speed, fireRate: message.fireRate };
           itemReady = lastTime + message.cooldown / TICKS_PER_SECOND;

@@ -1,6 +1,7 @@
 import type { ClassId } from './character.js';
 import { elixirOf, type Elixir, type Elixirs } from './elixir.js';
 import { MODELS, SETS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
+import type { SpecialId } from './special.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
 
@@ -40,6 +41,8 @@ export interface Item {
   /** How much of the defence or health usual for its tier it gives. Everything when missing. */
   share?: number;
   trait?: Trait;
+  /** What a class item does on top of the usual effect. All but the basic ones have one. */
+  special?: SpecialId;
   /** The set of collector items it belongs to. */
   set?: SetId;
 }

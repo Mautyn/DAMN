@@ -1,29 +1,26 @@
-import { CLASS_ITEMS, WAVE, type ClassId, type EffectState, type Vector } from '@damn/shared';
+import {
+  CLASS_ITEMS,
+  specialOf,
+  WAVE,
+  type EffectState,
+  type SpecialId,
+  type Vector,
+} from '@damn/shared';
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
+import { lookOf, STRIKES, type Colour } from './effectLooks.js';
 import { particlesOf } from './effectParticles.js';
 import { TILE } from './tileLayer.js';
 
-type Colour = readonly [number, number, number];
-
-interface Area {
-  /** Colours of the palette. */
-  edge: Colour;
-  /** Covers the ground, so it has to be as dark as the ground. */
-  fill?: Colour;
-  /** Seconds until it disappears. Without it the area stays as long as the effect. */
-  seconds?: number;
-}
-
-/** Items whose reach matters to the player show it on the ground. */
-const AREAS: Partial<Record<ClassId, Area>> = {
-  welldigger: { edge: [0x9c, 0x6e, 0x44], seconds: 0.5 },
-  archer: { edge: [0x77, 0x75, 0x8a] },
-  mage: { edge: [0x88, 0x1f, 0x2a], fill: [0x42, 0x0f, 0x1a] },
-  herbalist: { edge: [0x52, 0x6a, 0x3c] },
-};
-/** The explosion of the Tome: a ring that grows in a few steps. */
-const BLAST = { edge: [0xb8, 0x45, 0x2e] as const, steps: 3, seconds: 0.2 };
+/** The blast of the Tome: a ring that grows in a few steps. */
+const BLAST = { steps: 3, seconds: 0.2 };
+/** The ring that shows the reach of a special when it starts. */
+const REACH = { steps: 5, seconds: 0.25 };
+/** How long a strike is seen on a monster. */
+const STRIKE_SECONDS = 0.35;
+/** Strikes that stand on the ground. The others are at the height of the body, in tiles. */
+const STANDING: readonly SpecialId[] = ['thunder', 'jaws'];
+const BODY_HEIGHT = 0.2;
 /** The ring of a wave on the ground, which grows like a blast. */
 const RING = { edge: [0x78, 0xb6, 0xba] as const, steps: 6, seconds: WAVE.seconds };
 /** Areas are drawn in blocks of this many art pixels. */
@@ -60,33 +57,49 @@ export function createEffects(
   frames: (name: AnimationName) => Texture[],
   /** Below everything that stands or flies, so that no effect ever covers a threat. */
   marks: Container,
+  /** Above the monsters and below all projectiles, for what is seen on a monster for a moment. */
+  blows: Container,
   /** From tiles to pixels. */
   snap: (tiles: number) => number,
 ) {
   const shown = new Map<
     number,
-    { state: EffectState; age: number; root: Container; area: Sprite | null; particles: Sprite[] }
+    {
+      state: EffectState;
+      age: number;
+      root: Container;
+      area: Sprite;
+      ring: Sprite;
+      particles: Sprite[];
+    }
   >();
   const areas = new Map<string, Texture>();
   const waves = new Set<{ at: Vector; age: number; sprite: Sprite }>();
+  const hits = new Set<{ list: Texture[]; age: number; sprite: Sprite }>();
+
+  /** The same circle is drawn only once. */
+  function circle(radius: number, edge: Colour, fill?: Colour) {
+    const key = [radius, edge, fill].join();
+    let texture = areas.get(key);
+    if (!texture) areas.set(key, (texture = createArea(radius, edge, fill)));
+    return texture;
+  }
 
   /** The picture of the reach of an item at this moment, or null when there is nothing to show. */
-  function areaOf(classId: ClassId, age: number) {
-    const area = AREAS[classId];
-    if (!area || age >= (area.seconds ?? Infinity)) return null;
-    const step =
-      classId === 'mage' ? Math.floor((age / BLAST.seconds) * BLAST.steps) + 1 : Infinity;
-    const isBlast = step <= BLAST.steps;
-    const key = isBlast ? `${classId}-${step}` : classId;
-    let texture = areas.get(key);
-    if (!texture) {
-      const { radius } = CLASS_ITEMS[classId];
-      texture = isBlast
-        ? createArea((radius * step) / BLAST.steps, BLAST.edge)
-        : createArea(radius, area.edge, area.fill);
-      areas.set(key, texture);
-    }
-    return texture;
+  function areaOf({ class: classId, special }: EffectState, age: number) {
+    const { edge, fill, areaSeconds = Infinity, blast } = lookOf(classId, special);
+    const { radius } = CLASS_ITEMS[classId];
+    const step = Math.floor((age / BLAST.seconds) * BLAST.steps) + 1;
+    if (blast && step <= BLAST.steps) return circle((radius * step) / BLAST.steps, blast);
+    return edge && age < areaSeconds ? circle(radius, edge, fill) : null;
+  }
+
+  /** The ring around the user that shows how far the special reaches, while it grows. */
+  function ringOf({ class: classId, special }: EffectState, age: number) {
+    const { ring } = lookOf(classId, special);
+    const step = Math.floor((age / REACH.seconds) * REACH.steps) + 1;
+    if (!special || !ring || step > REACH.steps) return null;
+    return circle((specialOf(special).radius * step) / REACH.steps, ring);
   }
 
   function addArea(parent: Container) {
@@ -106,11 +119,21 @@ export function createEffects(
         waves.delete(wave);
         continue;
       }
-      const key = `wave-${step}`;
-      const texture = areas.get(key) ?? createArea((WAVE.radius * step) / RING.steps, RING.edge);
-      areas.set(key, texture);
-      sprite.texture = texture;
+      sprite.texture = circle((WAVE.radius * step) / RING.steps, RING.edge);
       sprite.position.set(snap(at.x), snap(at.y));
+    }
+  }
+
+  function drawHits(seconds: number) {
+    for (const hit of hits) {
+      const { list, sprite } = hit;
+      const frame = Math.floor((hit.age / STRIKE_SECONDS) * 3);
+      hit.age += seconds;
+      if (frame < 3) sprite.texture = list[frame % list.length] as Texture;
+      else {
+        sprite.destroy();
+        hits.delete(hit);
+      }
     }
   }
 
@@ -126,7 +149,8 @@ export function createEffects(
             state,
             age: 0,
             root,
-            area: AREAS[state.class] ? addArea(root) : null,
+            area: addArea(root),
+            ring: addArea(root),
             particles: [],
           });
         }
@@ -141,12 +165,27 @@ export function createEffects(
       waves.add({ at: { x, y }, age: 0, sprite: addArea(marks) });
     },
 
+    /** A special does something to monsters at these spots. */
+    strike(special: SpecialId, spots: readonly Vector[]) {
+      const name = STRIKES[special];
+      if (!name) return;
+      const height = STANDING.includes(special) ? 0 : BODY_HEIGHT;
+      for (const { x, y } of spots) {
+        const sprite = blows.addChild(new Sprite());
+        sprite.anchor.set(0.5, 1);
+        sprite.position.set(snap(x), snap(y - height));
+        hits.add({ list: frames(name), age: 0, sprite });
+      }
+    },
+
     /** Removes everything at once. */
     clear() {
       for (const { root } of shown.values()) root.destroy({ children: true });
       shown.clear();
       for (const { sprite } of waves) sprite.destroy();
       waves.clear();
+      for (const { sprite } of hits) sprite.destroy();
+      hits.clear();
     },
 
     /** Whether this player is hidden from monsters. */
@@ -156,17 +195,20 @@ export function createEffects(
     /** Advances by a frame. `positionOf` tells where a player is drawn, if anywhere. */
     update(seconds: number, positionOf: (player: number) => Vector | undefined) {
       drawWaves(seconds);
+      drawHits(seconds);
       for (const effect of shown.values()) {
-        const { state, root, area, particles } = effect;
+        const { state, root, area, ring, particles } = effect;
+        const user = positionOf(state.player);
+        const middle = CLASS_ITEMS[state.class].range > 0 ? state : user;
+        const put = (sprite: Sprite, at: Vector | undefined, texture: Texture | null) => {
+          sprite.visible = !!at && !!texture;
+          if (texture) sprite.texture = texture;
+          if (at) sprite.position.set(snap(at.x), snap(at.y));
+        };
+        put(area, middle, areaOf(state, effect.age));
+        put(ring, user, ringOf(state, effect.age));
         effect.age += seconds;
-        const middle = CLASS_ITEMS[state.class].range > 0 ? state : positionOf(state.player);
-        if (area) {
-          const texture = areaOf(state.class, effect.age);
-          area.visible = !!middle && !!texture;
-          if (texture) area.texture = texture;
-          if (middle) area.position.set(snap(middle.x), snap(middle.y));
-        }
-        const wanted = middle ? particlesOf(state.class, effect.age, state.id) : [];
+        const wanted = middle ? particlesOf(state.class, state.special, effect.age, state.id) : [];
         while (particles.length < wanted.length) {
           const sprite = root.addChild(new Sprite());
           sprite.anchor.set(0.5, 1);
@@ -178,6 +220,7 @@ export function createEffects(
           if (!particle || !middle) return;
           const list = frames(particle.name);
           sprite.texture = list[particle.frame % list.length] as Texture;
+          sprite.scale.x = particle.isMirrored ? -1 : 1;
           sprite.position.set(
             snap(middle.x + particle.x),
             snap(middle.y + particle.y - particle.height),

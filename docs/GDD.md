@@ -620,44 +620,52 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 
 #### Class items
 
-| Class | Model | Tiers | What sets it apart |
-|---|---|---|---|
-| Warrior | War Horn | 0–15 | – |
-| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence |
-| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity |
-| Warrior | **Horn of the Hunt** | 0–6 | +4 attack |
-| Warrior | **Aurochs Horn** | 4–11 | +60 health |
-| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity |
-| Welldigger | Lantern | 0–15 | – |
-| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence |
-| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed |
-| Welldigger | **Corpse Light** | 0–6 | +4 defence |
-| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence |
-| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence |
-| Archer | Quiver | 0–15 | – |
-| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed |
-| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health |
-| Archer | **Raven Quiver** | 0–6 | +8 dexterity |
-| Archer | **Hunter’s Trophy** | 4–11 | +6 attack |
-| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack |
-| Shade | Cloak | 0–15 | – |
-| Shade | Mask | 2–15 | +6 dexterity, -10 health |
-| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence |
-| Shade | **Mist Cloak** | 0–6 | +0.3 speed |
-| Shade | **Likho’s Mask** | 4–11 | +6 attack |
-| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity |
-| Mage | Tome | 0–15 | – |
-| Mage | Scroll | 2–15 | +6 dexterity, -1 defence |
-| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed |
-| Mage | **Black Tome** | 0–6 | +5 attack |
-| Mage | **Eye in a Jar** | 4–11 | +9 dexterity |
-| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health |
-| Herbalist | Censer | 0–15 | – |
-| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health |
-| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity |
-| Herbalist | **Widow’s Censer** | 0–6 | +30 health |
-| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed |
-| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast |
+Every rare class item, and every class item that is part of a set, does something more when used, and its use looks different: other pictures, other colours, a ring that shows how far the special reaches, and a mark on every monster it strikes. The numbers are all ⚑:
+
+- **Damage** in the table `SPECIALS` is a base like that of the class items and grows with the tier. Shares and times are the same in every tier.
+- **It costs no extra mana.** Whatever works every second or all the time ends with the effect of the item, so an attack of the Shade ends it too. Using the item again does not double it.
+- **Around what:** the spot of an aimed item, otherwise the user. The specials of sets always work around the user.
+- **Bosses and minibosses** cannot be held in place or pushed, but everything else works on them.
+- **Allies** of a horn see the ordinary look, because the special works only around its user.
+
+| Class | Model | Tiers | What sets it apart | Special |
+|---|---|---|---|---|
+| Warrior | War Horn | 0–15 | – | – |
+| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence | – |
+| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity | – |
+| Warrior | **Horn of the Hunt** | 0–6 | +4 attack | Ghost hounds bite 2 monsters within 5 tiles every second |
+| Warrior | **Aurochs Horn** | 4–11 | +60 health | A stampede hurts and pushes away monsters within 3 tiles |
+| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity | Lightning strikes 3 monsters within 6 tiles every second |
+| Welldigger | Lantern | 0–15 | – | – |
+| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence | – |
+| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed | – |
+| Welldigger | **Corpse Light** | 0–6 | +4 defence | Lost souls restore 2% health for each monster within 4 tiles, up to 8% |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence | Wisps lead you 20% faster |
+| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence | A ring of fire burns monsters within 3 tiles every second |
+| Archer | Quiver | 0–15 | – | – |
+| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed | – |
+| Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health | – |
+| Archer | **Raven Quiver** | 0–6 | +8 dexterity | Ravens bring 2 mana for each monster hit, up to 8 |
+| Archer | **Hunter’s Trophy** | 4–11 | +6 attack | Traps hold monsters within 2 tiles for 1 s |
+| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack | The last star hurts all monsters within 2 tiles |
+| Shade | Cloak | 0–15 | – | – |
+| Shade | Mask | 2–15 | +6 dexterity, -10 health | – |
+| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence | – |
+| Shade | **Mist Cloak** | 0–6 | +0.3 speed | The mist restores 6% health |
+| Shade | **Likho’s Mask** | 4–11 | +6 attack | The evil eye makes monsters within 4 tiles take 15% more damage for 4 s |
+| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity | A flock of ravens hurts monsters within 3 tiles |
+| Mage | Tome | 0–15 | – | – |
+| Mage | Scroll | 2–15 | +6 dexterity, -1 defence | – |
+| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed | – |
+| Mage | **Black Tome** | 0–6 | +5 attack | Hands of the dead slow monsters within 2 tiles by 35% |
+| Mage | **Eye in a Jar** | 4–11 | +9 dexterity | The eye stops monsters within 2 tiles for 1 s |
+| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health | Skulls hunt 3 monsters within 4 tiles every second |
+| Herbalist | Censer | 0–15 | – | – |
+| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health | – |
+| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity | – |
+| Herbalist | **Widow’s Censer** | 0–6 | +30 health | Poisonous smoke hurts monsters within 3 tiles every second |
+| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed | The dance makes you and allies 15% faster |
+| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast | A spring restores 10% health to you and allies |
 
 #### Armour
 
@@ -715,6 +723,7 @@ Each boss has a set of 4 parts, one per slot. Bonuses apply from 2 and 4 equippe
 | Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
 | Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
 
+- **The class item of a set** has a special of the set, also when worn alone ⚑. Drowned Crown: “Cold water slows monsters within 4 tiles of you by 35%”. Mother’s Talons: “Talons tear monsters within 3 tiles of you”. Curse of the Well: “The curse burns 3 monsters within 5 tiles of you every second”. See [Class items](#class-items-1).
 - **The wave** starts at the player, wherever the class item is aimed, and reaches 4 tiles ⚑. A monster it pushes does not attack for those 0.3 s. Bosses and minibosses are too heavy for it.
 - **Every 10th hit** counts hits on all monsters together, also those of the class item. Hits without the bonus do not count.
 - **+8% damage** also applies to the class item.
@@ -810,6 +819,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
+  - Only the mark on a monster struck by a special is drawn over that monster, for 0.35 s and still below all projectiles ⚑.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.

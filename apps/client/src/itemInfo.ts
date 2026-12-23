@@ -2,6 +2,7 @@ import {
   armourDefence,
   canDrink,
   CLASS_ITEMS,
+  describeSpecial,
   classOf,
   ELIXIR_LIMITS,
   fits,
@@ -107,6 +108,7 @@ export function describeItem(
     ...(item.kind === 'classItem'
       ? [classOf(wearer).itemEffect, `Costs ${CLASS_ITEMS[wearer].mana} mana`]
       : []),
+    ...(item.special ? [describeSpecial(item.special)] : []),
     ...(item.trait ? [item.trait.text] : []),
   ];
   return {
