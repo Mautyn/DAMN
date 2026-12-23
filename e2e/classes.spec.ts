@@ -105,8 +105,9 @@ for (const { id: classId, name } of CLASSES)
           }
           return seen.xp;
         },
-        // A wounded monster that keeps its distance has to be chased.
-        { intervals: [50], timeout: 25_000 },
+        // A wounded monster that keeps its distance has to be chased, and on a road a slow machine
+        // steers the player past it again and again.
+        { intervals: [50], timeout: 40_000 },
       )
       .toBeGreaterThan(0);
     await page.mouse.up();

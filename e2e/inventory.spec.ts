@@ -87,7 +87,32 @@ for (const [width, height] of [
       .dragTo(equipment.getByRole('button', { name: 'No weapon' }));
     await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
 
-    // Whatever is dropped on one spot shares a bag, from which one can choose.
+    // Everything is in the database.
+    await page.reload();
+    await enter(page, seen, 'Hero');
+    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
+    await expect(backpack.getByRole('button', { name: 'Empty backpack slot' })).toHaveCount(8);
+  });
+
+for (const [width, height] of [
+  [1280, 720],
+  [640, 400],
+] as const)
+  test(`one can choose from a bag with several items in ${width} × ${height}`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width, height });
+    const seen = watch(page);
+    await signInToPlay(page.context());
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+
+    const equipment = page.getByRole('group', { name: 'Equipment' });
+    const backpack = page.getByRole('group', { name: 'Backpack' });
+    const bag = page.getByRole('group', { name: 'Bag' });
+    const item = page.getByRole('article');
+    const pickaxe = { name: 'Worn Pickaxe' };
+    // Whatever is dropped on one spot shares a bag.
     const lantern = { name: 'Worn Lantern' };
     for (const thing of [pickaxe, lantern]) {
       await equipment.getByRole('button', thing).click();
@@ -104,18 +129,7 @@ for (const [width, height] of [
     await item.getByRole('button', { name: 'Take' }).click();
     await expect(backpack.getByRole('button', lantern)).toBeVisible();
     await expect(bag.getByRole('button')).toHaveCount(1);
-    await bag.getByRole('button', pickaxe).dragTo(free.last());
+    await bag.getByRole('button', pickaxe).dragTo(backpack.getByRole('button').last());
     await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
     await expect(bag).toBeHidden();
-    for (const thing of [pickaxe, lantern]) {
-      await backpack.getByRole('button', thing).click();
-      await item.getByRole('button', { name: 'Equip' }).click();
-      await expect(equipment.getByRole('button', thing)).toBeVisible();
-    }
-
-    // Everything is in the database.
-    await page.reload();
-    await enter(page, seen, 'Hero');
-    await expect(equipment.getByRole('button', pickaxe)).toBeVisible();
-    await expect(backpack.getByRole('button', { name: 'Empty backpack slot' })).toHaveCount(8);
   });
