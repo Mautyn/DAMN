@@ -376,7 +376,7 @@ Members of a group shoot like the regular monster they resemble. Each species ha
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
-- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. The player can walk and shoot meanwhile, and only death stops it ⚑.
+- Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
 
 ![Wellrim](images/town.png)

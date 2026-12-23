@@ -166,8 +166,11 @@ export class Bot {
 
     this.collect(snapshot);
     if (snapshot.hp < snapshot.maxHp / 2) this.send({ t: 'drink', potion: 'health' });
-    if (!target && this.role.goal !== Location.outlands && ++this.bored === BOREDOM)
+    // Walking would stop the teleport, so it stands until it is in town.
+    if (!target && this.role.goal !== Location.outlands && ++this.bored >= BOREDOM) {
       this.send({ t: 'teleport' });
+      return;
+    }
     if (!target) return this.wander(snapshot, this.home);
 
     this.bored = 0;

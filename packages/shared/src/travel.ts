@@ -16,7 +16,10 @@ export const LOCATION_NAMES: Record<Location, string> = {
 export const placeName = (location: Location, distance: number): string =>
   location === Location.outlands ? zoneAt(distance).name : LOCATION_NAMES[location];
 
-/** How long the teleport to town charges. The player can still move, fight and die meanwhile. */
+/**
+ * How long the teleport to town charges. Walking stops it. The player can still fight and die
+ * meanwhile.
+ */
 export const TELEPORT_TICKS = 1.5 * TICKS_PER_SECOND;
 
 /** How long the well that an elite monster opens stays open. */
