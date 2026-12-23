@@ -1,5 +1,7 @@
 import type { MonsterKind } from './monster.js';
+import type { Nemesis } from './nemesis.js';
 import type { DailyQuests } from './quest.js';
+import type { Dye } from './shop.js';
 
 /** Character slots and classes, see docs/GDD.md. */
 
@@ -11,37 +13,37 @@ export const CLASSES = [
     id: 'warrior',
     name: 'Warrior',
     role: 'Melee damage with a sword',
-    itemEffect: 'Faster attacks and movement',
+    itemEffect: 'Leap in, stun and fight faster',
   },
   {
     id: 'welldigger',
     name: 'Welldigger',
     role: 'A tank with a piercing pickaxe',
-    itemEffect: 'Draws monsters to you',
+    itemEffect: 'Drags monsters in, then a quake',
   },
   {
     id: 'archer',
     name: 'Archer',
     role: 'The longest range, with a bow',
-    itemEffect: 'A slowing rain of arrows',
+    itemEffect: 'A rain of arrows and triple shots',
   },
   {
     id: 'shade',
     name: 'Shade',
     role: 'A fast assassin with daggers',
-    itemEffect: 'Invisible to monsters',
+    itemEffect: 'Blink, hide, throw five daggers',
   },
   {
     id: 'mage',
     name: 'Mage',
     role: 'Area damage with a staff, but frail',
-    itemEffect: 'An explosion and fire',
+    itemEffect: 'A blast that spreads with kills',
   },
   {
     id: 'herbalist',
     name: 'Herbalist',
     role: 'Support with a wand',
-    itemEffect: 'Heals you and your allies',
+    itemEffect: 'Heals allies, thorns hurt enemies',
   },
 ] as const;
 
@@ -50,7 +52,10 @@ export type ClassId = (typeof CLASSES)[number]['id'];
 export const classOf = (id: ClassId) => CLASSES.find((entry) => entry.id === id) ?? CLASSES[0];
 
 /** What the list of characters tells about each of them. */
-export interface Character extends Omit<Progress, 'healthPotions' | 'manaPotions' | 'quests'> {
+export interface Character extends Omit<
+  Progress,
+  'healthPotions' | 'manaPotions' | 'quests' | 'nemesis'
+> {
   id: number;
   /** 1 to `CHARACTER_SLOTS`. */
   slot: number;
@@ -76,6 +81,8 @@ export interface Progress {
   bosses: readonly MonsterKind[];
   /** The name of the place where it was last saved, or null before that. Only for showing. */
   lastPlace: string | null;
+  /** The monster that waits for its revenge, if any. Replaced on every change. */
+  nemesis: Nemesis | null;
   /** The missions of the last day it played. */
   quests: DailyQuests;
   /**
@@ -83,6 +90,10 @@ export interface Progress {
    * the sum over all characters of the account.
    */
   coins: number;
+  /** The IDs of `WARES` it has bought for its account once and for all. Replaced on every change. */
+  unlocks: readonly string[];
+  /** The colour of its clothes, or null for the usual one. */
+  dye: Dye | null;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
@@ -96,8 +107,11 @@ export const newProgress = (): Progress => ({
   deaths: 0,
   bosses: [],
   lastPlace: null,
+  nemesis: null,
   quests: { day: '', list: [] },
   coins: 0,
+  unlocks: [],
+  dye: null,
 });
 
 export const isClassId = (value: unknown): value is ClassId =>

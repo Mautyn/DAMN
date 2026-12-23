@@ -1,10 +1,12 @@
 import {
   Location,
   MONSTER_NAMES,
+  OverflowStage,
   Tile,
   TileMap,
   type EffectState,
   type EntityState,
+  type Feat,
   type Vector,
 } from '@damn/shared';
 import { bagsOf } from '../bags.js';
@@ -19,8 +21,19 @@ import type { TrackName } from './music.js';
  */
 export const HEARING = 13;
 const MAX_PAN = 0.7;
+/** Ticks between two sounds of the sack of a running treasurer. */
+const JINGLE_TICKS = 8;
 /** Loot is never quieter than this, however far away its monster died. */
 const MIN_LOOT_VOLUME = 0.6;
+/** Thorns are quiet, because they grow every second. */
+const FEAT_SOUNDS: Partial<Record<Feat, EffectName>> = {
+  leap: 'slam',
+  quake: 'slam',
+  blink: 'blink',
+  blast: 'explosion',
+};
+/** A well that overflows is heard at least this loud, because it calls everyone around. */
+const MIN_WELL_VOLUME = 0.3;
 const MUSIC: Record<Location, TrackName> = {
   [Location.town]: 'town',
   [Location.outlands]: 'outlands',
@@ -101,6 +114,9 @@ export function createWorldSounds(
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
           return playMusic();
+        case 'rite':
+          if (message.rite) audio.play(message.rite.isWarded ? 'ward' : 'spent');
+          return;
         case 'inventory':
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
@@ -130,9 +146,24 @@ export function createWorldSounds(
           chests = message.open;
           return;
         }
+        case 'overflow': {
+          if (!message.well) return;
+          const { volume, pan } = placementOf(message.well);
+          const isStart = message.well.stage === OverflowStage.rumble;
+          audio.play(isStart ? 'rumble' : 'gush', {
+            volume: Math.max(MIN_WELL_VOLUME, volume),
+            pan,
+          });
+          return;
+        }
         case 'fired':
           if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
           return;
+        case 'feat': {
+          const name = FEAT_SOUNDS[message.feat];
+          if (name && distanceTo(message) < HEARING) audio.play(name, placementOf(message));
+          return;
+        }
         case 'effects': {
           const isNew = ({ id }: EffectState) => !effects.has(id);
           for (const effect of message.effects.filter(isNew))
@@ -159,9 +190,15 @@ export function createWorldSounds(
             const monster = MONSTER_NAMES.get(before.kind);
             // The HP of players is secret, and those who are gone have only left.
             if (!monster) continue;
+            // A monster without health is getting away, and has not died when it is gone.
+            if (before.health === 0) continue;
             if (!after) heard.push({ name: `${monster}-death`, at: before });
+            else if (after.health === 0) heard.push({ name: 'escape', at: after });
             else if (after.health < before.health)
               heard.push({ name: `${monster}-hurt`, at: after });
+            const hasMoved = after && (after.x !== before.x || after.y !== before.y);
+            if (monster === 'treasurer' && hasMoved && message.tick % JINGLE_TICKS === 0)
+              heard.push({ name: 'jingle', at: after });
           }
           known = now;
           // Nearest first, because not all of them may fit.

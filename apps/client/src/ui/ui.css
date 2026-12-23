@@ -228,6 +228,12 @@ input:autofill {
   height: calc(6 * var(--px));
 }
 
+/* Nobody can hurt the boss right now. */
+.bar.boss.warded {
+  --fill: var(--color-3);
+  --shine: var(--color-4);
+}
+
 /* A notch where each phase of the fight with a boss begins. */
 .bar.boss > i {
   position: absolute;

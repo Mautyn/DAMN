@@ -1,20 +1,26 @@
 import {
   CLASS_ITEMS,
+  fanOf,
   healingUnder,
   makesWave,
   specialOf,
   strengthen,
   TICKS_PER_SECOND,
   toTicks,
+  walk,
   WAVE,
   type ClassId,
   type EffectState,
+  type Feat,
   type ServerMessage,
   type SpecialId,
+  type TileMap,
   type Vector,
+  type Weapon,
 } from '@damn/shared';
+import { afflictedSpeed } from './afflictions.js';
 import { damageBy, playerStats } from './combat.js';
-import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
+import { expose, hold, lose, lure, pull, push, type Monster } from './monsters.js';
 import { streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -36,12 +42,12 @@ export interface ItemState {
   /** The multiplier of speed from a special. It does not add up with that of a horn. */
   haste: { ticks: number; speed: number };
   /** What the client already knows, to send only changes. */
-  told: { effects: string; status: string };
+  told: { effects: string; status: string; rite: string; afflictions: string };
 }
 
 const NO_BOOST = { ticks: 0, speed: 1, fireRate: 1 };
 const NO_HASTE = { ticks: 0, speed: 1 };
-const toldNothing = () => ({ effects: '', status: '' });
+const toldNothing = () => ({ effects: '', status: '', rite: '', afflictions: '' });
 
 export const createItemState = (): ItemState => ({
   tier: 0,
@@ -66,26 +72,46 @@ export const damageTaken = (player: Player) =>
     ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
     : 1;
 
-/** The multiplier of the speed of this player, also from a kill streak. */
+/** The multiplier of the speed of this player, also from a kill streak and afflictions. */
 export const itemSpeed = (player: Player) => {
   const { boost, haste } = player.item;
-  return Math.max(boost.speed, haste.speed) * streakOf(player).speed;
+  return Math.max(boost.speed, haste.speed) * streakOf(player).speed * afflictedSpeed(player);
 };
 
 /** The same for the fire rate. */
 export const itemFireRate = (player: Player) =>
   player.item.boost.fireRate * streakOf(player).fireRate;
 
-/** The multiplier of the damage of an attack made now, which ends hiding. */
-export function ambush({ class: classId, item }: Player) {
-  const multiplier = 1 + item.ambush;
-  item.ambush = 0;
-  if (classId === 'shade') item.active = 0;
-  return multiplier;
+/** Whether the next attack of this player is a fan. */
+const fans = (player: Player) => isUsing(player, 'archer') || player.item.ambush > 0;
+
+/** What a kill with the first attack after hiding gives back, for all its projectiles together. */
+export interface Prize {
+  mana: number;
 }
 
-/** Ends everything that class items do to this player, apart from the cooldown. */
-export function endEffects({ item }: Player) {
+/** An attack made now, which ends hiding: with what, how many times stronger, and for what prize. */
+export function attackOf(player: Player): { weapon: Weapon; multiplier: number; prize?: Prize } {
+  const { class: classId, item } = player;
+  const weapon = fans(player) ? fanOf(classId, player.weapon) : player.weapon;
+  const multiplier = 1 + item.ambush;
+  const isAmbush = item.ambush > 0;
+  item.ambush = 0;
+  if (classId === 'shade') item.active = 0;
+  if (!isAmbush) return { weapon, multiplier };
+  return { weapon, multiplier, prize: { mana: CLASS_ITEMS.shade.refund } };
+}
+
+/** Pays a prize to a player, once. */
+export function pay(player: Player, prize: Prize) {
+  player.mana = Math.min(playerStats(player).mana, player.mana + prize.mana);
+  prize.mana = 0;
+}
+
+/** Ends everything that class items and monsters do to this player, apart from the cooldown. */
+export function endEffects(player: Player) {
+  const { item } = player;
+  player.afflictions = {};
   item.active = 0;
   item.wanted = null;
   item.ambush = 0;
@@ -123,6 +149,19 @@ interface Effect extends EffectState {
   follows: Player | null;
   /** Ticks until an effect on a spot ends. The others end with the state of their player. */
   left: number;
+  chain: Chain;
+}
+
+/** How many more monsters one use of a tome can make explode. */
+interface Chain {
+  left: number;
+}
+
+/** Something that happens a moment after an item was used. */
+interface Delayed {
+  ticks: number;
+  user: Player;
+  run: () => void;
 }
 
 /** What a rare or collector item adds, for as long as the item works. */
@@ -143,8 +182,33 @@ interface Strikes {
 /** More than this at once would only hide the monsters. */
 const MAX_STRIKES = 12;
 
+type FeatMessage = Extract<ServerMessage, { t: 'feat' }>;
+/** How far beyond the screen a feat can still be seen, in tiles. */
+const FEAT_REACH = 5;
+
+/** A jump is checked for walls in steps of this many tiles. */
+const JUMP_STEP = 0.25;
+
+/**
+ * Moves a player towards a spot at once, as far as walls and this distance allow. Like a step, it
+ * stops the teleport to town.
+ */
+function jump(map: TileMap, player: Player, to: Vector, reach: number) {
+  const away = distance(player, to);
+  if (away === 0) return;
+  const { x, y } = player;
+  const direction = { x: (to.x - player.x) / away, y: (to.y - player.y) / away };
+  for (let left = Math.min(reach, away); left > 0; left -= JUMP_STEP)
+    Object.assign(
+      player,
+      walk(map, player, direction, Math.min(JUMP_STEP, left) * TICKS_PER_SECOND),
+    );
+  if (player.x !== x || player.y !== y) player.teleport = null;
+}
+
 /** The part of an instance that effects work on. */
 interface Place {
+  map: TileMap;
   players: ReadonlySet<Player>;
   /** The monsters within this many tiles of a spot, and possibly a few more. */
   monstersNear: (spot: Vector, reach: number) => Monster[];
@@ -162,6 +226,8 @@ export class Effects {
   private waves: { started: Vector[]; seen: Vector[] } = { started: [], seen: [] };
   /** The same for the strikes of specials. */
   private strikes: { started: Strikes[]; seen: Strikes[] } = { started: [], seen: [] };
+  private feats: { started: FeatMessage[]; seen: FeatMessage[] } = { started: [], seen: [] };
+  private readonly delayed = new Set<Delayed>();
 
   constructor(
     private readonly nextId: () => number,
@@ -192,6 +258,13 @@ export class Effects {
   tick() {
     this.waves = { started: [], seen: this.waves.started };
     this.strikes = { started: [], seen: this.strikes.started };
+    this.feats = { started: [], seen: this.feats.started };
+    for (const event of this.delayed) {
+      const { user, run } = event;
+      if (--event.ticks > 0) continue;
+      this.delayed.delete(event);
+      if (this.place.players.has(user)) run();
+    }
     for (const monster of this.slowed) monster.pace = 1;
     this.slowed = [];
     for (const effect of this.effects) {
@@ -214,9 +287,10 @@ export class Effects {
       );
     });
     // The client counts the ticks down by itself, so only the turning points matter.
-    const status = [active > 0, speed, fireRate].join();
+    const isFanning = fans(player);
+    const status = [active > 0, speed, fireRate, isFanning].join();
     const ids = effects.map(({ id }) => id).join();
-    player.item.told = { effects: ids, status };
+    player.item.told = { ...told, effects: ids, status };
     const waves = this.waves.seen.filter(
       ({ x, y }) =>
         Math.abs(x - player.x) <= view.x + WAVE.radius &&
@@ -233,7 +307,13 @@ export class Effects {
       ...(ids === told.effects ? [] : [{ t: 'effects', effects } as const]),
       ...(status === told.status
         ? []
-        : [{ t: 'status', active, cooldown, speed, fireRate } as const]),
+        : [{ t: 'status', active, cooldown, speed, fireRate, fans: isFanning } as const]),
+      // After the effects, which say what they look like.
+      ...this.feats.seen.filter(
+        ({ x, y }) =>
+          Math.abs(x - player.x) <= view.x + FEAT_REACH &&
+          Math.abs(y - player.y) <= view.y + FEAT_REACH,
+      ),
     ];
   }
 
@@ -245,25 +325,101 @@ export class Effects {
         for (const other of this.place.players)
           if (other === player) this.boost(player, player, 1);
           else if (distance(other, player) <= radius) this.boost(player, other, allies);
-        return;
+        return this.leap(player, wanted);
       }
+      case 'welldigger':
+        this.add(player, player);
+        return this.startQuake(player);
       case 'shade':
         item.ambush = strengthen(CLASS_ITEMS.shade.ambush, item.tier);
         // Shots sent before the item was used no longer give the player away.
         player.shots = [];
         for (const monster of this.monstersNear(player, FIGHT_REACH))
           if (monster.target === player) lose(monster, item.active);
+        this.blink(player, wanted);
         return this.add(player, player);
       case 'archer':
         return this.add(player, null, this.aim(player, wanted));
       case 'mage': {
         const spot = this.aim(player, wanted);
-        this.add(player, null, spot);
-        return this.hitArea(player, spot, CLASS_ITEMS.mage.explosion);
+        const { explosion, radius } = CLASS_ITEMS.mage;
+        const { chain } = this.add(player, null, spot);
+        return this.spread(player, this.hitArea(player, spot, explosion, radius), chain);
       }
       default:
         this.add(player, player);
     }
+  }
+
+  /** Jumps into the middle of monsters and stuns them. */
+  private leap(player: Player, wanted: Vector) {
+    const { leap, impact } = CLASS_ITEMS.warrior;
+    const from = { x: player.x, y: player.y };
+    jump(this.place.map, player, wanted, leap);
+    const stunned = this.monstersNear(player, impact.radius).filter((monster) =>
+      hold(monster, toTicks(impact.stun)),
+    );
+    this.perform('leap', player, player, [from, ...stunned.slice(0, MAX_STRIKES)]);
+    this.hitArea(player, player, impact.damage, impact.radius);
+  }
+
+  /** Is somewhere else at once. */
+  private blink(player: Player, wanted: Vector) {
+    const from = { x: player.x, y: player.y };
+    jump(this.place.map, player, wanted, CLASS_ITEMS.shade.blink);
+    this.perform('blink', player, player, [from]);
+  }
+
+  /** Drags monsters to the player, and then the ground shakes. */
+  private startQuake(user: Player) {
+    const { quake, pull: most } = CLASS_ITEMS.welldigger;
+    for (const monster of this.monstersNear(user, quake.radius)) pull(monster, user, most);
+    this.after(quake.delay, user, () => {
+      if (user.isDead) return;
+      this.perform('quake', user, user);
+      this.hitArea(user, user, quake.damage, quake.radius);
+    });
+  }
+
+  /** Lets monsters that a tome has just killed explode, and those that die of that. */
+  private spread(user: Player, killed: Monster[], chain: Chain) {
+    const { damage, radius, delay } = CLASS_ITEMS.mage.chain;
+    for (const { x, y } of killed.slice(0, chain.left)) {
+      chain.left--;
+      const spot = { x, y };
+      this.after(delay, user, () => {
+        this.perform('blast', user, spot);
+        this.spread(user, this.hitArea(user, spot, damage, radius), chain);
+      });
+    }
+  }
+
+  /** Thorns hurt the nearest monsters and heal everyone around the user. */
+  private growThorns(user: Player) {
+    const { damage, radius, targets, healing } = CLASS_ITEMS.herbalist.thorns;
+    const nearest = this.monstersNear(user, radius)
+      .sort((a, b) => distance(a, user) - distance(b, user))
+      .slice(0, targets);
+    if (nearest.length === 0) return;
+    this.perform('thorns', user, user, nearest);
+    this.hurtAll(user, nearest, damage);
+    this.healAround(user, healing * nearest.length);
+  }
+
+  /** Lets the clients show what an item does right now. */
+  private perform(feat: Feat, { id }: Player, { x, y }: Vector, spots: readonly Vector[] = []) {
+    this.feats.started.push({
+      t: 'feat',
+      feat,
+      player: id,
+      x,
+      y,
+      spots: spots.map((spot) => ({ x: spot.x, y: spot.y })),
+    });
+  }
+
+  private after(seconds: number, user: Player, run: () => void) {
+    this.delayed.add({ ticks: toTicks(seconds), user, run });
   }
 
   private startWave({ x, y }: Player) {
@@ -280,7 +436,10 @@ export class Effects {
           lure(monster, user);
         return;
       case 'herbalist':
-        return this.healAround(user);
+        this.healAround(user, this.healingOf(user));
+        // Once per second, in the middle of it.
+        if (user.item.active % TICKS_PER_SECOND === TICKS_PER_SECOND / 2) this.growThorns(user);
+        return;
       case 'archer':
       case 'mage': {
         const { damage, radius } = CLASS_ITEMS[effect.class];
@@ -288,9 +447,12 @@ export class Effects {
           const slow = strengthen(CLASS_ITEMS.archer.slow, user.item.tier);
           for (const monster of this.monstersNear(effect, radius)) this.slow(monster, slow);
         }
-        // Once per second, in the middle of it.
-        if (effect.left % TICKS_PER_SECOND === TICKS_PER_SECOND / 2)
-          this.hitArea(user, effect, damage);
+        // Arrows twice per second and fire once, in the middle of that time.
+        const pause = TICKS_PER_SECOND / (effect.class === 'archer' ? 2 : 1);
+        if (effect.left % pause === pause / 2) {
+          const killed = this.hitArea(user, effect, damage, radius);
+          if (effect.class === 'mage') this.spread(user, killed, effect.chain);
+        }
         effect.left--;
         return;
       }
@@ -311,7 +473,7 @@ export class Effects {
     for (const effect of this.effects)
       if (follows && effect.follows === follows && effect.class === user.class)
         this.effects.delete(effect);
-    this.effects.add({
+    const effect: Effect = {
       id: this.nextId(),
       class: user.class,
       special: (follows ?? user) === user ? (user.equipment.classItem?.special ?? null) : null,
@@ -321,7 +483,10 @@ export class Effects {
       user,
       follows,
       left: toTicks(CLASS_ITEMS[user.class].duration),
-    });
+      chain: { left: CLASS_ITEMS.mage.chain.most },
+    };
+    this.effects.add(effect);
+    return effect;
   }
 
   /**
@@ -346,9 +511,15 @@ export class Effects {
     this.add(user, target, target);
   }
 
-  private healAround(user: Player) {
-    const { radius, healing, duration } = CLASS_ITEMS.herbalist;
-    const share = strengthen(healing, user.item.tier) / toTicks(duration);
+  /** The part of the full HP that a censer restores in one tick. */
+  private healingOf({ item }: Player) {
+    const { healing, duration } = CLASS_ITEMS.herbalist;
+    return strengthen(healing, item.tier) / toTicks(duration);
+  }
+
+  /** Restores this part of the full HP of the user of a censer and of allies nearby. */
+  private healAround(user: Player, share: number) {
+    const { radius } = CLASS_ITEMS.herbalist;
     for (const player of this.place.players) {
       if (distance(player, user) > radius) continue;
       this.heal(user, player, share);
@@ -461,8 +632,7 @@ export class Effects {
   /** Hurts these monsters with a special. */
   private strike(id: SpecialId, user: Player, monsters: Monster[], base: number) {
     this.show(id, monsters);
-    const damage = damageBy(user, base, user.item.tier);
-    for (const monster of monsters) this.place.hit(monster, user, damage);
+    this.hurtAll(user, monsters, base);
   }
 
   /** Lets the clients show what a special does to these monsters. */
@@ -477,10 +647,16 @@ export class Effects {
     this.slowed.push(monster);
   }
 
-  private hitArea(user: Player, spot: Vector, base: number) {
+  /** Hurts all monsters around a spot. Returns those that die of it. */
+  private hitArea(user: Player, spot: Vector, base: number, radius: number) {
+    return this.hurtAll(user, this.monstersNear(spot, radius), base);
+  }
+
+  /** Hurts these monsters with something of the tier of the item. Returns those that die of it. */
+  private hurtAll(user: Player, monsters: Monster[], base: number) {
     const damage = damageBy(user, base, user.item.tier);
-    const { radius } = CLASS_ITEMS[user.class];
-    for (const monster of this.monstersNear(spot, radius)) this.place.hit(monster, user, damage);
+    for (const monster of monsters) this.place.hit(monster, user, damage);
+    return monsters.filter(({ hp }) => hp <= 0);
   }
 
   private monstersNear(spot: Vector, radius: number) {

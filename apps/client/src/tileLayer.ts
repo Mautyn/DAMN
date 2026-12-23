@@ -19,6 +19,7 @@ interface Standing {
 const OBJECTS: Partial<Record<Tile, Standing>> = {
   [Tile.tree]: { name: 'objects/dead-tree/idle' },
   [Tile.well]: { name: 'objects/well/idle', fps: 5 },
+  [Tile.overflowingWell]: { name: 'objects/overflowing-well/idle', fps: 8 },
   [Tile.cottage]: { name: 'objects/cottage/idle' },
   [Tile.ruin]: { name: 'objects/ruin/idle' },
   [Tile.vault]: { name: 'objects/vault/idle', fps: 5 },
@@ -154,12 +155,23 @@ const GROUNDS: Ground[] = [
     rare: true,
     under: [Tile.blacklands, Tile.obelisk, Tile.ribs, Tile.thorns],
   },
+  {
+    base: 'tiles/spill/base',
+    rare: false,
+    under: [Tile.spill, Tile.spillFootprint, Tile.overflowingWell],
+  },
   { base: 'tiles/road/base', rare: false, under: [Tile.road] },
   { base: 'tiles/bog/base', rare: true, under: [Tile.bog] },
   { base: 'tiles/crypt/base', rare: false, under: [Tile.crypt, Tile.pillar, Tile.tomb] },
   { base: 'tiles/rising/base', rare: false, under: [Tile.rising] },
   { base: 'tiles/flood/base', rare: false, under: [Tile.flood] },
   { base: 'tiles/waking/base', rare: false, under: [Tile.waking] },
+  { base: 'tiles/embers/base', rare: false, under: [Tile.embers] },
+  { base: 'tiles/fire/base', rare: false, under: [Tile.fire] },
+  { base: 'tiles/sprouts/base', rare: false, under: [Tile.sprouts] },
+  { base: 'tiles/brambles/base', rare: false, under: [Tile.brambles] },
+  { base: 'tiles/web/base', rare: false, under: [Tile.web] },
+  { base: 'tiles/curse/base', rare: false, under: [Tile.curse] },
   { base: 'tiles/earth/base', rare: true, under: [Tile.earth] },
   { base: 'tiles/stubble/base', rare: true, under: [Tile.stubble] },
   { base: 'tiles/dream-boards/base', rare: false, under: [Tile.dreamBoards] },
@@ -392,9 +404,11 @@ export function createTileLayer(
   }
 
   return {
-    redraw,
-    /** Shows tiles that somebody has just seen, and the fronts of the walls next to them. */
-    reveal(tiles: Vector[]) {
+    /**
+     * Shows tiles that have changed or that somebody has just seen, and those next to them, because
+     * the fronts of walls and the edges of the ground depend on their neighbours.
+     */
+    redrawAround(tiles: Vector[]) {
       const around = tiles.flatMap(({ x, y }) => [
         { x, y },
         ...NEIGHBOURS.map(([dx, dy]) => ({ x: x + dx, y: y + dy })),

@@ -52,7 +52,7 @@ function defeat(instance: Instance, player: Player) {
   instance.queueShot(player, -Math.PI / 2);
   for (let i = 0; i < 40 && instance.monsters.has(boss); i++) {
     // Only the blow of the player counts.
-    Object.assign(boss, { wait: 1000, hp: 1 });
+    Object.assign(boss, { wait: 1000, hp: 1, phase: 9 });
     instance.tick();
   }
   expect(instance.monsters.has(boss)).toBe(false);

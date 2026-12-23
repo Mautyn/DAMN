@@ -1,5 +1,5 @@
 import { LOCATION_NAMES, POTION_KINDS } from '@damn/shared';
-import { Application } from 'pixi.js';
+import { Application, type Texture } from 'pixi.js';
 // Lets Pixi work under our Content-Security-Policy, which forbids making code from text.
 import 'pixi.js/unsafe-eval';
 import { createAccountWindow } from './accountWindow.js';
@@ -15,6 +15,7 @@ import { connect } from './connection.js';
 import { createDeathScreen } from './deathScreen.js';
 import { createDescent } from './descent.js';
 import { createExploration } from './exploration.js';
+import { createDresser } from './dyes.js';
 import { createInventory } from './inventory.js';
 import {
   listenToAction,
@@ -27,6 +28,8 @@ import { createLogin, request } from './login.js';
 import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
+import { createNemesisNotice } from './nemesis.js';
+import { createOverflowNotice } from './overflowNotice.js';
 import { createParty } from './party.js';
 import { createPlace } from './place.js';
 import { createQuests } from './quests.js';
@@ -34,10 +37,13 @@ import { createRanking } from './ranking.js';
 import { createSecrets } from './secrets.js';
 import { createSettings, turnRate, type Action } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
+import { createShop } from './shop.js';
 import { createTravel } from './travel.js';
 import { createIconButton, el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
+
+const STALL_PROMPTS = { potions: 'Buy potions', dyes: 'Buy dyes' };
 
 const status = document.querySelector<HTMLElement>('#status');
 const menu = document.querySelector<HTMLElement>('#menu');
@@ -55,7 +61,7 @@ try {
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const exploration = createExploration();
-  const world = createWorldScene(atlas, exploration);
+  const world = createWorldScene(atlas, exploration, createDresser());
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio, world.toScreen);
@@ -70,17 +76,24 @@ try {
       pickUp: (drop) => connection.pickUp(drop),
       swap: (drop, position) => connection.swapDrop(drop, position),
       drink: (position) => connection.drinkElixir(position),
+      buy: (ware) => connection.buy(ware),
     },
     () => nameOf(settings.get().keys.item),
   );
   const bossBar = createBossBar();
   const minimap = createMinimap(exploration);
   const place = createPlace();
-  const coins = createCoins();
+  const coins = createCoins(() => audio.play('coins'));
+  const shop = createShop((classId) => atlas(`characters/${classId}/idle-down`)[0] as Texture, {
+    buy: (ware) => connection.buy(ware),
+    wear: (dye) => connection.wear(dye),
+  });
   const character = createCharacterWindow();
   const travel = createTravel();
   const descent = createDescent();
   const secrets = createSecrets((name) => audio.play(name));
+  const nemesis = createNemesisNotice((name) => audio.play(name));
+  const overflow = createOverflowNotice();
   const party = createParty({
     invite: (player) => connection.invite(player),
     answer: (player, accepts) => connection.answer(player, accepts),
@@ -125,10 +138,11 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  document.body.append(travel.root, secrets.root, coins.root, descent.root);
+  const notices = el('div', 'notices', secrets.root, nemesis.root, overflow.root);
+  document.body.append(travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
-  document.body.append(quests.dialog, quests.notice);
+  document.body.append(quests.dialog, quests.notice, shop.dialog);
   document.body.append(account.dialog);
   /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
@@ -147,6 +161,9 @@ try {
         ? { label: 'Close', run: inventory.closeChest }
         : { label: 'Open the chest', run: openChest };
     if (world.atReeve()) return { label: 'Daily missions', run: quests.open };
+    const stall = world.stall();
+    if (stall === 'potions' || stall === 'dyes')
+      return { label: STALL_PROMPTS[stall], run: () => shop.open(stall) };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
     if (isByBag) return { label: 'Your backpack is full', run: null };
     const hint = world.hint();
@@ -189,6 +206,7 @@ try {
     party.isOpen() ||
     ranking.isOpen() ||
     quests.isOpen() ||
+    shop.isOpen() ||
     death.isOpen();
   const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
@@ -239,9 +257,12 @@ try {
       travel.receive(message);
       descent.receive(message);
       secrets.receive(message);
+      nemesis.receive(message);
+      overflow.receive(message);
       minimap.receive(message);
       party.receive(message);
       quests.receive(message);
+      shop.receive(message);
       death.receive(message);
       start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
@@ -289,7 +310,8 @@ try {
       !settingsWindow.isOpen() &&
       !death.isOpen() &&
       !ranking.isOpen() &&
-      !quests.isOpen()
+      !quests.isOpen() &&
+      !shop.isOpen()
     )
       party.toggle();
   });
@@ -299,7 +321,8 @@ try {
       !settingsWindow.isOpen() &&
       !death.isOpen() &&
       !party.isOpen() &&
-      !quests.isOpen()
+      !quests.isOpen() &&
+      !shop.isOpen()
     )
       ranking.toggle();
   });

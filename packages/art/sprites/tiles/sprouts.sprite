@@ -1,0 +1,56 @@
+# The floor that something is about to grow out of.
+size 16 16
+
+frame base-0
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+effffeeeeeeeeeee
+effffeeeeeeeeeee
+eeeffeeeeeeeeeee
+eeeffeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeffffeeee
+eeeeeeeeffffeeee
+eeeeeeeeeeffeeee
+eeeeeeeeeeffeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+
+frame base-1
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeffffeeeee
+eeeeeeeffffeeeee
+eeeeeeeeeffeeeee
+eeeeeeeeeffeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+effffeeeeeeeeeee
+effffeeeeeeeeeee
+eeeffeeeeeeeeeee
+eeeffeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+
+frame base-2
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeffffeeeeeeee
+eeeeffffeeeeeeee
+eeeeeeffeeeeeeee
+eeeeeeffeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeeeeeee
+eeeeeeeeeeffffee
+eeeeeeeeeeffffee
+eeeeeeeeeeeeffee
+eeeeeeeeeeeeffee

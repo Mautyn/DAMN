@@ -23,7 +23,8 @@ const count = ({ map }: Instance, tile: Tile) => map.tiles.filter((other) => oth
 const bosses = ({ monsters }: Instance) =>
   [...monsters].filter(({ home }) => home.isBoss).map(({ kind }) => kind);
 const kill = (instance: Instance, killer: Player, monster: Monster) => {
-  monster.hp = 0.001;
+  // A boss is past all its rites.
+  Object.assign(monster, { hp: 0.001, phase: 9 });
   Object.assign(killer, { x: monster.x, y: monster.y - 0.5, hp: 1e6, charge: 1 });
   monster.attackers.add(killer);
   // As a projectile would.

@@ -11,7 +11,7 @@ const OPENED = 'Somewhere a wall falls down';
  * server only changes the tiles, see `Secret`.
  */
 export function createSecrets(play: (name: EffectName) => void) {
-  const root = el('p');
+  const root = el('p', 'notice');
   root.id = 'secrets';
   root.hidden = true;
   root.ariaLive = 'polite';

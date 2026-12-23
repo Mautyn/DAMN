@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { ALL_POSITIONS } from './item.js';
 import { Location } from './location.js';
 import { Tile } from './map.js';
+import { OverflowStage } from './overflow.js';
 import {
   decodeClientMessage,
   decodeServerMessage,
@@ -48,6 +49,9 @@ test.each<ClientMessage>([
   { t: 'declineInvitation', player: 4_000_000_000 },
   { t: 'leaveParty' },
   { t: 'claimQuest', quest: 2 },
+  { t: 'buy', ware: 8 },
+  { t: 'wear', dye: 'curse' },
+  { t: 'wear', dye: null },
   { t: 'drink', potion: 'health' },
   { t: 'drink', potion: 'mana' },
   { t: 'drinkElixir', position: 11 },
@@ -67,6 +71,7 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'coins', coins: 3_000_000_000 },
+  { t: 'unlocks', unlocks: ['dye-moss', 'chest-page-7'] },
   {
     t: 'elixirs',
     elixirs: { hp: 1, mana: 0, attack: 12, defence: 3, speed: 4, dexterity: 5 },
@@ -76,8 +81,32 @@ test.each<ServerMessage>([
     killer: { kind: 36, level: 15 },
     lost: { points: 12.34, luck: 10 },
     left: { points: 111.06, luck: 90 },
+    nemesis: { name: 'Gorzyn the Grim', kills: 300 },
   },
-  { t: 'died', killer: null, lost: { points: 0, luck: 0 }, left: { points: 0, luck: 50 } },
+  {
+    t: 'died',
+    killer: null,
+    lost: { points: 0, luck: 0 },
+    left: { points: 0, luck: 50 },
+    nemesis: null,
+  },
+  { t: 'nemesis', own: null, near: [] },
+  {
+    t: 'nemesis',
+    own: {
+      name: 'Gorzyn the Grim',
+      kind: 21,
+      level: 12,
+      x: 511.5,
+      y: 7.25,
+      kills: 300,
+      stake: { points: 12.34, luck: 3000 },
+    },
+    near: [
+      { id: 70_000, name: 'Gorzyn the Grim', isOwn: true },
+      { id: 4_000_000_000, name: 'Kosma the Cruel', isOwn: false },
+    ],
+  },
   {
     t: 'entered',
     self: 70_000,
@@ -188,6 +217,8 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'wave', x: 1.5, y: 512 },
+  { t: 'overflow', well: null },
+  { t: 'overflow', well: { x: 700.5, y: 3.5, stage: OverflowStage.boss } },
   {
     t: 'strikes',
     special: 'thunder',
@@ -196,13 +227,26 @@ test.each<ServerMessage>([
       { x: 0, y: 7.25 },
     ],
   },
+  { t: 'feat', feat: 'blast', player: 70_000, x: 1.5, y: 512, spots: [] },
+  { t: 'feat', feat: 'thorns', player: 4_000_000_000, x: 3, y: 0.25, spots: [{ x: 1.5, y: 7.25 }] },
+  { t: 'rite', rite: { boss: 70_000, phase: 2, isWarded: true, left: 300 } },
+  { t: 'rite', rite: { boss: 1, phase: 0, isWarded: false, left: 80 } },
+  { t: 'rite', rite: null },
+  {
+    t: 'afflictions',
+    afflictions: [
+      { id: 'chill', left: 40 },
+      { id: 'dread', left: 24 },
+    ],
+  },
+  { t: 'afflictions', afflictions: [] },
   { t: 'streak', kills: 300 },
-  { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4 },
+  { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4, fans: true },
   {
     t: 'players',
     players: [
-      { id: 70_000, name: 'Oleg_the-3rd' },
-      { id: 4_000_000_000, name: '' },
+      { id: 70_000, name: 'Oleg_the-3rd', dye: 'curse' },
+      { id: 4_000_000_000, name: '', dye: null },
     ],
   },
   {
@@ -230,6 +274,7 @@ test.each<ServerMessage>([
       angle: 0,
       speed: 7,
       range: 7,
+      affliction: 'dread',
     },
   },
 ])('server message survives the wire: %o', (message) => {

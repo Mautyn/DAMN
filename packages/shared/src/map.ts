@@ -137,6 +137,13 @@ export const Tile = {
   /** Floor that a slanted wall of the vault runs across, so nobody can stand on it. */
   vaultEdge: 74,
 
+  // A well that overflows in the Outlands, see `OverflowStage`.
+  /** Like `footprint`, but with cursed water around the object. */
+  spillFootprint: 119,
+  overflowingWell: 120,
+  /** Shallow cursed water around it. Harmless. */
+  spill: 121,
+
   /** The house in town with the daily missions, and what is inside. */
   mootHall: 130,
   hallWall: 131,
@@ -149,6 +156,17 @@ export const Tile = {
   stool: 136,
   /** Like `footprint`, but with planks around the object. */
   planksFootprint: 137,
+
+  // What the rites of bosses do to the floor of an arena, see `HAZARDS`.
+  /** About to burn. Harmless. */
+  embers: 160,
+  fire: 161,
+  /** Something is about to grow here. Harmless. */
+  sprouts: 162,
+  brambles: 163,
+  web: 164,
+  /** Darkness that hurts. Announced by `waking`. */
+  curse: 165,
 } as const;
 export type Tile = (typeof Tile)[keyof typeof Tile];
 
@@ -177,10 +195,17 @@ const WALKABLE = new Set<Tile>([
   Tile.shaft,
   Tile.waking,
   Tile.road,
+  Tile.spill,
   Tile.earth,
   Tile.stubble,
   Tile.dreamBoards,
   Tile.palaceFloor,
+  Tile.embers,
+  Tile.fire,
+  Tile.sprouts,
+  Tile.brambles,
+  Tile.web,
+  Tile.curse,
 ]);
 
 /**
@@ -189,6 +214,7 @@ const WALKABLE = new Set<Tile>([
  */
 const SIZES = new Map<Tile, [width: number, depth: number]>([
   [Tile.well, [3, 3]],
+  [Tile.overflowingWell, [3, 3]],
   [Tile.vault, [5, 4]],
   [Tile.chest, [3, 2]],
   [Tile.rankingBoard, [3, 2]],

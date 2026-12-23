@@ -65,8 +65,9 @@ test('hounds bite the two nearest monsters every second, as long as the horn las
   const { addPlayer, run, use, lost } = arena(4, 1, 2, 6);
   const player = addPlayer('warrior', 'hounds');
   use(player);
+  const impact = damageOf(player, CLASS_ITEMS.warrior.impact.damage);
   run(toTicks(CLASS_ITEMS.warrior.duration) + 40);
-  const all = 4 * damageOf(player, SPECIALS.hounds.damage);
+  const all = impact + 4 * damageOf(player, SPECIALS.hounds.damage);
   const [far, near, second, outside] = lost();
   expect([near, second]).toEqual([expect.closeTo(all), expect.closeTo(all)]);
   expect([far, outside]).toEqual([0, 0]);
@@ -79,7 +80,8 @@ test('using the item again does not double what works every second', () => {
   run(TICKS_PER_SECOND - 1);
   use(player);
   run(TICKS_PER_SECOND - 1);
-  expect(lost()[0]).toBeCloseTo(2 * damageOf(player, SPECIALS.dragonfire.damage));
+  const quakes = 2 * damageOf(player, CLASS_ITEMS.welldigger.quake.damage);
+  expect(lost()[0]).toBeCloseTo(quakes + 2 * damageOf(player, SPECIALS.dragonfire.damage));
 });
 
 test('a stampede hurts monsters and pushes them away', () => {
@@ -87,7 +89,8 @@ test('a stampede hurts monsters and pushes them away', () => {
   const player = addPlayer('warrior', 'stampede');
   use(player);
   run(10);
-  expect(lost()).toEqual([expect.closeTo(damageOf(player, SPECIALS.stampede.damage)), 0]);
+  const impact = damageOf(player, CLASS_ITEMS.warrior.impact.damage);
+  expect(lost()).toEqual([expect.closeTo(impact + damageOf(player, SPECIALS.stampede.damage)), 0]);
   expect(monsters.map(({ x }) => x - HOME.x)).toEqual([expect.closeTo(5), 4]);
 });
 
@@ -155,7 +158,7 @@ test('the last star falls when the rain ends', () => {
   const player = addPlayer('archer', 'stars');
   use(player);
   run(toTicks(2) - 2);
-  const rain = 2 * damageOf(player, CLASS_ITEMS.archer.damage);
+  const rain = 4 * damageOf(player, CLASS_ITEMS.archer.damage);
   expect(lost()[0]).toBeCloseTo(rain);
   run(1);
   expect(lost()[0]).toBeCloseTo(rain + damageOf(player, SPECIALS.stars.damage));
@@ -216,9 +219,11 @@ test('the skulls hunt around the spot and not around the user', () => {
 
 test('poisonous smoke hurts all monsters nearby', () => {
   const { addPlayer, run, use, lost } = arena(0, 1, 2, 3, 4);
-  use(addPlayer('herbalist', 'poison'));
+  const player = addPlayer('herbalist', 'poison');
+  use(player);
   run(TICKS_PER_SECOND);
-  expect(lost().map((damage) => damage > 0)).toEqual([true, true, true, true, false]);
+  const thorns = damageOf(player, CLASS_ITEMS.herbalist.thorns.damage);
+  expect(lost().map((damage) => damage > thorns + 0.01)).toEqual([true, true, true, true, false]);
 });
 
 test('the parts of sets work around the user, wherever the item is aimed', () => {

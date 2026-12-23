@@ -35,8 +35,8 @@ test('dexterity raises the fire rate', () => {
 
 test.each([
   // The table in docs/GDD.md, section 6.
-  { level: 1, hp: 35, defence: 1, damage: 10, xp: 15 },
-  { level: 10, hp: 103, defence: 8, damage: 35, xp: 60 },
+  { level: 1, hp: 35, defence: 1, damage: 7, xp: 15 },
+  { level: 10, hp: 103, defence: 8, damage: 29, xp: 60 },
   { level: 20, hp: 266, defence: 16, damage: 63, xp: 110 },
   { level: 50, hp: 1299, defence: 40, damage: 148, xp: 260 },
 ])('a monster of level $level is as strong as designed', ({ level, hp, defence, damage, xp }) => {

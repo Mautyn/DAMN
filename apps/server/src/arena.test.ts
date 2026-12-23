@@ -34,7 +34,8 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
   expect(boss.hp).toBe(boss.maxHp);
 
   const [mage] = players as [Player];
-  boss.hp = 0.001;
+  // It is past all its rites.
+  Object.assign(boss, { hp: 0.001, phase: 9 });
   boss.attackers.add(mage);
   for (const { progress } of players) progress.luck = 70;
   const { drops } = mage;
@@ -52,12 +53,12 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
 });
 
 test('the fight starts again when nobody is left inside', () => {
-  const { instance, boss, players, run, tiles } = enterCrypt(['mage']);
+  const { instance, boss, players, run, passRite, tiles } = enterCrypt(['mage']);
   const [player] = players as [Player];
   const { maxHp } = boss;
   run(GATE_TICKS + 5);
   boss.hp = boss.maxHp * 0.6;
-  run(10);
+  passRite();
   expect([...instance.monsters].filter(({ kind }) => kind === Kind['drowned-knight'])).toHaveLength(
     2,
   );
@@ -107,10 +108,11 @@ test('whoever stands in the door is pushed into the arena, also by someone else'
 });
 
 test('deep water comes after a warning and hurts regardless of defence', () => {
-  const { instance, boss, players, run, tiles } = enterCrypt(['welldigger']);
+  const { instance, boss, players, run, passRite, tiles } = enterCrypt(['welldigger']);
   const [player] = players as [Player];
   run(GATE_TICKS + 5);
   boss.hp = boss.maxHp * 0.6;
+  passRite();
   let warned = 0;
   while (tiles(Tile.flood) === 0) {
     run(1);

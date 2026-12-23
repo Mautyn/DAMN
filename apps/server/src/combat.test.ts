@@ -85,7 +85,7 @@ test('a monster is as strong as its level, also after it comes back', () => {
 test('a hit takes HP from a player by class, level and defence, and it slowly comes back', () => {
   for (const [classId, level, monsterLevel] of [
     ['mage', 1, 1],
-    ['welldigger', 1, 1],
+    ['welldigger', 1, 5],
     ['warrior', 12, 14],
   ] as const) {
     const fight = arena(monsterLevel);
@@ -121,7 +121,8 @@ test('the player learns the own HP and nobody else does', () => {
 
 test('a dead player does nothing until the move to town, and keeps the level', () => {
   const world = new World();
-  const fight = arena();
+  // Monsters of the first level barely scratch.
+  const fight = arena(5);
   const { instance, run } = fight;
   const player = fight.addPlayer();
   Object.assign(player.progress, { xp: 30, points: 50 });
@@ -138,11 +139,14 @@ test('a dead player does nothing until the move to town, and keeps the level', (
   const town = world.travel(instance, player, { to: Location.town });
   expect(town.location).toBe(Location.town);
   expect(player).toMatchObject({ isDead: false, hp: 150, queue: [], shots: [], mustSave: true });
-  expect(player.progress).toEqual({ ...newProgress(), xp: 30, points: 45, luck: 90, deaths: 1 });
+  const { nemesis } = player.progress;
+  const progress = { xp: 30, points: 45, luck: 90, deaths: 1, nemesis };
+  expect(player.progress).toEqual({ ...newProgress(), ...progress });
   expect(player.death).toEqual({
-    killer: { kind: Kind.drowner, level: 1 },
+    killer: { kind: Kind.drowner, level: 5 },
     lost: { points: 5, luck: 10 },
     left: { points: 45, luck: 90 },
+    nemesis: { name: nemesis?.name, kills: 1 },
   });
   run(1);
   expect(fight.monster.target).toBeNull();
@@ -189,7 +193,7 @@ test('a player counts as fighting while chased and for a while after the last hi
 });
 
 test('death stops the teleport to town', () => {
-  const fight = arena();
+  const fight = arena(5);
   const player = fight.addPlayer();
   startTeleport(fight.instance, player);
   player.hp = 1;

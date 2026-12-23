@@ -57,6 +57,13 @@ const RANK_HP: Partial<Record<MonsterRank, number>> = {
   mighty: 0.8,
 };
 
+/** The part of their damage that monsters have on level 1. It grows to all of it by `until`. */
+const GENTLE = { first: 0.65, until: 20 };
+
+/** New characters have few items and little HP, but meet whole packs of quick monsters. */
+const gentle = (level: number) =>
+  GENTLE.first + (1 - GENTLE.first) * Math.min(1, (level - 1) / (GENTLE.until - 1));
+
 /** Scales the designed HP of a species. The difficulty of the game is in the farthest dungeons. */
 export function monsterHp(
   baseHp: number,
@@ -70,7 +77,7 @@ export function monsterHp(
   );
 }
 
-/** Scales the designed damage of an attack. For the usual 12 it grows by 3.3 per level. */
+/** Scales the designed damage of an attack. For the usual 12 the design adds 3.3 per level. */
 export const monsterDamage = (
   baseDamage: number,
   level: number,
@@ -78,6 +85,7 @@ export const monsterDamage = (
   isInDungeon = false,
 ) =>
   (isInDungeon ? inDungeon('damage', level, rank) : OUTLANDS.damage) *
+  gentle(level) *
   baseDamage *
   (1 + (3.3 / 12) * (level - 1));
 
@@ -95,6 +103,7 @@ export function xpShare({ rank, hp }: Pick<Species, 'rank' | 'hp'>) {
     case 'elite':
     case 'miniboss':
     case 'boss':
+    case 'runaway':
       return hp / REGULAR_HP;
     case 'leader':
       return 3;

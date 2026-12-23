@@ -46,12 +46,13 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
       })
       .toBe(true);
     await walker.bringToFront();
-    // Far enough to stand in the top of the picture, but not beyond it.
-    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) - 5);
+    // Far enough to stand in the top of the picture, but not beyond it. On a slow page the shortest
+    // step is longer than a tile, so nothing here needs a more exact place.
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) - 5, 1.2);
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(false);
 
     // Level again, so the other player can take a turn.
-    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher));
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher), 1.2);
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(true);
   }
 

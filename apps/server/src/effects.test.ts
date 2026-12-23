@@ -110,8 +110,9 @@ test('the horn speeds up the user, and allies nearby half as much', () => {
 test.each(['warrior', 'welldigger', 'shade', 'herbalist'] as const)(
   'using the item of the %s again makes the effect last longer, but not stronger',
   (id) => {
-    const { instance, monster, addPlayer, run, use } = arena();
-    const player = addPlayer(id);
+    const { instance, addPlayer, run, use } = arena();
+    // Away from the monster, because thorns heal for every one they hurt.
+    const player = addPlayer(id, -20);
     const duration = toTicks(CLASS_ITEMS[id].duration);
     const cooldown = toTicks(CLASS_ITEMS[id].cooldown);
     use(player);
@@ -140,7 +141,6 @@ test.each(['warrior', 'welldigger', 'shade', 'herbalist'] as const)(
     expect(player.item.active).toBe(0);
     expect(player.item.boost.speed).toBe(1);
     expect(find(instance.effectsNear(player), 'effects')?.effects).toEqual([]);
-    expect(monster.hp).toBe(10_000);
   },
 );
 
@@ -200,8 +200,8 @@ test('arrows rain on the target spot, slowing monsters while they last', () => {
   expect(monster.pace).toBeCloseTo(0.6);
   expect(monster.hp).toBe(10_000);
   run(toTicks(2));
-  const hit = reduceDamage(playerDamage(35, 0, statsOf('archer', 1).attack), 0.8);
-  expect(10_000 - monster.hp).toBeCloseTo(2 * hit);
+  const hit = reduceDamage(playerDamage(20, 0, statsOf('archer', 1).attack), 0.8);
+  expect(10_000 - monster.hp).toBeCloseTo(4 * hit);
   expect(monster.pace).toBe(1);
   expect(monster.target).toBe(archer);
 });
@@ -270,7 +270,7 @@ test('a monster far from home that lost a cloaked player for good goes back', ()
   expect(monster.state).not.toBe('idle');
 });
 
-test('the first attack ends the cloak and deals more damage, the next one does not', () => {
+test('the first attack ends the cloak and throws a fan of stronger daggers, the next one does not', () => {
   const { instance, monster, addPlayer, run, use } = arena();
   const shade = addPlayer('shade');
   const lostBy = () => {
@@ -281,8 +281,9 @@ test('the first attack ends the cloak and deals more damage, the next one does n
   };
   const { attack } = statsOf('shade', 1);
   const damage = playerDamage(20, 0, attack);
-  use(shade);
-  expect(lostBy()).toBeCloseTo(damage * 1.75 - 0.8);
+  use(shade, shade);
+  // Two tiles away the outer two of the five pass by.
+  expect(lostBy()).toBeCloseTo(3 * ((damage * 1.75) / 2 - 0.8));
   expect(shade.item.active).toBe(0);
   expect(monster.target).toBe(shade);
   expect(lostBy()).toBeCloseTo(damage - 0.8);
@@ -305,6 +306,8 @@ test('the censer heals the user and allies nearby, which counts as taking part',
   const herbalist = addPlayer('herbalist');
   const near = addPlayer('warrior', -6);
   const far = addPlayer('warrior', -8);
+  // Out of reach of the thorns, which heal as well.
+  monster.x += 3;
   for (const player of [herbalist, near, far]) player.hp = 10;
   monster.attackers.add(near);
   use(herbalist);
@@ -319,7 +322,7 @@ test('the censer heals the user and allies nearby, which counts as taking part',
 
 test('healing never gives more than full HP and does not count when nobody needs it', () => {
   const { monster, addPlayer, run, use } = arena();
-  const herbalist = addPlayer('herbalist');
+  const herbalist = addPlayer('herbalist', -5);
   const ally = addPlayer('mage');
   monster.attackers.add(ally);
   use(herbalist);
@@ -369,7 +372,8 @@ test('death ends the effects of the player, but not the cooldown', () => {
   if (!attack) throw new Error('No attack');
   monster.species = { ...monster.species, pattern: [attack], detection: 8 };
   warrior.hp = 0.001;
-  for (let i = 0; i < toTicks(2) && !warrior.isDead; i++) {
+  warrior.item.cooldown = toTicks(5);
+  for (let i = 0; i < toTicks(4) && !warrior.isDead; i++) {
     warrior.hp = 0.001;
     run(1);
   }
@@ -394,6 +398,7 @@ test('going to another place ends the effect, but not the cooldown', () => {
     cooldown: toTicks(1) - 1,
     speed: 1,
     fireRate: 1,
+    fans: false,
   });
 });
 
@@ -415,6 +420,157 @@ test('an item costs mana and does not work without it', () => {
   expect(mage.item.active).toBeGreaterThan(0);
 });
 
+const HOME_SPOT = { x: HOME.x, y: HOME.y };
+const featsIn = (messages: ServerMessage[]) =>
+  messages.flatMap((message) => (message.t === 'feat' ? [message] : []));
+/** The damage of one hit on the monster by a character of level 1. */
+const hitBy = (id: ClassId, base: number) =>
+  reduceDamage(playerDamage(base, 0, statsOf(id, 1).attack), 0.8);
+
+test('the horn throws the warrior at the monsters, which it hurts and stuns', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const warrior = addPlayer('warrior', -5);
+  use(warrior);
+  const { leap, impact } = CLASS_ITEMS.warrior;
+  expect(warrior).toMatchObject({ x: expect.closeTo(HOME.x - 5 + leap) as number, y: HOME.y });
+  expect(10_000 - monster.hp).toBeCloseTo(hitBy('warrior', impact.damage));
+  expect(monster.pushed.ticks).toBeGreaterThan(0);
+  expect(featsIn(instance.effectsNear(warrior))).toMatchObject([
+    { feat: 'leap', player: warrior.id, spots: [{ x: HOME.x - 5, y: HOME.y }, HOME_SPOT] },
+  ]);
+  run(1);
+  expect(featsIn(instance.effectsNear(warrior))).toEqual([]);
+});
+
+test.each(['warrior', 'shade'] as const)('the %s cannot jump through a wall', (id) => {
+  const { instance, addPlayer, use } = arena();
+  const player = addPlayer(id, -4);
+  instance.map.fill(Tile.wall, HOME.x - 2, HOME.y - 5, 1, 10);
+  use(player);
+  expect(player.x).toBeLessThan(HOME.x - 2);
+  expect(player.x).toBeGreaterThan(HOME.x - 2.5);
+});
+
+test.each(['warrior', 'shade'] as const)('a jump of the %s stops the teleport to town', (id) => {
+  const { addPlayer, use } = arena();
+  const player = addPlayer(id, -9);
+  player.teleport = 50;
+  use(player, player);
+  expect(player.teleport).toBe(49);
+  player.item.cooldown = 0;
+  use(player);
+  expect(player.teleport).toBeNull();
+});
+
+test('the daggers from hiding pierce, and usual ones do not', () => {
+  const { instance, addPlayer, run, use } = arena();
+  const shade = addPlayer('shade', -9);
+  const pierces = () => {
+    instance.projectiles.clear();
+    shade.charge = 1;
+    instance.queueShot(shade, 0);
+    run(1);
+    return [...instance.projectiles].map(({ flight }) => flight.shot.piercing);
+  };
+  use(shade, shade);
+  expect(pierces()).toEqual([true, true, true, true, true]);
+  expect(pierces()).toEqual([false]);
+});
+
+test('a jump ends at the mouse when that is close', () => {
+  const { addPlayer, use } = arena();
+  const shade = addPlayer('shade', -9);
+  use(shade, { x: shade.x + 1, y: HOME.y + 1 });
+  expect(shade).toMatchObject({
+    x: expect.closeTo(HOME.x - 8) as number,
+    y: expect.closeTo(HOME.y + 1) as number,
+  });
+});
+
+test('the lantern drags monsters in before the ground shakes, but not bosses', () => {
+  for (const rank of ['regular', 'boss'] as const) {
+    const { monster, instance, addPlayer, run, use } = arena();
+    monster.species = { ...monster.species, rank };
+    const welldigger = addPlayer('welldigger', -4);
+    use(welldigger);
+    expect(monster.hp).toBe(10_000);
+    run(toTicks(CLASS_ITEMS.welldigger.quake.delay));
+    expect(monster.x).toBeCloseTo(rank === 'boss' ? HOME.x : HOME.x - 3);
+    run(1);
+    expect(10_000 - monster.hp).toBeCloseTo(hitBy('welldigger', 30));
+    expect(instance.monsters.size).toBe(1);
+  }
+});
+
+test('while arrows fall, the bow shoots three weaker arrows', () => {
+  const { instance, addPlayer, run, use } = arena();
+  const archer = addPlayer('archer', -8);
+  const shots = () => {
+    instance.projectiles.clear();
+    archer.charge = 1;
+    instance.queueShot(archer, Math.PI);
+    run(1);
+    return [...instance.projectiles].map(({ damage }) => damage);
+  };
+  const [usual = 0] = shots();
+  use(archer);
+  const { part } = CLASS_ITEMS.archer.fan;
+  const weaker = expect.closeTo(usual * part) as number;
+  expect(shots()).toEqual([weaker, weaker, weaker]);
+  expect(find(instance.effectsNear(archer), 'status')?.fans).toBe(true);
+  run(toTicks(CLASS_ITEMS.archer.duration));
+  expect(shots()).toEqual([usual]);
+  expect(find(instance.effectsNear(archer), 'status')?.fans).toBe(false);
+});
+
+test('a kill from hiding gives mana back once', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const shade = addPlayer('shade', -1.5);
+  use(shade, shade);
+  monster.hp = 1;
+  const { mana } = shade;
+  instance.queueShot(shade, 0);
+  run(10);
+  expect(instance.monsters.size).toBe(0);
+  const regained = (10 * 0.02 * statsOf('shade', 1).mana) / TICKS_PER_SECOND;
+  expect(shade.mana - mana).toBeCloseTo(CLASS_ITEMS.shade.refund + regained);
+});
+
+test('what a tome kills explodes, and that can kill the next one', () => {
+  let id = 0;
+  const homes = [0, 3, 4.5, 6, 9].map((away) => ({ ...HOME, x: HOME.x + away }));
+  const instance = new Instance(() => ++id, new TileMap(100, 100), homes);
+  for (const monster of instance.monsters) {
+    monster.species = { ...monster.species, speed: 0, detection: 0, pattern: [] };
+    monster.hp = 1;
+  }
+  const { player } = new World().join(newProgress(), 'mage');
+  Object.assign(player, { id: ++id, x: HOME.x - 4, y: HOME.y });
+  instance.players.add(player);
+  instance.queueItem(player, { x: HOME.x + 1.5, y: HOME.y });
+  let blasts = 0;
+  for (let i = 0; i < TICKS_PER_SECOND; i++) {
+    instance.tick();
+    blasts += featsIn(instance.effectsNear(player)).length;
+  }
+  // Those at 0 and 3 die of the item itself, the next two of the chain, and the last is too far.
+  expect([...instance.monsters].map(({ x }) => x)).toEqual([HOME.x + 9]);
+  expect(blasts).toBe(4);
+});
+
+test('thorns hurt monsters nearby every second and heal more for each', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const herbalist = addPlayer('herbalist');
+  herbalist.hp = 10;
+  use(herbalist);
+  run(TICKS_PER_SECOND);
+  const { thorns, healing } = CLASS_ITEMS.herbalist;
+  expect(10_000 - monster.hp).toBeCloseTo(hitBy('herbalist', thorns.damage));
+  const { hp } = statsOf('herbalist', 1);
+  expect(herbalist.hp).toBeCloseTo(10 + hp * (healing / 4 + 0.01 + thorns.healing), 0);
+  expect(instance.monsters.size).toBe(1);
+});
+
 /** Equips this many parts of the Drowned Crown. */
 function crown(player: Player, count: number) {
   const parts = partsOf('crown', player.class).slice(0, count);
@@ -431,16 +587,18 @@ test.each(CLASSES)('a whole crown lets the item of the $name push monsters away'
   const { instance, monster, addPlayer, run, use } = arena();
   const player = addPlayer(id);
   crown(player, 3);
-  use(player);
+  use(player, player);
   run(10);
-  expect(monster).toMatchObject({ x: HOME.x, y: HOME.y });
+  expect(monster.x).toBeLessThanOrEqual(HOME.x);
+  Object.assign(monster, { x: HOME.x, y: HOME.y });
   expect(find(instance.effectsNear(player), 'wave')).toBeUndefined();
 
   run(toTicks(CLASS_ITEMS[id].duration + CLASS_ITEMS[id].cooldown));
   crown(player, 4);
   player.mana = 100;
   // The wave starts at the player, wherever the item is aimed.
-  use(player, { x: HOME.x + 3, y: HOME.y });
+  const isJumping = id === 'warrior' || id === 'shade';
+  use(player, isJumping ? player : { x: HOME.x + 3, y: HOME.y });
   expect(find(instance.effectsNear(player), 'wave')).toEqual({ t: 'wave', x: player.x, y: HOME.y });
   run(toTicks(WAVE.seconds));
   expect(monster.x).toBeCloseTo(HOME.x + WAVE.push);

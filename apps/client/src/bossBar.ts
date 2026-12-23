@@ -17,6 +17,9 @@ export function createBossBar() {
   return {
     root,
     receive(message: WorldMessage) {
+      if (message.t === 'entered') bar.root.classList.remove('warded');
+      // A grey bar says that shooting at it is no use.
+      if (message.t === 'rite') bar.root.classList.toggle('warded', !!message.rite?.isWarded);
       if (message.t !== 'snapshot') return;
       const boss = message.entities.find(
         (entity) =>

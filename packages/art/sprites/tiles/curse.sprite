@@ -1,0 +1,56 @@
+# Darkness that hurts whoever stands in it. Brighter than the light that warns of it.
+size 16 16
+
+frame base-0
+ssssssssssssssss
+ssssssssssssssss
+srrrrrssssssssss
+srrrrrssssssssss
+srrttrssssssssss
+srrttrssssssssss
+srrrrrssssssssss
+ssssssssssssssss
+ssssssssssssssss
+sssssssssrrrrrss
+sssssssssrrrrrss
+sssssssssrrttrss
+sssssssssrrttrss
+sssssssssrrrrrss
+ssssssssssssssss
+ssssssssssssssss
+
+frame base-1
+ssssssssssssssss
+ssssssssrrrrrsss
+ssssssssrrrrrsss
+ssssssssrrttrsss
+ssssssssrrttrsss
+ssssssssrrrrrsss
+ssssssssssssssss
+ssssssssssssssss
+ssssssssssssssss
+ssrrrrrsssssssss
+ssrrrrrsssssssss
+ssrrttrsssssssss
+ssrrttrsssssssss
+ssrrrrrsssssssss
+ssssssssssssssss
+ssssssssssssssss
+
+frame base-2
+ssssssssssssssss
+ssssssssssssssss
+ssssssssssssssss
+ssssssssssssssss
+ssssssssssssssss
+ssssrrrrrsssssss
+ssssrrrrrsssssss
+ssssrrttrsssssss
+ssssrrttrsssssss
+ssssrrrrrsssssss
+ssssssssssssssss
+ssssssssssrrrrrs
+ssssssssssrrrrrs
+ssssssssssrrttrs
+ssssssssssrrttrs
+ssssssssssrrrrrs

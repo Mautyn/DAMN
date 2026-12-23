@@ -57,12 +57,19 @@ export function walk(map: TileMap, from: Vector, direction: Vector, speed: numbe
   return { x, y };
 }
 
+/** How many times faster than elsewhere players walk on these tiles. */
+const PACES: Partial<Record<Tile, number>> = {
+  [Tile.road]: ROAD_PACE,
+  [Tile.brambles]: 0.65,
+  [Tile.web]: 0.6,
+};
+
 /** How many times faster than elsewhere a player walks from this point. */
 export const paceAt = (map: TileMap, { x, y }: Vector) =>
-  map.at(Math.floor(x), Math.floor(y)) === Tile.road ? ROAD_PACE : 1;
+  PACES[map.at(Math.floor(x), Math.floor(y))] ?? 1;
 
 /**
- * Moves a player by one tick, faster if it starts on a road. The faster step is made
+ * Moves a player by one tick, faster if it starts on a road and slower in a web. The faster step is made
  * of parts no longer than an ordinary one, because a single long one could jump over a wall. Monsters only ever `walk`.
  */
 export function stride(map: TileMap, from: Vector, direction: Vector, speed: number): Vector {

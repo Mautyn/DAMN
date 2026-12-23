@@ -5,6 +5,7 @@ import {
   isBlocked,
   middleOf,
   monsterDamage,
+  riteOf,
   TICKS_PER_SECOND,
   Tile,
   WELL_WARNING,
@@ -17,6 +18,7 @@ import {
 } from '@damn/shared';
 import { drown, hurt } from './combat.js';
 import { createMonster, leap, reset, type Charge, type Monster } from './monsters.js';
+import { RiteRun } from './rite.js';
 import type { Player } from './world.js';
 
 /** The room of a boss and what happens to it during the fight. See docs/GDD.md. */
@@ -93,8 +95,8 @@ interface Place {
   nextId: () => number;
   /** Called with a player whom the arena has killed, and the boss if it was not the water. */
   kill: (player: Player, killer: Monster | null) => void;
-  /** Makes the boss fire from this place instead of from where it stands. */
-  erupt: (at: Vector, attack: Attack) => void;
+  /** Makes the boss fire from this place in this direction. */
+  fire: (at: Vector, attack: Attack, angle: number) => void;
 }
 
 /**
@@ -120,6 +122,8 @@ export class BossFight {
   private phase = -1;
   /** Ticks since the phase started. */
   private age = 0;
+  /** What the phase begins with, until it is over. */
+  private rite: RiteRun | null = null;
 
   constructor(
     private readonly arena: Arena,
@@ -173,10 +177,19 @@ export class BossFight {
       this.countdown = (this.countdown ?? GATE_TICKS) - 1;
       if (this.countdown === 0) this.shut();
     }
-    if (boss.phase !== this.phase) this.startPhase();
-    this.moveWater();
-    this.moveWells();
-    this.age++;
+    if (boss.phase !== this.phase) this.enterPhase();
+    if (this.rite) {
+      // Before the door shuts everyone can still walk out.
+      if (inside.length === 0) return this.stop();
+      if (!this.rite.tick(inside)) {
+        this.rite = null;
+        this.startPhase();
+      }
+    } else {
+      this.moveWater();
+      this.moveWells();
+      this.age++;
+    }
     this.markCharge();
     if (this.charge?.warning === 0) this.trample(this.charge, inside);
     for (const player of inside) {
@@ -219,6 +232,8 @@ export class BossFight {
   private clear() {
     this.countdown = null;
     this.phase = -1;
+    this.rite?.clear();
+    this.rite = null;
     for (const helper of this.helpers) this.place.monsters.delete(helper);
     this.helpers = [];
     this.charge = null;
@@ -248,8 +263,33 @@ export class BossFight {
     body.y = Math.max(top + 1.7, Math.min(top + height - 1.3, body.y));
   }
 
+  /** A phase begins with its rite, if it has one, and everything else waits until that is over. */
+  private enterPhase() {
+    const { boss, place, changes } = this;
+    this.phase = boss.phase;
+    const rite = riteOf(boss.kind, boss.phase);
+    this.rite?.clear();
+    this.rite = null;
+    if (!rite) return this.startPhase();
+    // What is left from the phase before.
+    this.pour(Tile.flood, () => false);
+    this.awake = [];
+    this.rite = new RiteRun(rite, {
+      boss,
+      floor: [...this.floor, ...this.wells.map(({ x, y }) => ({ x, y, tile: Tile.shaft }))],
+      paint: (at, tile) => changes.set(at, tile),
+      fire: place.fire,
+      kill: place.kill,
+    });
+  }
+
+  /** What the clients have to know about the rite, or null when there is none. */
+  get riteState() {
+    const { id, phase } = this.boss;
+    return this.rite && { boss: id, phase, ...this.rite.state };
+  }
+
   private startPhase() {
-    this.phase = this.boss.phase;
     this.age = 0;
     const { species, home, level } = this.boss;
     const { haste, isInDungeon } = home;
@@ -311,7 +351,7 @@ export class BossFight {
     this.awake.forEach(({ x, y }, i) => {
       const at = { x: x + 0.5, y: y + 0.7 };
       if (wells.leaps && i === 0) leap(boss, at);
-      this.place.erupt(at, wells.eruption);
+      this.place.fire(at, wells.eruption, wells.eruption.turn ?? 0);
     });
   }
 
