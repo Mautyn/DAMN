@@ -311,7 +311,8 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
         // A body stands in the middle of the tile.
         const at = { x: x + 0.5, y: y + 0.7 };
         if (letter === 'S') found.entrance = at;
-        if (letter === 'B') found.home = { ...at, kind: lord, level, isBoss: true };
+        if (letter === 'B')
+          found.home = { ...at, kind: lord, level, isInDungeon: true, isBoss: true };
         if (letter === 'm') found.places.push(at);
       }),
     );
@@ -332,7 +333,7 @@ export function generateDungeon(location: DungeonLocation, seed: number): Dungeo
     }
     free.forEach((at, i) => {
       const kind = guarded.has(room) && i === 0 ? elite : pick(regular);
-      if (i === 0 || random() < CROWD) monsters.push({ ...at, kind, level });
+      if (i === 0 || random() < CROWD) monsters.push({ ...at, kind, level, isInDungeon: true });
     });
   }
   const secretBoss = secret && secretRoom && build(secretRoom, secret.boss).home;

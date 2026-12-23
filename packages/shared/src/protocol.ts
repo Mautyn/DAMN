@@ -19,7 +19,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 38;
+export const PROTOCOL_VERSION = 39;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -379,6 +379,8 @@ export type ServerMessage =
       speed: number;
       fireRate: number;
     }
+  /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
+  | { t: 'streak'; kills: number }
   /** Everyone in the instance, including the player. Sent whenever someone comes or goes. */
   | { t: 'players'; players: NamedPlayer[] }
   /**
@@ -454,6 +456,7 @@ const SERVER = {
   quests: 30,
   strikes: 18,
   coins: 31,
+  streak: 32,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -811,6 +814,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 4);
       view.setUint32(1, message.coins);
       break;
+    case 'streak':
+      view = frame(type, 2);
+      view.setUint16(1, Math.min(0xffff, message.kills));
+      break;
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
@@ -1004,6 +1011,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       };
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
+    case SERVER.streak:
+      return { t: 'streak', kills: view.getUint16(1) };
     case SERVER.drops:
       return {
         t: 'drops',

@@ -1,17 +1,23 @@
 import {
   DUNGEONS,
+  ELIXIR_LIMITS,
+  ELIXIR_STATS,
+  ITEM_KINDS,
+  itemFor,
+  MAX_TIER,
   MAX_POTIONS,
   newProgress,
   type ClassId,
   type DungeonLocation,
   type Group,
+  type Stats,
   type ZoneName,
 } from '@damn/shared';
 import { heal, playerStats } from '../../../apps/server/src/combat.js';
 import { isMiniboss, type Lair } from '../../../apps/server/src/lairs.js';
 import { createOutlands } from '../../../apps/server/src/outlands.js';
 import { nextWaypoint } from '../../../apps/server/src/route.js';
-import { Instance, World } from '../../../apps/server/src/world.js';
+import { Instance, World, type Player } from '../../../apps/server/src/world.js';
 import {
   battle,
   createPlayer,
@@ -40,10 +46,32 @@ const FIGHTS = 20;
 /** What someone who prepared for a hard fight carries of each kind of potion. */
 const POTIONS = MAX_POTIONS / 2;
 
-/** A character of this level with its usual items. */
-function prepare(classId: ClassId, level: number, potions = 0) {
+/** How well someone is equipped for the hardest dungeons, from the worst to the best. */
+export const GEAR = {
+  basic: { rarity: 'basic', elixirs: 0 },
+  rare: { rarity: 'rare', elixirs: 0.5 },
+  collector: { rarity: 'collector', elixirs: 1 },
+} as const;
+export type Gear = keyof typeof GEAR;
+
+/** The best items of the highest tier, and this part of all elixirs. */
+function equipBest(player: Player, gear: Exclude<Gear, 'basic'>) {
+  const { rarity, elixirs } = GEAR[gear];
+  equip(
+    player,
+    ITEM_KINDS.map((kind) => itemFor(player.class, kind, MAX_TIER, rarity)),
+  );
+  const drunk: Partial<Record<keyof Stats, number>> = {};
+  for (const stat of ELIXIR_STATS)
+    drunk[stat] = Math.round(ELIXIR_LIMITS[player.class][stat] * elixirs);
+  player.elixirs = drunk;
+}
+
+/** A character of this level, with its usual items unless told otherwise. */
+function prepare(classId: ClassId, level: number, potions = 0, gear: Gear = 'basic') {
   const player = createPlayer(classId, level);
-  equip(player, usualItems(classId, level));
+  if (gear === 'basic') equip(player, usualItems(classId, level));
+  else equipBest(player, gear);
   Object.assign(player.progress, { healthPotions: potions, manaPotions: potions });
   heal(player);
   return player;
@@ -107,6 +135,7 @@ export function againstBoss(
   classes: ClassId[],
   location: DungeonLocation,
   fights = FIGHTS,
+  gear?: Gear,
 ): Battle {
   const { level } = DUNGEONS[location];
   return repeat(level, 7 * location, fights, () => {
@@ -116,7 +145,7 @@ export function againstBoss(
     if (!boss) throw new Error('No boss');
     for (const monster of instance.monsters)
       if (monster !== boss) instance.monsters.delete(monster);
-    const team = classes.map((id) => prepare(id, level, POTIONS));
+    const team = classes.map((id) => prepare(id, level, POTIONS, gear));
     const hp = mean(team.map((player) => playerStats(player).hp));
     team.forEach((player, i) => enter(instance, player, { x: boss.x - 3 + 2 * i, y: boss.y + 5 }));
     const isWon = () => !instance.monsters.has(boss);

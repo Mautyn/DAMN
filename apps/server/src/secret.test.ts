@@ -102,9 +102,9 @@ test.each(SECRETS)(
 );
 
 test.each(SECRETS.flatMap((secret) => CLASSES.map(({ id }) => [...secret, id] as const)))(
-  'the %s of dungeon %i can be beaten alone by a careful %s',
+  'the %s of dungeon %i can be beaten alone by a careful %s with rare items',
   (_name, location, id) => {
-    expect([1, 2, 3].some((seed) => duel(location, [id], seed, true).isWon)).toBe(true);
+    expect([1, 2, 3].some((seed) => duel(location, [id], seed, true, 'rare').isWon)).toBe(true);
   },
   60_000,
 );

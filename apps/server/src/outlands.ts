@@ -50,7 +50,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.grave, Tile.grave, Tile.fence, Tile.tree],
     thicketShare: 0.14,
     thickets: 0.15,
-    roominess: 170,
+    roominess: 120,
   },
   Deepwood: {
     ground: Tile.deepwood,
@@ -59,7 +59,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.spruce],
     thicketShare: 0.45,
     thickets: 0.35,
-    roominess: 155,
+    roominess: 115,
   },
   Mire: {
     ground: Tile.mire,
@@ -68,7 +68,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.willow, Tile.reeds, Tile.reeds],
     thicketShare: 0.16,
     thickets: 0.25,
-    roominess: 140,
+    roominess: 105,
   },
   Cinderlands: {
     ground: Tile.cinderlands,
@@ -78,7 +78,7 @@ const LANDSCAPES: Record<ZoneName, Landscape> = {
     thicket: [Tile.chimney, Tile.cinders, Tile.cinders],
     thicketShare: 0.12,
     thickets: 0.2,
-    roominess: 125,
+    roominess: 100,
   },
   Blacklands: {
     ground: Tile.blacklands,
