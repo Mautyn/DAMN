@@ -38,6 +38,7 @@ export function enterArena(
   classes: ClassId[],
   seed = 1,
   isSecret = false,
+  rarity: 'basic' | 'rare' = 'basic',
 ) {
   vi.spyOn(Math, 'random').mockImplementation(createRandom(seed));
   const { level } = DUNGEONS[location];
@@ -51,11 +52,11 @@ export function enterArena(
   const players = joined.map(({ player }) => player);
   players.forEach((player, i) => {
     Object.assign(player, { x: boss.x - 3 + i + (seed % 5), y: boss.y + 5 });
-    // What the first monsters of this level drop, and nothing rare.
+    // What the first monsters of this level drop.
     const items = (['weapon', 'classItem', 'armour', 'ring'] as const).map((kind, n) => ({
       ...(NOTHING[n] ?? {}),
       id: `${i}-${n}`,
-      item: itemFor(player.class, kind, bestTier(level) - 1, 'basic'),
+      item: itemFor(player.class, kind, bestTier(level) - 1, rarity),
     }));
     carry(player, items);
     player.hp = 1e6;
@@ -131,8 +132,9 @@ export function duel(
   classes: ClassId[],
   seed: number,
   isSecret = false,
+  rarity: 'basic' | 'rare' = 'basic',
 ) {
-  const fight = enterArena(location, classes, seed, isSecret);
+  const fight = enterArena(location, classes, seed, isSecret, rarity);
   const { instance, boss, players } = fight;
   for (const player of players) player.hp = instance.snapshot(player).maxHp;
   let ticks = 0;

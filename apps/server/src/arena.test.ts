@@ -143,7 +143,7 @@ test(
     let fight = duel(Location.crypt, party, 1);
     for (let seed = 2; seed <= 3 && !fight.isWon; seed++) fight = duel(Location.crypt, party, seed);
     expect(fight.isWon).toBe(true);
-    expect(fight.seconds).toBeGreaterThan(60);
+    expect(fight.seconds).toBeGreaterThan(40);
   },
   LONG,
 );

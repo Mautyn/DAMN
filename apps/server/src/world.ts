@@ -85,6 +85,7 @@ import {
 import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
+import { noStreak, passStreak, tellStreak, type Streak } from './streak.js';
 import { Surroundings } from './surroundings.js';
 import { createMootHall } from './mootHall.js';
 import { countForQuests } from './quests.js';
@@ -147,6 +148,7 @@ export interface Player extends EntityState {
   /** Hits on monsters since the last one that healed, see `countHit`. */
   hits: number;
   item: ItemState;
+  streak: Streak;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
@@ -344,6 +346,7 @@ export class Instance {
       if (player.isDead) continue;
       if (player.potionPause > 0) player.potionPause--;
       if (player.combat > 0) player.combat--;
+      passStreak(player);
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       chargeTeleport(player);
@@ -486,6 +489,7 @@ export class Instance {
     if (isSafe(this.location) || player.isDead) heal(player);
     player.isDead = false;
     forgetTold(player);
+    player.streak.told = 0;
     this.players.add(player);
   }
 
@@ -623,9 +627,9 @@ export class Instance {
     };
   }
 
-  /** What has changed in the class items at work, for this player. */
+  /** What has changed in the class items at work and in the kill streak, for this player. */
   effectsNear(player: Player) {
-    return this.effects.tell(player, VIEW);
+    return [...this.effects.tell(player, VIEW), ...tellStreak(player)];
   }
 
   /** The IDs of the monsters that this player has hurt in the last tick, in any way. */
@@ -737,6 +741,7 @@ export class World {
       charge: 1,
       hits: 0,
       item: createItemState(),
+      streak: noStreak(),
       showsProjectiles: false,
       progress,
       otherCoins: 0,

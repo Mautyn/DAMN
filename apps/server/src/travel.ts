@@ -1,6 +1,7 @@
 import { Location, portalAt, TELEPORT_TICKS, stride, wellAt, type Vector } from '@damn/shared';
 import { speedOf } from './combat.js';
 import { endEffects } from './effects.js';
+import { endStreak } from './streak.js';
 import type { Instance, Player, Portal } from './world.js';
 
 /** A way to another place. */
@@ -45,4 +46,5 @@ export function clearActions(player: Player) {
   player.teleport = null;
   player.combat = 0;
   endEffects(player);
+  endStreak(player.streak);
 }

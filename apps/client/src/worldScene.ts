@@ -74,6 +74,7 @@ import { createTownDecorations } from './townDecorations.js';
 import { createTownNight } from './townNight.js';
 import { createVaultDecorations } from './vaultDecorations.js';
 import { createView, TILE } from './view.js';
+import { createStreak } from './streak.js';
 import { createXpGains } from './xpGains.js';
 
 /** The panel that covers the right side of the screen, in art pixels. See .side-panel. */
@@ -266,6 +267,7 @@ export function createWorldScene(
     effects.clear();
     levelUp.clear();
     xpGains.clear();
+    streak.clear();
     progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
@@ -334,6 +336,7 @@ export function createWorldScene(
   const debris = createDebris(marks, view);
   const levelUp = createLevelUp(frames, marks, celebration, view);
   const xpGains = createXpGains(celebration, view);
+  const streak = createStreak(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -560,6 +563,8 @@ export function createWorldScene(
           const picture = sprite && { texture: sprite.texture, mirrored: sprite.scale.x < 0 };
           return effects.feat(message, self, picture ?? null);
         }
+        case 'streak':
+          return streak.set(message.kills);
         case 'struck':
           return message.monsters.forEach(strike);
         case 'status':
@@ -685,6 +690,7 @@ export function createWorldScene(
       effects.update(seconds, (player) => drawn.get(player));
       levelUp.update(seconds, position);
       xpGains.update(seconds, position, levelUp.isOn());
+      streak.update(seconds, position);
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)
