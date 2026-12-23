@@ -538,7 +538,7 @@ Rules of every fight with a boss, all ⚑:
 
 #### Drowner King ⚑
 
-A king whom the vodyanoy drowned and keeps as his greatest treasure, risen on tentacles, with a gold crown, a beard of weeds, shells on his shoulders, an anchor and the trident of his master, 64 × 64 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
+A king whom the vodyanoy drowned and keeps as his greatest treasure, with a gold crown, a beard of weeds, an anchor and the tridents of his master, 48 × 48 pixels. A fight alone at level 15 with equipment of tier 4 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -552,7 +552,7 @@ Puddles on the floor warn 1.8 s before a flood. The water stays for 4 s and take
 
 #### Striga Mother ⚑
 
-The mother of all strigas, a pale undead with a wild red mane, a wreath of antlers, the purple wings and the feet of an owl, long claws, two hearts and two rows of teeth, 64 × 64 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
+The mother of all strigas, a pale undead with a wild red mane, purple wings and long claws, 48 × 48 pixels. She guards a nest full of eggs. A fight alone at level 39 with equipment of tier 11 takes about 2 to 3 minutes.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -566,7 +566,7 @@ The mother of all strigas, a pale undead with a wild red mane, a wreath of antle
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with three eyes, the stone ring of a well around its waist, with water and runes that light up, and a bucket on a chain, 64 × 64 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with the stone ring of a well around its waist and a bucket on a chain, 48 × 48 pixels. The hardest fight in the game: alone at level 50 with equipment of tier 14 it takes about 2 to 5 minutes. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -871,9 +871,8 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
 - The scenery tells the story of the curse: bones, graves, dead trees, broken roofs, moss.
-- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 64 × 64. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
+- Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
-- **Bosses of dungeons are the exception.** Like the well, they have rounded, shaded shapes, up to eight shades of a material and many parts, and they never stand still. Everything that threatens the player still uses colours they may not.
 - Dark outlines on characters and monsters. Light comes from the top left.
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
@@ -886,7 +885,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
-- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
+- Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.

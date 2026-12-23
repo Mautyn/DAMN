@@ -9,11 +9,11 @@ import { hash } from './hash.js';
 /** Seconds after which everything repeats. */
 const LOOP = 4;
 const TURN = 2 * Math.PI;
-/** The Bies, the well and the heroes are twice as big as in the game. */
-const BIES_SCALE = 2;
-const BIES_BOTTOM = 220;
+/** The Bies is this many times bigger than in the game, and the well and the heroes twice. */
+const BIES_SCALE = 3;
+const BIES_BOTTOM = 234;
 /** The rows of its picture with the head, below which gold is not an eye. */
-const BIES_HEAD = 20;
+const BIES_HEAD = 24;
 /** The part of the loop when its eyes are closed. */
 const BLINK = { from: 0.45, to: 0.525 };
 const TWINKLES = 16;
