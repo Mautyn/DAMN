@@ -1,5 +1,6 @@
 import { CLASSES, type ClassId } from './character.js';
 import type { Losses } from './death.js';
+import { ELIXIR_STATS, type Elixirs } from './elixir.js';
 import { ALL_POSITIONS, POSITIONS } from './item.js';
 import type { Location } from './location.js';
 import type { MonsterKind } from './monster.js';
@@ -16,7 +17,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 31;
+export const PROTOCOL_VERSION = 32;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -87,6 +88,11 @@ export type ClientMessage =
   | { t: 'moveItem'; from: number; to: number }
   /** Put the item from this position on the ground. */
   | { t: 'dropItem'; position: number }
+  /**
+   * Drink the elixir from this position of the backpack. Answered with `inventory` too, and with
+   * `elixirs` when it worked.
+   */
+  | { t: 'drinkElixir'; position: number }
   /** Invite this player to the party. Works only in town. */
   | { t: 'invite'; player: number }
   /** Join the party of the player who sent an invitation, or turn it down. */
@@ -155,7 +161,7 @@ export interface EntityState {
 /** An item on the ground that only this player sees. */
 export interface DropState extends Vector {
   id: number;
-  /** The ID in `ITEMS`, or that of a potion. */
+  /** The ID in `ITEMS`, or that of an elixir or a potion. */
   item: string;
 }
 
@@ -254,10 +260,12 @@ export type ServerMessage =
    */
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
   /**
-   * Everything the player carries and everything in the chest of its account, as IDs in `ITEMS`.
-   * Sent on entering and after every change.
+   * Everything the player carries and everything in the chest of its account, as IDs in `ITEMS`
+   * or of elixirs. Sent on entering and after every change.
    */
   | { t: 'inventory'; items: { position: number; item: string }[] }
+  /** How many elixirs the player has drunk. Sent like `inventory`. */
+  | { t: 'elixirs'; elixirs: Elixirs }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
   /** All open portals near the player. Sent only when that changes. */
@@ -311,6 +319,7 @@ const CLIENT = {
   declineInvitation: 15,
   leaveParty: 16,
   drink: 17,
+  drinkElixir: 18,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -330,6 +339,7 @@ const CLIENT_PAYLOAD = {
   declineInvitation: 4,
   leaveParty: 0,
   drink: 1,
+  drinkElixir: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -348,6 +358,7 @@ const SERVER = {
   tiles: 14,
   wave: 15,
   died: 16,
+  elixirs: 17,
 } as const;
 
 function frame(type: number, payloadBytes = 0) {
@@ -497,7 +508,7 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setUint8(1, message.from);
     view.setUint8(2, message.to);
   }
-  if (message.t === 'dropItem') view.setUint8(1, message.position);
+  if (message.t === 'dropItem' || message.t === 'drinkElixir') view.setUint8(1, message.position);
   return new Uint8Array(view.buffer);
 }
 
@@ -538,6 +549,8 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   }
   if (type === CLIENT.dropItem && data.length === 2 && view.getUint8(1) < POSITIONS)
     return { t: 'dropItem', position: view.getUint8(1) };
+  if (type === CLIENT.drinkElixir && data.length === 2 && view.getUint8(1) < POSITIONS)
+    return { t: 'drinkElixir', position: view.getUint8(1) };
   if (type === CLIENT.invite && data.length === 5)
     return { t: 'invite', player: view.getUint32(1) };
   if (type === CLIENT.acceptInvitation && data.length === 5)
@@ -650,6 +663,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       break;
     case 'inventory':
       view = packItems(type, message.items, 1, (to, at, { position }) => to.setUint8(at, position));
+      break;
+    case 'elixirs':
+      view = frame(type, ELIXIR_STATS.length);
+      ELIXIR_STATS.forEach((stat, i) => view.setUint8(1 + i, message.elixirs[stat] ?? 0));
       break;
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
@@ -810,6 +827,11 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       return {
         t: 'inventory',
         items: unpackItems(view, 1, (at) => ({ position: view.getUint8(at) })),
+      };
+    case SERVER.elixirs:
+      return {
+        t: 'elixirs',
+        elixirs: Object.fromEntries(ELIXIR_STATS.map((stat, i) => [stat, view.getUint8(1 + i)])),
       };
     case SERVER.drops:
       return {

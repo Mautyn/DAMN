@@ -40,6 +40,8 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
   let level = Infinity;
   /** How many items the player carries. Unknown until the first list. */
   let items = Infinity;
+  /** How many elixirs the player has drunk. Unknown until the first list. */
+  let elixirs = Infinity;
   /** How many potions of each kind the player carries. Unknown until the first snapshot. */
   let potions: [number, number] | null = null;
 
@@ -79,6 +81,12 @@ export function createWorldSounds(audio: Pick<Audio, 'play' | 'setMusic'>) {
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
           return;
+        case 'elixirs': {
+          const drunk = Object.values(message.elixirs).reduce((sum, count) => sum + count, 0);
+          if (drunk > elixirs) audio.play('drink');
+          elixirs = drunk;
+          return;
+        }
         case 'chests': {
           // Those that were open before the player came are not news.
           const isNew = ({ x, y }: Vector) => !chests.some((old) => old.x === x && old.y === y);

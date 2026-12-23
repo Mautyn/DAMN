@@ -53,6 +53,7 @@ try {
     {
       move: (from, to) => connection.moveItem(from, to),
       drop: (position) => connection.dropItem(position),
+      drink: (position) => connection.drinkElixir(position),
     },
     () => nameOf(settings.get().keys.item),
   );

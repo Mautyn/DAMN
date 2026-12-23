@@ -149,6 +149,7 @@ export function travel(
         for (const { item } of player.drops)
           items = items.map((worn, i) =>
             item.kind !== 'potion' &&
+            item.kind !== 'elixir' &&
             fits(item, i, classId) &&
             (!worn || powerOf(item) > powerOf(worn))
               ? item
