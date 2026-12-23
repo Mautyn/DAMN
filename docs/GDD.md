@@ -882,6 +882,8 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
   - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
+  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
+  - The player's character blinks red for 0.3 s whenever it loses HP ⚑. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.

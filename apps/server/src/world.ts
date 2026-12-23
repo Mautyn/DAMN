@@ -207,6 +207,8 @@ export class Instance {
   private ticks = 0;
   /** Shots of the last tick. */
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
+  /** The monsters that each player has hurt in the last tick. */
+  private struck = new Map<Player, Set<Monster>>();
   /** The monsters by place, until they move or a new one appears. */
   private monsterGrid: Grid<Monster> | null = null;
   private respawns: { tick: number; monster: Monster }[] = [];
@@ -276,6 +278,7 @@ export class Instance {
   tick() {
     this.ticks++;
     this.fired = [];
+    this.struck.clear();
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
       const { home, group } = monster;
@@ -412,6 +415,9 @@ export class Instance {
     if (attacker.kind === Kind.player) {
       attacker.combat = COMBAT_TICKS;
       countHit(attacker);
+      const struck = this.struck.get(attacker);
+      if (struck) struck.add(target);
+      else this.struck.set(attacker, new Set([target]));
     }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
     if (isDead) this.kill(target);
@@ -558,6 +564,11 @@ export class Instance {
   /** What has changed in the class items at work, for this player. */
   effectsNear(player: Player) {
     return this.effects.tell(player, VIEW);
+  }
+
+  /** The IDs of the monsters that this player has hurt in the last tick, in any way. */
+  struckBy(player: Player): number[] {
+    return Array.from(this.struck.get(player) ?? [], ({ id }) => id);
   }
 
   /** The shots of the last tick a player should be told about. */
