@@ -1,5 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { ALL_POSITIONS, itemFor, POSITIONS, STORAGE_SLOTS, type ItemKind } from '@damn/shared';
+import {
+  ALL_POSITIONS,
+  ELIXIR_LIMITS,
+  ELIXIRS,
+  itemFor,
+  POSITIONS,
+  STORAGE_SLOTS,
+  type Carriable,
+  type ItemKind,
+} from '@damn/shared';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { migrate } from './db/migrate.js';
 import { openPglite } from './db/open.js';
@@ -18,11 +27,11 @@ beforeAll(async () => {
   `);
   owner = { accountId: 1, character: 1 };
 });
-beforeEach(() => db.query('DELETE FROM items; DELETE FROM item_log'));
+beforeEach(() => db.query('DELETE FROM items; DELETE FROM item_log; DELETE FROM elixirs'));
 afterAll(() => db.close());
 
 const basic = (kind: ItemKind, tier = 1) => itemFor('mage', kind, tier, 'basic');
-const add = (item = basic('ring')) => store.add(owner, randomUUID(), item);
+const add = (item: Carriable = basic('ring')) => store.add(owner, randomUUID(), item);
 const move = (from: number, to: number) => store.move(owner, 'mage', from, to);
 /** What is where, for example `{ 4: 'ring-1' }`. */
 const layout = (carried: Carried) =>
@@ -161,4 +170,45 @@ test('a full chest does not count against the backpack', async () => {
   }
   expect(layout(await add())[4]).toBe('ring-1');
   expect(await count('items')).toBe(STORAGE_SLOTS + 1);
+});
+
+test('an elixir becomes a permanent point and is gone', async () => {
+  await add(ELIXIRS.attack);
+  await add(ELIXIRS.speed);
+  const { carried, elixirs } = await store.drink(owner, 'mage', 4);
+  expect(layout(carried)).toEqual({ 5: 'elixir-speed' });
+  expect(elixirs).toEqual({ attack: 1 });
+  expect(await store.loadElixirs(owner)).toEqual({ attack: 1 });
+  // Another character of the account has drunk nothing.
+  expect(await store.loadElixirs({ accountId: 1, character: 2 })).toEqual({});
+});
+
+test('one elixir drunk by many requests at once counts once', async () => {
+  await add(ELIXIRS.mana);
+  await Promise.all(Array.from({ length: 10 }, () => store.drink(owner, 'mage', 4)));
+  expect(await store.loadElixirs(owner)).toEqual({ mana: 1 });
+});
+
+test('nobody drinks more than the limit of the class, and the elixir stays', async () => {
+  const limit = ELIXIR_LIMITS.mage.defence;
+  for (let i = 0; i < limit; i++) {
+    await add(ELIXIRS.defence);
+    await store.drink(owner, 'mage', 4);
+  }
+  await add(ELIXIRS.defence);
+  const { carried, elixirs } = await store.drink(owner, 'mage', 4);
+  expect(elixirs).toEqual({ defence: limit });
+  expect(layout(carried)).toEqual({ 4: 'elixir-defence' });
+});
+
+test('only an elixir that the character carries can be drunk, and none can be equipped', async () => {
+  await add(ELIXIRS.hp);
+  await add();
+  for (let position = 0; position < 4; position++)
+    expect(layout(await move(4, position))).toEqual({ 4: 'elixir-hp', 5: 'ring-1' });
+  await store.drink(owner, 'mage', 5);
+  await store.drink(owner, 'mage', 6);
+  expect(layout(await move(4, POSITIONS))).toEqual({ 5: 'ring-1', [POSITIONS]: 'elixir-hp' });
+  await store.drink(owner, 'mage', POSITIONS);
+  expect(await store.loadElixirs(owner)).toEqual({});
 });

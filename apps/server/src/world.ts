@@ -1,6 +1,7 @@
 import {
   DUNGEON_CAPACITY,
   dungeonOpenedBy,
+  DUNGEONS,
   Flight,
   hitRadius,
   isDungeon,
@@ -14,11 +15,13 @@ import {
   volley,
   walk,
   weaponOf,
+  zoneAt,
+  type Carriable,
   type ClassId,
   type Death,
+  type Elixirs,
   type EntityState,
   type Equipment,
-  type Item,
   type Potion,
   type PortalState,
   type Progress,
@@ -54,7 +57,15 @@ import {
 import { Grid } from './grid.js';
 import { carry, NOTHING, type Carried } from './items.js';
 import { isMiniboss, Lairs, type Cleared } from './lairs.js';
-import { addDrop, CHEST_ROLLS, expireDrops, rollLoot, rollPotion, type Drop } from './loot.js';
+import {
+  addDrop,
+  CHEST_ROLLS,
+  expireDrops,
+  rollElixir,
+  rollLoot,
+  rollPotion,
+  type Drop,
+} from './loot.js';
 import {
   act,
   createMonster,
@@ -118,6 +129,8 @@ export interface Player extends EntityState {
   items: Carried;
   /** The equipped part of `items`. */
   equipment: Equipment;
+  /** How many it has drunk, a copy of what is in the database. Replaced on every change. */
+  elixirs: Elixirs;
   /** What lies on the ground here for this player alone. */
   drops: readonly Drop[];
   /** Shots still to be fired, oldest first, each after the step it was sent after. */
@@ -439,13 +452,16 @@ export class Instance {
     const { rank, set } = monster.species;
     const { lair } = monster.home;
     const chest = lair && isMiniboss(monster.home) ? lair.chest : null;
+    const zone = this.zoneOf(monster);
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
       const { class: classId, progress } = player;
-      const items = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
+      const items: Carriable[] = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
+      const elixir = rollElixir(rank, zone);
+      if (elixir) items.push(elixir);
       const potion = rollPotion(rank);
       if (chest) {
         // The loot of a miniboss lies side by side in front of its chest.
@@ -474,6 +490,13 @@ export class Instance {
     const dungeon = dungeonOpenedBy(monster.kind);
     if (dungeon !== null && Math.random() < OPENING_CHANCE)
       this.open(dungeon, monster, this.ticks + PORTAL_TICKS);
+  }
+
+  /** The zone where a monster lives, or the one its dungeon belongs to. */
+  private zoneOf({ home }: Monster) {
+    return isDungeon(this.location)
+      ? DUNGEONS[this.location].zone
+      : zoneAt(Math.hypot(home.x - this.start.x, home.y - this.start.y)).name;
   }
 
   private awaitRespawn(monster: Monster) {
@@ -505,7 +528,7 @@ export class Instance {
   }
 
   /** Puts an item on the ground for one player. `itemId` is that of an item it had before. */
-  drop(owner: Player, at: Vector, item: Item | Potion, itemId?: string) {
+  drop(owner: Player, at: Vector, item: Carriable | Potion, itemId?: string) {
     addDrop(owner, at, item, this.nextId(), this.ticks, itemId);
   }
 
@@ -624,7 +647,7 @@ export class World {
   }
 
   /** Puts a new player in the starting location. */
-  join(progress: Progress, classId: ClassId, items: Carried = NOTHING) {
+  join(progress: Progress, classId: ClassId, items: Carried = NOTHING, elixirs: Elixirs = {}) {
     const instance = this.copyOf(this.start);
     const player: Player = {
       id: this.nextId(),
@@ -642,6 +665,7 @@ export class World {
       weapon: weaponOf(classId, {}),
       items: NOTHING,
       equipment: {},
+      elixirs,
       drops: [],
       shots: [],
       charge: 1,
