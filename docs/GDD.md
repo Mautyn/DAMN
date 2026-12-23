@@ -685,9 +685,11 @@ Dying, or leaving a level whose boss is still alive, costs a random half of the 
 | the Swarm | no place for a monster is empty, and an elite waits in every branch |
 | the Last Breath | a monster that dies bursts into a ring of 8 projectiles, except for bosses |
 
-The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work and the reward.
+Every curse, whichever it is, also takes away 12% of the healing from class items and equipment, so with five of them 40% is left. Potions are weakened only by Thirst.
 
-In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest.
+The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work, what is left of healing and the reward.
+
+In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest, but hardly ever past the eighth.
 
 #### Secret bosses ⚑
 

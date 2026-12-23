@@ -1,5 +1,6 @@
 import {
   CLASS_ITEMS,
+  healingUnder,
   makesWave,
   specialOf,
   strengthen,
@@ -358,7 +359,7 @@ export class Effects {
   private heal(user: Player, player: Player, share: number) {
     const { hp } = playerStats(player);
     if (player.isDead || player.hp >= hp) return;
-    player.hp = Math.min(hp, player.hp + hp * share);
+    player.hp = Math.min(hp, player.hp + hp * share * healingUnder(player.curses));
     // Healing someone in a fight is taking part in it.
     for (const { attackers } of this.monstersNear(player, FIGHT_REACH))
       if (attackers.has(player)) attackers.add(user);
