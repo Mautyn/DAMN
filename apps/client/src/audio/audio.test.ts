@@ -212,6 +212,17 @@ describe('world sounds', () => {
     expect(snapshot(player)).toEqual([]);
   });
 
+  it('hears the sack of a running treasurer, and his escape instead of a death', () => {
+    const { snapshot } = start();
+    const treasurer = { ...monster, kind: Kind.treasurer };
+    snapshot(player, treasurer);
+    expect(snapshot(player, treasurer)).toEqual([]);
+    expect(snapshot(player, { ...treasurer, x: 6 })).toEqual(['jingle']);
+    expect(snapshot(player, { ...treasurer, x: 6, health: 0 })).toEqual(['escape']);
+    expect(snapshot(player, { ...treasurer, x: 6, health: 0 })).toEqual([]);
+    expect(snapshot(player)).toEqual([]);
+  });
+
   it('hears the nearest first and nothing far away', () => {
     const { snapshot } = start();
     const far = { ...monster, id: 4, x: HEARING + 1 };

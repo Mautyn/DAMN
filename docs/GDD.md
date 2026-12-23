@@ -361,6 +361,17 @@ In the open part of the Blacklands, the farthest zone, there are no groups, no v
 - The elite of the zone, Koshchei, lives among them.
 - The bies, the mora and the likho still visit the Cinderlands, and guard the shrines.
 
+### The runaway treasurer ⚑
+
+A stooped old man in a red hood, with a sack of gold bigger than he is. He never fights. Players chase him, and he loses his loot on the way.
+
+- **He comes** to every player after 4 to 7 minutes in the Outlands, counted together from all visits. He appears out of sight and sneaks up. Everyone within 30 tiles shares him, so a party does not meet more of them. He never comes to anyone within 18 tiles of the starting point.
+- **He runs** as soon as a player is 7 tiles away or hits him: for 2.5 s at 110% of the speed of the slowest class, and then for 2 s at 35%, out of breath. So every class catches up with him. He runs around what stands in the way, and rather along the zones than into the next one. With nobody within 10 tiles he stands and waits.
+- **His sack** loses a piece with every 20% of his HP. A piece is an item like those of a regular monster or a potion, half of the time each, and 3 groats. Whoever kills him gets all four pieces, also with a single hit, and what is left at the bottom: an item of the best tier, a potion, 40 groats, 10% for a rare item and 10% for an elixir where elixirs drop. Groats grow by 10% of these numbers per level. Everyone who hurt him has their own loot.
+- **He gets away** 30 s after the first fright, into a hole in the ground, and leaves only the words “Tax free”.
+- He has the level of the place where he appears, about 3 times the designed HP of a regular monster, the XP that goes with it and 3 times its points. In a simulation of the chase alone, with nobody else around, every class usually catches him in 7 to 21 s with the usual items of its level.
+- His sack jingles as he runs, so he can be heard before he is seen.
+
 ### Projectiles ⚑
 
 A projectile has a look and a motion, and any weapon, monster or boss can combine them freely. Speeds are averages, so a motion never changes how long a flight takes.
@@ -730,6 +741,7 @@ Chances apply to each player separately.
 | Leader of a group | 35% | 1.5% |
 | Mighty monster | 25% | 0.5% |
 | Minion | 4% | – |
+| Treasurer | 4 pieces, half of them items, and one of the best tier | 10%, of the best tier |
 | Boss | 100%, always of the best tier | 20%, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
@@ -936,7 +948,7 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 Points belong to a character. The board is shared by everyone and shows the character’s name, class, level and points, and the player’s own position. It lists the best 20 ⚑ and is at most a minute behind. It opens at the board in town, and anywhere with its button or the B key ⚑.
 
-- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, mighty monster × 2, elite × 5, miniboss × 10 ⚑, boss × 50.
+- Regular monster: `level^1.5` points, by the level of the monster. Leader of a group × 3, its minion × 0.4, mighty monster × 2, treasurer × 3, elite × 5, miniboss × 10 ⚑, boss × 50.
 - Everyone who hurt the monster gets its full points. A far too weak monster gives fewer, like XP (section 3).
 - The bonus for **equipped** gear adds up across all four slots:
 

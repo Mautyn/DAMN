@@ -17,7 +17,7 @@ test.each(Object.entries(MONSTERS))('the data of monster %s makes sense', (_kind
   expect(speed).toBeLessThan(slowestPlayer);
   expect(giveUp).toBeGreaterThan(detection);
   expect(leash).toBeGreaterThan(detection);
-  expect(pattern).not.toHaveLength(0);
+  expect(pattern.length > 0).toBe(species.rank !== 'runaway');
   // Each phase starts later than the one before.
   const starts = phases.map(({ below }) => below);
   expect(starts).toEqual([...new Set(starts)].toSorted((a, b) => b - a));

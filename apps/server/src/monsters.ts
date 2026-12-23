@@ -54,7 +54,7 @@ const TOLERANCE = 1;
 const BACKING_SPEED = 0.4;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
-const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
+export const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** A place where a monster appears. */
 export interface Spawn extends Vector {
@@ -89,7 +89,8 @@ export interface Monster extends EntityState {
   home: Spawn;
   /** The living members of its group, itself included. Those living alone share nothing. */
   group: Set<Monster>;
-  state: 'idle' | 'chase' | 'fight' | 'return';
+  /** Only a runaway flees, and it does nothing else but idle before that. */
+  state: 'idle' | 'chase' | 'fight' | 'return' | 'flee';
   /** The player it chases or fights. */
   target: EntityState | null;
   /** Where an idle monster is walking to. */
@@ -174,6 +175,7 @@ function pursue(monster: Monster, target: EntityState) {
 export function provoke(monster: Monster, attacker: EntityState, hidden = false) {
   monster.attackers.add(attacker);
   monster.sore = ticks(HEALING_DELAY);
+  if (monster.species.rank === 'runaway') monster.state = 'flee';
   if (hidden) return;
   const { state, home, species } = monster;
   const isNearHome = distance(monster, home) <= species.leash * TURNING_BACK;
@@ -241,6 +243,16 @@ export function recover(monster: Monster) {
   if (monster.hp === maxHp) monster.attackers.clear();
 }
 
+/** Moves a monster that something pushes or holds. Returns whether anything does. */
+export function slide(monster: Monster, map: TileMap) {
+  if (monster.pushed.ticks === 0) return false;
+  monster.pushed.ticks--;
+  Object.assign(monster, walk(map, monster, monster.pushed, WAVE.push / WAVE.seconds));
+  // The way it knew started somewhere else.
+  monster.route = { waypoint: null, ticks: 0 };
+  return true;
+}
+
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
 export function act(
   monster: Monster,
@@ -252,13 +264,7 @@ export function act(
   if (monster.wait > 0) monster.wait--;
   if (monster.charge) return runCharge(monster, monster.charge, map);
 
-  if (monster.pushed.ticks > 0) {
-    monster.pushed.ticks--;
-    Object.assign(monster, walk(map, monster, monster.pushed, WAVE.push / WAVE.seconds));
-    // The way it knew started somewhere else.
-    monster.route = { waypoint: null, ticks: 0 };
-    return null;
-  }
+  if (slide(monster, map)) return null;
 
   if (monster.state === 'return') {
     goHome(monster, map);
@@ -414,7 +420,7 @@ const hasEscaped = (monster: Monster, target: EntityState, players: ReadonlySet<
   !players.has(target) || distance(monster, target) > monster.species.giveUp;
 
 /** The closest player within this range, and with a map only one that no wall hides. */
-function nearest(
+export function nearest(
   monster: Monster,
   players: ReadonlySet<EntityState>,
   range: number,
@@ -432,7 +438,7 @@ function nearest(
 }
 
 /** Walks straight towards a point for one tick, but not past it. */
-function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
+export function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
   const pace = speed * monster.pace;
   const length = pace / TICKS_PER_SECOND;
   if (length === 0) return;
@@ -441,7 +447,7 @@ function step(monster: Monster, map: TileMap, to: Vector, speed: number) {
 }
 
 /** Walks towards a point around the walls. Returns false when there is no way. */
-function follow(monster: Monster, map: TileMap, to: Vector) {
+export function follow(monster: Monster, map: TileMap, to: Vector) {
   const { route, species } = monster;
   const arrived = route.waypoint && distance(monster, route.waypoint) < 0.01;
   if (route.ticks <= 0 || arrived) {

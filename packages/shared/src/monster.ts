@@ -26,10 +26,11 @@ export const CHARGE_WIDTH = 1.4;
 
 /**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
- * a group, a miniboss lives in a lair, and a mighty monster walks alone in the hardest zone.
+ * a group, a miniboss lives in a lair, and a mighty monster walks alone in the hardest zone. A
+ * runaway never fights, see `treasurer.ts` of the server.
  */
 export type MonsterRank =
-  'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty';
+  'regular' | 'elite' | 'miniboss' | 'boss' | 'leader' | 'minion' | 'mighty' | 'runaway';
 
 /** How hard a boss or a miniboss is among all of them. Decides which elixirs it drops. */
 export type Difficulty = 'easy' | 'hard' | 'deadly';
@@ -102,7 +103,7 @@ export interface Species {
   leash: number;
   /** How far from the player it likes to fight. */
   distance: number;
-  /** Attacks in the order they come, over and over. */
+  /** Attacks in the order they come, over and over. Only a runaway has none. */
   pattern: Attack[];
   /** What comes instead of `pattern` later in the fight, the one with the least HP last. */
   phases?: Phase[];
@@ -309,6 +310,18 @@ export const MONSTER_NAMES: ReadonlyMap<Kind, MonsterName> = new Map(
 );
 
 export const MONSTERS: Record<MonsterKind, Species> = {
+  // Everywhere in the Outlands
+  /** Sneaks up to a player and then runs away with his sack. This is the speed of sneaking. */
+  [Kind.treasurer]: {
+    ...DEFAULTS,
+    rank: 'runaway',
+    hp: 200,
+    speed: 5,
+    detection: 7,
+    distance: 0,
+    pattern: [],
+  },
+
   // Meadows
   [Kind.drowner]: {
     ...DEFAULTS,

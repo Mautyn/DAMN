@@ -48,6 +48,7 @@ import {
   shotsPerTick,
   speedOf,
 } from './combat.js';
+import { grantCoins } from './coins.js';
 import { generateDungeon, type DungeonPlan, type SecretRoom } from './dungeon.js';
 import {
   ambush,
@@ -68,6 +69,9 @@ import {
   rollElixir,
   rollLoot,
   rollPotion,
+  rollSpill,
+  SACK,
+  groatsAt,
   SECRET_ROLLS,
   type Drop,
 } from './loot.js';
@@ -88,6 +92,7 @@ import { createMootHall } from './mootHall.js';
 import { countForQuests } from './quests.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions, type Passage } from './travel.js';
+import { randomPause, Treasurers } from './treasurer.js';
 import { createVault } from './vault.js';
 
 /** How many players fit in one copy of a location. The next ones go to another copy. */
@@ -159,6 +164,8 @@ export interface Player extends EntityState {
   combat: number;
   /** Ticks until the teleport to town, or null when it is not charging. */
   teleport: number | null;
+  /** Ticks in the Outlands until a treasurer comes to this player. */
+  untilTreasurer: number;
   /** Where a player in a dungeon came from and goes back to. */
   origin: Origin | null;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
@@ -222,6 +229,8 @@ export class Instance {
   private respawns: { tick: number; monster: Monster }[] = [];
   private readonly effects: Effects;
   private readonly lairs: Lairs;
+  /** Only in the Outlands. */
+  private readonly treasurers: Treasurers | null = null;
   /** The tiles that differ from the map the players got. */
   readonly changes: Changes;
   /** One for every boss that players can get to. */
@@ -246,6 +255,16 @@ export class Instance {
       monstersNear: (spot, reach) => this.monstersByPlace().between(spot, spot, reach),
       hit: (monster, attacker, damage) => this.hit(monster, attacker, damage),
     });
+    if (location === Location.outlands)
+      this.treasurers = new Treasurers(map, start, {
+        players: this.players,
+        appear: (home) => {
+          const monster = createMonster(this.nextId(), home);
+          this.appear(monster);
+          return monster;
+        },
+        vanish: (monster) => this.monsters.delete(monster),
+      });
     const groups = new Map<number, Set<Monster>>();
     for (const home of homes) {
       if (home.lair && this.lairs.cleared.has(home.lair)) continue;
@@ -360,6 +379,7 @@ export class Instance {
       this.effects.act(player);
     }
     this.effects.tick();
+    this.treasurers?.tick();
     const surroundings = new Surroundings(this.players, AWAKE_REACH);
     const isAnyoneHidden = [...this.players].some(isHidden);
     for (const monster of this.monsters) {
@@ -375,6 +395,10 @@ export class Instance {
         (seen, fight) => fight.targets(monster, seen),
         visible ?? NOBODY,
       );
+      if (monster.species.rank === 'runaway') {
+        this.treasurers?.act(monster, targets);
+        continue;
+      }
       const attack = act(monster, this.map, targets);
       if (monster.target?.kind === Kind.player) (monster.target as Player).combat = COMBAT_TICKS;
       if (attack) this.fire(monster, attack.volley, attack.angle);
@@ -453,6 +477,8 @@ export class Instance {
 
   /** The damage is before the defence of the target. */
   private hit(target: Player | Monster, attacker: Player | Monster, damage: number) {
+    // Nobody can hurt a treasurer who is already halfway down his hole.
+    if (!isAlive(target)) return;
     if (this.fights.some((fight) => fight.isOutOfReach(target, attacker))) return;
     const isDead = hurt(target, damage);
     if (target.kind === Kind.player) {
@@ -467,7 +493,21 @@ export class Instance {
       else this.struck.set(attacker, new Set([target]));
     }
     provoke(target, attacker, attacker.kind === Kind.player && isHidden(attacker));
+    this.spill(target);
     if (isDead) this.kill(target);
+  }
+
+  /** Leaves behind what this hit knocked out of the sack of a treasurer, for everyone who hurt him. */
+  private spill(monster: Monster) {
+    const pieces = this.treasurers?.spilled(monster) ?? 0;
+    for (const player of this.players) {
+      if (!monster.attackers.has(player)) continue;
+      const { class: classId, progress } = player;
+      grantCoins(player, pieces * groatsAt(monster.level, SACK.piece));
+      for (let i = 0; i < pieces; i++)
+        for (const item of rollSpill(monster.level, { class: classId, luck: progress.luck }))
+          this.drop(player, monster, item);
+    }
   }
 
   /** Brings a player here, to this point or the starting one. A safe place heals. */
@@ -523,6 +563,7 @@ export class Instance {
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
       ).flat();
       if (difficulty) items.push(...rollBossElixirs(difficulty));
+      if (rank === 'runaway') grantCoins(player, groatsAt(monster.level, SACK.rest));
       const elixir = rollElixir(rank, zone);
       if (elixir) items.push(elixir);
       const potion = rollPotion(rank);
@@ -534,6 +575,8 @@ export class Instance {
     for (const fight of this.fights) fight.end(monster);
     if (monster.home.isBoss) this.open(Location.outlands, monster, Infinity);
     if (rank === 'elite') this.countElites();
+    // The next treasurer comes on his own.
+    if (rank === 'runaway') return;
     // What was killed in a dungeon stays dead.
     if (isDungeon(this.location)) return;
     if (lair) this.lairs.bury(monster.home, this.ticks);
@@ -736,6 +779,7 @@ export class World {
       death: null,
       combat: 0,
       teleport: null,
+      untilTreasurer: randomPause(),
       origin: null,
       mustSave: false,
     };

@@ -50,7 +50,14 @@ export const LOOT: Record<MonsterRank, Chances> = {
   leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4, elixir: 0.05 },
   mighty: { basic: 0.25, rare: 0.005, best: false, potion: 0.16, elixir: 0.02 },
   minion: { basic: 0.04, rare: 0, best: false, potion: 0.06, elixir: 0.003 },
+  /** What is left at the bottom of the sack. The rest is `rollSpill`. */
+  runaway: { basic: 1, rare: 0.1, best: true, potion: 1, elixir: 0.1 },
 };
+/** Of an item in each piece that falls out of the sack of a runaway. Otherwise it is a potion. */
+export const SPILLED_ITEM_CHANCE = 0.5;
+/** The groats in every piece that falls out of the sack, and in what is left of it on his death. */
+export const SACK = { piece: 3, rest: 40 };
+const SPILL = { basic: 1, rare: 0, best: false };
 /** The zones where elixirs drop, also in their dungeons, and the part of the chances that holds there. */
 export const ELIXIR_ZONES: Partial<Record<ZoneName, number>> = { Cinderlands: 0.5, Blacklands: 1 };
 /**
@@ -88,8 +95,8 @@ export function rollLoot(
   monster: { rank: MonsterRank; level: number; set?: SetId },
   player: { class: ClassId; luck: number },
   random: () => number = Math.random,
+  { basic, rare, best }: Pick<Chances, 'basic' | 'rare' | 'best'> = LOOT[monster.rank],
 ): Item[] {
-  const { basic, rare, best } = LOOT[monster.rank];
   const loot: Item[] = [];
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
   const others = CLASSES.filter(({ id }) => id !== player.class);
@@ -128,6 +135,21 @@ export function rollLoot(
 export function rollPotion(rank: MonsterRank, random: () => number = Math.random): Potion | null {
   if (random() >= LOOT[rank].potion) return null;
   return POTIONS[POTION_KINDS[Math.floor(random() * POTION_KINDS.length)] ?? 'health'];
+}
+
+/** How many groats something is worth that has this many on level 0. */
+export const groatsAt = (level: number, groats: number) => Math.round(groats * (1 + level / 10));
+
+/** Rolls what one player gets when something falls out of the sack of a runaway. Never nothing. */
+export function rollSpill(
+  level: number,
+  player: { class: ClassId; luck: number },
+  random: () => number = Math.random,
+): (Item | Potion)[] {
+  if (random() < SPILLED_ITEM_CHANCE)
+    return rollLoot({ rank: 'runaway', level }, player, random, SPILL);
+  const potion = rollPotion('runaway', random);
+  return potion ? [potion] : [];
 }
 
 /** Rolls the elixir one player gets for a monster. All are equally likely, and luck does not matter. */

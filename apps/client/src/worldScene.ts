@@ -50,6 +50,7 @@ import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
+import { createFarewells } from './farewells.js';
 import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
@@ -114,6 +115,8 @@ interface Actor {
   look: Vector & { sideways: number };
   /** The last shot, for the attack animation. */
   attack: { time: number; angle: number };
+  /** Whether it is getting away right now, which looks like its attack. */
+  escapes: boolean;
   /** The colour that covers it after a hit, and when that started. */
   flash: { cover: Sprite; time: number };
 }
@@ -243,6 +246,7 @@ export function createWorldScene(
     effects.clear();
     levelUp.clear();
     xpGains.clear();
+    farewells.clear();
     progress = null;
     life = { hp: 0, maxHp: 0 };
     boost = noBoost;
@@ -286,6 +290,7 @@ export function createWorldScene(
   const debris = createDebris(marks, view);
   const levelUp = createLevelUp(frames, marks, celebration, view);
   const xpGains = createXpGains(celebration, view);
+  const farewells = createFarewells(celebration, view);
 
   function createActor(kind: Kind): Actor {
     const root = standing.addChild(new Container());
@@ -301,6 +306,7 @@ export function createWorldScene(
       feet: hitRadius(kind) - HIT_RADIUS,
       look: { x: 0, y: 1, sideways: 1 },
       attack: { time: -Infinity, angle: 0 },
+      escapes: false,
       flash: { cover, time: -Infinity },
     };
     // The health of a boss is in the panel, see `createBossBar`.
@@ -330,7 +336,15 @@ export function createWorldScene(
   function animateMonster(actor: Actor, kind: MonsterKind, walking: boolean, time: number) {
     const list = frames(monsterFrames(kind, walking ? 'walk' : 'idle'));
     const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
-    return attackFrame(actor, monsterFrames(kind, 'attack'), time) ?? frame;
+    const attack = monsterFrames(kind, 'attack');
+    const last = actor.escapes ? frames(attack).at(-1) : null;
+    return attackFrame(actor, attack, time) ?? last ?? frame;
+  }
+
+  /** Turns a runaway, drawn running to the left, so that it carries its sack behind itself. */
+  function turnRunaway({ sprite }: Actor, direction: Vector) {
+    const { x } = view.toScreen(direction);
+    if (Math.abs(x) > 0.01) sprite.scale.x = -Math.sign(x);
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
@@ -376,6 +390,13 @@ export function createWorldScene(
     const { id, kind, x, y, health, class: classId = CLASSES[0].id } = entity;
     let actor = actors.get(id);
     if (!actor) actors.set(id, (actor = createActor(kind)));
+    if (health === 0 && !actor.escapes) {
+      actor.escapes = true;
+      actor.attack = { time, angle: 0 };
+      farewells.add({ x, y });
+    }
+    if (kind !== Kind.player && MONSTERS[kind].rank === 'runaway')
+      turnRunaway(actor, { x: dx, y: dy });
     actor.sprite.texture =
       kind === Kind.player
         ? animatePlayer(actor, classId, entity, { x: dx, y: dy }, time)
@@ -383,7 +404,7 @@ export function createWorldScene(
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
     drawFlash(actor, kind, time);
     if (actor.health) {
-      actor.health.bar.visible = health < 1;
+      actor.health.bar.visible = health > 0 && health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
     const { feet } = actor;
@@ -437,8 +458,8 @@ export function createWorldScene(
    * Whether a monster that is not there any more has died. Farther away it may only be out of
    * sight.
    */
-  function hasDied({ health, at }: Actor, player: Vector) {
-    return health && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
+  function hasDied({ health, escapes, at }: Actor, player: Vector) {
+    return health && !escapes && Math.hypot(at.x - player.x, at.y - player.y) < HEARING;
   }
 
   function fire({ shooter, shot, tick }: Extract<WorldMessage, { t: 'fired' }>) {
@@ -614,6 +635,7 @@ export function createWorldScene(
       effects.update(seconds, (player) => drawn.get(player));
       levelUp.update(seconds, position);
       xpGains.update(seconds, position, levelUp.isOn());
+      farewells.update(seconds);
       nicknames.draw(
         others
           .filter(({ kind }) => kind === Kind.player)

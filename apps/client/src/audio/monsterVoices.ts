@@ -168,6 +168,18 @@ const likho: Voice = {
 
 /** Every monster sounds like it looks: what it is made of, and what comes out of its mouth. */
 export const VOICES: Record<MonsterName, Voice> = {
+  /** An old man who yelps, and in the end his sack bursts. */
+  treasurer: {
+    hurt: [flesh(0.4), slide('pulse', 430, 620, 0.12, 0.7), ...clang(2300, 0.12, 0.3)],
+    death: [
+      slide('pulse', 560, 170, 0.45, 0.7, { tremble: 13 }),
+      ...after(
+        0.3,
+        thud(0.25),
+        ...series('triangle', [2600, 3300, 2900, 3700, 3100, 4100], 0.07, 0.7),
+      ),
+    ],
+  },
   // Meadows
   /** Gurgles with its lungs full of water. */
   drowner: {
