@@ -41,9 +41,10 @@ const DRAG_DISTANCE = 6;
 const EMPTY = ['No weapon', 'No class item', 'No armour', 'No ring'];
 
 /**
- * The equipped items and the backpack, with a description of the chosen item next to them, the
- * chest of the vault while it is open, and the bag the player stands by. Items can be dragged
- * between slots, onto the ground and out of the bag.
+ * The equipped items and the backpack, with a description of the item under the mouse next to
+ * them, the chest of the vault while it is open, and the bag the player stands by. A click chooses
+ * an item: its description stays and has buttons. Items can be dragged between slots, onto the
+ * ground and out of the bag.
  */
 export function createInventory(actions: Actions, itemKeyName: () => string) {
   let classId: ClassId = CLASSES[0].id;
@@ -52,6 +53,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   /** The bag on the ground. Its items have the positions from `ALL_POSITIONS` on. */
   let bag: Bag | null = null;
   let selected: number | null = null;
+  /** The slot under the mouse, also an empty one. A finger only chooses items. */
+  let hovered: number | null = null;
   /** The server answers one request at a time and ignores others until then. */
   let waiting = false;
   /** When the effect of the class item ends and when the item works again, in milliseconds. */
@@ -72,6 +75,16 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       if (drag?.picture) return;
       selected = selected === position || !itemAt(position) ? null : position;
       show();
+    });
+    slot.root.addEventListener('pointerenter', ({ pointerType }) => {
+      if (pointerType === 'touch') return;
+      hovered = position;
+      showDescription();
+    });
+    slot.root.addEventListener('pointerleave', () => {
+      if (hovered !== position) return;
+      hovered = null;
+      showDescription();
     });
     slot.root.addEventListener('pointerdown', ({ button, clientX: x, clientY: y }) => {
       if (button === 0 && itemAt(position)) drag = { from: position, x, y, picture: null };
@@ -148,9 +161,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     return button;
   }
 
-  function createDescription(position: number, item: Carriable) {
+  function createButtons(position: number, item: Carriable) {
     const worn = isEquipped(position);
-    const stored = isStored(position);
     const moveTo = (label: string, target: number, className = '') => {
       const button = createButton(
         label,
@@ -162,32 +174,43 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     };
     const equipButton = ({ kind }: Item) =>
       moveTo(worn ? 'Unequip' : 'Equip', worn ? freeSlot() : ITEM_KINDS.indexOf(kind), 'primary');
-    const buttons = isInBag(position)
-      ? [createTakeButton(position)]
-      : stored
-        ? [moveTo('Take', freeSlot(), 'primary')]
-        : [
-            item.kind === 'elixir' ? drinkButton(position, item) : equipButton(item),
-            // The chest takes the place of dropping, so that both fit side by side.
-            chest.hidden
-              ? createButton('Drop', () => request(() => actions.drop(position)))
-              : moveTo('Store', freeSlot(true)),
-          ];
-    if (item.kind === 'elixir')
-      return createItemWindow(describeElixir(item, classId, elixirs), buttons);
+    if (isInBag(position)) return [createTakeButton(position)];
+    if (isStored(position)) return [moveTo('Take', freeSlot(), 'primary')];
+    return [
+      item.kind === 'elixir' ? drinkButton(position, item) : equipButton(item),
+      // The chest takes the place of dropping, so that both fit side by side.
+      chest.hidden
+        ? createButton('Drop', () => request(() => actions.drop(position)))
+        : moveTo('Store', freeSlot(true)),
+    ];
+  }
+
+  function createDescription(position: number, item: Carriable) {
+    // On its way to the buttons the mouse would leave the slot, so they wait for a click.
+    if (position === selected)
+      return createItemWindow(describe(position, item), createButtons(position, item));
+    const root = createItemWindow(describe(position, item));
+    root.append(el('p', 'muted', 'Click for actions'));
+    return root;
+  }
+
+  function describe(position: number, item: Carriable) {
+    if (item.kind === 'elixir') return describeElixir(item, classId, elixirs);
     // It may be loot for another class, or left in the chest by another character.
     const usable = (item.class ?? classId) === classId;
-    const compared = { compare: !worn && usable, equipment: equipmentOf(items) };
+    const compared = { compare: !isEquipped(position) && usable, equipment: equipmentOf(items) };
     const described = describeItem(item, classId, compared);
     if (item.class && !usable)
       described.effects?.push(`Only the ${classOf(item.class).name} can equip it.`);
     if (position === CLASS_ITEM) described.effects?.push(`Press ${itemKeyName()} to use it.`);
-    return createItemWindow(described, buttons);
+    return described;
   }
 
   function endDrag() {
-    drag?.picture?.remove();
+    if (!drag) return;
+    drag.picture?.remove();
     drag = null;
+    showDescription();
     for (const { root } of [...slots, ...bagSlots]) root.classList.remove('target', 'dragged');
   }
 
@@ -220,7 +243,10 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     const item = itemAt(drag.from);
     if (!item) return endDrag();
     if (!drag.picture && Math.hypot(x - drag.x, y - drag.y) < DRAG_DISTANCE) return;
-    drag.picture ??= startDrag(drag.from, item);
+    if (!drag.picture) {
+      drag.picture = startDrag(drag.from, item);
+      showDescription();
+    }
     drag.picture.style.translate = `${x}px ${y}px`;
   });
   window.addEventListener('pointerup', (event) => {
@@ -248,11 +274,19 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       slots[position]?.select(position === selected);
     });
     bagSlots.forEach((slot, i) => slot.select(ALL_POSITIONS + i === selected));
-    const item = selected === null ? null : itemAt(selected);
-    description.replaceChildren(
-      ...(item && selected !== null ? [createDescription(selected, item)] : []),
-    );
+    showDescription();
     showReadiness();
+  }
+
+  /** Describes the item under the mouse, or else the chosen one. */
+  function showDescription() {
+    // A dragged item passes over others, which would cover the ground it may fall on.
+    const isOverItem = hovered !== null && !drag?.picture && itemAt(hovered);
+    const position = isOverItem ? hovered : selected;
+    const item = position === null ? null : itemAt(position);
+    description.replaceChildren(
+      ...(item && position !== null ? [createDescription(position, item)] : []),
+    );
   }
 
   /** `next` is the same object for as long as nothing in it changes. */
@@ -267,6 +301,8 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
       const at = drops.findIndex(({ id }) => id === chosen);
       selected = at < 0 ? null : ALL_POSITIONS + at;
     }
+    // The mouse stays where it is, whatever lies there now.
+    if (hovered !== null && isInBag(hovered) && !dropAt(hovered)) hovered = null;
     bagSlots = drops.map(({ item }, i) => {
       const slot = addSlot(ALL_POSITIONS + i, '');
       slot.set(slotContent(item));
@@ -280,7 +316,10 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
   function showChest(open: boolean) {
     if (chest.hidden !== open) return;
     chest.hidden = !open;
-    if (!open && selected !== null && isStored(selected) && !isInBag(selected)) selected = null;
+    const isInChest = (position: number | null) =>
+      position !== null && isStored(position) && !isInBag(position);
+    if (!open && isInChest(selected)) selected = null;
+    if (!open && isInChest(hovered)) hovered = null;
     show();
   }
 
@@ -302,8 +341,9 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
     /** The items in the bag the player stands by. Hidden when there is none. */
     bag: bagRoot,
     showBag,
-    /** Takes the chosen item out of the bag, or else the first one. */
-    takeFromBag: () => pickUp(selected !== null && isInBag(selected) ? selected : ALL_POSITIONS),
+    /** Takes the item under the mouse out of the bag, or else the chosen one or the first one. */
+    takeFromBag: () =>
+      pickUp([hovered, selected].find((at) => at !== null && isInBag(at)) ?? ALL_POSITIONS),
     isChestOpen: () => !chest.hidden,
     openChest: () => showChest(true),
     closeChest: () => showChest(false),
