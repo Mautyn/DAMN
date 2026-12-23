@@ -11,11 +11,13 @@ import {
   TICKS_PER_SECOND,
   type Carriable,
   type ClassId,
+  type Difficulty,
   type Elixir,
   type Item,
   type ItemKind,
   type MonsterRank,
   type SetId,
+  type Stats,
   type Potion,
   type Vector,
   type ZoneName,
@@ -32,7 +34,10 @@ interface Chances {
   best: boolean;
   /** Of a potion, on top of the items. */
   potion: number;
-  /** Of an elixir, on top of everything else, in the farthest zone. See `ELIXIR_ZONES`. */
+  /**
+   * Of an elixir, on top of everything else, in the farthest zone. See `ELIXIR_ZONES`. Bosses and
+   * minibosses have `BOSS_ELIXIRS` instead.
+   */
   elixir: number;
 }
 
@@ -40,14 +45,23 @@ export const LOOT: Record<MonsterRank, Chances> = {
   regular: { basic: 0.15, rare: 0, best: false, potion: 0.08, elixir: 0.01 },
   elite: { basic: 0.5, rare: 0.03, best: false, potion: 0.6, elixir: 0.1 },
   /** The items of a miniboss are for each of the `CHEST_ROLLS`. */
-  miniboss: { basic: 1, rare: 0.05, best: true, potion: 1, elixir: 0.35 },
-  boss: { basic: 1, rare: 0.2, best: true, potion: 1, elixir: 0.5 },
+  miniboss: { basic: 1, rare: 0.05, best: true, potion: 1, elixir: 0 },
+  boss: { basic: 1, rare: 0.2, best: true, potion: 1, elixir: 0 },
   leader: { basic: 0.35, rare: 0.015, best: false, potion: 0.4, elixir: 0.05 },
   mighty: { basic: 0.25, rare: 0.005, best: false, potion: 0.16, elixir: 0.02 },
   minion: { basic: 0.04, rare: 0, best: false, potion: 0.06, elixir: 0.003 },
 };
 /** The zones where elixirs drop, also in their dungeons, and the part of the chances that holds there. */
 export const ELIXIR_ZONES: Partial<Record<ZoneName, number>> = { Cinderlands: 0.5, Blacklands: 1 };
+/**
+ * What a boss or a miniboss always leaves, in every zone: an elixir of one of these stats, and with
+ * the chance `second` another one, which can be of the same stat.
+ */
+export const BOSS_ELIXIRS: Record<Difficulty, { stats: (keyof Stats)[]; second: number }> = {
+  easy: { stats: ['speed', 'dexterity'], second: 0 },
+  hard: { stats: ['attack', 'defence'], second: 0.25 },
+  deadly: { stats: ['hp', 'mana'], second: 0.4 },
+};
 /** How many times the loot of a miniboss is rolled for each player. */
 export const CHEST_ROLLS = 2;
 /** Of one part of the set of a boss. Luck lowers it too. */
@@ -122,6 +136,19 @@ export function rollElixir(
 ): Elixir | null {
   if (random() >= LOOT[rank].elixir * (ELIXIR_ZONES[zone] ?? 0)) return null;
   return ELIXIRS[ELIXIR_STATS[Math.floor(random() * ELIXIR_STATS.length)] ?? 'hp'];
+}
+
+/** Rolls the elixirs one player gets for a boss or a miniboss. Luck does not matter here either. */
+export function rollBossElixirs(
+  difficulty: Difficulty,
+  random: () => number = Math.random,
+): Elixir[] {
+  const { stats, second } = BOSS_ELIXIRS[difficulty];
+  const count = random() < second ? 2 : 1;
+  return Array.from(
+    { length: count },
+    () => ELIXIRS[stats[Math.floor(random() * stats.length)] ?? 'hp'],
+  );
 }
 
 /** An item, an elixir or a potion on the ground, which only its owner can see and pick up. */
