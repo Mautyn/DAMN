@@ -13,6 +13,7 @@ import {
   lairChestAt,
   Location,
   middleOf,
+  MONSTER_NAMES,
   MONSTERS,
   TICKS_PER_SECOND,
   TileMap,
@@ -25,6 +26,7 @@ import {
   type Flight,
   type Item,
   type MonsterKind,
+  type MonsterName,
   type Snapshot,
   type Vector,
 } from '@damn/shared';
@@ -71,8 +73,6 @@ const CLOAKED_ALPHA = 0.35;
 /** Pixels. The colours are the outline and red of the palette. */
 const HEALTH_BAR = { width: 14, height: 3, border: '#08070c', fill: '#881f2a' };
 
-type MonsterName = Exclude<keyof typeof Kind, 'player'>;
-const MONSTER_NAMES = new Map(Object.entries(Kind).map(([name, kind]) => [kind, name]));
 const monsterFrames = (kind: MonsterKind, animation: 'idle' | 'walk' | 'attack'): AnimationName =>
   `monsters/${MONSTER_NAMES.get(kind) as MonsterName}/${animation}`;
 

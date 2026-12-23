@@ -1,4 +1,4 @@
-import { createLimiter, EFFECTS, renderEffect, type EffectName } from './effects.js';
+import { createLimiter, renderEffect, type EffectName } from './effects.js';
 import type { TrackName } from './music.js';
 import { SAMPLE_RATE } from './synth.js';
 
@@ -91,9 +91,13 @@ function createOutput(volumes: Record<Channel, number>) {
     buffer.copyToChannel(samples, 0);
     return buffer;
   };
-  const effects = new Map(
-    (Object.keys(EFFECTS) as EffectName[]).map((name) => [name, toBuffer(renderEffect(name))]),
-  );
+  // Computed when first heard. All monsters at once would hold up the first click.
+  const effects = new Map<EffectName, AudioBuffer>();
+  const effectBuffer = (name: EffectName) => {
+    let buffer = effects.get(name);
+    if (!buffer) effects.set(name, (buffer = toBuffer(renderEffect(name))));
+    return buffer;
+  };
   const allows = createLimiter();
 
   const tracks = new Map<TrackName, Promise<AudioBuffer>>();
@@ -141,8 +145,8 @@ function createOutput(volumes: Record<Channel, number>) {
     },
 
     play(name: EffectName, { volume, pan }: Placement) {
-      const buffer = effects.get(name);
-      if (!buffer || context.state !== 'running') return;
+      if (context.state !== 'running') return;
+      const buffer = effectBuffer(name);
       const playbackRate = 1 + (Math.random() - 0.5) * PITCH_SPREAD;
       if (!allows(name, context.currentTime, buffer.duration / playbackRate)) return;
       const source = new AudioBufferSourceNode(context, { buffer, playbackRate });

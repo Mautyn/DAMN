@@ -266,6 +266,13 @@ const skullWall = (hole: number, pause = 1) =>
   });
 
 export type MonsterKind = Exclude<Kind, typeof Kind.player>;
+export type MonsterName = Exclude<keyof typeof Kind, 'player'>;
+/** Has no entry for players. */
+export const MONSTER_NAMES: ReadonlyMap<Kind, MonsterName> = new Map(
+  Object.entries(Kind).flatMap(([name, kind]) =>
+    kind === Kind.player ? [] : [[kind, name as MonsterName]],
+  ),
+);
 
 export const MONSTERS: Record<MonsterKind, Species> = {
   // Meadows

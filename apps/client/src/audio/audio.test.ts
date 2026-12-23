@@ -1,8 +1,17 @@
-import { Kind, Location, Look, Tile, Motion, type EntityState } from '@damn/shared';
+import {
+  Kind,
+  Location,
+  Look,
+  Tile,
+  Motion,
+  type EntityState,
+  type MonsterName,
+} from '@damn/shared';
 import { describe, expect, it } from 'vitest';
 import type { WorldMessage } from '../connection.js';
 import type { Placement } from './audio.js';
 import { createLimiter, EFFECTS, renderEffect, type EffectName } from './effects.js';
+import { VOICES } from './monsterVoices.js';
 import { barsOf, chordNote, renderTrack, TRACKS, type TrackName } from './music.js';
 import { frequencyOf, pitchOf, SAMPLE_RATE } from './synth.js';
 import { createWorldSounds, HEARING } from './worldSounds.js';
@@ -61,11 +70,41 @@ describe('effects', () => {
     const allows = createLimiter();
     let started = 0;
     // 200 hits spread over a tenth of a second.
-    for (let i = 0; i < 200; i++) if (allows('hit', i / 2000, 0.1)) started++;
-    expect(started).toBe(EFFECTS.hit.limit);
+    for (let i = 0; i < 200; i++) if (allows('shoot', i / 2000, 0.12)) started++;
+    expect(started).toBe(EFFECTS.shoot.limit);
     // Rare effects are not crowded out, and later there is room again.
     expect(allows('levelUp', 0.1, 1)).toBe(true);
-    expect(allows('hit', 1, 0.1)).toBe(true);
+    expect(allows('shoot', 1, 0.1)).toBe(true);
+  });
+
+  it('counts the cries of all monsters together, but not with their deaths', () => {
+    const allows = createLimiter();
+    const names = ['wolf', 'toad', 'raven', 'ghoul', 'bies', 'mora'] as const;
+    expect(names.filter((name) => allows(`${name}-hurt`, 0, 0.2))).toHaveLength(4);
+    expect(allows('wolf-death', 0, 0.5)).toBe(true);
+  });
+
+  it('does not let a monster stutter under a fast weapon', () => {
+    const allows = createLimiter();
+    const times = [0, 0.05, 0.1, 0.15];
+    expect(times.filter((time) => allows('wolf-hurt', time, 0.2))).toEqual([0, 0.15]);
+  });
+});
+
+describe('monster voices', () => {
+  const names = Object.keys(VOICES) as MonsterName[];
+
+  it.each(names)('%s cries out briefly and takes longer to die', (name) => {
+    const hurt = renderEffect(`${name}-hurt`).length / SAMPLE_RATE;
+    const death = renderEffect(`${name}-death`).length / SAMPLE_RATE;
+    expect(hurt).toBeLessThan(0.35);
+    expect(death).toBeGreaterThan(hurt * 1.5);
+    expect(death).toBeLessThan(2.5);
+  });
+
+  it('gives every monster its own sounds', () => {
+    const sounds = Object.values(VOICES).flatMap(({ hurt, death }) => [hurt, death]);
+    expect(new Set(sounds.map((notes) => JSON.stringify(notes))).size).toBe(sounds.length);
   });
 });
 
@@ -158,19 +197,19 @@ describe('world sounds', () => {
     const other = { ...player, id: 3 };
     expect(snapshot(player, other, monster)).toEqual([]);
     expect(snapshot(player, other, monster)).toEqual([]);
-    expect(snapshot(player, other, { ...monster, health: 0.5 })).toEqual(['hit']);
+    expect(snapshot(player, other, { ...monster, health: 0.5 })).toEqual(['drowner-hurt']);
     expect(heard[0]?.placement?.volume).toBeCloseTo(1 - 5 / HEARING);
     expect(heard[0]?.placement?.pan).toBeGreaterThan(0);
-    expect(snapshot(player, other)).toEqual(['kill']);
+    expect(snapshot(player, other)).toEqual(['drowner-death']);
     expect(snapshot(player)).toEqual([]);
   });
 
   it('hears the nearest first and nothing far away', () => {
     const { snapshot } = start();
     const far = { ...monster, id: 4, x: HEARING + 1 };
-    const near = { ...monster, id: 5, x: -1 };
+    const near = { ...monster, id: 5, kind: Kind.wolf, x: -1 };
     snapshot(player, monster, far, near);
-    expect(snapshot(player, { ...monster, health: 0.5 })).toEqual(['kill', 'hit']);
+    expect(snapshot(player, { ...monster, health: 0.5 })).toEqual(['wolf-death', 'drowner-hurt']);
   });
 
   it('does not take entering another location for a massacre', () => {
