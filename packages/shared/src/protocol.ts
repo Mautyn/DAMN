@@ -9,6 +9,7 @@ import { POTION_KINDS, type PotionKind } from './potion.js';
 import type { Tile } from './map.js';
 import type { Look, Motion, Shot } from './projectile.js';
 import { SPECIAL_IDS, type SpecialId } from './special.js';
+import type { QuestState } from './quest.js';
 import type { PortalState } from './travel.js';
 
 /**
@@ -18,7 +19,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 34;
+export const PROTOCOL_VERSION = 35;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -106,7 +107,9 @@ export type ClientMessage =
   /** Join the party of the player who sent an invitation, or turn it down. */
   | { t: 'acceptInvitation'; player: number }
   | { t: 'declineInvitation'; player: number }
-  | { t: 'leaveParty' };
+  | { t: 'leaveParty' }
+  /** Collect the reward for a mission, by its place in `quests`. Works only next to the reeve. */
+  | { t: 'claimQuest'; quest: number };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -288,6 +291,8 @@ export type ServerMessage =
   | { t: 'inventory'; items: { position: number; item: string }[] }
   /** How many elixirs the player has drunk. Sent like `inventory`. */
   | { t: 'elixirs'; elixirs: Elixirs }
+  /** The daily missions of the player. Sent like `inventory`. */
+  | { t: 'quests'; quests: readonly QuestState[] }
   /** Everything that lies on the ground for this player. Sent like `inventory`. */
   | { t: 'drops'; drops: DropState[] }
   /** All open portals near the player. Sent only when that changes. */
@@ -345,6 +350,7 @@ const CLIENT = {
   drink: 17,
   drinkElixir: 18,
   swapDrop: 19,
+  claimQuest: 30,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -366,6 +372,7 @@ const CLIENT_PAYLOAD = {
   drink: 1,
   drinkElixir: 1,
   swapDrop: 5,
+  claimQuest: 1,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -385,6 +392,7 @@ const SERVER = {
   wave: 15,
   died: 16,
   elixirs: 17,
+  quests: 30,
   strikes: 18,
 } as const;
 
@@ -452,13 +460,17 @@ class Writer {
     this.u16(value >>> 16);
     this.u16(value);
   }
+  /** Only ASCII characters. */
+  text(value: string) {
+    this.u8(value.length);
+    for (let i = 0; i < value.length; i++) this.u8(value.charCodeAt(i));
+  }
   /** Names of characters have only ASCII characters, see `checkCharacterName`. */
   player({ id, name }: NamedPlayer) {
     this.u32(id);
-    this.u8(name.length);
-    for (let i = 0; i < name.length; i++) this.u8(name.charCodeAt(i));
+    this.text(name);
   }
-  list<T>(items: T[], write: (item: T) => void) {
+  list<T>(items: readonly T[], write: (item: T) => void) {
     this.u8(items.length);
     items.forEach(write);
   }
@@ -477,11 +489,8 @@ class Reader {
   u8 = () => this.view.getUint8(this.at++);
   u16 = () => this.view.getUint16((this.at += 2) - 2);
   u32 = () => this.view.getUint32((this.at += 4) - 4);
-  player = (): NamedPlayer => {
-    const id = this.u32();
-    const name = String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
-    return { id, name };
-  };
+  text = () => String.fromCharCode(...Array.from({ length: this.u8() }, this.u8));
+  player = (): NamedPlayer => ({ id: this.u32(), name: this.text() });
   list = <T>(read: () => T): T[] => Array.from({ length: this.u8() }, read);
 }
 
@@ -549,6 +558,7 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
     view.setUint8(2, message.to);
   }
   if (message.t === 'dropItem' || message.t === 'drinkElixir') view.setUint8(1, message.position);
+  if (message.t === 'claimQuest') view.setUint8(1, message.quest);
   return new Uint8Array(view.buffer);
 }
 
@@ -600,6 +610,8 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.declineInvitation && data.length === 5)
     return { t: 'declineInvitation', player: view.getUint32(1) };
   if (type === CLIENT.leaveParty && data.length === 1) return { t: 'leaveParty' };
+  if (type === CLIENT.claimQuest && data.length === 2)
+    return { t: 'claimQuest', quest: view.getUint8(1) };
   return null;
 }
 
@@ -721,6 +733,16 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, ELIXIR_STATS.length);
       ELIXIR_STATS.forEach((stat, i) => view.setUint8(1 + i, message.elixirs[stat] ?? 0));
       break;
+    case 'quests': {
+      const to = new Writer();
+      to.list(message.quests, ({ id, count, claimed }) => {
+        to.text(id);
+        to.u16(count);
+        to.u8(Number(claimed));
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'drops':
       view = packItems(type, message.drops, DROP_BYTES, (to, at, { id, x, y }) => {
         to.setUint32(at, id);
@@ -893,6 +915,15 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         t: 'inventory',
         items: unpackItems(view, 1, (at) => ({ position: view.getUint8(at) })),
       };
+    case SERVER.quests: {
+      const from = new Reader(view);
+      const quests = from.list(() => ({
+        id: from.text(),
+        count: from.u16(),
+        claimed: from.u8() === 1,
+      }));
+      return { t: 'quests', quests };
+    }
     case SERVER.elixirs:
       return {
         t: 'elixirs',

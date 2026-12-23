@@ -30,6 +30,12 @@ const LIGHTS: Partial<Record<Tile, TownLight>> = {
   [Tile.lamp]: { y: -4, radius: 24, fade: 80, glow: 'lamp', glowY: -8 },
   [Tile.chest]: { y: -10, radius: 20, fade: 60 },
   [Tile.brazier]: { y: -14, radius: 34, fade: 90, glow: 'fire' },
+  // The lamps by its door.
+  [Tile.mootHall]: { y: -18, radius: 30, fade: 70, glow: 'lamp', glowY: -10 },
+  [Tile.doormat]: { y: -26, radius: 20, fade: 60, glow: 'lamp' },
+  [Tile.reeve]: { y: -18, radius: 34, fade: 70, glow: 'lamp' },
+  [Tile.hearth]: { y: -10, radius: 44, fade: 100, glow: 'fire' },
+  [Tile.hallTable]: { y: -26, radius: 30, fade: 70, glow: 'lamp' },
   [Tile.goldHeap]: { y: -8, radius: 22, fade: 40 },
   // Its window.
   [Tile.cottage]: { x: 8, y: -4, radius: 12, fade: 60, glow: 'lamp' },

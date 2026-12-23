@@ -389,7 +389,7 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 ### Wellrim (town)
 
 - A safe zone: no monsters and no shooting. Entering heals to full.
-- Players see each other. The town has the well to the Outlands, the storage building and the ranking board. All three stand in front of the place where players enter ⚑.
+- Players see each other. The town has the well to the Outlands, the storage building, the ranking board and the [Moot Hall](#moot-hall-and-daily-missions-). The first three stand in front of the place where players enter ⚑.
 - It is a 49 × 40 tile clearing in a dead forest. Lamps and lit windows show where people still live. The other houses are boarded up and stand next to a graveyard ⚑.
 - A night market fills the square: four stalls, garlands of lights and pennants between the lamps, rings of stones around the Great Well, an inn, a smithy, lindens and flower beds. All of it is decoration for now, so nothing can be bought ⚑.
 - Each stall has its own seller, who looks like none of the classes: a baker in a white kerchief, an old whisperer with potions, a cloth merchant with a big moustache and a gardener in a straw hat. Now and then they hold up their goods ⚑.
@@ -406,6 +406,26 @@ A separate location reached from town through a round door that is a well set in
 
 - The vault is a small treasury with the chest on steps, a rug from it to a well back to town, shelves, old armour and heaps of gold in the light of braziers. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
 - The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
+
+### Moot Hall and daily missions ⚑
+
+A big timber house at the edge of the square, with a separate location inside, like the vault. It is as safe as the town. Behind his desk sits the **reeve** of Wellrim, an old man with a ledger, who gives out missions. The interaction key next to him opens the window with them. The mat in front of the door leads back to town.
+
+- Every character gets three missions a day: an easy, a medium and a hard one. They start by themselves, so nobody has to visit the reeve first.
+- New ones come at midnight UTC. What was not finished or not collected by then is gone.
+- Missions fit the level the character had when it got them. Characters of a similar level get the same ones, so a party can do them together.
+- Every monster counts for each participant, by the same rule as XP. A short notice says when a mission is done. The reward waits with the reeve.
+- What exists now are missions to kill monsters: of one kind, of one zone (its dungeons count too) or bosses. There are seven for each zone, all in `packages/shared/src/quest.ts`.
+
+**The rewards and the requirements are not agreed yet.** These are placeholders to try the missions with:
+
+| Mission | Example on level 20 | XP, of what the next level takes | Potions |
+|---|---|---|---|
+| Easy | 12 kikimoras | 10% | 1 health |
+| Medium | 40 monsters in the Mire | 15% | 1 health, 1 mana |
+| Hard | 4 vodyanoys | 25% | 2 health, 2 mana |
+
+Potions that do not fit lie next to the player.
 
 ### Outlands (open world)
 

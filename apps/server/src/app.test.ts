@@ -493,7 +493,9 @@ test('after a server restart a character returns with its level, items and point
   );
   const before = await play(me);
   await expect.poll(() => before.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual(newProgress());
+  const { quests } = onlyPlayer().progress;
+  expect(quests.list).toHaveLength(3);
+  expect(onlyPlayer().progress).toEqual({ ...newProgress(), quests });
   Object.assign(onlyPlayer().progress, ADVANCED);
 
   await app.close();
@@ -503,7 +505,7 @@ test('after a server restart a character returns with its level, items and point
 
   const after = await play(me);
   await expect.poll(() => after.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual(ADVANCED);
+  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests });
   const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
   expect((await db.query(items, [me.character])).rows).toEqual([
     { definition: 'staff-2', place: 'equipped', slot: 0 },
@@ -771,7 +773,10 @@ test('a journey through the well and back keeps the connection and the character
     .toMatchObject({ location: Location.town, self });
   expect(onlyPlayer().hp).toBeGreaterThan(10);
   // Whether the arrival is saved yet decides where the character was seen last.
-  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, lastPlace: expect.any(String) as string });
+  expect(onlyPlayer().progress).toMatchObject({
+    ...ADVANCED,
+    lastPlace: expect.any(String) as string,
+  });
   expect(player.ws.readyState).toBe(WebSocket.OPEN);
 });
 

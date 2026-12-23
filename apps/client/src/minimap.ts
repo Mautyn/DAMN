@@ -38,6 +38,8 @@ const GROUND: Partial<Record<Tile, string>> = {
   [Tile.road]: '#adaebb',
   [Tile.well]: COLOURS.well,
   [Tile.planks]: '#4a2b26',
+  [Tile.doormat]: COLOURS.well,
+  [Tile.hallWall]: COLOURS.wall,
   [Tile.logWall]: COLOURS.wall,
   [Tile.brickWall]: COLOURS.wall,
 };

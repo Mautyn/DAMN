@@ -31,6 +31,7 @@ const LEGEND: Record<string, Tile> = {
   P: Tile.signpost,
   w: Tile.flowers,
   c: Tile.cat,
+  O: Tile.mootHall,
 };
 
 /**
@@ -47,11 +48,11 @@ TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 TTTTTT.TT....T.TTTT....TT....T...T.T...T.....TTTT
 TTTT...........T......................T......TTTT
 TTTT........................................TTTTT
-TTTTT..T....T................,,,,,,,.........TTTT
-TTTTT.w............,,,.......,,,,,,,.w......TTTTT
-TTTT...............,,,.......,,,,,,,....g....TTTT
-TTTT....,,,........,C,..w....,,,,,,,.......g.TTTT
-TTTTT...,,,....w...:::.....w.,,,I,,,i..g......TTT
+TTTTT..T...,,,,,,,...........,,,,,,,.........TTTT
+TTTTT.w....,,,,,,,.,,,.......,,,,,,,.w......TTTTT
+TTTT.......,,,,,,,.,,,.......,,,,,,,....g....TTTT
+TTTT....,,,,,,,,,,.,C,..w....,,,,,,,.......g.TTTT
+TTTTT...,,,,,,O,,,.:::.....w.,,,I,,,i..g......TTT
 TTTTT...,R,...:::::::::::::::::::::.,,,......TTTT
 TTTT.,,,.w.,,,:#####:b:::::b::::::::,,,..g...TTTT
 TTTTT,,,...,,,:#####:::###::::::::::.Y.......TTTT

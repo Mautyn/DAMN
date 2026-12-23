@@ -9,6 +9,7 @@ import {
   hitRadius,
   isByBoard,
   isByChest,
+  isByReeve,
   isSafe,
   carriableOf,
   Kind,
@@ -43,6 +44,7 @@ import { HEARING } from './audio/worldSounds.js';
 import { createDebris } from './debris.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
+import { createHallDecorations } from './hallDecorations.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
@@ -154,7 +156,7 @@ export function createWorldScene(
   const blows = camera.addChildAt(new Container(), camera.getChildIndex(threats));
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
-  /** Only in town and in the vault. */
+  /** Only in the safe places. */
   let decorations: { update(time: number): void; destroy(): void } | null = null;
   const actors = new Map<number, Actor>();
   const projectileSprites = new Map<Flight, { sprite: Sprite; trail: number }>();
@@ -211,9 +213,11 @@ export function createWorldScene(
       decorations = createTownDecorations(frames, map, view, pavement, standing);
     if (location === Location.vault)
       decorations = createVaultDecorations(frames, map, view, pavement);
+    if (location === Location.mootHall)
+      decorations = createHallDecorations(frames, map, view, pavement);
     night?.destroy();
     night = null;
-    // Home and the vault are dark places with lights.
+    // Home, the vault and the Moot Hall are dark places with lights.
     if (isSafe(location)) {
       night = createTownNight(map, view);
       camera.addChildAt(night.root, camera.getChildIndex(standing) + 1);
@@ -480,6 +484,8 @@ export function createWorldScene(
     },
     /** Whether the player stands by the ranking board in town. */
     atBoard: () => !!prediction && isByBoard(map, prediction.position()),
+    /** Whether the player stands by the reeve, who gives the daily missions. */
+    atReeve: () => !!prediction && isByReeve(map, prediction.position()),
     /** Whether the player stands by the chest of the vault. */
     atChest: () => !!prediction && isByChest(map, prediction.position()),
     /** Whether the player stands by the chest of a lair whose miniboss is alive. */

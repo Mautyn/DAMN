@@ -371,3 +371,62 @@ dialog.window.settings {
   grid-template-columns: 1fr 2fr;
   gap: calc(4 * var(--px));
 }
+
+/* Wide enough for a mission in three lines. */
+dialog.window.quests {
+  width: calc(284 * var(--px));
+}
+
+.quests > p {
+  text-align: center;
+}
+
+/* On the left the name, what to do and how far it is. On the right the reward. */
+.quests section {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: calc(6 * var(--px));
+  align-items: center;
+}
+
+.quests .list {
+  display: grid;
+  gap: calc(4 * var(--px));
+}
+
+.quests section > button {
+  grid-area: 2 / 2 / span 2;
+}
+
+.quests section > .bar {
+  align-self: end;
+}
+
+.quests section:not(.faint) h3 {
+  color: var(--text-title);
+}
+
+.quests .reward {
+  display: flex;
+  gap: calc(6 * var(--px));
+  justify-content: end;
+}
+
+.quests .reward > .row {
+  gap: calc(1 * var(--px));
+  align-items: center;
+}
+
+/* Above the bottom edge, where nothing else is. */
+.quest-notice {
+  position: fixed;
+  inset: auto calc(88 * var(--px)) calc(8 * var(--px)) 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(200 * var(--px));
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+  color: var(--text-title);
+  text-align: center;
+  pointer-events: none;
+}

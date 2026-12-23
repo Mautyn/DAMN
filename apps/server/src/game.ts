@@ -9,6 +9,8 @@ import {
   Location,
   placeName,
   PROTOCOL_VERSION,
+  questDay,
+  type DailyQuests,
   type Elixirs,
   type PortalState,
   type ServerMessage,
@@ -23,6 +25,7 @@ import { startLoop } from './loop.js';
 import type { Drop } from './loot.js';
 import { drink } from './potions.js';
 import type { ProgressStore } from './progress.js';
+import { claimQuest, refreshQuests } from './quests.js';
 import { passageNear, startTeleport, type Passage } from './travel.js';
 import { World, type Instance, type Player } from './world.js';
 
@@ -71,7 +74,7 @@ interface Connection {
   /** Whether the client knows where its character is now. Until then its actions are ignored. */
   arrived: boolean;
   /** The lists its client knows. Every change makes a new list, so it is easy to notice. */
-  known: { items?: Carried; drops?: readonly Drop[]; elixirs?: Elixirs };
+  known: { items?: Carried; drops?: readonly Drop[]; elixirs?: Elixirs; quests?: DailyQuests };
   /** The portals its client knows, to notice changes. */
   portals: PortalState[];
   /** The list of open chests its client knows. */
@@ -378,6 +381,9 @@ export function createGame(
         if (passage && !passage.portal?.isFull) travel(playing, passage);
         break;
       }
+      case 'claimQuest':
+        claimQuest(instance, player, message.quest);
+        break;
       case 'invite':
         world.parties.invite(instance, player, message.player);
         break;
@@ -393,9 +399,14 @@ export function createGame(
     return true;
   }
 
-  /** Tells a player about its items, those on the ground and the elixirs it has drunk, if anything changed. */
+  /** Tells a player about its items, those on the ground, the elixirs it has drunk and its missions, if anything changed. */
   function sendItems(ws: WebSocket, known: Connection['known'], player: Player) {
-    const { items, drops, elixirs } = player;
+    const { items, drops, elixirs, progress } = player;
+    const { quests } = progress;
+    if (known.quests !== quests) {
+      send(ws, { t: 'quests', quests: quests.list });
+      known.quests = quests;
+    }
     if (known.elixirs !== elixirs) {
       send(ws, { t: 'elixirs', elixirs });
       known.elixirs = elixirs;
@@ -480,7 +491,9 @@ export function createGame(
     const started = performance.now();
     ticks++;
     world.tick();
+    const today = questDay(new Date());
     for (const playing of games.values()) {
+      refreshQuests(playing.player, today);
       if (playing.player.isDead || playing.player.teleport === 0)
         travel(playing, { to: Location.town });
       if (!playing.player.mustSave) continue;

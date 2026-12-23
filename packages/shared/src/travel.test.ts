@@ -54,3 +54,12 @@ test('the chest is within reach from a tile away', () => {
   expect(isByChest(vault, { x: 10.5, y: 12.1 })).toBe(false);
   expect(wellAt(vault, Location.vault, { x: 10.5, y: 11.5 })).toBeNull();
 });
+
+test('between two doors the nearer one opens', () => {
+  const town = new TileMap(20, 20);
+  town.fill(Tile.mootHall, 6, 6);
+  town.fill(Tile.vault, 9, 11);
+  // The vault takes the tiles from 7 to 11 and from 8 on.
+  expect(wellAt(town, Location.town, { x: 6.5, y: 7.2 })).toBe(Location.mootHall);
+  expect(wellAt(town, Location.town, { x: 7.2, y: 7.8 })).toBe(Location.vault);
+});

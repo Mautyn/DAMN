@@ -79,6 +79,8 @@ import { createOutlands } from './outlands.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
 import { Surroundings } from './surroundings.js';
+import { createMootHall } from './mootHall.js';
+import { countForQuests } from './quests.js';
 import { createTown } from './town.js';
 import { chargeTeleport, clearActions, type Passage } from './travel.js';
 import { createVault } from './vault.js';
@@ -458,6 +460,7 @@ export class Instance {
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       rewardKill(player, monster);
+      countForQuests(player, { kind: monster.kind, rank, zone });
       const { class: classId, progress } = player;
       const items: Carriable[] = Array.from({ length: chest ? CHEST_ROLLS : 1 }, () =>
         rollLoot({ rank, level: monster.level, set }, { class: classId, luck: progress.luck }),
@@ -580,6 +583,8 @@ function createInstance(location: Location, nextId: () => number, cleared: () =>
       return new Instance(nextId, createTown(), [], location);
     case Location.vault:
       return new Instance(nextId, createVault(), [], location);
+    case Location.mootHall:
+      return new Instance(nextId, createMootHall(), [], location);
     case Location.outlands: {
       const { map, monsters } = createOutlands();
       return new Instance(nextId, map, monsters, location, undefined, cleared());

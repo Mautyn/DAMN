@@ -19,6 +19,7 @@ const LARGE = new Map<Tile, Tile>([
   [Tile.stallFruit, Tile.footprint],
   [Tile.flowerbed, Tile.footprint],
   [Tile.cart, Tile.grassFootprint],
+  [Tile.mootHall, Tile.grassFootprint],
 ]);
 const FOOTPRINTS = new Set<Tile>([Tile.footprint, Tile.grassFootprint]);
 
@@ -65,6 +66,7 @@ test.each([
   ['well', Tile.well],
   ['vault', Tile.vault],
   ['ranking board', Tile.rankingBoard],
+  ['Moot Hall', Tile.mootHall],
   ['inn', Tile.inn],
   ['smithy', Tile.smithy],
   ['food stall', Tile.stallFood],

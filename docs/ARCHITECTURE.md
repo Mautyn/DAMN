@@ -128,7 +128,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 
 ## Instances
 
-The town, vault, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
+The town, vault, Moot Hall, Outlands and dungeons are separate instances in one process. Going through a portal moves the player between them without dropping the connection. Everyone who joins lands in the town, and when a copy is full (60 players) another one opens. The kinds of locations are in `packages/shared/src/location.ts`, which also says where nobody can shoot. The server tells the client the kind when a player enters, and the client picks the music and the darkness by it. One process is enough to start with. The goal is 100 concurrent players, which [bots](#load-tests) have verified.
 
 `apps/server/src/outlands.ts` generates the Outlands from a fixed seed, in under half a second when the first player goes there. Every copy has the same map, so a portal can lead to the same place in another copy. The ground follows the zones of `packages/shared/src/zone.ts` with ragged borders, and whatever nobody can walk to is filled in, so every walkable tile can be reached. The same file places about 6300 monsters, some of them in groups and the mighty ones each on its own, by the levels and kinds in `zone.ts`, with visitors from the neighbouring zones. `START_LOCATION=outlands` starts a server whose players land there at once, which is how the end-to-end tests of combat run. Any other name from `location.ts` works too, for example `START_LOCATION=crypt`.
 
@@ -169,6 +169,13 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - A direction to walk in is rounded on its way to the server, so the client predicts its steps with the rounded one, see `sentDirection`.
 - The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
 
+### Daily missions
+
+- The missions, their goals and what each grade pays are tables in `packages/shared/src/quest.ts`. A new mission is one more entry in `QUESTS`. `questsFor` picks three by the day and the level, with a hash instead of chance, so everyone of that level gets the same ones.
+- The state is `player.progress.quests`, so it is saved with the XP, and a reward together with the note that it has been collected. In the database it is the column `quests` of `characters`, as JSON.
+- `apps/server/src/quests.ts` gives new missions when the day changes, counts kills and pays. A new kind of reward is added in `claimQuest` and in `createReward` of `apps/client/src/quests.ts`.
+- The client gets all missions in `quests` after every change and asks for a reward with `claimQuest`, which works only next to the reeve.
+
 ### Travelling
 
 - Where wells lead, how close a player must stand and how long the teleport charges is in `packages/shared/src/travel.ts`. The client uses the same code for the prompt next to a well, and `apps/server/src/travel.ts` checks every request again.
@@ -178,14 +185,14 @@ The town, vault, Outlands and dungeons are separate instances in one process. Go
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
 - Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
-A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` does the same for the rug of the vault and what hangs on its wall. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
+A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` and `hallDecorations.ts` do the same for what lies on the floor and hangs on the walls of the vault and the Moot Hall. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
 ## Data
 
 - `accounts`: email and when it was confirmed, nickname, password hash, role
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates
@@ -208,7 +215,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 
 ### Saving progress
 
-- The level, XP, points, luck, potions, deaths and defeated bosses of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
+- The level, XP, points, luck, potions, deaths, defeated bosses and daily missions of a character in play live in memory, in `player.progress`, and game rules change them there. `apps/server/src/progress.ts` writes them to the database every 30 s, when the player leaves and before the server stops.
 - XP that is enough for the next level when a character is loaded becomes levels, so making levels cheaper takes nothing away.
 - After an event too important to wait (a new level, death, changing location) the code that causes it sets `player.mustSave`, and the character is saved after that tick. A crash of the server loses at most 30 s of the rest.
 - Items are not part of `player.progress`. Every change of an item is written to the database when it happens, in a transaction.

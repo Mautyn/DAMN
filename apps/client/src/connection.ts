@@ -36,6 +36,7 @@ export type WorldMessage = Extract<
       | 'status'
       | 'inventory'
       | 'elixirs'
+      | 'quests'
       | 'drops'
       | 'portals'
       | 'chests'
@@ -108,6 +109,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'fired':
         case 'inventory':
         case 'elixirs':
+        case 'quests':
         case 'drops':
         case 'portals':
         case 'chests':
@@ -173,6 +175,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Walks for one tick. */
     step({ x, y }: Vector) {
       if (entered) send({ t: 'move', x, y });
+    },
+    /** Collects the reward for the mission in this place of the list. */
+    claimQuest(quest: number) {
+      if (entered) send({ t: 'claimQuest', quest });
     },
     /** Puts an item from the ground in the backpack. */
     pickUp(drop: number) {

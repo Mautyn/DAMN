@@ -214,4 +214,9 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '010-daily-quests',
+    // The missions of the last day the character played, see `DailyQuests`.
+    sql: `ALTER TABLE characters ADD COLUMN quests jsonb NOT NULL DEFAULT '{"day": "", "list": []}'`,
+  },
 ];
