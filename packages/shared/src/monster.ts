@@ -130,11 +130,11 @@ const PACE = {
 const DEFAULTS = {
   rank: 'regular',
   speed: 5.2,
-  detection: 10,
-  giveUp: 16,
+  detection: 8,
+  giveUp: 14,
   leash: 20,
 } as const;
-const ELITE = { ...DEFAULTS, rank: 'elite', detection: 11 } as const;
+const ELITE = { ...DEFAULTS, rank: 'elite', detection: 9 } as const;
 /** Sees its whole lair, but does not go far from it. */
 const MINIBOSS = {
   ...DEFAULTS,
@@ -143,8 +143,8 @@ const MINIBOSS = {
   giveUp: 15,
   leash: 13,
 } as const;
-const LEADER = { ...DEFAULTS, rank: 'leader', detection: 11 } as const;
-const MIGHTY = { ...DEFAULTS, rank: 'mighty', detection: 11 } as const;
+const LEADER = { ...DEFAULTS, rank: 'leader', detection: 9 } as const;
+const MIGHTY = { ...DEFAULTS, rank: 'mighty', detection: 9 } as const;
 const MINION = { ...DEFAULTS, rank: 'minion' } as const;
 
 /** Sees its whole arena, so nobody there is safe from it. */
