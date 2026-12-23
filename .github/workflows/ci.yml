@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Publishes the demo again, for example right after turning GitHub Pages on.
+  # Publishes the demo and deploys again, for example right after setting up Pages or the server.
   workflow_dispatch:
 
 permissions:
@@ -86,9 +86,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm sim
 
+  # On both kinds of processor that a server may have.
   image:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.machine }}
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v5
       - run: docker build --build-arg APP_VERSION=test -t damn .
@@ -110,7 +115,7 @@ jobs:
         id: publish
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: [test, e2e, image]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -128,11 +133,11 @@ jobs:
       - name: Build and publish the image
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # Without provenance there is a single manifest. With two pushed in parallel, GHCR
-          # rejected the first publish of a new package ("denied").
-          docker build --provenance=false --build-arg APP_VERSION="$GITHUB_SHA" \
+          # Docker's default builder makes images for one kind of processor only.
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false --push \
+            --build-arg APP_VERSION="$GITHUB_SHA" \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE" .
-          docker push "$IMAGE"
       - name: No server yet
         if: env.HOST == ''
         run: echo "::notice::Deployment skipped because DEPLOY_HOST is not set. See docs/DEPLOY.md."
