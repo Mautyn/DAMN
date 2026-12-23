@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { pack, parseSprite } from './format.js';
 import { PALETTE } from './palette.js';
 
-test('the palette has 32 distinct colours', () => {
-  expect(new Set(Object.values(PALETTE)).size).toBe(32);
+test('the palette has 38 distinct colours', () => {
+  expect(new Set(Object.values(PALETTE)).size).toBe(38);
 });
 
 test('a frame can copy an earlier one and replace rows', () => {
@@ -13,8 +13,9 @@ test('a frame can copy an earlier one and replace rows', () => {
 });
 
 test.each([
-  ['ui/x', 'size 2 1\nframe a-0\n0z', 'x.sprite:3: colour "z" is not in the palette'],
+  ['ui/x', 'size 2 1\nframe a-0\n0Z', 'x.sprite:3: colour "Z" is not in the palette'],
   ['ui/x', 'size 2 1\nframe a-0\n0u', 'reserved'],
+  ['ui/x', 'size 2 1\nframe a-0\n0A', 'reserved'],
   ['ui/x', 'size 2 1\nframe a-0\n000', '3 characters instead of 2'],
   ['ui/x', 'size 2 2\nframe a-0\n00', '1 rows instead of 2'],
   ['ui/x', 'size 2 1\nframe a-0\n00\nframe b-0 from c-0', 'no frame c-0'],

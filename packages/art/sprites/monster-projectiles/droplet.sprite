@@ -1,14 +1,16 @@
-# Basic monster projectile. Bright core, and a pink reserved for threats only.
-size 8 8
+# A drop of water, drawn facing right. Every projectile here has a bright core in a vivid ring.
+size 10 8
+
 frame fly-0
-..0000..
-.0uuuu0.
-0uuvvuu0
-0uvvvvu0
-0uvvvvu0
-0uuvvuu0
-.0uuuu0.
-..0000..
+....0000..
+..00xxxx0.
+00xxxvvxx0
+0xxxvvvvx0
+0xxxvvvvx0
+00xxxvvxx0
+..00xxxx0.
+....0000..
+
 frame fly-1 from fly-0
-2: 0uvvvvu0
-5: 0uvvvvu0
+2: 00xxvvvvx0
+5: 00xxvvvvx0

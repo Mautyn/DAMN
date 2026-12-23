@@ -298,7 +298,7 @@ The give-up range is larger than the detection range so that a monster does not 
 | Wisp | keeps away, slow projectiles all the time |
 | Toad | very tough and slow, fans of four |
 | Striga | fast, two claws from up close that close like pincers |
-| Noon witch | sickles that come back, then a needle straight ahead |
+| Noon witch | sickles that come back, then a ray of sun straight ahead |
 | Ember skull | rings of sparks |
 | Bies | comes close, two fans and a ring |
 | Mora | pairs of very fast projectiles from afar |
@@ -362,7 +362,21 @@ A projectile has a look and a motion, and any weapon, monster or boss can combin
 | Boomerang | there and back along one line | Koshchei, Welldigger |
 | Loop | out on one side and back on the other | noon witch |
 
-Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls. All of them have the same two reserved colours, so the shape says who shoots and the colour says that it hurts.
+Members of a group shoot like the regular monster they resemble. Each species has its own shapes, such as bones, feathers, sickles, thorns, bubbles, tridents, claws, eyes and skulls.
+
+The colour of a projectile fits whoever shoots it. All of them share an almost white core in a vivid ring, and nothing else in the game has these colours, so the brightness says that it hurts, and the shape and the colour say who shoots:
+
+| Colour | Projectiles | Who uses them |
+|---|---|---|
+| Blood red | fangs, claws, horns | wolves, upir, werewolf, strigas, bies |
+| Poison green | slime, thorns, evil eyes | toads, bog hag, leshy, borovoy, likho |
+| Water blue | droplets, bubbles, tridents | drowner, vodyanoy, Drowner King |
+| Fire orange | sparks, flames | ember skulls, zmey, ash smith, bies |
+| Nightmare violet | needles, feathers, spores | mora, raven, Striga Mother, toadstool, borovoy |
+| Yellow | bones, sickles, beaks, rays of sun | ghouls, scarecrow, noon witch, kikimora, bone priest |
+| Ghostly teal | wisps, skulls | wisp, Koshchei, bone priest, bog hag |
+
+Bosses and minibosses mix a few of them, and then each colour is a different attack.
 
 **Speed:** 5.2 tiles/s at most by default, while the slowest class moves at 5.8. An automated test guards this rule. A short charge with a visible warning is an allowed exception ⚑.
 
@@ -798,7 +812,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 
 ## 13. Art style and sound
 
-- One dark, muted 32-colour palette for the whole game and UI.
+- One dark, muted palette of 30 colours for the whole game and UI, and 8 vivid ones only for monster projectiles.
 - It is always night. The ground is dark, flat and low in contrast; characters and monsters are clearly brighter than it, and monster projectiles are the brightest thing on screen. This follows the readability of Realm of the Mad God.
 - Light comes from places: wells, lanterns, spells. Darkness around them falls off in dithered steps, never as a smooth gradient, and never dims monster projectiles.
 - Characters and monsters have a half-transparent shadow under their feet.
@@ -806,13 +820,13 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Tiles and characters 16 × 16, elites, leaders of groups and mighty monsters 24 × 24, minibosses 32 × 32, bosses 48 × 48. Large objects such as the well may be bigger. Integer scaling only, no smoothing.
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - Dark outlines on characters and monsters. Light comes from the top left.
-- **Readability:** monster projectiles have a bright core and colours reserved only for them. A test checks their contrast against every ground tile.
+- **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
   - Large areas are only an outline or as dark as the ground. Brighter pictures are few and small, and cover less than 12% of the area. A test checks it.
   - Effects are blocky: flat colours in blocks of 2 to 4 pixels, no gradients, no detailed flames or smoke.
   - Effects of other players are half transparent.
-  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are dark red, never the reserved colours, and leave no trail.
+  - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.

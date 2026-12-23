@@ -206,7 +206,7 @@ const NEEDLE: Attack = {
 };
 const BONE = { look: Look.bone, motion: Motion.heave } as const;
 const FANG = { look: Look.fang } as const;
-const BUBBLE = { look: Look.bubble, motion: Motion.settle } as const;
+const SLIME = { look: Look.slime, motion: Motion.settle } as const;
 const SPARK = { look: Look.spark, motion: Motion.swirl } as const;
 const SICKLE = { look: Look.sickle } as const;
 const THORN = { look: Look.thorn } as const;
@@ -372,7 +372,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 65,
     speed: 4.8,
     distance: 5,
-    pattern: [fan(3, 0.15, { look: Look.needle, motion: Motion.weave, pause: 1.4 })],
+    pattern: [fan(3, 0.15, { look: Look.beak, motion: Motion.weave, pause: 1.4 })],
   },
   /** Keeps away and shoots slow projectiles all the time. */
   [Kind.wisp]: {
@@ -397,7 +397,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 95,
     speed: 3,
     distance: 3,
-    pattern: [fan(4, 0.4, { ...BUBBLE, range: 6, pause: 1.7 })],
+    pattern: [fan(4, 0.4, { ...SLIME, range: 6, pause: 1.7 })],
   },
   /** Thrusts its trident three times and then makes a wave. */
   [Kind.vodyanoy]: {
@@ -430,7 +430,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       }),
     ],
   },
-  /** Throws sickles that come back, and then a needle straight ahead. */
+  /** Throws sickles that come back, and then a ray of sun straight ahead. */
   [Kind['noon-witch']]: {
     ...DEFAULTS,
     hp: 65,
@@ -438,7 +438,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     distance: 6,
     pattern: [
       fan(4, 0.4, { ...SICKLE, motion: Motion.loop, speed: 6, range: 8, pause: 1.1 }),
-      { ...NEEDLE, pause: 1.1 },
+      { ...NEEDLE, look: Look.ray, pause: 1.1 },
     ],
   },
   /** Bursts with sparks in all directions. */
@@ -561,9 +561,9 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     speed: 2.8,
     distance: 3,
     pattern: [
-      fan(5, 0.35, { ...BUBBLE, damage: 12, pause: 1.6 }),
-      fan(5, 0.35, { ...BUBBLE, damage: 12, pause: 1.6 }),
-      ring(10, { ...BUBBLE, speed: 4 }),
+      fan(5, 0.35, { ...SLIME, damage: 12, pause: 1.6 }),
+      fan(5, 0.35, { ...SLIME, damage: 12, pause: 1.6 }),
+      ring(10, { ...SLIME, speed: 4 }),
     ],
   },
   [Kind['lesser-toad']]: {
@@ -571,7 +571,7 @@ export const MONSTERS: Record<MonsterKind, Species> = {
     hp: 45,
     speed: 3.6,
     distance: 3,
-    pattern: [{ ...DROPLET, ...BUBBLE, range: 6, damage: 7, pause: 1.5 }],
+    pattern: [{ ...DROPLET, ...SLIME, range: 6, damage: 7, pause: 1.5 }],
   },
   /** Bursts twice and then breathes fire straight ahead. */
   [Kind['great-ember-skull']]: {
@@ -687,24 +687,24 @@ export const MONSTERS: Record<MonsterKind, Species> = {
       },
     ],
   },
-  /** Slow bubbles to walk between, then spirals one way and the other. */
+  /** Slow blobs of slime to walk between, then spirals one way and the other. */
   [Kind['bog-hag']]: {
     ...MINIBOSS,
     hp: 850,
     speed: 3.6,
     distance: 5,
     pattern: [
-      fan(5, 0.35, { look: Look.bubble, speed: 4, range: 9, pause: 0.8 }),
-      fan(4, 0.35, { look: Look.bubble, speed: 4, range: 9, pause: 0.8 }),
+      fan(5, 0.35, { look: Look.slime, speed: 4, range: 9, pause: 0.8 }),
+      fan(4, 0.35, { look: Look.slime, speed: 4, range: 9, pause: 0.8 }),
       { ...DROPLET, look: Look.skull, speed: 9, range: 9, pause: 1.2 },
     ],
     phases: [
-      { below: 0.65, stands: true, pattern: spiral(3, 12, 14, { look: Look.bubble }) },
+      { below: 0.65, stands: true, pattern: spiral(3, 12, 14, { look: Look.slime }) },
       {
         below: 0.3,
         stands: true,
         pattern: [
-          ...spiral(4, 10, 14, { look: Look.bubble }),
+          ...spiral(4, 10, 14, { look: Look.slime }),
           ...spiral(4, 10, -14, { look: Look.wisp }),
         ],
       },

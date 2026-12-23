@@ -18,8 +18,8 @@ const WATER = '#40748c';
 const GREEN = '#526a3c';
 const FIRE = '#b8452e';
 const SHADOW = '#4b4859';
-/** Darker than the colours reserved for projectiles of monsters, so that it is no threat. */
-const THREAT = '#881f2a';
+const BLOOD = '#881f2a';
+const NIGHTMARE = '#5b3479';
 
 export const LOOKS: Record<Look, Appearance> = {
   [Look.slash]: { name: 'projectiles/slash/fly', splinters: STEEL },
@@ -35,27 +35,27 @@ export const LOOKS: Record<Look, Appearance> = {
   [Look.star]: { name: 'projectiles/star/fly', turning: 'spins', splinters: STEEL },
   [Look.quarrel]: { name: 'projectiles/quarrel/fly', splinters: WOOD },
   [Look.spike]: { name: 'projectiles/spike/fly', splinters: GREEN },
-  [Look.droplet]: {
-    name: 'monster-projectiles/droplet/fly',
-    turning: 'upright',
-    splinters: THREAT,
-  },
-  [Look.bone]: { name: 'monster-projectiles/bone/fly', turning: 'spins', splinters: THREAT },
-  [Look.feather]: { name: 'monster-projectiles/feather/fly', splinters: THREAT },
-  [Look.sickle]: { name: 'monster-projectiles/sickle/fly', turning: 'spins', splinters: THREAT },
-  [Look.fang]: { name: 'monster-projectiles/fang/fly', splinters: THREAT },
-  [Look.spore]: { name: 'monster-projectiles/spore/fly', turning: 'upright', splinters: THREAT },
-  [Look.thorn]: { name: 'monster-projectiles/thorn/fly', splinters: THREAT },
-  [Look.needle]: { name: 'monster-projectiles/needle/fly', splinters: THREAT },
-  [Look.wisp]: { name: 'monster-projectiles/wisp/fly', splinters: THREAT },
-  [Look.bubble]: { name: 'monster-projectiles/bubble/fly', turning: 'upright', splinters: THREAT },
-  [Look.trident]: { name: 'monster-projectiles/trident/fly', splinters: THREAT },
-  [Look.claw]: { name: 'monster-projectiles/claw/fly', splinters: THREAT },
-  [Look.spark]: { name: 'monster-projectiles/spark/fly', turning: 'spins', splinters: THREAT },
-  [Look.flame]: { name: 'monster-projectiles/flame/fly', splinters: THREAT },
-  [Look.horn]: { name: 'monster-projectiles/horn/fly', splinters: THREAT },
-  [Look.eye]: { name: 'monster-projectiles/eye/fly', turning: 'upright', splinters: THREAT },
-  [Look.skull]: { name: 'monster-projectiles/skull/fly', turning: 'upright', splinters: THREAT },
+  // Splinters of threats are muted too: never a colour reserved for the threats themselves.
+  [Look.droplet]: { name: 'monster-projectiles/droplet/fly', splinters: WATER },
+  [Look.bone]: { name: 'monster-projectiles/bone/fly', turning: 'spins', splinters: WOOD },
+  [Look.feather]: { name: 'monster-projectiles/feather/fly', splinters: NIGHTMARE },
+  [Look.sickle]: { name: 'monster-projectiles/sickle/fly', turning: 'spins', splinters: WOOD },
+  [Look.fang]: { name: 'monster-projectiles/fang/fly', splinters: BLOOD },
+  [Look.spore]: { name: 'monster-projectiles/spore/fly', turning: 'upright', splinters: NIGHTMARE },
+  [Look.thorn]: { name: 'monster-projectiles/thorn/fly', splinters: GREEN },
+  [Look.needle]: { name: 'monster-projectiles/needle/fly', splinters: NIGHTMARE },
+  [Look.wisp]: { name: 'monster-projectiles/wisp/fly', splinters: WATER },
+  [Look.bubble]: { name: 'monster-projectiles/bubble/fly', turning: 'upright', splinters: WATER },
+  [Look.trident]: { name: 'monster-projectiles/trident/fly', splinters: WATER },
+  [Look.claw]: { name: 'monster-projectiles/claw/fly', splinters: BLOOD },
+  [Look.spark]: { name: 'monster-projectiles/spark/fly', turning: 'spins', splinters: FIRE },
+  [Look.flame]: { name: 'monster-projectiles/flame/fly', splinters: FIRE },
+  [Look.horn]: { name: 'monster-projectiles/horn/fly', splinters: BLOOD },
+  [Look.eye]: { name: 'monster-projectiles/eye/fly', turning: 'upright', splinters: GREEN },
+  [Look.skull]: { name: 'monster-projectiles/skull/fly', turning: 'upright', splinters: WATER },
+  [Look.slime]: { name: 'monster-projectiles/slime/fly', turning: 'upright', splinters: GREEN },
+  [Look.beak]: { name: 'monster-projectiles/beak/fly', splinters: WOOD },
+  [Look.ray]: { name: 'monster-projectiles/ray/fly', splinters: WOOD },
 };
 
 /** Turns per second of whatever spins. */

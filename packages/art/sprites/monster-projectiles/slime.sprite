@@ -1,0 +1,26 @@
+# A blob of poison that drips. Filled, unlike the bubble.
+size 10 10
+
+frame fly-0
+...0000...
+.00wwww00.
+0wwvvvwww0
+0wvvvvwww0
+0wvvvwwvw0
+0wwvwwvvw0
+.0wwwwvww0
+0ww0wwww0.
+.00.0ww0..
+.....00...
+
+frame fly-1
+...0000...
+.00wwww00.
+0wwwvvvww0
+0wwvvvvww0
+0wvwvvvww0
+0wvvwwvww0
+0wwvwwww0.
+.0wwww0ww0
+..0ww0.00.
+...00.....

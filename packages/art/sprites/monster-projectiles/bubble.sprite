@@ -3,12 +3,12 @@ size 10 10
 
 frame fly-0
 ...0000...
-..0uuuu0..
-.0uuvvuu0.
-0uuv00vuu0
-0uv0000vu0
-0uv0000vu0
-0uuv00vuu0
-.0uuvvuu0.
-..0uuuu0..
+..0xxxx0..
+.0xxvvxx0.
+0xxv00vxx0
+0xv0000vx0
+0xv0000vx0
+0xxv00vxx0
+.0xxvvxx0.
+..0xxxx0..
 ...0000...
