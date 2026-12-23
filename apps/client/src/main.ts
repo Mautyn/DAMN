@@ -15,6 +15,7 @@ import { createDeathScreen } from './deathScreen.js';
 import { createInventory } from './inventory.js';
 import { listenToAction, listenToHeld, listenToMovement } from './keyboard.js';
 import { createLogin, request } from './login.js';
+import { createLoginScene } from './loginScene.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createParty } from './party.js';
@@ -22,7 +23,6 @@ import { createPlace } from './place.js';
 import { createRanking } from './ranking.js';
 import { createSettings, type Action } from './settings.js';
 import { createSettingsWindow, nameOf } from './settingsWindow.js';
-import { createStartScene } from './startScene.js';
 import { createTravel } from './travel.js';
 import { createIconButton, el } from './ui/components.js';
 import { createVitals } from './vitals.js';
@@ -40,7 +40,7 @@ try {
   // Pixi draws nicknames with it, and would not wait for it like the page does.
   await document.fonts.load("12px 'Well Damn'");
   const atlas = await loadAtlas();
-  const start = createStartScene(atlas);
+  const start = createLoginScene(atlas);
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const world = createWorldScene(atlas, () => settings.get().shake);

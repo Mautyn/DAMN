@@ -2,8 +2,9 @@ import type { ClassId } from '@damn/shared';
 import { Container, Sprite, Texture } from 'pixi.js';
 import type { AnimationName } from './atlas.js';
 import { campLayout } from './campLayout.js';
-import { createGlow, createNight } from './night.js';
-import { hash } from './startScene.js';
+import { hash } from './hash.js';
+import { createNight, FLATTENING } from './night.js';
+import { Picture, type Colour } from './picture.js';
 
 const TILE = 16;
 /** Whoever sits by the fire is three times bigger than in the game. */
@@ -13,8 +14,8 @@ const TENTS = [
   'objects/tent-grey/idle',
   'objects/tent-purple/idle',
 ] as const;
-const EARTH = [74, 43, 38] as const;
-const FIRELIGHT = [208, 119, 43] as const;
+const EARTH: Colour = [74, 43, 38];
+const FIRELIGHT: Colour = [208, 119, 43];
 const DARKNESS = 0.86;
 /** How dark the camp gets behind the forms, so that they are easy to read. */
 const DIMMED = 0.7;
@@ -31,6 +32,15 @@ export interface Figure {
   class: ClassId;
 }
 
+/** Light, or bare ground, that fades out around the middle of the texture. */
+function paintGlow(radius: number, fade: number, colour: Colour, strength: number) {
+  const x = radius + fade;
+  const y = Math.ceil(x / FLATTENING);
+  const picture = new Picture(2 * x + 1, 2 * y + 1);
+  picture.glow({ x, y, radius, fade }, colour, strength);
+  return picture.toTexture();
+}
+
 /** The night camp in Deepwood behind the character select, see `campLayout`. */
 export function createCampScene(frames: Frames) {
   const root = new Container();
@@ -38,7 +48,7 @@ export function createCampScene(frames: Frames) {
   const earth = root.addChild(new Sprite());
   const scenery = root.addChild(new Container());
   const night = root.addChild(new Sprite());
-  const glow = root.addChild(new Sprite(createGlow({ radius: 14, fade: 120 }, FIRELIGHT, 0.34)));
+  const glow = root.addChild(new Sprite(paintGlow(14, 120, FIRELIGHT, 0.34)));
   const people = root.addChild(new Container());
   const dimness = root.addChild(new Sprite(createNight(1, 1, DIMMED, [])));
   earth.anchor.set(0.5);
@@ -149,7 +159,7 @@ export function createCampScene(frames: Frames) {
       // The screen may end in the middle of an art pixel.
       const size = { width: width + 1, height: height + 1 };
       dimness.setSize(size.width, size.height);
-      replaceTexture(earth, createGlow({ radius: clearing - 16, fade: 24 }, EARTH, 1));
+      replaceTexture(earth, paintGlow(clearing - 16, 24, EARTH, 1));
       earth.position.set(middle.x, middle.y + 8);
       glow.position.set(middle.x, middle.y - 8);
       const light = { x: middle.x, y: middle.y - 8, radius: 64, fade: 100 };
