@@ -7,6 +7,7 @@
     "build": "tsx src/build.ts && tsx src/buildUi.ts"
   },
   "devDependencies": {
+    "@damn/shared": "workspace:*",
     "@types/pngjs": "^6.0.5",
     "pngjs": "^7.0.0"
   }

@@ -12,7 +12,17 @@ test('a frame can copy an earlier one and replace rows', () => {
   expect(s.frames.get('a-1')).toEqual(['01', '22']);
 });
 
+test('a trim marks pixels of a frame', () => {
+  const s = parseSprite('ui/x', 'size 2 2\nframe a-0\n01\n.2\ntrim a-0\n1: .3\nframe b-0\n00\n00');
+  expect(s.trims.get('a-0')).toEqual(['..', '.3']);
+  expect(s.frames.get('b-0')).toEqual(['00', '00']);
+});
+
 test.each([
+  ['ui/x', 'size 2 1\nframe a-0\n0.\ntrim a-0\n0: 11', 'only painted pixels'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\ntrim a-0\n0: 14', 'may contain only'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\ntrim a-0\n0: 1', '1 characters instead of 2'],
+  ['ui/x', 'size 2 1\nframe a-0\n00\ntrim b-0', 'no frame b-0'],
   ['ui/x', 'size 2 1\nframe a-0\n0z', 'x.sprite:3: colour "z" is not in the palette'],
   ['ui/x', 'size 2 1\nframe a-0\n0u', 'reserved'],
   ['ui/x', 'size 2 1\nframe a-0\n000', '3 characters instead of 2'],
