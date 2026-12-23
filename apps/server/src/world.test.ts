@@ -167,6 +167,20 @@ test('a piercing projectile hits everything in its range once', () => {
   expect(instance.projectiles.size).toBe(0);
 });
 
+test('a player is told which monsters each hit hurt, and nobody else is', () => {
+  const { world, instance, player, monsters, run } = shootingRange(2, 4, 6);
+  const { player: other } = world.join(newProgress(), 'warrior');
+  Object.assign(other, { x: 12, y: 11 });
+  instance.queueShot(player, 0);
+  const told: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    run(1);
+    told.push(...instance.struckBy(player));
+    expect(instance.struckBy(other)).toEqual([]);
+  }
+  expect(told).toEqual(monsters.slice(0, 2).map(({ id }) => id));
+});
+
 test('a projectile that does not pierce stops at the nearest target', () => {
   // So close together that it reaches both in the same tick.
   const { instance, player, run, hp } = shootingRange(2.2, 2);
