@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bind, createSettings, DEFAULT_KEYS } from './settings.js';
+import { bind, createSettings, DEFAULT_KEYS, turnRate } from './settings.js';
 
 function memory(text: string | null = null) {
   let stored = text;
@@ -17,15 +17,20 @@ test('other players’ projectiles are hidden by default', () => {
 test('changes survive a refresh', () => {
   const storage = memory();
   const keys = bind(DEFAULT_KEYS, 'up', 'ArrowUp');
-  createSettings(() => storage).set({ music: 0, projectiles: true, keys });
-  expect(createSettings(() => storage).get()).toMatchObject({ music: 0, projectiles: true, keys });
+  createSettings(() => storage).set({ music: 0, turning: 0.2, projectiles: true, keys });
+  expect(createSettings(() => storage).get()).toMatchObject({
+    music: 0,
+    turning: 0.2,
+    projectiles: true,
+    keys,
+  });
 });
 
 test.each([
   'not json',
   'null',
   '7',
-  '{"music":2,"effects":"loud","projectiles":1,"keys":{"up":"Escape"}}',
+  '{"music":2,"effects":"loud","turning":-1,"projectiles":1,"keys":{"up":"Escape"}}',
 ])('falls back to the defaults for %s', (text) => {
   const fresh = createSettings(() => memory()).get();
   expect(createSettings(() => memory(text)).get()).toEqual(fresh);
@@ -72,4 +77,10 @@ test('a player can still choose E for interacting', () => {
   const chosen = bind(DEFAULT_KEYS, 'interact', 'KeyE');
   const { keys } = createSettings(() => memory(JSON.stringify({ keys: chosen }))).get();
   expect(keys).toEqual({ ...DEFAULT_KEYS, interact: 'KeyE', rotateRight: 'KeyG' });
+});
+
+test('the camera turns at its normal speed by default and never stops turning', () => {
+  expect(turnRate(createSettings(() => memory()).get().turning)).toBe(1);
+  expect(turnRate(0)).toBeCloseTo(1 / 3);
+  expect(turnRate(1)).toBeCloseTo(3);
 });

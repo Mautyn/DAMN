@@ -36,7 +36,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Next page of the backpack | Tab, or Shift + Tab for the previous one |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
-The camera turns around the player as far as they like, a full turn in two seconds ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
+The camera turns around the player as far as they like, a full turn in five seconds ⚑. A slider in the settings makes it up to three times slower or faster ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
 Keys can be changed in the settings, except Tab, and Escape opens them. A mobile version is outside the first release ⚑.
 
