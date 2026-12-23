@@ -177,16 +177,21 @@ const FEAT_REACH = 5;
 /** A jump is checked for walls in steps of this many tiles. */
 const JUMP_STEP = 0.25;
 
-/** Moves a player towards a spot at once, as far as walls and this distance allow. */
+/**
+ * Moves a player towards a spot at once, as far as walls and this distance allow. Like a step, it
+ * stops the teleport to town.
+ */
 function jump(map: TileMap, player: Player, to: Vector, reach: number) {
   const away = distance(player, to);
   if (away === 0) return;
+  const { x, y } = player;
   const direction = { x: (to.x - player.x) / away, y: (to.y - player.y) / away };
   for (let left = Math.min(reach, away); left > 0; left -= JUMP_STEP)
     Object.assign(
       player,
       walk(map, player, direction, Math.min(JUMP_STEP, left) * TICKS_PER_SECOND),
     );
+  if (player.x !== x || player.y !== y) player.teleport = null;
 }
 
 /** The part of an instance that effects work on. */

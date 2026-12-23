@@ -450,6 +450,32 @@ test.each(['warrior', 'shade'] as const)('the %s cannot jump through a wall', (i
   expect(player.x).toBeGreaterThan(HOME.x - 2.5);
 });
 
+test.each(['warrior', 'shade'] as const)('a jump of the %s stops the teleport to town', (id) => {
+  const { addPlayer, use } = arena();
+  const player = addPlayer(id, -9);
+  player.teleport = 50;
+  use(player, player);
+  expect(player.teleport).toBe(49);
+  player.item.cooldown = 0;
+  use(player);
+  expect(player.teleport).toBeNull();
+});
+
+test('the daggers from hiding pierce, and usual ones do not', () => {
+  const { instance, addPlayer, run, use } = arena();
+  const shade = addPlayer('shade', -9);
+  const pierces = () => {
+    instance.projectiles.clear();
+    shade.charge = 1;
+    instance.queueShot(shade, 0);
+    run(1);
+    return [...instance.projectiles].map(({ flight }) => flight.shot.piercing);
+  };
+  use(shade, shade);
+  expect(pierces()).toEqual([true, true, true, true, true]);
+  expect(pierces()).toEqual([false]);
+});
+
 test('a jump ends at the mouse when that is close', () => {
   const { addPlayer, use } = arena();
   const shade = addPlayer('shade', -9);
