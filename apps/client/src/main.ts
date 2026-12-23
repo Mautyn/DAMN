@@ -43,7 +43,7 @@ try {
   const start = createLoginScene(atlas);
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
-  const world = createWorldScene(atlas, () => settings.get().shake);
+  const world = createWorldScene(atlas);
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio);

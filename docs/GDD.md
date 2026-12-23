@@ -787,7 +787,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap, luck.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
-7. Settings: separate music and effects volume, keys, other players' projectiles, screen shake.
+7. Settings: separate music and effects volume, keys, other players' projectiles.
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 
@@ -832,7 +832,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - Effects of other players are half transparent.
   - A projectile that hits something throws off four small splinters for 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
   - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit.
-  - The player's character blinks red for 0.3 s whenever it loses HP ⚑. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
+  - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑.
 - Animations: idle 2 frames, walk 4, attack 2, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.

@@ -9,9 +9,9 @@ function memory(text: string | null = null) {
   };
 }
 
-test('other players’ projectiles are hidden and the screen shakes by default', () => {
+test('other players’ projectiles are hidden by default', () => {
   const settings = createSettings(() => memory()).get();
-  expect(settings).toMatchObject({ projectiles: false, shake: true, keys: DEFAULT_KEYS });
+  expect(settings).toMatchObject({ projectiles: false, keys: DEFAULT_KEYS });
 });
 
 test('changes survive a refresh', () => {
@@ -25,7 +25,7 @@ test.each([
   'not json',
   'null',
   '7',
-  '{"music":2,"effects":"loud","shake":1,"keys":{"up":"Escape"}}',
+  '{"music":2,"effects":"loud","projectiles":1,"keys":{"up":"Escape"}}',
 ])('falls back to the defaults for %s', (text) => {
   const fresh = createSettings(() => memory()).get();
   expect(createSettings(() => memory(text)).get()).toEqual(fresh);
