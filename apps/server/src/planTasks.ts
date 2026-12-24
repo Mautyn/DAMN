@@ -19,13 +19,6 @@ export interface PlanTask {
  */
 export const PLAN_TASKS: readonly PlanTask[] = [
   {
-    id: 'kill-streak',
-    status: 'proposed',
-    title: 'Kill streaks',
-    text: 'Kills less than 4 s apart build a streak. At 5, 10 and 20 you get faster and shoot faster until it breaks, and the game cheers in its dry way. In tests new characters reached streaks of 10 to 15, and got nothing for them.',
-    by: 'Game tester',
-  },
-  {
     id: 'gifts-of-the-gods',
     status: 'proposed',
     title: 'Gifts of the old gods in dungeons',
@@ -130,6 +123,20 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'quicker-dungeon-crowds',
+    status: 'done',
+    title: 'Quicker fights on the way to the hardest bosses',
+    text: 'Ordinary monsters of the Blacklands dungeons have 40% less health and hit 20% harder. In a test an archer of level 50 without rare items needed 20 to 24 hits for each and was rarely in danger. The bosses stay as they are.',
+    by: 'Game tester',
+  },
+  {
+    id: 'kill-streak',
+    status: 'done',
+    title: 'Kill streaks',
+    text: 'Whoever kills one monster after another gets faster, up to the tenth in a row. The streak ends 6 s after the last kill.',
+    by: 'Game tester',
+  },
   {
     id: 'well-overflows',
     status: 'done',

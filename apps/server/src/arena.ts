@@ -301,7 +301,7 @@ export class BossFight {
         x: home.x + Math.cos(angle) * SUMMON_DISTANCE,
         y: home.y + Math.sin(angle) * SUMMON_DISTANCE,
       };
-      const common = { kind, level, haste, isInDungeon };
+      const common = { kind, level, haste, isInDungeon, isHelper: true };
       const helper = createMonster(this.place.nextId(), { ...at, ...common });
       this.helpers.push(helper);
       this.place.monsters.add(helper);

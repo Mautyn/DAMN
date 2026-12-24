@@ -19,7 +19,8 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { afflict, suffer } from './afflictions.js';
 import { GATE_TICKS } from './arena.js';
 import { enterArena } from './arenaBot.js';
-import { hurt, speedOf } from './combat.js';
+import { damageOf, hurt, speedOf } from './combat.js';
+import { createMonster } from './monsters.js';
 import type { Player } from './world.js';
 
 afterEach(() => void vi.restoreAllMocks());
@@ -79,6 +80,19 @@ test('after a rite the boss is spent, takes more damage, and only then the phase
   const usual = strike(fight, player);
   expect(usual).toBeGreaterThan(0);
   expect(spent / usual).toBeCloseTo(1 + SPENT_SHARE);
+});
+
+test('helpers of a boss are tougher but hit less hard than the same monsters on the way to it', () => {
+  const { instance, boss, watch } = startRite(enterArena(Location.treasury, ['mage']));
+  while (boss.stance) watch(1);
+  const helper = [...instance.monsters].find((monster) => monster !== boss);
+  if (!helper) throw new Error('Nobody came');
+  const { kind, level, x, y } = helper;
+  const other = createMonster(1e6, { kind, level, x, y, isInDungeon: true });
+  expect(other.maxHp / helper.maxHp).toBeCloseTo(0.6, 2);
+  const [attack] = helper.species.pattern;
+  if (!attack) throw new Error('No attack');
+  expect(damageOf(other, attack) / damageOf(helper, attack)).toBeCloseTo(1.2);
 });
 
 test('not even the hardest hit skips a rite', () => {
