@@ -55,7 +55,6 @@ import { createDebris } from './debris.js';
 import type { Dresser } from './dyes.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
-import { toPixels } from './feats.js';
 import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
 import { createFightParticles, type Body } from './fightParticles.js';
@@ -480,7 +479,6 @@ export function createWorldScene(
           )
         : animateMonster(actor, kind, dx !== 0 || dy !== 0, time);
     actor.sprite.alpha = effects.isCloaked(id) ? CLOAKED_ALPHA : 1;
-    if (kind === Kind.player) actor.sprite.position.y = -toPixels(effects.heightOf(id));
     actor.sprite.tint = (id === self ? afflictions.tint() : rites.tintOf(id)) ?? 0xffffff;
     drawFlash(actor, kind, time);
     if (actor.health) {

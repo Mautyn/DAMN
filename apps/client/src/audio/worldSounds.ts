@@ -27,8 +27,9 @@ const JINGLE_TICKS = 8;
 const MIN_LOOT_VOLUME = 0.6;
 /** Thorns are quiet, because they grow every second. */
 const FEAT_SOUNDS: Partial<Record<Feat, EffectName>> = {
-  leap: 'slam',
-  quake: 'slam',
+  cleave: 'cleave',
+  raise: 'slam',
+  hurl: 'hurl',
   blink: 'blink',
   blast: 'explosion',
 };

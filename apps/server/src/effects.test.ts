@@ -174,6 +174,8 @@ test('the lantern draws monsters away from others and reduces the damage taken',
   const welldigger = addPlayer('welldigger', -2);
   Object.assign(monster, { target: mage, state: 'chase' });
   use(welldigger);
+  // Without the stones, which would stop the projectile.
+  welldigger.item.stones = 0;
   expect(monster.target).toBe(welldigger);
   expect(monster.attackers).toContain(welldigger);
 
@@ -420,40 +422,75 @@ test('an item costs mana and does not work without it', () => {
   expect(mage.item.active).toBeGreaterThan(0);
 });
 
-const HOME_SPOT = { x: HOME.x, y: HOME.y };
 const featsIn = (messages: ServerMessage[]) =>
   messages.flatMap((message) => (message.t === 'feat' ? [message] : []));
 /** The damage of one hit on the monster by a character of level 1. */
 const hitBy = (id: ClassId, base: number) =>
   reduceDamage(playerDamage(base, 0, statsOf(id, 1).attack), 0.8);
 
-test('the horn throws the warrior at the monsters, which it hurts and stuns', () => {
-  const { instance, monster, addPlayer, run, use } = arena();
-  const warrior = addPlayer('warrior', -5);
-  use(warrior);
-  const { leap, impact } = CLASS_ITEMS.warrior;
-  expect(warrior).toMatchObject({ x: expect.closeTo(HOME.x - 5 + leap) as number, y: HOME.y });
-  expect(10_000 - monster.hp).toBeCloseTo(hitBy('warrior', impact.damage));
-  expect(monster.pushed.ticks).toBeGreaterThan(0);
-  expect(featsIn(instance.effectsNear(warrior))).toMatchObject([
-    { feat: 'leap', player: warrior.id, spots: [{ x: HOME.x - 5, y: HOME.y }, HOME_SPOT] },
-  ]);
-  run(1);
-  expect(featsIn(instance.effectsNear(warrior))).toEqual([]);
+test('the horn sends a blade that hurts and stuns everything on its way once, also a boss', () => {
+  for (const rank of ['regular', 'boss'] as const) {
+    const { instance, monster, addPlayer, run, use } = arena();
+    monster.species = { ...monster.species, rank };
+    const { blade } = CLASS_ITEMS.warrior;
+    const warrior = addPlayer('warrior', -8);
+    const { x, y } = warrior;
+    use(warrior);
+    expect(warrior).toMatchObject({ x, y });
+    expect(monster.hp).toBe(10_000);
+    const [cleave] = featsIn(instance.effectsNear(warrior));
+    expect(cleave).toMatchObject({ feat: 'cleave', player: warrior.id, x, y });
+    expect(cleave?.spots).toEqual([{ x: expect.closeTo(x + blade.reach) as number, y }]);
+    let stuns = 0;
+    for (let i = 0; i < toTicks(blade.reach / blade.speed) + 2; i++) {
+      run(1);
+      stuns += featsIn(instance.effectsNear(warrior)).filter(({ feat }) => feat === 'stun').length;
+    }
+    expect(10_000 - monster.hp).toBeCloseTo(hitBy('warrior', blade.damage));
+    expect(stuns).toBe(rank === 'boss' ? 0 : 1);
+  }
 });
 
-test.each(['warrior', 'shade'] as const)('the %s cannot jump through a wall', (id) => {
+test('a wall stops the blade', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const warrior = addPlayer('warrior', -6);
+  instance.map.fill(Tile.wall, HOME.x - 3, HOME.y - 5, 1, 10);
+  use(warrior);
+  run(20);
+  expect(monster.hp).toBe(10_000);
+});
+
+test('while the horn works, the sword reaches farther and cuts through', () => {
+  const { instance, addPlayer, run, use } = arena();
+  const warrior = addPlayer('warrior', -9);
+  const shot = () => {
+    instance.projectiles.clear();
+    warrior.charge = 1;
+    instance.queueShot(warrior, Math.PI);
+    run(1);
+    return [...instance.projectiles][0]?.flight.shot;
+  };
+  const { range } = warrior.weapon;
+  expect(shot()).toMatchObject({ range, piercing: false });
+  use(warrior);
+  const { fan } = CLASS_ITEMS.warrior;
+  expect(shot()).toMatchObject({ range: range + fan.reach, piercing: true, look: fan.look });
+  run(toTicks(CLASS_ITEMS.warrior.duration));
+  expect(shot()).toMatchObject({ range, piercing: false });
+});
+
+test('the shade cannot blink through a wall', () => {
   const { instance, addPlayer, use } = arena();
-  const player = addPlayer(id, -4);
+  const player = addPlayer('shade', -4);
   instance.map.fill(Tile.wall, HOME.x - 2, HOME.y - 5, 1, 10);
   use(player);
   expect(player.x).toBeLessThan(HOME.x - 2);
   expect(player.x).toBeGreaterThan(HOME.x - 2.5);
 });
 
-test.each(['warrior', 'shade'] as const)('a jump of the %s stops the teleport to town', (id) => {
+test('a blink stops the teleport to town', () => {
   const { addPlayer, use } = arena();
-  const player = addPlayer(id, -9);
+  const player = addPlayer('shade', -9);
   player.teleport = 50;
   use(player, player);
   expect(player.teleport).toBe(49);
@@ -487,19 +524,65 @@ test('a jump ends at the mouse when that is close', () => {
   });
 });
 
-test('the lantern drags monsters in before the ground shakes, but not bosses', () => {
-  for (const rank of ['regular', 'boss'] as const) {
-    const { monster, instance, addPlayer, run, use } = arena();
-    monster.species = { ...monster.species, rank };
-    const welldigger = addPlayer('welldigger', -4);
-    use(welldigger);
-    expect(monster.hp).toBe(10_000);
-    run(toTicks(CLASS_ITEMS.welldigger.quake.delay));
-    expect(monster.x).toBeCloseTo(rank === 'boss' ? HOME.x : HOME.x - 3);
-    run(1);
-    expect(10_000 - monster.hp).toBeCloseTo(hitBy('welldigger', 30));
-    expect(instance.monsters.size).toBe(1);
+/** Lets the monster fire once at a player, from close by. */
+function shootAt(instance: Instance, monster: Monster, player: Player) {
+  const [attack] = MONSTERS[Kind.drowner].pattern;
+  if (!attack) throw new Error('No attack');
+  const angle = Math.atan2(player.y - monster.y, player.x - monster.x);
+  // @ts-expect-error Private, because only monsters decide when to fire.
+  instance.fire(monster, attack, angle);
+}
+
+test('each stone of the lantern stops one projectile and strikes back, also at a boss', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  monster.species = { ...monster.species, rank: 'boss' };
+  const welldigger = addPlayer('welldigger', -4);
+  const { stones } = CLASS_ITEMS.welldigger;
+  use(welldigger);
+  expect(featsIn(instance.effectsNear(welldigger))).toMatchObject([{ feat: 'raise' }]);
+  const { hp } = welldigger;
+  for (let i = 1; i <= stones.count; i++) {
+    shootAt(instance, monster, welldigger);
+    for (let j = 0; j < 40 && welldigger.item.stones > stones.count - i; j++) run(1);
+    welldigger.item.active = toTicks(2);
+    expect(welldigger.item.stones).toBe(stones.count - i);
   }
+  expect(welldigger.hp).toBeGreaterThanOrEqual(hp);
+  run(toTicks(stones.delay) + 1);
+  expect(10_000 - monster.hp).toBeCloseTo(stones.count * hitBy('welldigger', stones.damage));
+  // Nothing is left to stop the next one.
+  shootAt(instance, monster, welldigger);
+  let least = hp;
+  for (let i = 0; i < 30; i++) {
+    run(1);
+    least = Math.min(least, welldigger.hp);
+  }
+  expect(least).toBeLessThan(hp);
+});
+
+test('stones that stopped nothing fly at a monster in the end, or at the next use', () => {
+  const { stones, duration, cooldown } = CLASS_ITEMS.welldigger;
+  for (const isUsedAgain of [false, true]) {
+    const { monster, addPlayer, run, use } = arena();
+    const welldigger = addPlayer('welldigger', -5);
+    use(welldigger);
+    run(toTicks(isUsedAgain ? cooldown : duration) - 1);
+    expect(monster.hp).toBe(10_000);
+    if (isUsedAgain) use(welldigger);
+    run(toTicks(stones.delay) + 1);
+    expect(monster.hp).toBeLessThan(10_000 - 3 * hitBy('welldigger', stones.damage));
+    expect(welldigger.item.stones).toBe(isUsedAgain ? stones.count : 0);
+  }
+});
+
+test('stones do not fly at monsters behind a wall', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const welldigger = addPlayer('welldigger', -5);
+  instance.map.fill(Tile.wall, HOME.x - 3, HOME.y - 5, 1, 10);
+  use(welldigger);
+  run(toTicks(CLASS_ITEMS.welldigger.duration) + 20);
+  expect(welldigger.item.stones).toBe(0);
+  expect(monster.hp).toBe(10_000);
 });
 
 test('while arrows fall, the bow shoots three weaker arrows', () => {
@@ -597,8 +680,7 @@ test.each(CLASSES)('a whole crown lets the item of the $name push monsters away'
   crown(player, 4);
   player.mana = 100;
   // The wave starts at the player, wherever the item is aimed.
-  const isJumping = id === 'warrior' || id === 'shade';
-  use(player, isJumping ? player : { x: HOME.x + 3, y: HOME.y });
+  use(player, id === 'shade' ? player : { x: HOME.x + 3, y: HOME.y });
   expect(find(instance.effectsNear(player), 'wave')).toEqual({ t: 'wave', x: player.x, y: HOME.y });
   run(toTicks(WAVE.seconds));
   expect(monster.x).toBeCloseTo(HOME.x + WAVE.push);

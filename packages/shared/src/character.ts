@@ -13,13 +13,13 @@ export const CLASSES = [
     id: 'warrior',
     name: 'Warrior',
     role: 'Melee damage with a sword',
-    itemEffect: 'Leap in, stun and fight faster',
+    itemEffect: 'Flying blades that reach far',
   },
   {
     id: 'welldigger',
     name: 'Welldigger',
     role: 'A tank with a piercing pickaxe',
-    itemEffect: 'Drags monsters in, then a quake',
+    itemEffect: 'Stones stop shots and hit back',
   },
   {
     id: 'archer',

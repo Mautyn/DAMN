@@ -65,12 +65,13 @@ test('hounds bite the two nearest monsters every second, as long as the horn las
   const { addPlayer, run, use, lost } = arena(4, 1, 2, 6);
   const player = addPlayer('warrior', 'hounds');
   use(player);
-  const impact = damageOf(player, CLASS_ITEMS.warrior.impact.damage);
+  const blade = damageOf(player, CLASS_ITEMS.warrior.blade.damage);
   run(toTicks(CLASS_ITEMS.warrior.duration) + 40);
-  const all = impact + 4 * damageOf(player, SPECIALS.hounds.damage);
+  const all = blade + 4 * damageOf(player, SPECIALS.hounds.damage);
   const [far, near, second, outside] = lost();
   expect([near, second]).toEqual([expect.closeTo(all), expect.closeTo(all)]);
-  expect([far, outside]).toEqual([0, 0]);
+  // Only the blade gets there.
+  expect([far, outside]).toEqual([expect.closeTo(blade), expect.closeTo(blade)]);
 });
 
 test('using the item again does not double what works every second', () => {
@@ -80,8 +81,10 @@ test('using the item again does not double what works every second', () => {
   run(TICKS_PER_SECOND - 1);
   use(player);
   run(TICKS_PER_SECOND - 1);
-  const quakes = 2 * damageOf(player, CLASS_ITEMS.welldigger.quake.damage);
-  expect(lost()[0]).toBeCloseTo(quakes + 2 * damageOf(player, SPECIALS.dragonfire.damage));
+  // The stones of the first use.
+  const { count, damage } = CLASS_ITEMS.welldigger.stones;
+  const stones = damageOf(player, count * damage);
+  expect(lost()[0]).toBeCloseTo(stones + 2 * damageOf(player, SPECIALS.dragonfire.damage));
 });
 
 test('a stampede hurts monsters and pushes them away', () => {
@@ -89,8 +92,11 @@ test('a stampede hurts monsters and pushes them away', () => {
   const player = addPlayer('warrior', 'stampede');
   use(player);
   run(10);
-  const impact = damageOf(player, CLASS_ITEMS.warrior.impact.damage);
-  expect(lost()).toEqual([expect.closeTo(impact + damageOf(player, SPECIALS.stampede.damage)), 0]);
+  const blade = damageOf(player, CLASS_ITEMS.warrior.blade.damage);
+  expect(lost()).toEqual([
+    expect.closeTo(blade + damageOf(player, SPECIALS.stampede.damage)),
+    expect.closeTo(blade),
+  ]);
   expect(monsters.map(({ x }) => x - HOME.x)).toEqual([expect.closeTo(5), 4]);
 });
 

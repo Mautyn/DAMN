@@ -19,6 +19,7 @@ export const Look = {
   star: 11,
   quarrel: 12,
   spike: 13,
+  blade: 33,
   // For monsters
   bone: 14,
   feather: 15,
