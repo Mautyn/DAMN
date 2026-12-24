@@ -41,6 +41,7 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`.
 - The scene behind the login form is composed for 480 × 270 art pixels. `loginLayout.ts` fits it to the screen, `loginBackdrop.ts` paints what does not move once per resize, with `Picture`, and `loginScene.ts` moves the rest in a loop of 4 s.
 - `characterWindow.ts` computes the stats with the same `equippedStats` as the server. Dragging items is in `inventory.ts` and sends the same `moveItem` and `dropItem` as the buttons.
+- The hints for a first character (`hints.ts`) remember in `localStorage` which are done, for the character played last. What a new hint waits for and how it ends belongs there too.
 - `e2e/screens.spec.ts` opens every screen in four sizes and checks that nothing sticks out. A new screen belongs there.
 - Forms turn off the browser's own validation messages and show the server's instead.
 
@@ -216,10 +217,10 @@ A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object la
 
 ## Data
 
-- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins and purchases that deleted characters have left
+- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins and purchases that deleted characters have left, whether it has never had a character (`newcomer`)
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, the nemesis, purchases, the dye worn
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, the nemesis, purchases, the dye worn, whether it is the first one of its account (`newcomer`)
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates

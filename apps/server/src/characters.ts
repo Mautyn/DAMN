@@ -33,7 +33,7 @@ export function createCharacters(
 
   async function list(req: IncomingMessage) {
     const { rows } = await db.query(
-      `SELECT id, slot, class, name, level, xp, points, luck, deaths, bosses,
+      `SELECT id, slot, class, name, level, xp, points, luck, deaths, bosses, newcomer,
          last_place AS "lastPlace",
          (SELECT coalesce(json_agg(json_build_object('position', i.slot, 'item', definition)
                                    ORDER BY i.slot), '[]')
@@ -60,8 +60,11 @@ export function createCharacters(
 
     const { rows } = await db.query(
       `WITH created AS (
-         INSERT INTO characters (account_id, slot, class, name) VALUES ($1, $2, $3, $4)
+         INSERT INTO characters (account_id, slot, class, name, newcomer)
+         SELECT id, $2, $3, $4, newcomer FROM accounts WHERE id = $1
          ON CONFLICT DO NOTHING RETURNING id, account_id
+       ), started AS (
+         UPDATE accounts SET newcomer = false WHERE id IN (SELECT account_id FROM created)
        ), equipped AS (
          INSERT INTO items (definition, account_id, character_id, place, slot)
          SELECT definition, account_id, id, 'equipped', position - 1

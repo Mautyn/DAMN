@@ -522,7 +522,7 @@ test('after a server restart a character returns with its level, items and point
 
   const after = await play(me);
   await expect.poll(() => after.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests });
+  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests, newcomer: false });
   const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
   expect((await db.query(items, [me.character])).rows).toEqual([
     { definition: 'staff-2', place: 'equipped', slot: 0 },

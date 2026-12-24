@@ -19,11 +19,16 @@ import {
   type SetId,
   type Stats,
   type Potion,
+  type Progress,
   type Vector,
   type ZoneName,
 } from '@damn/shared';
 
 /** What monsters leave behind and how it lies on the ground. See docs/GDD.md. */
+
+/** Whoever loot is rolled for. A `newcomer` finds nothing as plain as what it started with. */
+export type Finder = Pick<Progress, 'luck'> &
+  Partial<Pick<Progress, 'newcomer'>> & { class: ClassId };
 
 interface Chances {
   /** Of a basic item. */
@@ -106,11 +111,12 @@ export const rareChance = (rank: LootSource, level: number, rare = LOOT[rank].ra
  * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
  * do are equally likely. On top of each there can be one of the same tier and rarity for another
  * class, so the player's own class never gets less because of the others. `luck` is in percent,
- * like in `Progress`. `riches` multiplies the chances of rare items and parts of sets.
+ * like in `Progress`. `riches` multiplies the chances of rare items and parts of sets. A newcomer
+ * gets no weapons or class items of tier 0, because every character starts with those.
  */
 export function rollLoot(
   monster: { rank: LootSource; level: number; set?: SetId; riches?: number },
-  player: { class: ClassId; luck: number },
+  player: Finder,
   random: () => number = Math.random,
   { basic, rare, best }: Pick<Chances, 'basic' | 'rare' | 'best'> = LOOT[monster.rank],
 ): Item[] {
@@ -137,7 +143,11 @@ export function rollLoot(
     const top = bestTier(level);
     const extra = rank === 'boss' && rarity === 'basic' ? BOSS_EXTRA_TIERS : 0;
     const tier = best || random() < BEST_TIER_CHANCE ? Math.min(MAX_TIER, top + extra) : top - 1;
-    leave(kind, (classId, wanted) => itemsFor(classId, wanted, tier, rarity));
+    leave(kind, (classId, wanted) => {
+      const isBound = BOUND_KINDS.some((bound) => bound === wanted);
+      const least = player.newcomer && isBound ? 1 : 0;
+      return itemsFor(classId, wanted, Math.max(least, tier), rarity);
+    });
   };
 
   if (random() < basic) roll('basic');
@@ -161,7 +171,7 @@ export const groatsAt = (level: number, groats: number) => Math.round(groats * (
 /** Rolls what one player gets when something falls out of the sack of a runaway. Never nothing. */
 export function rollSpill(
   level: number,
-  player: { class: ClassId; luck: number },
+  player: Finder,
   random: () => number = Math.random,
 ): (Item | Potion)[] {
   if (random() < SPILLED_ITEM_CHANCE)
