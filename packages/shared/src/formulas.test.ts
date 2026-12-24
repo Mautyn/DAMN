@@ -48,8 +48,8 @@ test.each([
 
 test('the higher the level, the harder dungeons are compared to the Outlands', () => {
   for (const strength of [
-    (level: number, isInDungeon: boolean) => monsterHp(1e6, level, 'regular', isInDungeon),
-    (level: number, isInDungeon: boolean) => monsterDamage(12, level, 'regular', isInDungeon),
+    (level: number, isInDungeon: boolean) => monsterHp(1e6, level, 'elite', isInDungeon),
+    (level: number, isInDungeon: boolean) => monsterDamage(12, level, 'elite', isInDungeon),
   ]) {
     const share = (level: number) => strength(level, true) / strength(level, false);
     const shares = Array.from({ length: 35 }, (_, i) => share(i + 10));
@@ -60,6 +60,24 @@ test('the higher the level, the harder dungeons are compared to the Outlands', (
     const middle = shares[Math.floor(shares.length / 2)] as number;
     expect(share(44) - middle).toBeGreaterThan(2 * (middle - (shares[0] as number)));
   }
+});
+
+test('only regular monsters of the hardest dungeons have less HP and hit harder', () => {
+  // Minions have no changes of their own, so they show what the place alone does.
+  const hp = (level: number, isInDungeon = true) =>
+    monsterHp(1e6, level, 'regular', isInDungeon) / monsterHp(1e6, level, 'minion', isInDungeon);
+  const damage = (level: number, isInDungeon = true) =>
+    monsterDamage(12, level, 'regular', isInDungeon) /
+    monsterDamage(12, level, 'minion', isInDungeon);
+  // The deeper levels go beyond the highest level of a player.
+  for (const level of [44, 48, MAX_LEVEL, MAX_LEVEL + 10]) {
+    expect(hp(level)).toBeCloseTo(0.6);
+    expect(damage(level)).toBeCloseTo(1.2);
+    expect(hp(level, false)).toBe(1);
+    expect(damage(level, false)).toBe(1);
+  }
+  expect(hp(39)).toBe(1);
+  expect(damage(39)).toBe(1);
 });
 
 test('elites, leaders, minibosses and the mighty have less than their designed HP on every level', () => {

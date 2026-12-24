@@ -19,13 +19,6 @@ export interface PlanTask {
  */
 export const PLAN_TASKS: readonly PlanTask[] = [
   {
-    id: 'quicker-dungeon-crowds',
-    status: 'proposed',
-    title: 'Quicker fights on the way to the hardest bosses',
-    text: 'Ordinary monsters of the Blacklands dungeons have about 40% less health but hit harder. In a test an archer of level 50 without rare items needed 20 to 24 hits for each, killed 5 a minute there against 8 outside, and was rarely in danger. The bosses stay as they are.',
-    by: 'Game tester',
-  },
-  {
     id: 'gifts-of-the-gods',
     status: 'proposed',
     title: 'Gifts of the old gods in dungeons',
@@ -130,6 +123,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'quicker-dungeon-crowds',
+    status: 'done',
+    title: 'Quicker fights on the way to the hardest bosses',
+    text: 'Ordinary monsters of the Blacklands dungeons have 40% less health and hit 20% harder. In a test an archer of level 50 without rare items needed 20 to 24 hits for each and was rarely in danger. The bosses stay as they are.',
+    by: 'Game tester',
+  },
   {
     id: 'kill-streak',
     status: 'done',

@@ -38,12 +38,19 @@ const DUNGEON_BOSS: typeof DUNGEON = {
 };
 /** Up to the first level dungeons are the easiest, and from the last one on they are the hardest. */
 const DUNGEON_LEVELS = { first: 10, last: 44 };
+/**
+ * On top of that for the regular monsters of the hardest dungeons. There are many of them on the
+ * way to the boss, so they die quickly, but have to be taken seriously.
+ */
+const HARDEST_REGULAR = { hp: 0.6, damage: 1.2 };
 
 /** How strong a monster of a dungeon is. Most of the way to the hardest ones is near its end. */
 function inDungeon(what: keyof typeof DUNGEON, level: number, rank: MonsterRank) {
   const { first, last } = (rank === 'boss' ? DUNGEON_BOSS : DUNGEON)[what];
   const way = (level - DUNGEON_LEVELS.first) / (DUNGEON_LEVELS.last - DUNGEON_LEVELS.first);
-  return first + (last - first) * Math.max(0, Math.min(1, way)) ** 2;
+  const share = first + (last - first) * Math.max(0, Math.min(1, way)) ** 2;
+  const isHardestRegular = rank === 'regular' && level >= DUNGEON_LEVELS.last;
+  return share * (isHardestRegular ? HARDEST_REGULAR[what] : 1);
 }
 
 /**

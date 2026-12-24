@@ -242,6 +242,8 @@ Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`,
 | Damage | 85% | 85% | 87% | 94% | 103% | 110% |
 | Damage of a boss | – | 85% | 86% | 90% | 96% | 100% |
 
+**Regular monsters of the hardest dungeons** ⚑, from level 44 on and also in the levels below them, have only 60% of this HP and deal 120% of this damage, so 72% and 132% of the design. There are many of them on the way to the boss, and it used to take an archer more than 20 hits to kill one that was no danger. Elites, bosses and the helpers that bosses call stay as in the table.
+
 XP does not depend on the place.
 
 **Beginning:** new characters have few items, but meet whole packs of quick monsters. So on level 1 monsters deal 65% of the damage above, in dungeons too, and it grows evenly to all of it on level 20 ⚑.
@@ -317,7 +319,8 @@ The result of all of it, for the bot of average skill:
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
 - A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
-- Not measured: whole dungeons on the way to the boss, and parties outside the arenas.
+- Regular monsters of the three dungeons of the Blacklands, room by room, alone with basic items of the level and 3 potions of each kind: the bot kills 16 a minute, 9 before they got less HP and more damage. It gets through twelve rooms in 64% of the tries, 52% before. The Warrior is the exception with 40%, 57% before, because it fights from close by. With rare items and half of the elixirs nearly everyone gets through, as before.
+- Not measured: whole dungeons with elites on the way to the boss, and parties outside the arenas.
 
 ### Behaviour
 

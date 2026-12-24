@@ -34,7 +34,7 @@ import {
 } from '@damn/shared';
 import { grantCoins } from './coins.js';
 import { damageTaken, itemFireRate, itemSpeed } from './effects.js';
-import { damageTakenBy, leastHp, type Monster } from './monsters.js';
+import { damageTakenBy, leastHp, rankOf, type Monster } from './monsters.js';
 import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -61,7 +61,7 @@ export const damageBy = (player: Player, base: number, tier: number) =>
 export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
   shooter.kind === Kind.player
     ? damageBy(shooter, damage, powerOf(shooter.equipment.weapon))
-    : monsterDamage(damage, shooter.level, shooter.species.rank, shooter.home.isInDungeon) *
+    : monsterDamage(damage, shooter.level, rankOf(shooter), shooter.home.isInDungeon) *
       (shooter.crown ? nemesisDamage(shooter.crown.kills) : 1);
 
 /** How long a player counts as fighting after the last hit on either side. */

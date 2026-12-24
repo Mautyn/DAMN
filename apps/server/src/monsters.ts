@@ -73,6 +73,8 @@ export interface Spawn extends Vector {
   overflow?: boolean;
   /** Whether it lives in a dungeon, where monsters are tougher the higher their level is. */
   isInDungeon?: boolean;
+  /** Whether a boss called it. Then it is as strong as a minion, because it is a part of that fight. */
+  isHelper?: boolean;
   /** Whether its death opens the way out of a dungeon. */
   isBoss?: boolean;
   /** The multiplier of its speed under a curse. */
@@ -135,13 +137,17 @@ export interface Monster extends EntityState {
   crown: Crown | null;
 }
 
+/** The rank that decides how strong a monster is, see `monsterHp` and `monsterDamage`. */
+export const rankOf = ({ species, home }: Pick<Monster, 'species' | 'home'>) =>
+  home.isHelper ? 'minion' : species.rank;
+
 const randomRest = () => ticks(REST.min + Math.random() * (REST.max - REST.min));
 
 /** Creates a monster at home and adds it to its group. */
 export function createMonster(id: number, home: Spawn, group = new Set<Monster>()): Monster {
   const { kind, level, isInDungeon } = home;
   const species = MONSTERS[kind];
-  const hp = monsterHp(species.hp, level, species.rank, isInDungeon);
+  const hp = monsterHp(species.hp, level, rankOf({ species, home }), isInDungeon);
   const monster: Monster = {
     id,
     kind,
