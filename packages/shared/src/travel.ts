@@ -30,10 +30,16 @@ export const placeName = (location: Location, distance: number): string =>
   location === Location.outlands ? zoneAt(distance).name : LOCATION_NAMES[location];
 
 /**
- * How long the teleport to town charges. Walking stops it. The player can still fight and die
+ * How long the teleport to town, or to another player, charges. Walking stops it. The player can still fight and die
  * meanwhile.
  */
 export const TELEPORT_TICKS = 1.5 * TICKS_PER_SECOND;
+
+/** How long a player who has just teleported to another waits before the next time. */
+export const FOLLOW_PAUSE_TICKS = 10 * TICKS_PER_SECOND;
+
+/** For how long monsters neither see nor hit a player who has just teleported to another. */
+export const ARRIVAL_TICKS = 2 * TICKS_PER_SECOND;
 
 /** How long the well that an elite monster opens stays open. */
 export const PORTAL_TICKS = 60 * TICKS_PER_SECOND;

@@ -2,7 +2,7 @@ import { TELEPORT_TICKS } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { createBar, el } from './ui/components.js';
 
-/** Says what the player can do here, such as go through a well, and how far the teleport to town has charged. */
+/** Says what the player can do here, such as go through a well, and how far a teleport has charged. */
 export function createTravel() {
   const prompt = el('p');
   prompt.ariaLive = 'polite';
@@ -27,6 +27,7 @@ export function createTravel() {
       if (message.t === 'entered') charge.root.hidden = true;
       if (message.t !== 'snapshot') return;
       charge.root.hidden = message.teleport === 0;
+      charge.root.ariaLabel = message.follows ? 'Teleport to a player' : 'Teleport to town';
       if (message.teleport) charge.set(TELEPORT_TICKS - message.teleport, TELEPORT_TICKS);
     },
   };

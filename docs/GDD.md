@@ -30,6 +30,8 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Drink a health potion | F |
 | Drink a mana potion | V |
 | Teleport to town | R |
+| Map, and teleport to a player | M, or a click on the minimap |
+| Zoom the map | mouse wheel over it |
 | Interact (portal, storage, loot) | G |
 | Stats of the character | I |
 | Move an item | drag it between slots, or onto the ground to drop it |
@@ -456,6 +458,12 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 - The middle of the square stays free. Flowers and the cat never stand in anyone's way ⚑.
 - A ginger cat with a white chest lives in the market. Every 40 seconds it goes somewhere else: to a lamp, or up onto a bench, a stall, the ranking board, a crate or the roof of a house. There it sits, washes itself, lies down or naps, and it stretches before it goes ⚑. All players see it in the same place.
 - Teleporting to town works from every location and takes 1.5 s to charge, during which the player can die ⚑. Without the charge, death would hardly ever happen. Walking stops it, and pressing the key again starts it from the beginning. The player can shoot meanwhile ⚑.
+- **Teleport to a player** ⚑: in the Outlands, the [map](#12-screens-and-ui) lists everyone else in the same copy, and choosing one teleports there. It works for all players, not only for the party.
+  - It charges for 1.5 s like the one to town and ends where the other one is by then. Walking and a fight stop it, and so does the other one's death or departure.
+  - It does not start in a fight, which lasts 5 s after the last hit or while a monster chases the player, nor for 10 s after the last one. The teleport to town does, so that remains the way to flee.
+  - For 2 s after arriving monsters neither see nor hit the player. Attacking ends that at once.
+  - There is no limit of levels: a new character may join a strong one, at its own risk.
+  - It does not work in dungeons, where it would lead past the shut doors of the bosses, nor into them.
 - The Great Well has a shingled roof with carved ends, a windlass with a bucket, and runes in its wall that glow in turn ⚑. The same picture stands at every permanent well.
 - Going through a well takes no time. The well at the starting point of the Outlands leads back to town ⚑.
 
@@ -1156,6 +1164,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 - Parties of up to 8: gold nicknames above their heads and gold markers on the minimap, without HP ⚑. A marker of someone far away stays on the edge of the minimap, in their direction.
 - Invitations are sent in town, in the party window (P), to players in the same copy of it. A party has no leader: anyone in it can invite, and nobody can be thrown out ⚑. Joining another party leaves the present one.
 - A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back, and so does someone who left in a fight.
+- Everyone in the same copy of the Outlands sees where the others are, on the minimap and on the map, and can [teleport to them](#wellrim-town) ⚑.
 - Chat is outside the first release because it needs moderation ⚑.
 
 ## 12. Screens and UI
@@ -1163,12 +1172,13 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 1. Login, registration and a new password in place of a forgotten one.
 2. Character select: a camp by a fire with 3 places, each taken (choose) or empty (create). The sheet of the chosen character has its level, XP, equipment, points and luck, the place where it was last seen, how many of the bosses of dungeons it has beaten and how often it died, with the buttons to play and delete it. The character played last is chosen already ⚑. The account window opens from here: change the password or the email, log out other browsers, delete the account.
 3. Character creation: 6 classes with a preview, stats and item description.
-4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places.
+4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places. The wheel zooms the minimap out up to 8 times ⚑.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
 7. Settings: separate music and effects volume, keys, other players' projectiles.
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
+10. The map (M): all of the place where the player is, zoomed with the wheel towards the mouse. In the Outlands it shows everyone else, the party in gold and the others in light blue, and next to it a list with their levels and zones ⚑.
 
 A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be unique ⚑. Deleting a character requires typing its name. The interface is in English.
 

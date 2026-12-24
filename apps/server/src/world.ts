@@ -113,7 +113,7 @@ import { Surroundings } from './surroundings.js';
 import { createMootHall } from './mootHall.js';
 import { countForQuests } from './quests.js';
 import { createTown } from './town.js';
-import { chargeTeleport, clearActions, type Passage } from './travel.js';
+import { chargeTeleport, clearActions, follow, type Passage } from './travel.js';
 import { randomPause, Treasurers } from './treasurer.js';
 import { createVault } from './vault.js';
 
@@ -188,8 +188,14 @@ export interface Player extends EntityState {
   death: Death | null;
   /** Ticks for which it still counts as fighting. Leaving the game does not save it then. */
   combat: number;
-  /** Ticks until the teleport to town, or null when it is not charging. */
+  /** Ticks until the teleport, or null when it is not charging. */
   teleport: number | null;
+  /** The player it leads to, or null when it leads to town. */
+  follows: Player | null;
+  /** Ticks until it can lead to another player again. */
+  followPause: number;
+  /** Ticks for which monsters neither see nor hit it after such a teleport. Attacking ends them. */
+  arrival: number;
   /** Ticks in the Outlands until a treasurer comes to this player. */
   untilTreasurer: number;
   /** Ticks of walking or fighting in the Outlands until a well overflows near it. */
@@ -252,7 +258,13 @@ interface Projectile {
 /** How far from a wall a projectile that hit it bursts, in tiles, so that the pieces can fly. */
 const WALL_MARGIN = 0.2;
 
+/** Whether projectiles still fly through this one. */
+const hasJustCome = (target: Player | Monster) => target.kind === Kind.player && target.arrival > 0;
+
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
+
+/** Whether monsters cannot see this player, who hides or has just come. */
+const isUnseen = (player: Player) => isHidden(player) || player.arrival > 0;
 
 const isAlive = (target: Player | Monster) =>
   target.kind === Kind.player ? !target.isDead : target.health > 0;
@@ -426,7 +438,9 @@ export class Instance {
 
   /** Uses the class item in the next tick. Ignored in a safe place, like shots. */
   queueItem(player: Player, { x, y }: Vector) {
-    if (!isSafe(this.location)) player.item.wanted = { x, y };
+    if (isSafe(this.location)) return;
+    player.item.wanted = { x, y };
+    player.arrival = 0;
   }
 
   tick() {
@@ -454,7 +468,10 @@ export class Instance {
       passStreak(player);
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
+      if (player.followPause > 0) player.followPause--;
+      if (player.arrival > 0) player.arrival--;
       chargeTeleport(player);
+      follow(this, player);
       const speed = speedOf(player);
       const perTick = shotsPerTick(player);
       player.charge = Math.min(1 + MAX_SAVED_STEPS * perTick, player.charge + perTick);
@@ -477,7 +494,7 @@ export class Instance {
     this.effects.tick();
     this.treasurers?.tick();
     const surroundings = new Surroundings(this.players, AWAKE_REACH);
-    const isAnyoneHidden = [...this.players].some(isHidden);
+    const isAnyoneHidden = [...this.players].some(isUnseen);
     for (const monster of this.monsters) {
       recover(monster);
       const players = surroundings.near(monster);
@@ -485,7 +502,7 @@ export class Instance {
       // Hidden players keep monsters awake, but cannot be their targets.
       const visible =
         players && isAnyoneHidden
-          ? new Set([...players].filter((player) => !isHidden(player)))
+          ? new Set([...players].filter((player) => !isUnseen(player)))
           : players;
       const targets = this.fights.reduce(
         (seen, fight) => fight.targets(monster, seen),
@@ -520,6 +537,7 @@ export class Instance {
       if (!next || next.step > player.steps || player.charge < 1) return;
       player.shots.shift();
       player.charge--;
+      player.arrival = 0;
       const { weapon, multiplier, prize } = attackOf(player);
       this.fire(player, weapon, next.angle, multiplier, player, prize);
     }
@@ -560,7 +578,7 @@ export class Instance {
       // More than the radius, because a target's position is the point under its feet.
       const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), 2 * MAX_HIT_RADIUS + 1)
-        .filter((target) => isAlive(target) && !hit.has(target))
+        .filter((target) => isAlive(target) && !hit.has(target) && !hasJustCome(target))
         .map((target) => ({
           target,
           distance: flight.hit(target, from, to, hitRadius(target.kind)) ?? Infinity,
@@ -873,6 +891,7 @@ export class Instance {
       manaPotions: progress.manaPotions,
       luck: progress.luck,
       teleport: player.teleport ?? 0,
+      follows: player.teleport !== null && player.follows !== null,
       entities: this.near(player),
     };
   }
@@ -1031,6 +1050,9 @@ export class World {
       death: null,
       combat: 0,
       teleport: null,
+      follows: null,
+      followPause: 0,
+      arrival: 0,
       untilTreasurer: randomPause(),
       calm: firstCalm(),
       origin: null,

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { Location } from '../packages/shared/src/location.js';
 import { signInToPlay } from './account.js';
-import { enter, walkTo, watch } from './game.js';
+import { enter, walk, walkTo, watch } from './game.js';
 
 /** The server whose players enter the Outlands. */
 test.use({ baseURL: 'http://localhost:3102' });
@@ -29,7 +29,9 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
   // Cut out here, because with `clip` the browser in CI leaves the canvas out of the picture.
   const topOfScreen = async (page: Page) => {
     const { data, width } = PNG.sync.read(await page.screenshot());
-    return data.subarray(0, width * 190 * 4);
+    // Without the panel, whose minimap shows the other player too.
+    const row = (y: number) => data.subarray(y * width * 4, (y * width + 1016) * 4);
+    return Buffer.concat(Array.from({ length: 190 }, (_, y) => row(y)));
   };
 
   for (const [walker, seenByWalker, watcher, seenByWatcher] of [
@@ -84,4 +86,56 @@ test.describe('in town', () => {
     await a.screenshot({ path: info.outputPath('town.png') });
     await second.close();
   });
+});
+
+test('the map zooms out and teleports to another player', async ({ page: a, browser }, info) => {
+  // Two games drawn at once without a graphics card.
+  test.slow();
+  const seenByA = await play(a);
+  const second = await browser.newContext();
+  const b = await second.newPage();
+  const seenByB = await play(b);
+  const self = ({ self: id, players }: typeof seenByA) => players.find((e) => e.id === id);
+  const start = self(seenByB)?.x ?? NaN;
+  await walk(b, 'KeyA', () => (self(seenByB)?.x ?? NaN) < start - 9);
+  // Somewhere on the way back it would still be walking.
+  await walkTo(b, seenByB, 'x', start - 10, 3);
+  const apart = () => Math.abs((self(seenByA)?.x ?? NaN) - (self(seenByB)?.x ?? NaN));
+  expect(apart()).toBeGreaterThan(4);
+
+  await a.bringToFront();
+  const minimap = a.getByRole('button', { name: 'Map', exact: true });
+  const near = await minimap.screenshot();
+  await minimap.hover();
+  await a.mouse.wheel(0, 100);
+  await a.mouse.wheel(0, 100);
+  await expect.poll(async () => (await minimap.screenshot()).equals(near)).toBe(false);
+  await a.screenshot({ path: info.outputPath('minimap.png') });
+
+  await a.keyboard.press('KeyM');
+  const map = a.getByRole('dialog', { name: 'Map' });
+  await expect(map).toBeVisible();
+  await expect(map.getByRole('button', { name: 'Zoom out' })).toBeDisabled();
+  const target = map.getByRole('button', { name: 'Teleport to Hero' });
+  await expect(target).toBeEnabled();
+  await a.screenshot({ path: info.outputPath('map.png') });
+  await map.getByRole('button', { name: 'Zoom in' }).click();
+  await map.getByRole('button', { name: 'Zoom in' }).click();
+  await a.screenshot({ path: info.outputPath('zoomed.png') });
+  await target.click();
+  await expect(map).toBeHidden();
+  await expect(a.getByRole('progressbar', { name: 'Teleport to a player' })).toBeVisible();
+  await expect.poll(apart).toBeLessThan(0.1);
+  await a.screenshot({ path: info.outputPath('arrived.png') });
+
+  await a.keyboard.press('KeyM');
+  await expect(map.getByText(/Ready in \d+ s/)).toBeVisible();
+  await expect(target).toBeDisabled();
+  await a.setViewportSize({ width: 640, height: 400 });
+  await a.screenshot({ path: info.outputPath('small.png') });
+  expect(await map.evaluate((e) => e.scrollHeight <= e.clientHeight)).toBe(true);
+  expect(await map.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+  await a.keyboard.press('Escape');
+  await expect(a.getByRole('dialog')).toHaveCount(0);
+  await second.close();
 });
