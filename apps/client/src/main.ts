@@ -27,6 +27,8 @@ import {
 } from './keyboard.js';
 import { createLogin, request } from './login.js';
 import { createLoginScene } from './loginScene.js';
+import { createMapPicture } from './mapPicture.js';
+import { createMapWindow } from './mapWindow.js';
 import { createMinimap } from './minimap.js';
 import { listenToAim } from './mouse.js';
 import { createNemesisNotice } from './nemesis.js';
@@ -82,7 +84,9 @@ try {
     () => nameOf(settings.get().keys.item),
   );
   const bossBar = createBossBar();
-  const minimap = createMinimap(exploration);
+  const picture = createMapPicture(exploration);
+  const map = createMapWindow(picture, (player) => connection.follow(player));
+  const minimap = createMinimap(picture, () => toggleWindow(map));
   const place = createPlace();
   const coins = createCoins(() => audio.play('coins'));
   const shop = createShop((classId) => atlas(`characters/${classId}/idle-down`)[0] as Texture, {
@@ -147,7 +151,7 @@ try {
   document.body.append(vitals.edge, travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
-  document.body.append(quests.dialog, quests.notice, hints.root, shop.dialog);
+  document.body.append(map.dialog, quests.dialog, quests.notice, hints.root, shop.dialog);
   document.body.append(account.dialog);
   /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
@@ -202,12 +206,14 @@ try {
     const key = nameOf(settings.get().keys.interact);
     travel.setPrompt(now?.run ? `${key}: ${now.label}` : (now?.label ?? ''));
     minimap.update(world.position(), world.angle());
+    map.update(world.position(), world.angle());
     place.update(world.position());
   });
 
   const settingsWindow = createSettingsWindow(settings, () => audio.play('loot'));
   const isWindowOpen = () =>
     settingsWindow.isOpen() ||
+    map.isOpen() ||
     party.isOpen() ||
     ranking.isOpen() ||
     quests.isOpen() ||
@@ -265,7 +271,8 @@ try {
       secrets.receive(message);
       nemesis.receive(message);
       overflow.receive(message);
-      minimap.receive(message);
+      picture.receive(message);
+      map.receive(message);
       party.receive(message);
       quests.receive(message);
       shop.receive(message);
@@ -295,6 +302,7 @@ try {
   settings.subscribe(({ keys }) => {
     for (const { action, label, button } of shortcuts)
       button.title = `${label} (${action ? nameOf(keys[action]) : 'Escape'})`;
+    minimap.root.title = `Map (${nameOf(keys.map)}). The wheel zooms.`;
   });
   const keys = () => settings.get().keys;
   listenToAction('interact', keys, () => {
@@ -315,28 +323,13 @@ try {
   listenToAction('character', keys, () => {
     if (inWorld() && !isWindowOpen()) toggleCharacter();
   });
-  listenToAction('party', keys, () => {
-    if (
-      inWorld() &&
-      !settingsWindow.isOpen() &&
-      !death.isOpen() &&
-      !ranking.isOpen() &&
-      !quests.isOpen() &&
-      !shop.isOpen()
-    )
-      party.toggle();
-  });
-  listenToAction('ranking', keys, () => {
-    if (
-      inWorld() &&
-      !settingsWindow.isOpen() &&
-      !death.isOpen() &&
-      !party.isOpen() &&
-      !quests.isOpen() &&
-      !shop.isOpen()
-    )
-      ranking.toggle();
-  });
+  /** Closes this window, or opens it when no other one is in the way. */
+  const toggleWindow = (window: { isOpen: () => boolean; toggle: () => void }) => {
+    if (inWorld() && (window.isOpen() || !isWindowOpen())) window.toggle();
+  };
+  listenToAction('party', keys, () => toggleWindow(party));
+  listenToAction('ranking', keys, () => toggleWindow(ranking));
+  listenToAction('map', keys, () => toggleWindow(map));
   listenToTab(() => inWorld() && !isWindowOpen(), inventory.turnPage);
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
   // Beside the game, which would otherwise have to load again.

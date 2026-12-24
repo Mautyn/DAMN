@@ -31,7 +31,14 @@ import type { Drop } from './loot.js';
 import { drink } from './potions.js';
 import type { ProgressStore } from './progress.js';
 import { claimQuest, refreshQuests } from './quests.js';
-import { passageNear, startTeleport, whereabouts, type Passage } from './travel.js';
+import {
+  passageNear,
+  startFollowing,
+  startTeleport,
+  whereabouts,
+  whereaboutsOf,
+  type Passage,
+} from './travel.js';
 import { World, type Instance, type Player } from './world.js';
 
 const HEARTBEAT_MS = 30_000;
@@ -46,6 +53,8 @@ const CLOSE_BROKEN = 1006;
 const MAX_BUFFERED_BYTES = 64 * 1024;
 /** How often a party learns where its members are. Often enough for markers on a map. */
 const PARTY_INTERVAL_TICKS = 5;
+/** How often everyone in the Outlands learns where the others are. */
+const WHEREABOUTS_INTERVAL_TICKS = 10;
 
 /**
  * A character in the world. An account plays at most one, but others whose player left them in the
@@ -408,6 +417,9 @@ export function createGame(
       case 'teleport':
         startTeleport(instance, player);
         break;
+      case 'follow':
+        startFollowing(instance, player, message.player);
+        break;
       case 'interact': {
         const passage = passageNear(instance, player);
         if (!passage) instance.touch(whereabouts(instance, player));
@@ -603,6 +615,10 @@ export function createGame(
       // After the shots, because the monster may have fired in the tick in which it died.
       for (const shooter of playing.instance.disarmed) send(ws, { t: 'disarmed', shooter });
       if (ticks % PARTY_INTERVAL_TICKS === 0) sendParty(ws, connection, playing);
+      if (ticks % WHEREABOUTS_INTERVAL_TICKS === 0) {
+        const others = whereaboutsOf(playing.instance, playing.player);
+        if (others) send(ws, others);
+      }
       connection.socket?.uncork();
     }
     onTick?.(performance.now() - started);

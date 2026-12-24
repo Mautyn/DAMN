@@ -145,6 +145,7 @@ describe('world sounds', () => {
       manaPotions: 2,
       luck: 100,
       teleport: 0,
+      follows: false,
     };
     const snapshot = (...entities: EntityState[]) =>
       receive({ t: 'snapshot', tick: 0, steps: 0, ...own, entities });

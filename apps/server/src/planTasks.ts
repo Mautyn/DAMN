@@ -25,13 +25,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'Talking in town and in a party. Left out of the first release, because it needs moderation.',
   },
   {
-    id: 'travel-wells',
-    status: 'proposed',
-    title: 'Travel wells in the farther zones',
-    text: 'One well in each zone, found once and then open from town. At level 46 the way back after death took 45 s of running past everyone, and over 3 minutes with fights.',
-    by: 'Game tester',
-  },
-  {
     id: 'weak-monsters-ignore',
     status: 'proposed',
     title: 'Weak monsters leave strong players alone',
@@ -108,6 +101,12 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     title: 'Hints for the first minutes',
     text: 'The first character of an account gets three short hints, on shooting, the class item and potions. Each is gone for good after the first use.',
     by: 'Game tester',
+  },
+  {
+    id: 'travel-wells',
+    status: 'done',
+    title: 'A map that zooms out, with a teleport to players',
+    text: 'The wheel zooms the minimap out, and M opens the map of the whole place. In the Outlands it shows everyone else, and a click teleports to them, though not in a fight. The way back after death took up to 45 s of running. It replaces the idea of a travel well in each zone.',
   },
   {
     id: 'quicker-dungeon-crowds',

@@ -25,7 +25,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 42;
+export const PROTOCOL_VERSION = 43;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -50,6 +50,8 @@ const DROP_BYTES = 8;
 const EFFECT_BYTES = 14;
 const PORTAL_BYTES = 10;
 const TILE_BYTES = 5;
+/** Added to the ticks of a teleport that leads to another player. */
+const FOLLOWS = 0x80;
 const STATUS_BYTES = 21;
 const WAVE_BYTES = 4;
 const OVERFLOW_BYTES = 5;
@@ -90,6 +92,8 @@ export type ClientMessage =
   | { t: 'interact' }
   /** Start charging the teleport to town. */
   | { t: 'teleport' }
+  /** Start charging the teleport to this player. Works only in the Outlands and not in a fight. */
+  | { t: 'follow'; player: number }
   /**
    * Put an item from the ground in the backpack. The server answers this and the next three with
    * `inventory`, and until then ignores any other of them.
@@ -295,6 +299,14 @@ export interface PartyMember extends NamedPlayer {
   y: number;
 }
 
+/** Where another player in the same copy of the Outlands is. */
+export interface Whereabouts {
+  id: number;
+  x: number;
+  y: number;
+  level: number;
+}
+
 /** How the player died and what it cost. */
 export interface Death {
   /** Null when it was not a monster but deep water. */
@@ -353,8 +365,10 @@ export interface Snapshot {
   manaPotions: number;
   /** The multiplier on the chances of rare items, in whole percent. */
   luck: number;
-  /** Ticks until the teleport to town, or 0 when it is not charging. */
+  /** Ticks until the teleport, or 0 when it is not charging. */
   teleport: number;
+  /** Whether it leads to another player and not to town. */
+  follows: boolean;
   /** Everything near the player, who is also here. Whatever is missing is gone or out of sight. */
   entities: EntityState[];
 }
@@ -465,6 +479,11 @@ export type ServerMessage =
    * invited. Sent a few times per second while there is any of that, and once when it is over.
    */
   | { t: 'party'; members: PartyMember[]; invitations: NamedPlayer[]; invited: number[] }
+  /**
+   * Everyone else alive in this copy of the Outlands, for the map. Sent twice per second, and only
+   * there. The teleport to them does not work in a fight, nor for `pause` more ticks.
+   */
+  | { t: 'whereabouts'; players: Whereabouts[]; pause: number; isFighting: boolean }
   | Snapshot;
 
 const CLIENT = {
@@ -490,6 +509,7 @@ const CLIENT = {
   claimQuest: 30,
   buy: 44,
   wear: 45,
+  follow: 46,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -514,6 +534,7 @@ const CLIENT_PAYLOAD = {
   claimQuest: 1,
   buy: 1,
   wear: 1,
+  follow: 4,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -546,6 +567,7 @@ const SERVER = {
   rite: 50,
   afflictions: 51,
   disarmed: 52,
+  whereabouts: 53,
 } as const;
 
 const packDye = (dye: Dye | null) => (dye ? DYES.indexOf(dye) : NO_DYE);
@@ -699,6 +721,7 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   if (message.t === 'shoot') view.setUint16(1, packAngle(message.angle));
   if (
     message.t === 'invite' ||
+    message.t === 'follow' ||
     message.t === 'acceptInvitation' ||
     message.t === 'declineInvitation'
   )
@@ -766,6 +789,8 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
     return { t: 'dropItem', position: view.getUint8(1) };
   if (type === CLIENT.drinkElixir && data.length === 2 && view.getUint8(1) < POSITIONS)
     return { t: 'drinkElixir', position: view.getUint8(1) };
+  if (type === CLIENT.follow && data.length === 5)
+    return { t: 'follow', player: view.getUint32(1) };
   if (type === CLIENT.invite && data.length === 5)
     return { t: 'invite', player: view.getUint32(1) };
   if (type === CLIENT.acceptInvitation && data.length === 5)
@@ -1053,6 +1078,19 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'whereabouts': {
+      const to = new Writer();
+      to.u16(message.pause);
+      to.u8(Number(message.isFighting));
+      to.list(message.players, ({ id, x, y, level }) => {
+        to.u32(id);
+        to.u16(packPosition(x));
+        to.u16(packPosition(y));
+        to.u8(level);
+      });
+      view = to.frame(type);
+      break;
+    }
     case 'snapshot':
       view = frame(type, SNAPSHOT_BYTES + message.entities.length * ENTITY_BYTES);
       view.setUint32(1, message.tick);
@@ -1063,7 +1101,7 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view.setUint32(26, message.xp);
       view.setUint16(30, message.hp);
       view.setUint16(32, message.maxHp);
-      view.setUint8(34, message.teleport);
+      view.setUint8(34, message.teleport | (message.follows ? FOLLOWS : 0));
       view.setUint16(35, message.mana);
       view.setUint16(37, message.maxMana);
       view.setUint8(39, message.healthPotions);
@@ -1331,6 +1369,20 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         invited: from.list(from.u32),
       };
     }
+    case SERVER.whereabouts: {
+      const from = new Reader(view);
+      return {
+        t: 'whereabouts',
+        pause: from.u16(),
+        isFighting: from.u8() === 1,
+        players: from.list(() => ({
+          id: from.u32(),
+          x: from.u16() / POSITION_STEPS,
+          y: from.u16() / POSITION_STEPS,
+          level: from.u8(),
+        })),
+      };
+    }
     case SERVER.snapshot: {
       const entities: EntityState[] = [];
       for (let at = 1 + SNAPSHOT_BYTES; at < data.length; at += ENTITY_BYTES) {
@@ -1356,7 +1408,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         xp: view.getUint32(26),
         hp: view.getUint16(30),
         maxHp: view.getUint16(32),
-        teleport: view.getUint8(34),
+        teleport: view.getUint8(34) & ~FOLLOWS,
+        follows: (view.getUint8(34) & FOLLOWS) !== 0,
         mana: view.getUint16(35),
         maxMana: view.getUint16(37),
         healthPotions: view.getUint8(39),

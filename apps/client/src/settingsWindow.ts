@@ -14,6 +14,7 @@ const ACTIONS: Record<Action, string> = {
   manaPotion: 'Mana',
   interact: 'Interact',
   teleport: 'Teleport',
+  map: 'Map',
   character: 'Character',
   party: 'Party',
   ranking: 'Ranking',
@@ -81,14 +82,13 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     'dialog',
     'window settings',
     el('h2', 'title caps', 'Settings'),
-    el('div', 'pairs', music.row, effects.row, turning.row),
+    el('div', 'pairs', music.row, effects.row, turning.row, toggle('Others’ shots', 'projectiles')),
     el(
       'div',
       'pairs',
       ...keys.map(({ action, button }) =>
         el('div', 'option', el('span', 'caps muted', ACTIONS[action]), button),
       ),
-      toggle('Others’ shots', 'projectiles'),
     ),
     close,
   );

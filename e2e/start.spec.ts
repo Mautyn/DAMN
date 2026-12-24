@@ -9,7 +9,7 @@ test('the start page draws the scene and connects to the server', async ({ page,
   await signIn(context);
   await page.goto('/');
   await expect(page.locator('#status')).toHaveText('Online: 1');
-  await expect(page.locator('canvas:not(.minimap)')).toBeVisible();
+  await expect(page.locator('body > canvas')).toBeVisible();
 
   const second = await context.newPage();
   await second.goto('/');

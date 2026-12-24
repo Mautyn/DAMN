@@ -39,6 +39,7 @@ export type WorldMessage = Extract<
       | 'wave'
       | 'overflow'
       | 'strikes'
+      | 'whereabouts'
       | 'feat'
       | 'status'
       | 'inventory'
@@ -143,6 +144,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'status':
         case 'players':
         case 'party':
+        case 'whereabouts':
           return onWorld(message);
       }
     };
@@ -236,6 +238,10 @@ export function connect({ onState, onWorld }: Handlers) {
     /** Starts charging the teleport to town. */
     teleport() {
       if (entered) send({ t: 'teleport' });
+    },
+    /** Starts charging the teleport to this player. */
+    follow(player: number) {
+      if (entered) send({ t: 'follow', player });
     },
     /** Invites a player to the party. */
     invite(player: number) {
