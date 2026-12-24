@@ -269,6 +269,8 @@ test('players in the same place see each other joinAs, move and leave', async ()
   const a = await connect(hello, joinAs);
   const b = await connect(hello, joinAs);
   await expect.poll(() => a.players()?.length).toBe(2);
+  // Their messages come in any order, so the other one may already see this player.
+  await expect.poll(() => b.last('entered')).toBeDefined();
   const id = b.last('entered')?.self;
   const seenByA = () => a.last('snapshot')?.entities.find((e) => e.id === id);
   const startX = seenByA()?.x ?? NaN;
@@ -876,6 +878,7 @@ test('a party gathers in town, meets in the Outlands and learns when it is over'
   const [a, b] = [await connect(hello, joinAs), await connect(hello, joinAs)];
   const id = (player: typeof a) => player.last('entered')?.self ?? 0;
   await expect.poll(() => a.last('players')?.players).toHaveLength(2);
+  await expect.poll(() => b.last('entered')).toBeDefined();
   expect(a.last('players')?.players).toContainEqual({ id: id(b), name: 'Oleg', dye: null });
 
   a.ws.send(encodeClientMessage({ t: 'invite', player: id(b) }));
