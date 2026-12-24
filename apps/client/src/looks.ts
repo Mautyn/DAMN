@@ -35,6 +35,7 @@ export const LOOKS: Record<Look, Appearance> = {
   [Look.star]: { name: 'projectiles/star/fly', turning: 'spins', splinters: STEEL },
   [Look.quarrel]: { name: 'projectiles/quarrel/fly', splinters: WOOD },
   [Look.spike]: { name: 'projectiles/spike/fly', splinters: GREEN },
+  [Look.blade]: { name: 'projectiles/blade/fly', splinters: FIRE, trail: FIRE },
   // Splinters of threats are muted too: never a colour reserved for the threats themselves.
   [Look.droplet]: { name: 'monster-projectiles/droplet/fly', splinters: WATER },
   [Look.bone]: { name: 'monster-projectiles/bone/fly', turning: 'spins', splinters: WOOD },

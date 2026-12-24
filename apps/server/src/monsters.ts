@@ -227,9 +227,13 @@ export function lose(monster: Monster, ticks: number) {
 /** Whether nothing can push or hold it. */
 const isHeavy = ({ species: { rank } }: Monster) => rank === 'boss' || rank === 'miniboss';
 
-/** Keeps a monster in place without attacking, unless it is too heavy. Returns whether it worked. */
+/**
+ * Keeps a monster in place without attacking, unless it is too heavy or on its way from a wave.
+ * Returns whether it worked.
+ */
 export function hold(monster: Monster, ticks: number) {
-  if (isHeavy(monster)) return false;
+  const { x, y } = monster.pushed;
+  if (isHeavy(monster) || (monster.pushed.ticks > 0 && (x !== 0 || y !== 0))) return false;
   monster.pushed = { x: 0, y: 0, ticks };
   return true;
 }
@@ -265,16 +269,6 @@ export function push(monster: Monster, from: Vector) {
       ? { x: (monster.x - from.x) / away, y: (monster.y - from.y) / away }
       : { x: Math.cos(monster.id), y: Math.sin(monster.id) };
   monster.pushed = { ...direction, ticks: ticks(WAVE.seconds) };
-}
-
-/** Drags a monster next to a spot, but not farther than this, unless it is too heavy. */
-export function pull(monster: Monster, to: Vector, most: number) {
-  if (isHeavy(monster)) return;
-  const away = distance(monster, to);
-  const seconds = Math.min(most, away - PERSONAL_SPACE) * (WAVE.seconds / WAVE.push);
-  if (ticks(seconds) <= 0) return;
-  const direction = { x: (to.x - monster.x) / away, y: (to.y - monster.y) / away };
-  monster.pushed = { ...direction, ticks: ticks(seconds) };
 }
 
 /**

@@ -449,8 +449,9 @@ export type ServerMessage =
   /** What a special does to these monsters right now, by where they stand. Only for the eye. */
   | { t: 'strikes'; special: SpecialId; spots: Vector[] }
   /**
-   * The class item of a player does this here right now. `spots` is where a leap or a blink began,
-   * followed by the monsters that a leap stunned, or the monsters that thorns hurt. Only for the eye.
+   * The class item of a player does this here right now. `spots` is where a blade
+   * ends, the stunned monsters, where each hurled stone lands, where a blink began, or the monsters
+   * that thorns hurt. Only for the eye.
    */
   | { t: 'feat'; feat: Feat; player: number; x: number; y: number; spots: Vector[] }
   /** What class items do to the player. Sent only when that changes, and for every use. */
@@ -463,7 +464,7 @@ export type ServerMessage =
       /** Multipliers of the player's stats, exact because the client predicts with them. */
       speed: number;
       fireRate: number;
-      /** Whether the next attack is a fan, see `fanOf`. */
+      /** Whether the item changes the next attack, see `fanOf`. */
       fans: boolean;
     }
   /** The boss here begins a rite, is spent, or fights again. Sent only when that changes. */

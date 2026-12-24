@@ -12,6 +12,7 @@ import {
 import { playerStats, shotsPerTick, speedOf } from '../../../apps/server/src/combat.js';
 import { tilesToSafety } from '../../../apps/server/src/danger.js';
 import { drink } from '../../../apps/server/src/potions.js';
+import { nextWeapon } from '../../../apps/server/src/effects.js';
 import type { Monster } from '../../../apps/server/src/monsters.js';
 import { nextWaypoint } from '../../../apps/server/src/route.js';
 import type { Instance, Player } from '../../../apps/server/src/world.js';
@@ -121,8 +122,13 @@ export class Bot {
     if (player.hp < skill.drinks * playerStats(player).hp) drink(player, 'health');
     if (player.mana < CLASS_ITEMS[player.class].mana) drink(player, 'mana');
     const target = this.meetingPoint();
-    if (!canSee || distance(player, target) > player.weapon.range) return;
-    if (this.wantsItem()) instance.queueItem(player, this.spotFor(target));
+    const away = distance(player, target);
+    const { range } = nextWeapon(player);
+    // The blade of a horn flies farther than the sword.
+    const reach = player.class === 'warrior' ? CLASS_ITEMS.warrior.blade.reach : range;
+    if (canSee && away <= reach && this.wantsItem())
+      instance.queueItem(player, this.spotFor(target));
+    if (!canSee || away > range) return;
     // Like the client, it aims at the moment when the weapon is ready.
     if (player.charge + shotsPerTick(player) >= 1) {
       const angle = Math.atan2(target.y - player.y, target.x - player.x);
@@ -182,7 +188,7 @@ export class Bot {
    */
   private spotFor(target: Vector): Vector {
     const { player, skill } = this;
-    if (CLASS_ITEMS[player.class].range > 0) return target;
+    if (player.class !== 'shade') return target;
     const away = distance(player, target);
     const part = Math.max(0, away - player.weapon.range * skill.distance) / (away || 1);
     return {
@@ -213,7 +219,7 @@ export class Bot {
     const { player, monster } = this;
     const { map } = this.instance;
     const speed = speedOf(player);
-    const usual = player.weapon.range * this.skill.distance;
+    const usual = nextWeapon(player).range * this.skill.distance;
     // Next to a boss that nobody can hurt there is nothing to do but to get hit.
     const wanted = monster.stance === 'warded' ? Math.max(usual, AWAY) : usual;
     // Shooting where the monster is now would miss one that backs away.

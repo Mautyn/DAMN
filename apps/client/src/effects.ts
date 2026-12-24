@@ -32,8 +32,10 @@ const BLOCK = 4;
 const FILL_ALPHA = 130;
 /** Whose item does what. */
 const FEAT_CLASSES: Record<Feat, ClassId> = {
-  leap: 'warrior',
-  quake: 'welldigger',
+  cleave: 'warrior',
+  stun: 'warrior',
+  raise: 'welldigger',
+  hurl: 'welldigger',
   blink: 'shade',
   blast: 'mage',
   thorns: 'herbalist',
@@ -214,8 +216,6 @@ export function createEffects(
       const item = user?.state ?? { class: FEAT_CLASSES[message.feat], special: null };
       feats.perform(message, item, message.player === self, picture);
     },
-    /** How high above the ground a player is right now, in tiles. */
-    heightOf: feats.heightOf,
     lunge: feats.lunge,
 
     /** Removes everything at once. */
@@ -244,6 +244,7 @@ export function createEffects(
         return at && state.class !== 'shade' ? [{ state, at, alpha: root.alpha }] : [];
       });
       feats.glow(glowing, seconds);
+      feats.circle(glowing, seconds);
       for (const effect of shown.values()) {
         const { state, root, area, ring, pictures } = effect;
         const user = positionOf(state.player);

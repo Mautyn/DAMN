@@ -587,6 +587,7 @@ export class Instance {
         .sort((a, b) => a.distance - b.distance);
       for (const { target } of flight.shot.piercing ? targets : targets.slice(0, 1)) {
         hit.add(target);
+        if (target.kind === Kind.player && this.effects.block(target, shooter)) continue;
         this.hit(target, shooter, damage);
         if (prize && shooter.kind === Kind.player && target.hp <= 0) pay(shooter, prize);
         const { affliction } = flight.shot;

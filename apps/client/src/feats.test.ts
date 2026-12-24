@@ -1,6 +1,6 @@
-import { FEATS, ITEMS, type Vector } from '@damn/shared';
+import { CLASS_ITEMS, FEATS, ITEMS, type Vector } from '@damn/shared';
 import { expect, test } from 'vitest';
-import { hopHeight, piecesOf, shadesOf } from './feats.js';
+import { piecesOf, shadesOf, stoneAt } from './feats.js';
 import atlas from './generated/atlas.json';
 
 const at: Vector = { x: 20, y: 20 };
@@ -27,9 +27,20 @@ test('thorns grow under every monster they hurt', () => {
   expect(pieces.flatMap((piece) => (piece.kind === 'picture' ? [piece.at] : []))).toEqual(spots);
 });
 
-test('a leap starts and ends on the ground', () => {
-  expect([hopHeight(-1), hopHeight(0), hopHeight(1), hopHeight(Infinity)]).toEqual([0, 0, 0, 0]);
-  expect(hopHeight(0.12)).toBeGreaterThan(0.5);
+test('the blade flies as fast as the server says, and as far', () => {
+  const { reach, speed } = CLASS_ITEMS.warrior.blade;
+  const end = { x: at.x + reach, y: at.y };
+  const [blade] = piecesOf({ t: 'feat', feat: 'cleave', player: 1, ...at, spots: [end] }, shades);
+  expect(blade).toMatchObject({ at, to: end, seconds: reach / speed });
+});
+
+test('stones circle around their owner, away from each other', () => {
+  const stones = Array.from({ length: CLASS_ITEMS.welldigger.stones.count }, (_, i) =>
+    stoneAt(at, 0.7, i),
+  );
+  for (const [i, stone] of stones.entries())
+    for (const other of stones.slice(i + 1))
+      expect(Math.hypot(stone.x - other.x, stone.y - other.y)).toBeGreaterThan(0.8);
 });
 
 test('the feats of a rare item have colours of their own', () => {
