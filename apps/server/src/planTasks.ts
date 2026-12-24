@@ -94,14 +94,14 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'The pack of the great wolf hits a little less hard in the inner Deepwood. In the latest test it caused 4 of the 7 deaths of new characters, all on levels 7 to 10.',
     by: 'Game tester',
   },
+
   {
     id: 'boss-reward-upgrade',
-    status: 'proposed',
-    title: 'Boss rewards that are an upgrade',
-    text: 'The sure item of a boss is one tier better than its monsters drop. Now it is of the tier most players already wear at that level, so a win can bring nothing new.',
+    status: 'done',
+    title: 'Boss rewards by the level of the dungeon',
+    text: 'The higher the dungeon, the better the loot of its boss. The sure item is one tier better than anything ordinary monsters drop there, and the chance of a rare one grows from 22% in the first dungeon to 40% in the last.',
     by: 'Game tester',
   },
-
   {
     id: 'hurt-feedback',
     status: 'done',

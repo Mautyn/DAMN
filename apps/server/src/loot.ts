@@ -28,9 +28,9 @@ import {
 interface Chances {
   /** Of a basic item. */
   basic: number;
-  /** Of a rare item, on top of the basic one. Luck lowers only this. */
+  /** Of a rare item, on top of the basic one. Luck lowers only this. See also `rareChance`. */
   rare: number;
-  /** Whether the basic item is always of the best tier the monster can drop. */
+  /** Whether every item is of the best tier the monster can drop. See also `BOSS_EXTRA_TIERS`. */
   best: boolean;
   /** Of a potion, on top of the items. */
   potion: number;
@@ -82,12 +82,25 @@ export const COLLECTOR_CHANCE = 0.05;
 /** How often an item is of the best tier the monster can drop. Otherwise it is one below. */
 export const BEST_TIER_CHANCE = 0.6;
 
+/** How many tiers better than `bestTier` the sure item of a boss is, so that it is an upgrade. */
+export const BOSS_EXTRA_TIERS = 1;
+/**
+ * What every level of a boss adds to its chance of a rare item, up to `RARE_LEVELS`. It matters most
+ * in the last dungeon, where no tier is left for the sure item to gain.
+ */
+export const BOSS_RARE_PER_LEVEL = 0.004;
+const RARE_LEVELS = 50;
+
 /** How often an item brings along a weapon or a class item for one of the other classes. */
 export const OTHER_CLASS_CHANCE = 0.25;
 const BOUND_KINDS = ['weapon', 'classItem'] as const;
 
 /** The best tier that monsters of this level drop. */
 export const bestTier = (level: number) => Math.min(MAX_TIER, Math.max(1, Math.round(0.3 * level)));
+
+/** The chance of a rare item with full luck. Bosses of higher dungeons leave them more often. */
+export const rareChance = (rank: LootSource, level: number, rare = LOOT[rank].rare) =>
+  rank === 'boss' ? rare + BOSS_RARE_PER_LEVEL * Math.min(RARE_LEVELS, level) : rare;
 
 /**
  * Rolls the loot of one player for one monster. Every item suits the player's class, and all that
@@ -101,7 +114,7 @@ export function rollLoot(
   random: () => number = Math.random,
   { basic, rare, best }: Pick<Chances, 'basic' | 'rare' | 'best'> = LOOT[monster.rank],
 ): Item[] {
-  const { set, riches = 1 } = monster;
+  const { rank, level, set, riches = 1 } = monster;
   const loot: Item[] = [];
   const pick = <T>(list: readonly T[]) => list[Math.floor(random() * list.length)];
   const others = CLASSES.filter(({ id }) => id !== player.class);
@@ -121,13 +134,14 @@ export function rollLoot(
   };
   const roll = (rarity: 'basic' | 'rare') => {
     const kind = pick(ITEM_KINDS) ?? 'weapon';
-    const top = bestTier(monster.level);
-    const tier = best || random() < BEST_TIER_CHANCE ? top : top - 1;
+    const top = bestTier(level);
+    const extra = rank === 'boss' && rarity === 'basic' ? BOSS_EXTRA_TIERS : 0;
+    const tier = best || random() < BEST_TIER_CHANCE ? Math.min(MAX_TIER, top + extra) : top - 1;
     leave(kind, (classId, wanted) => itemsFor(classId, wanted, tier, rarity));
   };
 
   if (random() < basic) roll('basic');
-  if (random() < (rare * riches * player.luck) / 100) roll('rare');
+  if (random() < (rareChance(rank, level, rare) * riches * player.luck) / 100) roll('rare');
   if (set && random() < (COLLECTOR_CHANCE * riches * player.luck) / 100)
     leave(pick(ITEM_KINDS) ?? 'weapon', (classId, wanted) =>
       partsOf(set, classId).filter(({ kind }) => kind === wanted),

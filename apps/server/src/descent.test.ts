@@ -283,8 +283,8 @@ test.each(DEEP)(
 test('a deeper boss leaves rare items more often', () => {
   const player = { class: 'mage', luck: 100 } as const;
   const monster = { rank: 'boss', level: LEVEL } as const;
-  // Between the usual chance of 20% and the 40% of depth 4.
-  const rolls = [0.5, 0, 0, 0.9, 0.3, 0, 0, 0.9];
+  // Between the usual chance of 40% and the 80% of depth 4.
+  const rolls = [0.5, 0, 0, 0.9, 0.6, 0, 0, 0.9];
   const count = (riches?: number) => {
     let i = 0;
     return rollLoot({ ...monster, riches }, player, () => rolls[i++] ?? 0.9).length;

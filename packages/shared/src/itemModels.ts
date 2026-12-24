@@ -168,7 +168,7 @@ const models = (
     })),
   );
 
-/** A part of the Drowned Crown, of the best tier that the Drowner King drops. */
+/** A part of the Drowned Crown, of the best tier that monsters of the level of the Drowner King drop. */
 const crown = (
   classId: ClassId | null,
   kind: ItemKind,
@@ -187,7 +187,7 @@ const crown = (
   trait: bonus({ hp }),
 });
 
-/** A part of the Mother’s Talons, of the best tier that the Striga Mother drops. */
+/** A part of the Mother’s Talons, of the best tier that monsters of the level of the Striga Mother drop. */
 const talon = (
   classId: ClassId | null,
   kind: ItemKind,
@@ -206,7 +206,7 @@ const talon = (
   trait: bonus({ dexterity }),
 });
 
-/** A part of the Curse of the Well, of the best tier that the Bies of the Well drops. */
+/** A part of the Curse of the Well, of the best tier that monsters of the level of the Bies of the Well drop. */
 const curse = (
   classId: ClassId | null,
   kind: ItemKind,
