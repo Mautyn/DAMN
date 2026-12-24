@@ -789,7 +789,7 @@ Dying, or leaving a level whose boss is still alive, costs a random half of the 
 - A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
 - With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
 - Entering a deeper level restores all HP and mana.
-- The chance of a rare item from the boss, and of a part of its set, grows by a quarter of the usual one with each level, up to three times: 20%, 25%, 30% and so on up to 60%.
+- The chance of a rare item from the boss, and of a part of its set, grows by a quarter of the usual one with each level, up to three times. Below the Bottom of the Well a rare item has 50%, 60%, 70% and so on, and is certain from the sixth level down.
 - The reward has at most 20 items. When there are more, basic ones are left behind first.
 - A party chooses together by walking into the same well. Whoever chooses another one goes alone.
 - There is no last level. Once all curses work, one well is left and only the monsters get stronger.
@@ -898,7 +898,7 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 3 pages 
 | Kind | Source | Traits |
 |---|---|---|
 | **Basic** | all monsters | tier 0–15, depending on monster level |
-| **Rare** | elites (3%), leaders of groups (1.5%), mighty monsters (0.5%), bosses (20%) | stats about 1 tier higher and a special trait |
+| **Rare** | elites (3%), leaders of groups (1.5%), mighty monsters (0.5%), bosses (22–40%) | stats about 1 tier higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
 Chances apply to each player separately.
@@ -914,9 +914,10 @@ Chances apply to each player separately.
 | Mighty monster | 25% | 0.5% |
 | Minion | 4% | – |
 | Treasurer | 4 pieces, half of them items, and one of the best tier | 10%, of the best tier |
-| Boss | 100%, always of the best tier | 20%, always of the best tier |
+| Boss | 100%, always one tier above the best | 22–40% by the level of the dungeon, always of the best tier |
 
 - **Tier:** the best tier a monster drops is `0.3 × level`, rounded, from 1 to 15, so level 20 gives tier 6 and level 50 tier 15. An item is of the best tier with a chance of 60% and otherwise one tier below.
+- **Bosses** ⚑ leave better loot the higher their dungeon is. The sure item is one tier better than the best that monsters of that level drop, up to tier 15, so a win is an upgrade: tier 2 or 3 in the Meadows, 6 in the Sunken Crypt, 13 in Striga's Nest. The chance of a rare item is 20% and 0.4% more per level: 22% at level 5, 26% at 15, 36% at 39 and 40% from level 50 on. It makes up for the Bottom of the Well, where ordinary monsters already drop tier 15 and the sure item cannot be better.
 - **Kind:** each of the four slots is equally likely. A weapon or a class item suits the class of the player who gets it, and only that class can equip it. Armour and rings fit everyone.
 - **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The description of an item names its class if it is not the player’s own.
 - **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
@@ -1082,8 +1083,8 @@ Every rare class item, and every class item that is part of a set, does somethin
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier their boss drops and count as three tiers higher, one more than rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
-- **Guaranteed boss reward:** a basic item of the dungeon's top tier, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
+- **Parts of a set** are of the best tier that monsters of the dungeon drop and count as three tiers higher, one more than rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
+- **Guaranteed boss reward:** a basic item one tier above the best of the dungeon, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
 

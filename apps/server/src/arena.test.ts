@@ -15,7 +15,7 @@ import {
 import { afterEach, expect, test, vi } from 'vitest';
 import { GATE_TICKS } from './arena.js';
 import { duel, enterArena } from './arenaBot.js';
-import { bestTier } from './loot.js';
+import { bestTier, BOSS_EXTRA_TIERS } from './loot.js';
 import type { Player } from './world.js';
 
 afterEach(() => void vi.restoreAllMocks());
@@ -49,7 +49,7 @@ test('the gate shuts, the boss gets stronger with every player, and opens when i
   expect(players.map(({ progress }) => progress.luck)).toEqual([75, 70, 70]);
   // The reward for sure.
   expect(mage.drops.length).toBeGreaterThan(drops.length);
-  expect(mage.drops[0]?.item).toMatchObject({ tier: bestTier(level) });
+  expect(mage.drops[0]?.item).toMatchObject({ tier: bestTier(level) + BOSS_EXTRA_TIERS });
 });
 
 test('the fight starts again when nobody is left inside', () => {

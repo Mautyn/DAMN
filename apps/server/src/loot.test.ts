@@ -19,10 +19,12 @@ import {
   addDrop,
   BEST_TIER_CHANCE,
   bestTier,
+  BOSS_EXTRA_TIERS,
   expireDrops,
   LOOT,
   MAX_DROPS,
   OTHER_CLASS_CHANCE,
+  rareChance,
   reachableDrop,
   rollLoot,
   rollBossElixirs,
@@ -65,13 +67,14 @@ test.each([
   ['regular', 0.15, 0],
   ['elite', 0.5, 0.03],
   ['miniboss', 1, 0.05],
-  ['boss', 1, 0.2],
+  ['boss', 1, 0.24],
   ['leader', 0.35, 0.015],
   ['minion', 0.04, 0],
   ['mighty', 0.25, 0.005],
 ] as const)('100k rolls for a %s monster match the chances', (rank, basic, rare) => {
   // The designed values, so that a change of the table has to be a decision.
-  expect(LOOT[rank]).toMatchObject({ basic, rare });
+  expect(LOOT[rank].basic).toBe(basic);
+  expect(rareChance(rank, 10)).toBeCloseTo(rare);
   const all = simulate(rank, 10);
   const items = all.filter(isOwn);
   const basics = items.filter(({ rarity }) => rarity === 'basic');
@@ -80,7 +83,9 @@ test.each([
 
   for (const kind of ITEM_KINDS)
     expectShare(items.filter((item) => item.kind === kind).length, 0.25, items.length);
-  const best = items.filter(({ tier }) => tier === bestTier(10)).length;
+  const topOf = ({ rarity }: Item) =>
+    bestTier(10) + (rank === 'boss' && rarity === 'basic' ? BOSS_EXTRA_TIERS : 0);
+  const best = items.filter((item) => item.tier === topOf(item)).length;
   expectShare(best, LOOT[rank].best ? 1 : BEST_TIER_CHANCE, items.length);
 
   // On top of that come the items for the other classes, as good and as rare as the player's own.
@@ -156,8 +161,31 @@ test('every boss and miniboss has a difficulty, and nobody else', () => {
 
 test('bad luck halves the chance of rare items and leaves basic ones alone', () => {
   const items = simulate('boss', 20, 50).filter(isOwn);
-  expectShare(items.filter(({ rarity }) => rarity === 'rare').length, 0.1);
+  expectShare(items.filter(({ rarity }) => rarity === 'rare').length, 0.14);
   expect(items.filter(({ rarity }) => rarity === 'basic')).toHaveLength(ROLLS);
+});
+
+test('the higher the dungeon, the better the loot of its boss', () => {
+  const dungeons = Object.values(DUNGEONS).toSorted((a, b) => a.level - b.level);
+  const rewards = dungeons.map(({ level }) => {
+    const items = simulate('boss', level, 100, 1000);
+    const tiersOf = (wanted: Item['rarity']) =>
+      new Set(items.filter(({ rarity }) => rarity === wanted).map(({ tier }) => tier));
+    // The sure item is an upgrade, as long as there is a better tier.
+    expect(tiersOf('basic')).toEqual(new Set([Math.min(MAX_TIER, bestTier(level) + 1)]));
+    expect(tiersOf('rare')).toEqual(new Set([bestTier(level)]));
+    return { tier: bestTier(level), rare: rareChance('boss', level) };
+  });
+  for (const [i, { tier, rare }] of rewards.entries()) {
+    const easier = rewards[i - 1];
+    if (!easier) continue;
+    expect(tier).toBeGreaterThanOrEqual(easier.tier);
+    expect(rare).toBeGreaterThan(easier.rare);
+  }
+  expect(rareChance('boss', 15)).toBeCloseTo(0.26);
+  expect(rareChance('boss', 50)).toBeCloseTo(0.4);
+  // Below the Blacklands only the depth makes it grow, see `riches`.
+  expect(rareChance('boss', 60)).toBeCloseTo(0.4);
 });
 
 test('stronger monsters drop better tiers', () => {
@@ -180,7 +208,8 @@ test('stronger monsters drop better tiers', () => {
 
 test('the worst luck never makes a chance 0', () => {
   for (const rank of Object.keys(LOOT) as MonsterRank[]) {
-    const { basic, rare } = LOOT[rank];
+    const { basic } = LOOT[rank];
+    const rare = rareChance(rank, 15);
     const loot = simulate(rank, 15, MIN_LUCK).filter(isOwn);
     expect(basic).toBeGreaterThan(0);
     expectShare(loot.filter(({ rarity }) => rarity === 'basic').length, basic);
@@ -216,11 +245,11 @@ test('only its boss drops a set, one part in 20 fights and all parts equally oft
   for (const kind of ITEM_KINDS)
     expectShare(parts.filter((item) => item.kind === kind).length, 0.25, parts.length);
   expect(crown(100, 'boss')).toEqual([]);
-  // The parts are as good as the best the boss drops.
+  // The parts are of the tier of the dungeon.
   expect(new Set(all.map(({ tier }) => tier))).toEqual(new Set([bestTier(15)]));
 });
 
-test('the parts of a set are as good as the best its boss drops, for every class', () => {
+test('the parts of a set are of the tier of its dungeon, for every class', () => {
   for (const { set, name } of Object.values(MONSTERS)) {
     if (!set) continue;
     const dungeon = Object.values(DUNGEONS).find(({ boss }) => MONSTERS[boss].name === name);
