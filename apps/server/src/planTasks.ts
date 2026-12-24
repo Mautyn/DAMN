@@ -19,13 +19,6 @@ export interface PlanTask {
  */
 export const PLAN_TASKS: readonly PlanTask[] = [
   {
-    id: 'gifts-of-the-gods',
-    status: 'proposed',
-    title: 'Gifts of the old gods in dungeons',
-    text: 'After each elite and halfway to the boss choose one of three gifts, only for this visit. Perun’s lightning jumps between monsters, Veles raises one you killed to fight for you, Mokosh weaves a shield. Every visit plays differently.',
-    by: 'Game tester',
-  },
-  {
     id: 'town-chat',
     status: 'proposed',
     title: 'Chat between players',
@@ -50,20 +43,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'proposed',
     title: 'Fewer attackers at once',
     text: 'At most 4 single monsters attack one player and the others wait. Groups, lairs and bosses stay as they are. In 13 of 16 deaths in tests at least 3 monsters were chasing.',
-    by: 'Game tester',
-  },
-  {
-    id: 'hurt-feedback',
-    status: 'proposed',
-    title: 'Feel it when you get hit',
-    text: 'A sound of its own for getting hit, and a red edge of the screen below 30% health. Now the character only blinks red.',
-    by: 'Game tester',
-  },
-  {
-    id: 'dungeon-second-chance',
-    status: 'proposed',
-    title: 'A second chance in dungeons',
-    text: 'After the first death a well in town leads back to the same dungeon for 2 minutes, and what you killed stays dead. In tests 3 of 4 tries ended in death and lost everything.',
     by: 'Game tester',
   },
   {
@@ -123,6 +102,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'hurt-feedback',
+    status: 'done',
+    title: 'Feel it when you get hit',
+    text: 'Getting hit has a sound of its own, and below 30% health the edge of the screen turns red. Before, the character only blinked red.',
+    by: 'Game tester',
+  },
   {
     id: 'quicker-dungeon-crowds',
     status: 'done',

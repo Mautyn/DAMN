@@ -139,7 +139,7 @@ try {
   panel.hidden = true;
   // First what the windows may cover.
   const notices = el('div', 'notices', secrets.root, nemesis.root, overflow.root);
-  document.body.append(travel.root, notices, coins.root, descent.root);
+  document.body.append(vitals.edge, travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(quests.dialog, quests.notice, shop.dialog);

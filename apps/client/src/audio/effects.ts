@@ -6,6 +6,7 @@ type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
   | 'shoot'
+  | 'hurt'
   | 'loot'
   | 'coins'
   | `bag-${Rarity}`
@@ -79,6 +80,18 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.22,
     limit: 4,
+  },
+  /** The player is hit. Low and harsh, unlike any cry of a monster. */
+  hurt: {
+    notes: [
+      { wave: 'pulse', frequency: 233, slideTo: 82, at: 0, seconds: 0.16, volume: 0.7 },
+      { wave: 'triangle', frequency: 117, slideTo: 41, at: 0, seconds: 0.2, volume: 1.2 },
+      { wave: 'noise', frequency: 1400, slideTo: 300, at: 0, seconds: 0.09, volume: 0.8 },
+    ],
+    peak: 0.45,
+    limit: 1,
+    // Fire and poison take a little health all the time.
+    gap: 0.3,
   },
   item: {
     notes: [

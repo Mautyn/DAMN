@@ -128,7 +128,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - A track in `music.ts` is text: chords, a melody and patterns for bass, arpeggio and drums. It is computed once, in a worker, into a loop of about a minute. An effect in `effects.ts` is a few notes, computed when it is first heard.
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, the cries of all monsters share one, and so do their deaths, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
-- `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, and the bags that fall from new entries in `drops`, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
+- `worldSounds.ts` derives hits and deaths of monsters, hits of the player and new levels from the snapshots, and the bags that fall from new entries in `drops`, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
 - `monsterVoices.ts` has a sound of being hurt and one of dying for every monster. TypeScript demands both for a new one. Leaders and minions have the voice of their regular monster, made deeper or higher by `resize`.
 - `setVolume` follows the settings.
 

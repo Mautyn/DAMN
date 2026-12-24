@@ -69,6 +69,8 @@ export function createWorldSounds(
   let map = new TileMap(0, 0);
   /** Unknown until the first snapshot. */
   let level = Infinity;
+  /** The HP in the last snapshot of this place. */
+  let life = { hp: 0, maxHp: 0 };
   /** The IDs of what lies on the ground for the player. Unknown until the first list. */
   let drops: Set<number> | null = null;
   /** How many items the player carries. Unknown until the first list. */
@@ -101,6 +103,7 @@ export function createWorldSounds(
           chests = [];
           drops = null;
           level = Infinity;
+          life = { hp: 0, maxHp: 0 };
           potions = null;
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
@@ -175,6 +178,9 @@ export function createWorldSounds(
         case 'snapshot': {
           if (message.level > level) audio.play('levelUp');
           level = message.level;
+          // Taking off a ring lowers both, which does not hurt.
+          if (message.hp < life.hp && message.maxHp >= life.maxHp) audio.play('hurt');
+          life = { hp: message.hp, maxHp: message.maxHp };
           const { healthPotions, manaPotions } = message;
           if (potions) {
             const [health, mana] = potions;
