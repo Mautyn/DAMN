@@ -44,12 +44,12 @@ interface Fan {
 export const CLASS_ITEMS = {
   warrior: {
     name: 'War Horn',
-    duration: 4,
-    mana: 28,
+    duration: 2,
+    mana: 33,
     cooldown: 1,
     radius: 5,
     range: 0,
-    fireRate: 0.4,
+    fireRate: 0.3,
     speed: 0.15,
     /** The part of both bonuses that allies in the radius get. */
     allies: 0.5,
@@ -59,23 +59,21 @@ export const CLASS_ITEMS = {
      */
     blade: { damage: 40, radius: 1.4, reach: 9, speed: 20, stun: 0.6 },
     /** The attacks of the user, for as long as the horn works. */
-    fan: { more: 0, part: 0.8, spread: 0, piercing: true, reach: 3, look: Look.blade },
+    fan: { more: 0, part: 0.7, spread: 0, piercing: true, reach: 2.5, look: Look.blade },
   },
   welldigger: {
     name: 'Lantern',
-    duration: 4,
-    mana: 28,
+    duration: 2,
+    mana: 33,
     cooldown: 1,
     radius: 8,
     range: 0,
-    /** The part of the damage taken that is prevented. */
-    protection: 0.3,
     /**
      * They circle around the user, and each stops one projectile. Then it flies at whoever fired
      * it, up to `reach` tiles away, and hurts all monsters around the spot it hits. Those left at
      * the end, or at the next use, fly at a monster too.
      */
-    stones: { count: 5, damage: 16, radius: 1.3, reach: 9, delay: 0.3 },
+    stones: { count: 3, damage: 16, radius: 1.3, reach: 9, delay: 0.3 },
   },
   archer: {
     name: 'Quiver',
@@ -168,7 +166,7 @@ export const WAVE = {
 
 /**
  * A share from the table for an item of this tier. From tier 7 on it grows more slowly, or a slowed
- * monster would stand still and a protected player could not be hurt.
+ * monster would stand still.
  */
 export const strengthen = (share: number, tier: number) =>
   share * (1 + 0.1 * Math.min(tier, 7) + 0.02 * Math.max(0, tier - 7));

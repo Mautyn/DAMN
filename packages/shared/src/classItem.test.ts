@@ -21,9 +21,8 @@ test('mana limits class items: a few uses in a row, and then no more than half o
   }
 });
 
-test('a better tier strengthens the effect, but protection and slowing stay below 100%', () => {
+test('a better tier strengthens the effect, but slowing stays below 100%', () => {
   expect(strengthen(0.3, 0)).toBe(0.3);
   // A rare item counts as about one tier more than the highest.
-  expect(strengthen(CLASS_ITEMS.welldigger.protection, MAX_TIER + 1)).toBeLessThan(0.6);
   expect(strengthen(CLASS_ITEMS.archer.slow, MAX_TIER + 1)).toBeLessThan(0.8);
 });
