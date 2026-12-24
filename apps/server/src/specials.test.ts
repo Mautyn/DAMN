@@ -67,7 +67,7 @@ test('hounds bite the two nearest monsters every second, as long as the horn las
   use(player);
   const blade = damageOf(player, CLASS_ITEMS.warrior.blade.damage);
   run(toTicks(CLASS_ITEMS.warrior.duration) + 40);
-  const all = blade + 4 * damageOf(player, SPECIALS.hounds.damage);
+  const all = blade + CLASS_ITEMS.warrior.duration * damageOf(player, SPECIALS.hounds.damage);
   const [far, near, second, outside] = lost();
   expect([near, second]).toEqual([expect.closeTo(all), expect.closeTo(all)]);
   // Only the blade gets there.

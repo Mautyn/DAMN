@@ -70,12 +70,6 @@ const isUsing = ({ class: classId, item }: Player, wanted: ClassId) =>
 /** Whether monsters cannot see this player. */
 export const isHidden = (player: Player) => isUsing(player, 'shade');
 
-/** The part of the damage of a hit that this player takes. */
-export const damageTaken = (player: Player) =>
-  isUsing(player, 'welldigger')
-    ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
-    : 1;
-
 /** The multiplier of the speed of this player, also from a kill streak and afflictions. */
 export const itemSpeed = (player: Player) => {
   const { boost, haste } = player.item;

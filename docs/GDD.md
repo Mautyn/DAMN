@@ -74,8 +74,8 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 
 | Class | Item | Effect | Duration | Mana |
 |---|---|---|---|---|
-| Warrior | War Horn | a great blade flies towards the mouse, hurts and stuns monsters; then every attack is a blade that pierces and flies 3 tiles farther, +40% fire rate and +15% movement, half of both bonuses for nearby allies | 4 s | 28 |
-| Welldigger | Lantern | five stones circle around the user, each stops one projectile and flies back at whoever fired it; draws the attention of monsters, −30% damage taken | 4 s | 28 |
+| Warrior | War Horn | a great blade flies towards the mouse, hurts and stuns monsters; then every attack is a blade that pierces and flies 2.5 tiles farther, +30% fire rate and +15% movement, half of both bonuses for nearby allies | 2 s | 33 |
+| Welldigger | Lantern | three stones circle around the user, each stops one projectile and flies back at whoever fired it; draws the attention of monsters | 2 s | 33 |
 | Archer | Quiver | a rain of arrows at the target spot, slows by 40%; meanwhile the bow shoots three arrows at once | 2 s | 24 |
 | Shade | Cloak | a blink towards the mouse, invisible to monsters; the first attack is five daggers and +75% | 3 s | 26 |
 | Mage | Tome | an explosion at the target spot, then burning ground; whatever the item kills explodes too | 2 s | 28 |
@@ -83,11 +83,11 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 
 Details, all ⚑ until the balance tests:
 
-- **Tiers:** each tier adds a tenth to the bonuses, protection, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
+- **Tiers:** each tier adds a tenth to the bonuses, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
 - **Every use has to feel strong:** something happens at once (a blade, stones out of the ground, an explosion), it works on many monsters, and each class does it in its own way. The screen never shakes.
 - **Every item has to be useful against a boss:** none makes its user stand next to one, where nobody can dodge.
 - **The jump** of the Shade (up to 4.5 tiles) ends at the mouse when it is closer, so the mouse next to the character means staying in place. Walls stop it, and it stops the teleport to town like a step.
-- **War Horn:** the great blade flies 9 tiles at 20 tiles per second, or up to the first wall. It hurts everything within 1.4 tiles of its middle once, with a base of 40, and stuns for 0.6 s, except bosses and minibosses. As long as the horn works, attacks of the user deal 80% of the usual damage in return for the reach. The bonus reaches allies within 5 tiles at the moment of use, but not the farther attacks. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
+- **War Horn:** the great blade flies 9 tiles at 20 tiles per second, or up to the first wall. It hurts everything within 1.4 tiles of its middle once, with a base of 40, and stuns for 0.6 s, except bosses and minibosses. As long as the horn works, attacks of the user deal 70% of the usual damage in return for the reach. The bonus reaches allies within 5 tiles at the moment of use, but not the farther attacks. Several horns do not add up: the stronger one wins, and an equal one makes the bonus last longer.
 - **Lantern:** draws all monsters within 8 tiles, except those on their way home. A stone also stops what a projectile would do besides the damage. It flies at the monster closest to the shooter, up to 9 tiles away and not through walls, and 0.3 s later hurts everything within 1.3 tiles with a base of 16. Stones left at the end fly at the closest monster, and those left at the next use all fly together at the one closest to the mouse. Without a monster in reach they fall to the ground.
 - **Quiver:** up to 9 tiles away, radius 2 tiles, two hits per second with a base of 20. Each attack during the rain has 2 more arrows, and every arrow deals half of the usual damage.
 - **Cloak:** an attack ends it. The first attack has 4 more daggers. All of them pierce, and each deals half of the damage with the bonus. A kill with it gives back 15 mana, once for each use. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
@@ -320,7 +320,7 @@ The result of all of it, for the bot of average skill:
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
 - A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
-- Regular monsters of the three dungeons of the Blacklands, room by room, alone with basic items of the level and 3 potions of each kind: the bot kills 16 a minute, 9 before they got less HP and more damage. It gets through twelve rooms in 64% of the tries, 52% before. The Warrior got through in only 40%, because it fought from close by. Since the War Horn makes its attacks fly farther, it is about 99%, with as many kills a minute as before, and the Welldigger with its stones stays at 100%. With rare items and half of the elixirs nearly everyone gets through, as before.
+- Regular monsters of the three dungeons of the Blacklands, room by room, alone with basic items of the level and 3 potions of each kind: the bot kills 16 a minute, 9 before they got less HP and more damage. It gets through twelve rooms in 64% of the tries, 52% before. The Warrior got through in only 40%, because it fought from close by, and the Welldigger in 95%. With the attacks that fly farther and the stones instead of protection both get through in about 67%, like the Archer; the other three in 57 to 62%. With rare items and half of the elixirs nearly everyone gets through, as before.
 - Not measured: whole dungeons with elites on the way to the boss, and parties outside the arenas.
 
 ### Behaviour

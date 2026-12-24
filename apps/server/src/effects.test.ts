@@ -5,7 +5,6 @@ import {
   itemFor,
   Kind,
   Location,
-  monsterDamage,
   MONSTERS,
   newProgress,
   partsOf,
@@ -88,8 +87,8 @@ test('the horn speeds up the user, and allies nearby half as much', () => {
   const before = [warrior, near, far].map(shotsPerTick);
   use(warrior);
   const faster = [warrior, near, far].map((p, i) => shotsPerTick(p) / (before[i] ?? 0));
-  expect(faster[0]).toBeCloseTo(1.4);
-  expect(faster[1]).toBeCloseTo(1.2);
+  expect(faster[0]).toBeCloseTo(1.3);
+  expect(faster[1]).toBeCloseTo(1.15);
   expect(faster[2]).toBe(1);
 
   for (const [player, boost] of [
@@ -163,30 +162,19 @@ test('two horns do not add up, and the stronger one wins', () => {
   const [first, second] = [addPlayer('warrior'), addPlayer('warrior')];
   use(first);
   use(second);
-  for (const { item } of [first, second]) expect(item.boost.fireRate).toBeCloseTo(1.4);
+  for (const { item } of [first, second]) expect(item.boost.fireRate).toBeCloseTo(1.3);
   const effects = find(instance.effectsNear(first), 'effects')?.effects;
   expect(effects?.map(({ player }) => player).sort()).toEqual([first.id, second.id]);
 });
 
-test('the lantern draws monsters away from others and reduces the damage taken', () => {
-  const { monster, addPlayer, run, use } = arena();
+test('the lantern draws monsters away from others', () => {
+  const { monster, addPlayer, use } = arena();
   const mage = addPlayer('mage', 3);
   const welldigger = addPlayer('welldigger', -2);
   Object.assign(monster, { target: mage, state: 'chase' });
   use(welldigger);
-  // Without the stones, which would stop the projectile.
-  welldigger.item.stones = 0;
   expect(monster.target).toBe(welldigger);
   expect(monster.attackers).toContain(welldigger);
-
-  const [attack] = MONSTERS[Kind.drowner].pattern;
-  if (!attack) throw new Error('No attack');
-  monster.species = { ...monster.species, pattern: [{ ...attack, damage: 50, pause: 100 }] };
-  const { hp } = welldigger;
-  run(TICKS_PER_SECOND);
-  const lost = reduceDamage(monsterDamage(50, 1), statsOf('welldigger', 1).defence) * 0.7;
-  expect(hp - welldigger.hp).toBeGreaterThan(lost - hp * 0.01);
-  expect(hp - welldigger.hp).toBeLessThanOrEqual(lost);
 });
 
 test('the lantern reaches only so far', () => {
@@ -339,7 +327,7 @@ test('a better tier strengthens the effect', () => {
   const item = itemFor('warrior', 'classItem', 6, 'basic');
   carry(warrior, [null, { id: '1', item }]);
   use(warrior);
-  expect(warrior.item.boost.fireRate).toBeCloseTo(1.64);
+  expect(warrior.item.boost.fireRate).toBeCloseTo(1.48);
 });
 
 test('everyone nearby learns about an effect once when it starts and once when it ends', () => {
@@ -570,7 +558,7 @@ test('stones that stopped nothing fly at a monster in the end, or at the next us
     expect(monster.hp).toBe(10_000);
     if (isUsedAgain) use(welldigger);
     run(toTicks(stones.delay) + 1);
-    expect(monster.hp).toBeLessThan(10_000 - 3 * hitBy('welldigger', stones.damage));
+    expect(monster.hp).toBeLessThan(10_000 - 2 * hitBy('welldigger', stones.damage));
     expect(welldigger.item.stones).toBe(isUsedAgain ? stones.count : 0);
   }
 });
