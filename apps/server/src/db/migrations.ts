@@ -264,4 +264,14 @@ export const migrations: readonly Migration[] = [
       )
     `,
   },
+  {
+    name: '021-newcomers',
+    sql: `
+      -- Whether the account has never had a character. Deleting one does not bring it back.
+      ALTER TABLE accounts ADD COLUMN newcomer boolean NOT NULL DEFAULT true;
+      UPDATE accounts SET newcomer = false WHERE id IN (SELECT account_id FROM characters);
+      -- The first character of an account, which gets help with the start.
+      ALTER TABLE characters ADD COLUMN newcomer boolean NOT NULL DEFAULT false;
+    `,
+  },
 ];

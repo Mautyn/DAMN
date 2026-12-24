@@ -45,6 +45,20 @@ canvas {
   display: none;
 }
 
+/*
+ * A red edge around the game while health is low. It falls off in steps, like the light in the
+ * game, and stays narrow, so that the projectiles of monsters are still easy to read.
+ */
+#low-health {
+  position: fixed;
+  inset: 0 calc(88 * var(--px)) 0 0;
+  box-shadow:
+    inset 0 0 0 calc(2 * var(--px)) rgb(from var(--color-o) r g b / 75%),
+    inset 0 0 0 calc(4 * var(--px)) rgb(from var(--color-o) r g b / 45%),
+    inset 0 0 0 calc(7 * var(--px)) rgb(from var(--color-o) r g b / 30%);
+  pointer-events: none;
+}
+
 /* The message stays in the middle of what the panel leaves free. */
 body:has(> .side-panel:not([hidden])) > #status {
   right: calc(88 * var(--px));
@@ -245,6 +259,58 @@ body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
   /* Lower where the panel would not fit otherwise. */
   height: min(41 * var(--px), 100vh - 170 * var(--px));
   border: var(--px) solid var(--color-0);
+  cursor: pointer;
+}
+
+/* The map on the left, and on the right those one can teleport to. */
+dialog.window.map {
+  width: calc(268 * var(--px));
+}
+
+.map .sides {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(6 * var(--px));
+}
+
+.map canvas {
+  width: calc(128 * var(--px));
+  height: calc(128 * var(--px));
+  outline: var(--px) solid var(--color-0);
+  image-rendering: pixelated;
+}
+
+.map .side {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--px));
+  height: calc(128 * var(--px));
+}
+
+/* A full copy of the Outlands has 59 others. */
+.map .people {
+  display: grid;
+  gap: var(--px);
+  overflow: auto;
+}
+
+.map .people > button {
+  display: grid;
+  gap: calc(2 * var(--px));
+  height: auto;
+  padding: calc(2 * var(--px)) calc(3 * var(--px));
+  text-align: left;
+  text-transform: none;
+}
+
+.map .people > button.chosen:enabled {
+  filter: brightness(1.25);
+}
+
+.map footer {
+  display: grid;
+  grid-template-columns: calc(17 * var(--px)) calc(17 * var(--px)) 1fr;
+  gap: calc(4 * var(--px));
 }
 
 /* At the top, where they hide neither the player nor the panel. */
@@ -535,6 +601,20 @@ dialog.window.shop {
   background: var(--color-0);
   color: var(--text-title);
   text-align: center;
+  pointer-events: none;
+}
+
+/* Above the notices about missions. Shots stay visible through it. */
+.hint {
+  position: fixed;
+  inset: auto calc(88 * var(--px)) calc(26 * var(--px)) 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(200 * var(--px));
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: rgb(from var(--color-0) r g b / 60%);
+  text-align: center;
+  text-wrap: balance;
   pointer-events: none;
 }
 

@@ -37,6 +37,7 @@ beforeEach(async () => {
   );
   await db.query('DELETE FROM characters');
   await db.query('DELETE FROM items');
+  await db.query('UPDATE accounts SET newcomer = true');
 });
 afterAll(async () => {
   server.close();
@@ -79,6 +80,7 @@ test('a new character appears in its slot', async () => {
       deaths: 0,
       bosses: [],
       lastPlace: null,
+      newcomer: true,
       equipped: [
         { position: 0, item: 'bow-0' },
         { position: 1, item: 'quiver-0' },
@@ -119,6 +121,22 @@ test('a new character has the weapon and the item of its class', async () => {
     { character_id: id, definition: 'bow-0', place: 'equipped', slot: 0 },
     { character_id: id, definition: 'quiver-0', place: 'equipped', slot: 1 },
   ]);
+});
+
+test('only the first character an account ever has is a newcomer', async () => {
+  const { id } = await create(2);
+  await create(1);
+  // Bob has not had one yet.
+  await create(1, bob);
+  expect((await list(ann)).map(({ slot, newcomer }) => [slot, newcomer])).toEqual([
+    [1, false],
+    [2, true],
+  ]);
+  expect((await list(bob)).map(({ newcomer }) => newcomer)).toEqual([true]);
+
+  await call('/delete', ann, { id, name: 'Borys' });
+  await create(2);
+  expect((await list(ann)).map(({ newcomer }) => newcomer)).toEqual([false, false]);
 });
 
 test('there is no fourth character', async () => {

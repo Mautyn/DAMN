@@ -86,7 +86,7 @@ export function createProgressStore(db: Db) {
       const { rows } = await db.query(
         `SELECT name, class, level, xp, points, luck,
            health_potions AS "healthPotions", mana_potions AS "manaPotions",
-           deaths, bosses, last_place AS "lastPlace", quests, coins, nemesis, unlocks, dye
+           deaths, bosses, last_place AS "lastPlace", quests, coins, nemesis, unlocks, dye, newcomer
          FROM characters WHERE id = $1 AND account_id = $2`,
         [character, accountId],
       );

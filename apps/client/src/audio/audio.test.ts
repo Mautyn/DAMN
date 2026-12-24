@@ -145,6 +145,7 @@ describe('world sounds', () => {
       manaPotions: 2,
       luck: 100,
       teleport: 0,
+      follows: false,
     };
     const snapshot = (...entities: EntityState[]) =>
       receive({ t: 'snapshot', tick: 0, steps: 0, ...own, entities });
@@ -200,6 +201,20 @@ describe('world sounds', () => {
 
   it('plays the music of the Outlands', () => {
     expect(start().music).toEqual(['outlands']);
+  });
+
+  it('hears the player being hit, but not healing or a ring taken off', () => {
+    const { own, receive, enter } = start();
+    const health = (hp: number, maxHp: number) => {
+      return receive({ t: 'snapshot', tick: 0, steps: 0, ...own, hp, maxHp, entities: [] });
+    };
+
+    expect(health(100, 100)).toEqual([]);
+    expect(health(60, 100)).toEqual(['hurt']);
+    expect(health(80, 100)).toEqual([]);
+    expect(health(70, 90)).toEqual([]);
+    enter(Location.outlands);
+    expect(health(20, 90)).toEqual([]);
   });
 
   it('hears hits and deaths of monsters, but not players leaving', () => {

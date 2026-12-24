@@ -41,6 +41,7 @@ The game world is drawn by PixiJS. Windows, forms and the HUD are HTML above it,
 - Settings (`settings.ts`) are kept in `localStorage`, so they belong to the browser and not to the account. A task that adds a key adds it to `DEFAULT_KEYS` and to the labels in `settingsWindow.ts`.
 - The scene behind the login form is composed for 480 × 270 art pixels. `loginLayout.ts` fits it to the screen, `loginBackdrop.ts` paints what does not move once per resize, with `Picture`, and `loginScene.ts` moves the rest in a loop of 4 s.
 - `characterWindow.ts` computes the stats with the same `equippedStats` as the server. Dragging items is in `inventory.ts` and sends the same `moveItem` and `dropItem` as the buttons.
+- The hints for a first character (`hints.ts`) remember in `localStorage` which are done, for the character played last. What a new hint waits for and how it ends belongs there too.
 - `e2e/screens.spec.ts` opens every screen in four sizes and checks that nothing sticks out. A new screen belongs there.
 - Forms turn off the browser's own validation messages and show the server's instead.
 
@@ -65,7 +66,7 @@ The client sends intentions only: direction, aim, item use. The server computes 
 - Potions are data in `packages/shared/src/potion.ts` and work in `apps/server/src/potions.ts`. They are not items: `player.progress` has two numbers, saved with the rest of the progress. On the ground a potion is a drop like an item, but the server picks it up by itself when the player walks over it. The client asks to drink one with `drink`.
 - A kill streak has its own message, `streak`, sent for every kill and at the end. Its bonuses travel in `status`, together with those of class items. The rules are in `packages/shared/src/streak.ts`, and the client counts the time down by itself.
 - Class items have two messages besides the snapshot, sent only when something changes: `effects` lists those at work near the player, and `status` has the player's own cooldown and the multipliers of speed and fire rate that the client predicts with. What an effect looks like is the table in `apps/client/src/effectLooks.ts`, and `effectParticles.ts` moves its pictures.
-- What a class item does in one moment, such as a leap, a quake or an explosion, comes to the client as the message `feat`, and `apps/client/src/feats.ts` shows it: its table of bursts and `piecesOf` say what each looks like. A special gives it the colours of its own look. Jumps are not predicted: the server moves the player, and the prediction smooths the difference out, which looks like a dash. `fans` in `status` says that the next attack is a fan, which both sides make with `fanOf`.
+- What a class item does in one moment, such as a blade, a thrown stone or an explosion, comes to the client as the message `feat`, and `apps/client/src/feats.ts` shows it: its table of bursts and `piecesOf` say what each looks like. A special gives it the colours of its own look. The blink is not predicted: the server moves the player, and the prediction smooths the difference out, which looks like a dash. `fans` in `status` says that the item changes the next attack, which both sides do with `fanOf`. The client counts the stones around a Welldigger itself: `raise` brings all of them, and every spot in `hurl` is one less.
 - What rare and collector class items add is the table `SPECIALS` in `packages/shared/src/special.ts`, which also writes their descriptions. An item names its entry in `special`. Every entry has one of a few kinds (`bolts`, `freeze`, `heal` and so on), which `apps/server/src/effects.ts` carries out, so a new item of a known kind needs only data: an entry there and a look in `effectLooks.ts`. `effects` carries the special, because it changes the look, and the message `strikes` says once where the monsters are that it has just struck.
 - The bonuses of sets are the table `SETS` in `packages/shared/src/itemModels.ts`. They are traits like those of single items, so whatever reads the traits of the equipment gets them too, and nothing remembers which bonuses work. A new set needs an entry there, its parts in the same file and `set` in the `Species` of its boss. The wave of the Drowned Crown is announced once by the message `wave`.
 - What a monster is like (speed, ranges, attack pattern) is data in `packages/shared/src/monster.ts`. How it behaves is `apps/server/src/monsters.ts`. Members of a group share the set `group`, through which one of them rouses the others. A monster walks straight when it can and otherwise searches for a way around the walls 4 times per second.
@@ -128,7 +129,7 @@ Everything is in `apps/client/src/audio`. There are no sound files: `synth.ts` c
 - A track in `music.ts` is text: chords, a melody and patterns for bass, arpeggio and drums. It is computed once, in a worker, into a loop of about a minute. An effect in `effects.ts` is a few notes, computed when it is first heard.
 - The browser only plays back finished samples, so a slow frame cannot tear the sound. Each effect has a limit of copies at once, the cries of all monsters share one, and so do their deaths, and a compressor keeps the sum below the maximum, so a large fight does not crackle.
 - The audio output is created by the first click or key press, because browsers forbid sound before it.
-- `worldSounds.ts` derives hits and deaths of monsters and new levels from the snapshots, and the bags that fall from new entries in `drops`, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
+- `worldSounds.ts` derives hits and deaths of monsters, hits of the player and new levels from the snapshots, and the bags that fall from new entries in `drops`, so the protocol has no messages for sound. An effect is quieter and to the side when it happens farther away.
 - `monsterVoices.ts` has a sound of being hurt and one of dying for every monster. TypeScript demands both for a new one. Leaders and minions have the voice of their regular monster, made deeper or higher by `resize`.
 - `setVolume` follows the settings.
 
@@ -194,7 +195,7 @@ The town, vault, Moot Hall, Outlands and dungeons are separate instances in one 
 - `party` has the members with their positions, the invitations and who has been invited. It is sent every 5 ticks while there is any of that, and the client replaces what it knew, so nothing has to be repeated after a reconnection. It says nothing about HP.
 - The camera turns only in the client: `apps/client/src/view.ts` turns points of the world into places on the screen and back, and the server knows nothing about it. The ground is one texture that turns as a whole, so there are no gaps between tiles. Everything upright is placed again whenever the camera turns. A large object and a boss turn around the middle of the space they take, `sizeOf` in `packages/shared/src/map.ts` and `hitRadius`, so that their pictures stay where they are solid and where they get hit.
 - A direction to walk in is rounded on its way to the server, so the client predicts its steps with the rounded one, see `sentDirection`.
-- The minimap (`apps/client/src/minimap.ts`) draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
+- `apps/client/src/mapPicture.ts` knows what is on the map and paints any part of it at any scale, both for the minimap (`minimap.ts`) and for the big map (`mapWindow.ts`). It draws one pixel per tile from the map the client already has. The pixels are written all at once: a rectangle for each of the million tiles of the Outlands would take over half a second.
 
 ### Daily missions
 
@@ -210,16 +211,18 @@ The town, vault, Moot Hall, Outlands and dungeons are separate instances in one 
 - The client answers every `entered` with `arrived`. Until then the server ignores its actions, because they were meant for the previous place.
 - A well that opens during play is a `Portal` in `apps/server/src/world.ts`. The client hears about those near the player in `portals`, sent only when something changes. The first player who enters one creates the dungeon behind it, and the others follow to the same copy.
 - `player.origin` remembers where a player entered a dungeon. The way out leads there, to another copy of the Outlands if the original has closed, because all copies have the same map.
+- The teleport to a player is the same charge, `player.teleport`, with the other one in `player.follows`. The client asks with `follow`, and `apps/server/src/travel.ts` has all the rules. The player stays in the instance, so there is no new `entered`: the next snapshot has the new position, and the prediction shows so long a jump at once. `player.arrival` hides whoever has just come from monsters.
+- `whereabouts` tells everyone in the Outlands twice per second where the others are. It has their IDs, positions and levels, and `players` has the names.
 - Every snapshot says how much of the teleport is left. It goes on when the connection breaks. Death stops it, and so does a step the server receives after the request.
 
 A map is one byte per tile, `Tile` in `packages/shared/src/map.ts`. An object larger than a tile is given by its bottom middle tile, and the rest of the space its picture takes is a footprint, so that nobody can hide behind it. The town is drawn with letters in `apps/server/src/town.ts`. The rings around its well and the garlands between its lamps are not tiles: `apps/client/src/townDecorations.ts` finds where they belong on the map. `vaultDecorations.ts` and `hallDecorations.ts` do the same for what lies on the floor and hangs on the walls of the vault and the Moot Hall. The former also draws the slanted walls of the vault, which tiles cannot have. The darkness (`apps/client/src/townNight.ts`) is a texture a little bigger than the screen, drawn again when the camera turns or leaves it, with light around lamps, fires, windows and wells, and a coloured glow over the brightest of them.
 
 ## Data
 
-- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins and purchases that deleted characters have left
+- `accounts`: email and when it was confirmed, nickname, password hash, role, the coins and purchases that deleted characters have left, whether it has never had a character (`newcomer`)
 - `sessions`: login tokens
 - `account_tokens`: links sent by email
-- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, the nemesis, purchases, the dye worn
+- `characters`: account, slot 1–3, name, class, level, XP, points, luck, potions, deaths, defeated bosses, the last place, the daily missions, coins, the nemesis, purchases, the dye worn, whether it is the first one of its account (`newcomer`)
 - `items`: unique ID, definition, owner (account, and the character unless in storage), place (equipped, backpack, storage) and slot
 - `elixirs`: how many elixirs of each stat a character has drunk
 - `item_log`: history of drops and transfers, for detecting duplicates

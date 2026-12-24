@@ -2,6 +2,7 @@ import {
   CLASS_ITEMS,
   fanOf,
   healingUnder,
+  isInSight,
   makesWave,
   specialOf,
   strengthen,
@@ -20,7 +21,7 @@ import {
 } from '@damn/shared';
 import { afflictedSpeed } from './afflictions.js';
 import { damageBy, playerStats } from './combat.js';
-import { expose, hold, lose, lure, pull, push, type Monster } from './monsters.js';
+import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
 import { streakOf } from './streak.js';
 import type { Player } from './world.js';
 
@@ -37,6 +38,8 @@ export interface ItemState {
   wanted: Vector | null;
   /** The share added to the damage of the next attack. */
   ambush: number;
+  /** How many stones of a lantern still circle around the player. */
+  stones: number;
   /** Multipliers of the stats, for this many ticks. */
   boost: { ticks: number; speed: number; fireRate: number };
   /** The multiplier of speed from a special. It does not add up with that of a horn. */
@@ -55,6 +58,7 @@ export const createItemState = (): ItemState => ({
   cooldown: 0,
   wanted: null,
   ambush: 0,
+  stones: 0,
   boost: NO_BOOST,
   haste: NO_HASTE,
   told: toldNothing(),
@@ -66,12 +70,6 @@ const isUsing = ({ class: classId, item }: Player, wanted: ClassId) =>
 /** Whether monsters cannot see this player. */
 export const isHidden = (player: Player) => isUsing(player, 'shade');
 
-/** The part of the damage of a hit that this player takes. */
-export const damageTaken = (player: Player) =>
-  isUsing(player, 'welldigger')
-    ? 1 - strengthen(CLASS_ITEMS.welldigger.protection, player.item.tier)
-    : 1;
-
 /** The multiplier of the speed of this player, also from a kill streak and afflictions. */
 export const itemSpeed = (player: Player) => {
   const { boost, haste } = player.item;
@@ -82,8 +80,13 @@ export const itemSpeed = (player: Player) => {
 export const itemFireRate = (player: Player) =>
   player.item.boost.fireRate * streakOf(player).fireRate;
 
-/** Whether the next attack of this player is a fan. */
-const fans = (player: Player) => isUsing(player, 'archer') || player.item.ambush > 0;
+/** Whether the item changes the next attack of this player. */
+const fans = (player: Player) =>
+  isUsing(player, 'archer') || isUsing(player, 'warrior') || player.item.ambush > 0;
+
+/** What the next attack of this player is made with. */
+export const nextWeapon = (player: Player): Weapon =>
+  fans(player) ? fanOf(player.class, player.weapon) : player.weapon;
 
 /** What a kill with the first attack after hiding gives back, for all its projectiles together. */
 export interface Prize {
@@ -93,7 +96,7 @@ export interface Prize {
 /** An attack made now, which ends hiding: with what, how many times stronger, and for what prize. */
 export function attackOf(player: Player): { weapon: Weapon; multiplier: number; prize?: Prize } {
   const { class: classId, item } = player;
-  const weapon = fans(player) ? fanOf(classId, player.weapon) : player.weapon;
+  const weapon = nextWeapon(player);
   const multiplier = 1 + item.ambush;
   const isAmbush = item.ambush > 0;
   item.ambush = 0;
@@ -115,6 +118,7 @@ export function endEffects(player: Player) {
   item.active = 0;
   item.wanted = null;
   item.ambush = 0;
+  item.stones = 0;
   item.boost = NO_BOOST;
   item.haste = NO_HASTE;
 }
@@ -186,8 +190,8 @@ type FeatMessage = Extract<ServerMessage, { t: 'feat' }>;
 /** How far beyond the screen a feat can still be seen, in tiles. */
 const FEAT_REACH = 5;
 
-/** A jump is checked for walls in steps of this many tiles. */
-const JUMP_STEP = 0.25;
+/** Ways of jumps and blades are checked for walls in steps of this many tiles. */
+const STEP = 0.25;
 
 /**
  * Moves a player towards a spot at once, as far as walls and this distance allow. Like a step, it
@@ -198,11 +202,8 @@ function jump(map: TileMap, player: Player, to: Vector, reach: number) {
   if (away === 0) return;
   const { x, y } = player;
   const direction = { x: (to.x - player.x) / away, y: (to.y - player.y) / away };
-  for (let left = Math.min(reach, away); left > 0; left -= JUMP_STEP)
-    Object.assign(
-      player,
-      walk(map, player, direction, Math.min(JUMP_STEP, left) * TICKS_PER_SECOND),
-    );
+  for (let left = Math.min(reach, away); left > 0; left -= STEP)
+    Object.assign(player, walk(map, player, direction, Math.min(STEP, left) * TICKS_PER_SECOND));
   if (player.x !== x || player.y !== y) player.teleport = null;
 }
 
@@ -268,10 +269,23 @@ export class Effects {
     for (const monster of this.slowed) monster.pace = 1;
     this.slowed = [];
     for (const effect of this.effects) {
-      if (this.isOver(effect)) this.effects.delete(effect);
-      else this.apply(effect);
+      if (!this.isOver(effect)) {
+        this.apply(effect);
+        continue;
+      }
+      this.effects.delete(effect);
+      const { user } = effect;
+      if (effect.class === 'welldigger' && this.place.players.has(user))
+        this.hurl(user, user.item.stones, user);
     }
     for (const power of this.powers) this.runPower(power);
+  }
+
+  /** Lets a stone stop a projectile of this shooter, if the player has one left. */
+  block(player: Player, shooter: Vector) {
+    if (player.item.stones === 0) return false;
+    this.hurl(player, 1, shooter);
+    return true;
   }
 
   /** What has changed for this player since the last call. */
@@ -325,11 +339,14 @@ export class Effects {
         for (const other of this.place.players)
           if (other === player) this.boost(player, player, 1);
           else if (distance(other, player) <= radius) this.boost(player, other, allies);
-        return this.leap(player, wanted);
+        return this.cleave(player, wanted);
       }
       case 'welldigger':
-        this.add(player, player);
-        return this.startQuake(player);
+        // First those of the last use, all at the monster closest to the mouse.
+        this.hurl(player, item.stones, wanted);
+        item.stones = CLASS_ITEMS.welldigger.stones.count;
+        this.perform('raise', player, player);
+        return this.add(player, player);
       case 'shade':
         item.ambush = strengthen(CLASS_ITEMS.shade.ambush, item.tier);
         // Shots sent before the item was used no longer give the player away.
@@ -351,16 +368,51 @@ export class Effects {
     }
   }
 
-  /** Jumps into the middle of monsters and stuns them. */
-  private leap(player: Player, wanted: Vector) {
-    const { leap, impact } = CLASS_ITEMS.warrior;
-    const from = { x: player.x, y: player.y };
-    jump(this.place.map, player, wanted, leap);
-    const stunned = this.monstersNear(player, impact.radius).filter((monster) =>
-      hold(monster, toTicks(impact.stun)),
-    );
-    this.perform('leap', player, player, [from, ...stunned.slice(0, MAX_STRIKES)]);
-    this.hitArea(player, player, impact.damage, impact.radius);
+  /** Sends out a blade that hurts and stuns everything on its way, up to the first wall. */
+  private cleave(user: Player, wanted: Vector) {
+    const { damage, radius, reach, speed, stun } = CLASS_ITEMS.warrior.blade;
+    const from = { x: user.x, y: user.y };
+    const angle = Math.atan2(wanted.y - from.y, wanted.x - from.x);
+    const at = (away: number) => ({
+      x: from.x + Math.cos(angle) * away,
+      y: from.y + Math.sin(angle) * away,
+    });
+    let length = 0;
+    while (length < reach && isInSight(this.place.map, from, at(length + STEP))) length += STEP;
+    this.perform('cleave', user, from, [at(length)]);
+    const struck = new Set<Monster>();
+    const step = speed / TICKS_PER_SECOND;
+    for (let i = 0; i * step < length + step; i++)
+      this.after(i / TICKS_PER_SECOND, user, () => {
+        const met = this.monstersNear(at(Math.min(length, i * step)), radius).filter(
+          (monster) => !struck.has(monster),
+        );
+        for (const monster of met) struck.add(monster);
+        const stunned = met.filter((monster) => hold(monster, toTicks(stun)));
+        if (stunned.length > 0) this.perform('stun', user, user, stunned.slice(0, MAX_STRIKES));
+        this.hurtAll(user, met, damage);
+      });
+  }
+
+  /**
+   * Throws this many stones of a player at the monster closest to a spot. Without one in reach
+   * they fall to the ground.
+   */
+  private hurl(user: Player, count: number, spot: Vector) {
+    if (count === 0) return;
+    user.item.stones -= count;
+    const { damage, radius, reach, delay } = CLASS_ITEMS.welldigger.stones;
+    const [target] = this.monstersNear(user, reach)
+      .filter((monster) => isInSight(this.place.map, user, monster))
+      .sort((a, b) => distance(a, spot) - distance(b, spot));
+    const at = target ?? user;
+    this.perform('hurl', user, user, Array<Vector>(count).fill(at));
+    if (!target) return;
+    this.after(delay, user, () => {
+      // Dead or alive, that is where it was last.
+      const { x, y } = target;
+      this.hitArea(user, { x, y }, damage * count, radius);
+    });
   }
 
   /** Is somewhere else at once. */
@@ -368,17 +420,6 @@ export class Effects {
     const from = { x: player.x, y: player.y };
     jump(this.place.map, player, wanted, CLASS_ITEMS.shade.blink);
     this.perform('blink', player, player, [from]);
-  }
-
-  /** Drags monsters to the player, and then the ground shakes. */
-  private startQuake(user: Player) {
-    const { quake, pull: most } = CLASS_ITEMS.welldigger;
-    for (const monster of this.monstersNear(user, quake.radius)) pull(monster, user, most);
-    this.after(quake.delay, user, () => {
-      if (user.isDead) return;
-      this.perform('quake', user, user);
-      this.hitArea(user, user, quake.damage, quake.radius);
-    });
   }
 
   /** Lets monsters that a tome has just killed explode, and those that die of that. */

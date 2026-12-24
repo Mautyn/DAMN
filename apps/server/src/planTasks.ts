@@ -19,24 +19,10 @@ export interface PlanTask {
  */
 export const PLAN_TASKS: readonly PlanTask[] = [
   {
-    id: 'gifts-of-the-gods',
-    status: 'proposed',
-    title: 'Gifts of the old gods in dungeons',
-    text: 'After each elite and halfway to the boss choose one of three gifts, only for this visit. Perun’s lightning jumps between monsters, Veles raises one you killed to fight for you, Mokosh weaves a shield. Every visit plays differently.',
-    by: 'Game tester',
-  },
-  {
     id: 'town-chat',
     status: 'proposed',
     title: 'Chat between players',
     text: 'Talking in town and in a party. Left out of the first release, because it needs moderation.',
-  },
-  {
-    id: 'travel-wells',
-    status: 'proposed',
-    title: 'Travel wells in the farther zones',
-    text: 'One well in each zone, found once and then open from town. At level 46 the way back after death took 45 s of running past everyone, and over 3 minutes with fights.',
-    by: 'Game tester',
   },
   {
     id: 'weak-monsters-ignore',
@@ -53,38 +39,10 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'hurt-feedback',
-    status: 'proposed',
-    title: 'Feel it when you get hit',
-    text: 'A sound of its own for getting hit, and a red edge of the screen below 30% health. Now the character only blinks red.',
-    by: 'Game tester',
-  },
-  {
-    id: 'dungeon-second-chance',
-    status: 'proposed',
-    title: 'A second chance in dungeons',
-    text: 'After the first death a well in town leads back to the same dungeon for 2 minutes, and what you killed stays dead. In tests 3 of 4 tries ended in death and lost everything.',
-    by: 'Game tester',
-  },
-  {
-    id: 'better-first-loot',
-    status: 'proposed',
-    title: 'First loot better than the starting gear',
-    text: 'Weapons and class items drop from tier 1. In the latest test 20 of 104 items of the first 10 minutes were tier 0.',
-    by: 'Game tester',
-  },
-  {
     id: 'early-luck',
     status: 'proposed',
     title: 'Luck you can win back early',
     text: 'Up to level 10 death takes no luck, and minibosses restore some. Now only bosses do, and the first one is level 15.',
-    by: 'Game tester',
-  },
-  {
-    id: 'control-hints',
-    status: 'proposed',
-    title: 'Hints for the first minutes',
-    text: 'Three short hints on shooting, the class item and potions, gone after the first use. Now the keys are only in the settings.',
     by: 'Game tester',
   },
   {
@@ -115,14 +73,41 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'The pack of the great wolf hits a little less hard in the inner Deepwood. In the latest test it caused 4 of the 7 deaths of new characters, all on levels 7 to 10.',
     by: 'Game tester',
   },
+
   {
     id: 'boss-reward-upgrade',
-    status: 'proposed',
-    title: 'Boss rewards that are an upgrade',
-    text: 'The sure item of a boss is one tier better than its monsters drop. Now it is of the tier most players already wear at that level, so a win can bring nothing new.',
+    status: 'done',
+    title: 'Boss rewards by the level of the dungeon',
+    text: 'The higher the dungeon, the better the loot of its boss. The sure item is one tier better than anything ordinary monsters drop there, and the chance of a rare one grows from 22% in the first dungeon to 40% in the last.',
     by: 'Game tester',
   },
-
+  {
+    id: 'hurt-feedback',
+    status: 'done',
+    title: 'Feel it when you get hit',
+    text: 'Getting hit has a sound of its own, and below 30% health the edge of the screen turns red. Before, the character only blinked red.',
+    by: 'Game tester',
+  },
+  {
+    id: 'better-first-loot',
+    status: 'done',
+    title: 'First loot better than the starting gear',
+    text: 'The first character of an account never finds weapons or class items of tier 0, only tier 1 and up. Later characters find them as before.',
+    by: 'Game tester',
+  },
+  {
+    id: 'control-hints',
+    status: 'done',
+    title: 'Hints for the first minutes',
+    text: 'The first character of an account gets three short hints, on shooting, the class item and potions. Each is gone for good after the first use.',
+    by: 'Game tester',
+  },
+  {
+    id: 'travel-wells',
+    status: 'done',
+    title: 'A map that zooms out, with a teleport to players',
+    text: 'The wheel zooms the minimap out, and M opens the map of the whole place. In the Outlands it shows everyone else, and a click teleports to them, though not in a fight. The way back after death took up to 45 s of running. It replaces the idea of a travel well in each zone.',
+  },
   {
     id: 'quicker-dungeon-crowds',
     status: 'done',

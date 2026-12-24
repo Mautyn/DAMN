@@ -19,6 +19,7 @@ const OWN = {
   hp: 1,
   maxHp: 90,
   teleport: 0,
+  follows: false,
   mana: 0,
   maxMana: 0,
   healthPotions: 0,
@@ -39,6 +40,7 @@ test.each<ClientMessage>([
   { t: 'arrived' },
   { t: 'interact' },
   { t: 'teleport' },
+  { t: 'follow', player: 70_000 },
   { t: 'pickUp', drop: 70_000 },
   { t: 'swapDrop', drop: 70_000, position: 27 },
   { t: 'moveItem', from: 11, to: 0 },
@@ -133,6 +135,7 @@ test.each<ServerMessage>([
     manaPotions: 0,
     luck: 50,
     teleport: 30,
+    follows: true,
     entities: [
       { id: 1, kind: 0, x: 0, y: 511.984375, health: 1, class: 'shade' },
       { id: 70_000, kind: 1, x: 512, y: 3.5, health: 0.2 },
@@ -260,6 +263,13 @@ test.each<ServerMessage>([
     invited: [4, 70_001],
   },
   { t: 'party', members: [], invitations: [], invited: [] },
+  {
+    t: 'whereabouts',
+    players: [{ id: 70_000, x: 1023.5, y: 0.25, level: 50 }],
+    pause: 200,
+    isFighting: true,
+  },
+  { t: 'whereabouts', players: [], pause: 0, isFighting: false },
   {
     t: 'fired',
     tick: 1,

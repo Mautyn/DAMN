@@ -1,6 +1,6 @@
 import type { ClassId } from './character.js';
 import { TICKS_PER_SECOND } from './movement.js';
-import type { Volley } from './projectile.js';
+import { Look, type Volley } from './projectile.js';
 
 /** The class items, see docs/GDD.md. Balance changes belong in the table. */
 
@@ -21,7 +21,9 @@ interface ClassItem {
   range: number;
 }
 
-/** Attacks become a fan: this many more projectiles, each with a part of the usual damage. */
+/**
+ * What an item makes of attacks: this many more projectiles, each with a part of the usual damage.
+ */
 interface Fan {
   more: number;
   part: number;
@@ -29,6 +31,10 @@ interface Fan {
   piercing?: boolean;
   /** The angle between neighbours, in radians. */
   spread: number;
+  /** How much farther they fly, in tiles. */
+  reach?: number;
+  /** What they look like, instead of what the weapon says. */
+  look?: Look;
 }
 
 /**
@@ -38,33 +44,36 @@ interface Fan {
 export const CLASS_ITEMS = {
   warrior: {
     name: 'War Horn',
-    duration: 4,
-    mana: 28,
+    duration: 2,
+    mana: 33,
     cooldown: 1,
     radius: 5,
     range: 0,
-    fireRate: 0.4,
+    fireRate: 0.3,
     speed: 0.15,
     /** The part of both bonuses that allies in the radius get. */
     allies: 0.5,
-    /** The user jumps this far towards the target spot, in tiles. */
-    leap: 4,
-    /** Hurts and stuns monsters where the user lands. */
-    impact: { damage: 30, radius: 2.2, stun: 0.6 },
+    /**
+     * Flies from the user towards the target spot. Hurts and stuns every monster closer to its
+     * middle than the radius. `reach` is in tiles and `speed` in tiles per second.
+     */
+    blade: { damage: 40, radius: 1.4, reach: 9, speed: 20, stun: 0.6 },
+    /** The attacks of the user, for as long as the horn works. */
+    fan: { more: 0, part: 0.7, spread: 0, piercing: true, reach: 2.5, look: Look.blade },
   },
   welldigger: {
     name: 'Lantern',
-    duration: 4,
-    mana: 28,
+    duration: 2,
+    mana: 33,
     cooldown: 1,
     radius: 8,
     range: 0,
-    /** The part of the damage taken that is prevented. */
-    protection: 0.3,
-    /** Drags monsters from the whole radius of the quake, by this many tiles at most. */
-    pull: 3,
-    /** Hurts monsters this many seconds after the use. */
-    quake: { damage: 30, radius: 5, delay: 0.4 },
+    /**
+     * They circle around the user, and each stops one projectile. Then it flies at whoever fired
+     * it, up to `reach` tiles away, and hurts all monsters around the spot it hits. Those left at
+     * the end, or at the next use, fly at a monster too.
+     */
+    stones: { count: 3, damage: 16, radius: 1.3, reach: 9, delay: 0.3 },
   },
   archer: {
     name: 'Quiver',
@@ -123,19 +132,21 @@ export const CLASS_ITEMS = {
 } as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
 
 /** What happens in one moment when class items work, for the clients to show. */
-export const FEATS = ['leap', 'quake', 'blink', 'blast', 'thorns'] as const;
+export const FEATS = ['cleave', 'stun', 'raise', 'hurl', 'blink', 'blast', 'thorns'] as const;
 export type Feat = (typeof FEATS)[number];
 
-/** The attack of a class while its item turns attacks into a fan. */
+/** The attack of a class while its item changes attacks. */
 export function fanOf<T extends Volley>(classId: ClassId, weapon: T): T {
   const item = CLASS_ITEMS[classId];
   if (!('fan' in item)) return weapon;
-  const { more, part, spread, piercing = weapon.piercing }: Fan = item.fan;
+  const { more, part, spread, piercing = weapon.piercing, reach = 0, look }: Fan = item.fan;
   return {
     ...weapon,
     damage: weapon.damage * part,
     projectiles: weapon.projectiles + more,
     spread: Math.max(weapon.spread, spread),
+    range: weapon.range + reach,
+    look: look ?? weapon.look,
     piercing,
   };
 }
@@ -155,7 +166,7 @@ export const WAVE = {
 
 /**
  * A share from the table for an item of this tier. From tier 7 on it grows more slowly, or a slowed
- * monster would stand still and a protected player could not be hurt.
+ * monster would stand still.
  */
 export const strengthen = (share: number, tier: number) =>
   share * (1 + 0.1 * Math.min(tier, 7) + 0.02 * Math.max(0, tier - 7));

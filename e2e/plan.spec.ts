@@ -9,7 +9,6 @@ test('guests read the plan, and players suggest and react', async ({ page, conte
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
 
   await page.goto('/plan');
-  await expect(column(page, 'Done').getByRole('heading', { name: 'This board' })).toBeVisible();
   await expect(page.getByText('Log in to the game to suggest and react.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Suggest a change' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Good idea' }).first()).toBeDisabled();
@@ -17,6 +16,7 @@ test('guests read the plan, and players suggest and react', async ({ page, conte
   await expect(done).toHaveCount(12);
   await column(page, 'Done').getByRole('button', { name: 'Show all' }).click();
   expect(await done.count()).toBeGreaterThan(12);
+  await expect(column(page, 'Done').getByRole('heading', { name: 'This board' })).toBeVisible();
 
   await signIn(context);
   await page.goto('/');

@@ -124,10 +124,10 @@ test('a class item tells its cost, its key when it is worn, and what is special 
     describeItem(classItem, 'warrior', { compare: false, equipment: { classItem }, useKey })
       .effects;
   expect(effects()).toEqual([
-    'Leap in, stun and fight faster',
-    'Costs 28 mana',
+    'Flying blades that reach far',
+    'Costs 33 mana',
     'Ghost hounds bite 2 monsters within 5 tiles every second',
     '+4 attack',
   ]);
-  expect(effects('Space')).toContain('Costs 28 mana, press Space');
+  expect(effects('Space')).toContain('Costs 33 mana, press Space');
 });

@@ -10,25 +10,26 @@ import type { AnimationName } from './atlas.js';
 import type { Burst } from './burst.js';
 import { lookOf, type Colour } from './effectLooks.js';
 import type { Particles } from './particles.js';
-import { TILE, type View } from './view.js';
+import type { View } from './view.js';
 
-/** What class items do in one moment: the leap, the quake, the blink, the blasts and the thorns. */
+/** What class items do in one moment: the blade, the stones, the blink, the blasts and the thorns. */
 
 type FeatMessage = Extract<ServerMessage, { t: 'feat' }>;
 
 /** How visible the feats of others are, like their effects. */
 const OTHERS_ALPHA = 0.5;
-/** How long the Warrior is in the air, and how high, in tiles. */
-const HOP = { seconds: 0.24, height: 0.9 };
+/** Stones around the Welldigger: how far away, how high, in tiles, and their turns per second. */
+const CIRCLE = { reach: 1.25, height: 0.35, turns: 0.45, rate: 6 };
+/** How high thrown stones fly, in tiles, and the seconds between two of them. */
+const THROW = { height: 1.1, gap: 0.05 };
+/** The great blade throws sparks this often on its way, in tiles. */
+const SPARK_GAP = 1.5;
 /** Copies of the Shade on the way that it blinked. */
 const SHADOWS = { count: 5, seconds: 0.3, tint: '#4b4859' };
 /** Rings on the ground grow in steps, like everything made of blocks. */
 const RING_STEPS = 6;
-/** Rocks stand at these parts of the radius of a quake, so many on each circle. */
-const ROCKS = [
-  { away: 0.32, count: 5 },
-  { away: 0.68, count: 9 },
-];
+/** Rocks break out of the ground where the stones come from, this far away in tiles. */
+const ROCKS = { away: 1.3, count: 7 };
 /** Seconds between two sparks around someone whose item works. */
 const AURA_SECONDS = 0.09;
 
@@ -62,7 +63,7 @@ export function shadesOf({ class: classId, special }: Pick<EffectState, 'class' 
 }
 
 const BURSTS = {
-  /** Dust all around, from landing or from the quake. */
+  /** Dust all around, from the ground that breaks. */
   dust: {
     colours: ['#9c6e44', '#714a34', '#4b4859'],
     count: 22,
@@ -74,17 +75,6 @@ const BURSTS = {
     ring: true,
     layer: 'ground',
   },
-  /** Where someone jumps off, away from where it goes. */
-  takeOff: {
-    colours: ['#9c6e44', '#714a34'],
-    count: 8,
-    size: 3,
-    seconds: [0.2, 0.4],
-    reach: [0.4, 1.1],
-    jump: [0.1, 0.4],
-    spread: 1.6,
-    layer: 'ground',
-  },
   /** Stones thrown up high. */
   stones: {
     colours: ['#77758a', '#4b4859', '#9c6e44'],
@@ -93,18 +83,30 @@ const BURSTS = {
     seconds: [0.4, 0.7],
     reach: [0.3, 1.2],
     jump: [0.8, 1.6],
-    radius: 3,
+    radius: 1.6,
     layer: 'ground',
   },
-  /** Everything is dragged to the middle. */
-  drag: {
-    colours: ['#9c6e44', '#a27050'],
-    count: 30,
+  /** What the great blade tears up on its way. */
+  sparks: {
+    colours: ['#e0ae3e', '#d0772b', '#b8452e'],
+    fade: '#420f1a',
+    count: 9,
     size: 3,
-    seconds: [0.3, 0.45],
-    reach: [-4, -2.5],
-    radius: 4.5,
-    ring: true,
+    seconds: [0.25, 0.5],
+    reach: [0.4, 1.5],
+    jump: [0.2, 0.8],
+    spread: 2.4,
+    radius: 0.9,
+    layer: 'ground',
+  },
+  /** A stone breaks where it lands. */
+  shards: {
+    colours: ['#77758a', '#4b4859', '#9c6e44'],
+    count: 12,
+    size: 3,
+    seconds: [0.25, 0.5],
+    reach: [0.5, 1.4],
+    jump: [0.3, 0.9],
     layer: 'ground',
   },
   /** Smoke where the Shade was and where it is. */
@@ -201,6 +203,10 @@ type Piece = { at: Vector; seconds: number; delay?: number } & (
       above?: boolean;
       /** In tiles. */
       height?: number;
+      /** Flies there at an even speed, turned that way. */
+      to?: Vector;
+      /** It is thrown there this high instead, in tiles, and is not turned. */
+      arc?: number;
     }
   /** A ring on the ground that grows up to this many tiles. */
   | { kind: 'ring'; radius: number; colour: string }
@@ -215,58 +221,50 @@ const between = (a: Vector, b: Vector, part: number): Vector => ({
 export function piecesOf({ feat, x, y, spots }: FeatMessage, { dark, light }: Shades): Piece[] {
   const at = { x, y };
   switch (feat) {
-    case 'leap': {
-      const { radius } = CLASS_ITEMS.warrior.impact;
-      // It lands when the hop ends.
-      const delay = HOP.seconds * 0.8;
-      const [, ...stunned] = spots;
+    case 'cleave': {
+      const [to = at] = spots;
+      const seconds = Math.max(0.05, flightOf(at, to));
       return [
-        ...stunned.map((spot): Piece => ({
-          kind: 'picture',
-          name: 'effects/stun/spin',
-          at: spot,
-          above: true,
-          height: 1,
-          seconds: CLASS_ITEMS.warrior.impact.stun,
-          turns: 2,
-          delay,
-        })),
-        { kind: 'picture', name: 'effects/crack/open', at, seconds: 0.9, delay },
-        { kind: 'ring', at, radius, colour: light, seconds: 0.22, delay },
-        { kind: 'ring', at, radius: radius * 1.2, colour: dark, seconds: 0.3, delay: delay + 0.08 },
+        { kind: 'picture', name: 'effects/cleave/fly', at, to, height: 0.4, above: true, seconds },
+        { kind: 'ring', at, radius: 1.6, colour: light, seconds: 0.2 },
+        { kind: 'ring', at: to, radius: 1.4, colour: dark, seconds: 0.25, delay: seconds },
       ];
     }
-    case 'quake': {
-      const { radius } = CLASS_ITEMS.welldigger.quake;
-      const rocks = ROCKS.flatMap(({ away, count }) =>
-        Array.from({ length: count }, (_, i): Piece => {
-          const angle = ((i + away) / count) * 2 * Math.PI;
+    case 'stun':
+      return spots.map((spot) => ({
+        kind: 'picture',
+        name: 'effects/stun/spin',
+        at: spot,
+        above: true,
+        height: 1,
+        seconds: CLASS_ITEMS.warrior.blade.stun,
+        turns: 2,
+      }));
+    case 'raise':
+      return [
+        { kind: 'picture', name: 'effects/crack/open', at, seconds: 0.9 },
+        { kind: 'ring', at, radius: 1.8, colour: dark, seconds: 0.3 },
+        ...Array.from({ length: ROCKS.count }, (_, i): Piece => {
+          const angle = (i / ROCKS.count) * 2 * Math.PI;
           return {
             kind: 'picture',
             name: 'effects/rock/rise',
-            at: {
-              x: x + Math.cos(angle) * away * radius,
-              y: y + Math.sin(angle) * away * radius,
-            },
-            seconds: 0.4,
-            // From the middle outwards, together with the rings.
-            delay: away * 0.3,
+            at: { x: x + Math.cos(angle) * ROCKS.away, y: y + Math.sin(angle) * ROCKS.away },
+            seconds: 0.35,
           };
         }),
-      );
-      return [
-        { kind: 'picture', name: 'effects/crack/open', at, seconds: 1.1 },
-        // Not the light shade: rings this big would outshine the projectiles of monsters.
-        ...[dark, '#714a34', '#714a34'].map((colour, i): Piece => ({
-          kind: 'ring',
-          at,
-          radius: radius * (1 - i * 0.12),
-          colour,
-          seconds: 0.35,
-          delay: i * 0.1,
-        })),
-        ...rocks,
       ];
+    case 'hurl': {
+      const { radius, delay: seconds } = CLASS_ITEMS.welldigger.stones;
+      return spots.flatMap((to, i): Piece[] => {
+        const delay = i * THROW.gap;
+        const name = 'effects/boulder/spin';
+        const flight = { at: stoneAt(at, 0, i), to, arc: THROW.height, height: 0.3, turns: 2 };
+        return [
+          { kind: 'picture', name, ...flight, above: true, seconds, delay },
+          { kind: 'ring', at: to, radius, colour: dark, seconds: 0.2, delay: delay + seconds },
+        ];
+      });
     }
     case 'blink':
       return [
@@ -310,11 +308,20 @@ export function piecesOf({ feat, x, y, spots }: FeatMessage, { dark, light }: Sh
   }
 }
 
-/** How high above the ground someone is this many seconds after a leap began, in tiles. */
-export const hopHeight = (age: number) => {
-  const part = age / HOP.seconds;
-  return part >= 0 && part < 1 ? 4 * HOP.height * part * (1 - part) : 0;
-};
+/** How long a great blade flies this far, in seconds. */
+const flightOf = (from: Vector, to: Vector) =>
+  Math.hypot(to.x - from.x, to.y - from.y) / CLASS_ITEMS.warrior.blade.speed;
+
+/** Where one of the stones around someone is, this many seconds after they came. */
+export function stoneAt({ x, y }: Vector, age: number, i: number): Vector {
+  const angle = (age * CIRCLE.turns + i / CLASS_ITEMS.welldigger.stones.count) * 2 * Math.PI;
+  return { x: x + Math.cos(angle) * CIRCLE.reach, y: y + Math.sin(angle) * CIRCLE.reach };
+}
+const startCircle = () => ({
+  count: CLASS_ITEMS.welldigger.stones.count as number,
+  age: 0,
+  sprites: [] as Sprite[],
+});
 
 /** Draws the feats of everyone nearby. */
 export function createFeats(
@@ -329,7 +336,8 @@ export function createFeats(
   const shown = new Set<{ piece: Piece; age: number; sprite: Sprite }>();
   /** Bursts that wait for their moment. */
   const waiting = new Set<{ seconds: number; run: () => void }>();
-  const hops = new Map<number, number>();
+  /** How many stones circle around each player, and since when. */
+  const circles = new Map<number, { count: number; age: number; sprites: Sprite[] }>();
   const shadows = new Set<{ at: Vector; age: number; sprite: Sprite; alpha: number }>();
   let sinceAura = 0;
 
@@ -338,7 +346,8 @@ export function createFeats(
     const sprite = (isAbove ? layers.blows : layers.marks).addChild(new Sprite());
     // What lies on the ground has its middle there, and what stands has its feet.
     const isFlat = piece.kind === 'ring' || piece.name === 'effects/crack/open';
-    sprite.anchor.set(0.5, isFlat ? 0.5 : 1);
+    const isFlying = piece.kind === 'picture' && piece.to;
+    sprite.anchor.set(0.5, isFlat || isFlying ? 0.5 : 1);
     if (piece.kind === 'ring') sprite.scale.set(blockSize);
     sprite.alpha = alpha;
     sprite.visible = false;
@@ -351,16 +360,33 @@ export function createFeats(
     const at = { x, y };
     const [from] = spots;
     switch (feat) {
-      case 'leap': {
-        if (from) {
-          const heading = Math.atan2(from.y - y, from.x - x);
-          particles.burst(from, BURSTS.takeOff, { heading, alpha });
-        }
-        return after(HOP.seconds * 0.8, () => particles.burst(at, BURSTS.dust, { alpha }));
+      case 'cleave': {
+        if (!from) return;
+        // From here to the end of the way.
+        const heading = Math.atan2(from.y - y, from.x - x);
+        const length = Math.hypot(from.x - x, from.y - y);
+        for (let away = 0; away <= length; away += SPARK_GAP)
+          after(away / CLASS_ITEMS.warrior.blade.speed, () =>
+            particles.burst(between(at, from, away / (length || 1)), BURSTS.sparks, {
+              heading,
+              alpha,
+              colours: [dark, light],
+            }),
+          );
+        return;
       }
-      case 'quake':
+      case 'stun':
+        return;
+      case 'raise':
         particles.burst(at, BURSTS.stones, { alpha });
-        return particles.burst(at, BURSTS.dust, { alpha, scale: 1.6 });
+        return particles.burst(at, BURSTS.dust, { alpha });
+      case 'hurl':
+        spots.forEach((spot, i) =>
+          after(CLASS_ITEMS.welldigger.stones.delay + i * THROW.gap, () =>
+            particles.burst(spot, BURSTS.shards, { alpha }),
+          ),
+        );
+        return;
       case 'blink':
         particles.burst(at, BURSTS.smoke, { alpha });
         if (from) particles.burst(from, BURSTS.smoke, { alpha });
@@ -386,7 +412,12 @@ export function createFeats(
       for (const piece of piecesOf(message, shades)) add(piece, alpha);
       throwBlocks(message, shades, alpha);
       const { feat, player, spots } = message;
-      if (feat === 'leap') hops.set(player, 0);
+      const stones = circles.get(player);
+      if (feat === 'raise') {
+        if (stones) stones.count = CLASS_ITEMS.welldigger.stones.count;
+        else circles.set(player, startCircle());
+      }
+      if (feat === 'hurl' && stones) stones.count -= spots.length;
       const [from] = spots;
       if (feat !== 'blink' || !from || !picture) return;
       for (let i = 0; i < SHADOWS.count; i++) {
@@ -414,7 +445,6 @@ export function createFeats(
     begin(state: EffectState, user: Vector | undefined, alpha: number) {
       const { class: classId } = state;
       const { dark, light } = shadesOf(state);
-      if (classId === 'welldigger') particles.burst(user ?? state, BURSTS.drag, { alpha });
       if (classId === 'archer') {
         if (user) particles.burst(user, BURSTS.salvo, { alpha });
         const colours = state.special ? [dark, light] : BURSTS.hail.colours;
@@ -443,21 +473,50 @@ export function createFeats(
       }
     },
 
-    /** How high above the ground a player is right now, in tiles. */
-    heightOf: (player: number) => hopHeight(hops.get(player) ?? Infinity),
+    /** The stones around every Welldigger whose lantern works. */
+    circle(users: readonly { state: EffectState; at: Vector; alpha: number }[], seconds: number) {
+      const gone = new Map(circles);
+      for (const { state, at, alpha } of users) {
+        if (state.class !== 'welldigger') continue;
+        const { player } = state;
+        // Someone who comes into view meanwhile is taken to have all of them.
+        const stones = circles.get(player) ?? startCircle();
+        circles.set(player, stones);
+        gone.delete(player);
+        stones.age += seconds;
+        const { sprites, count, age } = stones;
+        while (sprites.length < count) {
+          // Below everyone, because they stay and must not hide a threat.
+          const sprite = layers.marks.addChild(new Sprite());
+          sprite.anchor.set(0.5);
+          sprites.push(sprite);
+        }
+        const list = frames('effects/boulder/spin');
+        sprites.forEach((sprite, i) => {
+          sprite.visible = i < count;
+          if (i >= count) return;
+          sprite.alpha = alpha;
+          sprite.texture = list[(Math.floor(age * CIRCLE.rate) + i) % list.length] as Texture;
+          const spot = stoneAt(at, age, i);
+          sprite.position.copyFrom(view.place(spot, { x: 0, y: -CIRCLE.height }));
+        });
+      }
+      for (const [player, { sprites }] of gone) {
+        for (const sprite of sprites) sprite.destroy();
+        circles.delete(player);
+      }
+    },
 
     clear() {
       for (const { sprite } of [...shown, ...shadows]) sprite.destroy();
       shown.clear();
       shadows.clear();
       waiting.clear();
-      hops.clear();
+      for (const { sprites } of circles.values()) for (const sprite of sprites) sprite.destroy();
+      circles.clear();
     },
 
     update(seconds: number) {
-      for (const [player, age] of hops)
-        if (age >= HOP.seconds) hops.delete(player);
-        else hops.set(player, age + seconds);
       for (const event of waiting) {
         event.seconds -= seconds;
         if (event.seconds > 0) continue;
@@ -497,12 +556,13 @@ export function createFeats(
             Math.floor(part * (piece.turns ?? 1) * list.length) % list.length
           ] as Texture;
         }
-        const height = piece.kind === 'picture' ? (piece.height ?? 0) : 0;
-        sprite.position.copyFrom(view.place(piece.at, { x: 0, y: -height }));
+        const { height = 0, to, arc } = piece.kind === 'picture' ? piece : {};
+        const at = to ? between(piece.at, to, part) : piece.at;
+        if (to && arc === undefined)
+          sprite.rotation = Math.atan2(to.y - piece.at.y, to.x - piece.at.x) + view.angle();
+        const up = height + 4 * (arc ?? 0) * part * (1 - part);
+        sprite.position.copyFrom(view.place(at, { x: 0, y: -up }));
       }
     },
   };
 }
-
-/** From tiles to art pixels, for whoever is in the air. */
-export const toPixels = (height: number) => Math.round(height * TILE);

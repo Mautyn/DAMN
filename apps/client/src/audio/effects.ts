@@ -6,6 +6,7 @@ type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
   | 'shoot'
+  | 'hurt'
   | 'loot'
   | 'coins'
   | `bag-${Rarity}`
@@ -15,6 +16,8 @@ type CommonEffect =
   | 'item'
   | 'explosion'
   | 'slam'
+  | 'cleave'
+  | 'hurl'
   | 'blink'
   | 'jingle'
   | 'escape'
@@ -80,6 +83,18 @@ export const EFFECTS: Record<EffectName, Effect> = {
     peak: 0.22,
     limit: 4,
   },
+  /** The player is hit. Low and harsh, unlike any cry of a monster. */
+  hurt: {
+    notes: [
+      { wave: 'pulse', frequency: 233, slideTo: 82, at: 0, seconds: 0.16, volume: 0.7 },
+      { wave: 'triangle', frequency: 117, slideTo: 41, at: 0, seconds: 0.2, volume: 1.2 },
+      { wave: 'noise', frequency: 1400, slideTo: 300, at: 0, seconds: 0.09, volume: 0.8 },
+    ],
+    peak: 0.45,
+    limit: 1,
+    // Fire and poison take a little health all the time.
+    gap: 0.3,
+  },
   item: {
     notes: [
       { wave: 'triangle', frequency: 262, slideTo: 523, at: 0, seconds: 0.25, volume: 1 },
@@ -112,6 +127,25 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.45,
     limit: 2,
+  },
+  /** A great blade cuts through the air. */
+  cleave: {
+    notes: [
+      { wave: 'noise', frequency: 700, slideTo: 7000, at: 0, seconds: 0.35, volume: 1 },
+      { wave: 'pulse', frequency: 196, slideTo: 98, at: 0, seconds: 0.4, volume: 0.5 },
+      { wave: 'triangle', frequency: 180, slideTo: 60, at: 0.05, seconds: 0.35, volume: 1 },
+    ],
+    peak: 0.4,
+    limit: 2,
+  },
+  /** A stone stops a projectile and flies off. */
+  hurl: {
+    notes: [
+      { wave: 'triangle', frequency: 240, slideTo: 70, at: 0, seconds: 0.12, volume: 1.2 },
+      { wave: 'noise', frequency: 2600, slideTo: 500, at: 0, seconds: 0.14, volume: 0.7 },
+    ],
+    peak: 0.3,
+    limit: 3,
   },
   /** Air closes where the Shade was. */
   blink: {

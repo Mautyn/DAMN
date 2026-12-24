@@ -61,6 +61,7 @@ test('an action added later gets another key when its own is taken', () => {
     resetView: 'KeyZ',
     interact: 'KeyG',
     teleport: 'KeyR',
+    map: 'KeyM',
     character: 'KeyI',
     party: 'KeyP',
     ranking: 'KeyB',

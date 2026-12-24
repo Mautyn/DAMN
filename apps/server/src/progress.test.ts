@@ -18,7 +18,9 @@ const db = {
     const quests = JSON.parse(storedQuests as string) as unknown;
     const nemesis = JSON.parse((storedNemesis as string | null) ?? 'null') as unknown;
     const history = { deaths, bosses, lastPlace, quests, coins, nemesis, unlocks, dye };
-    row = { level, xp, points, luck, healthPotions, manaPotions, ...history } as typeof row;
+    const { newcomer } = row;
+    const basics = { level, xp, points, luck, healthPotions, manaPotions, newcomer };
+    row = { ...basics, ...history } as typeof row;
     return { rows: [] };
   },
 };
