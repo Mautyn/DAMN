@@ -538,6 +538,20 @@ dialog.window.shop {
   pointer-events: none;
 }
 
+/* Above the notices about missions. */
+.hint {
+  position: fixed;
+  inset: auto calc(88 * var(--px)) calc(26 * var(--px)) 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(200 * var(--px));
+  padding: calc(1 * var(--px)) calc(4 * var(--px));
+  background: var(--color-0);
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
 /* The curses and the reward, in the corner away from the panel. It never catches a click. */
 .descent {
   position: fixed;

@@ -1,4 +1,4 @@
-import { LOCATION_NAMES, POTION_KINDS } from '@damn/shared';
+import { LOCATION_NAMES, POTION_KINDS, type Vector } from '@damn/shared';
 import { Application, type Texture } from 'pixi.js';
 // Lets Pixi work under our Content-Security-Policy, which forbids making code from text.
 import 'pixi.js/unsafe-eval';
@@ -16,6 +16,7 @@ import { createDeathScreen } from './deathScreen.js';
 import { createDescent } from './descent.js';
 import { createExploration } from './exploration.js';
 import { createDresser } from './dyes.js';
+import { createHints } from './hints.js';
 import { createInventory } from './inventory.js';
 import {
   listenToAction,
@@ -99,6 +100,10 @@ try {
     answer: (player, accepts) => connection.answer(player, accepts),
     leave: () => connection.leaveParty(),
   });
+  const hints = createHints(
+    () => localStorage,
+    (action) => nameOf(settings.get().keys[action]),
+  );
   const ranking = createRanking();
   const quests = createQuests((quest) => connection.claimQuest(quest));
   const death = createDeathScreen();
@@ -142,7 +147,7 @@ try {
   document.body.append(travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
-  document.body.append(quests.dialog, quests.notice, shop.dialog);
+  document.body.append(quests.dialog, quests.notice, hints.root, shop.dialog);
   document.body.append(account.dialog);
   /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
@@ -210,6 +215,7 @@ try {
     death.isOpen();
   const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
+    hints.play(chosen);
     ranking.play(chosen.id);
     connection.join(chosen.id);
   });
@@ -264,6 +270,7 @@ try {
       quests.receive(message);
       shop.receive(message);
       death.receive(message);
+      hints.receive(message);
       start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
     },
@@ -275,8 +282,12 @@ try {
   });
   const actions = {
     step: connection.step,
-    useItem: connection.useItem,
+    useItem(target: Vector) {
+      connection.useItem(target);
+      hints.finish('item');
+    },
     shoot(angle: number) {
+      hints.finish('shoot');
       connection.shoot(angle);
       sounds.shoot();
     },

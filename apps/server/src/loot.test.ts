@@ -270,3 +270,22 @@ test('no monster but the boss of a set drops its parts', () => {
     expect([...found]).toEqual(set ? [set] : []);
   }
 });
+
+test('a newcomer finds no weapons or class items as plain as those it started with', () => {
+  const roll = (newcomer: boolean) => {
+    const random = seeded(17);
+    const player = { class: 'shade', luck: 100, newcomer } as const;
+    return Array.from({ length: ROLLS }, () =>
+      rollLoot({ rank: 'elite', level: 3 }, player, random),
+    ).flat();
+  };
+  const isBound = ({ kind }: Item) => kind === 'weapon' || kind === 'classItem';
+  const usual = roll(false);
+  const better = roll(true);
+  expect(usual.some((item) => isBound(item) && item.tier === 0)).toBe(true);
+  expect(better.filter(isBound).every(({ tier }) => tier === 1)).toBe(true);
+  // It gets better items and not more of them.
+  expect(better).toHaveLength(usual.length);
+  // Armour and rings are new to it in any tier.
+  expect(better.some((item) => !isBound(item) && item.tier === 0)).toBe(true);
+});

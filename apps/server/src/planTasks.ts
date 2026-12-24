@@ -67,24 +67,10 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'better-first-loot',
-    status: 'proposed',
-    title: 'First loot better than the starting gear',
-    text: 'Weapons and class items drop from tier 1. In the latest test 20 of 104 items of the first 10 minutes were tier 0.',
-    by: 'Game tester',
-  },
-  {
     id: 'early-luck',
     status: 'proposed',
     title: 'Luck you can win back early',
     text: 'Up to level 10 death takes no luck, and minibosses restore some. Now only bosses do, and the first one is level 15.',
-    by: 'Game tester',
-  },
-  {
-    id: 'control-hints',
-    status: 'proposed',
-    title: 'Hints for the first minutes',
-    text: 'Three short hints on shooting, the class item and potions, gone after the first use. Now the keys are only in the settings.',
     by: 'Game tester',
   },
   {
@@ -123,6 +109,20 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'better-first-loot',
+    status: 'done',
+    title: 'First loot better than the starting gear',
+    text: 'The first character of an account never finds weapons or class items of tier 0, only tier 1 and up. Later characters find them as before.',
+    by: 'Game tester',
+  },
+  {
+    id: 'control-hints',
+    status: 'done',
+    title: 'Hints for the first minutes',
+    text: 'The first character of an account gets three short hints, on shooting, the class item and potions. Each is gone for good after the first use.',
+    by: 'Game tester',
+  },
   {
     id: 'quicker-dungeon-crowds',
     status: 'done',

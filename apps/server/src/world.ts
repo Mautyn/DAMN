@@ -618,9 +618,10 @@ export class Instance {
     for (const player of this.players) {
       if (!monster.attackers.has(player)) continue;
       const { class: classId, progress } = player;
+      const { luck, newcomer } = progress;
       grantCoins(player, pieces * groatsAt(monster.level, SACK.piece));
       for (let i = 0; i < pieces; i++)
-        for (const item of rollSpill(monster.level, { class: classId, luck: progress.luck }))
+        for (const item of rollSpill(monster.level, { class: classId, luck, newcomer }))
           this.drop(player, monster, item);
     }
   }
@@ -705,11 +706,12 @@ export class Instance {
       rewardKill(player, monster);
       countForQuests(player, { kind: monster.kind, rank, zone });
       const { class: classId, progress } = player;
+      const { luck, newcomer } = progress;
       const source = player === avenger ? 'nemesis' : rank;
       const items: Carriable[] = Array.from({ length: rolls }, () =>
         rollLoot(
           { rank: source, level: monster.level, set, riches: isGuardian ? this.riches : 1 },
-          { class: classId, luck: progress.luck },
+          { class: classId, luck, newcomer },
         ),
       ).flat();
       if (rating) items.push(...rollBossElixirs(rating));

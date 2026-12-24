@@ -94,6 +94,8 @@ export interface Progress {
   unlocks: readonly string[];
   /** The colour of its clothes, or null for the usual one. */
   dye: Dye | null;
+  /** The first character its account has ever had. It gets help with the start. Never changes. */
+  newcomer: boolean;
 }
 
 /** What a new character starts with, the same as the defaults in the database. */
@@ -112,6 +114,7 @@ export const newProgress = (): Progress => ({
   coins: 0,
   unlocks: [],
   dye: null,
+  newcomer: false,
 });
 
 export const isClassId = (value: unknown): value is ClassId =>
