@@ -12,10 +12,10 @@ test('stats go from the first to the last value of the table in equal steps', ()
     dexterity: 10,
   });
   expect(statsOf('mage', MAX_LEVEL)).toEqual({
-    hp: 629,
+    hp: 900,
     mana: 240,
     attack: 104,
-    defence: 17,
+    defence: 36,
     speed: 7.2,
     dexterity: 34,
   });

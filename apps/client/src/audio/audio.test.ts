@@ -1,15 +1,21 @@
 import {
+  FEATS,
   Kind,
   Location,
   Look,
-  Tile,
   Motion,
+  QUESTS,
+  SPECIAL_IDS,
+  specialOf,
+  Tile,
   type EntityState,
   type MonsterName,
 } from '@damn/shared';
 import { describe, expect, it } from 'vitest';
 import type { WorldMessage } from '../connection.js';
 import type { Placement } from './audio.js';
+import { createPainMeter, createPulse } from './health.js';
+import { loudnessOf } from './loudness.js';
 import { createLimiter, EFFECTS, renderEffect, type EffectName } from './effects.js';
 import { VOICES } from './monsterVoices.js';
 import { barsOf, chordNote, renderTrack, TRACKS, type TrackName } from './music.js';
@@ -74,15 +80,63 @@ describe('effects', () => {
     expect(new Set(lengths).size).toBe(3);
   });
 
+  it('is louder for better rewards', () => {
+    const rewards = ['loot', 'bag-basic', 'bag-rare', 'levelUp', 'bag-collector'] as const;
+    const loudness = rewards.map((name) => loudnessOf(renderEffect(name)));
+    const steps = loudness.slice(1).map((loud, i) => loud - (loudness[i] ?? 0));
+    expect(Math.min(...steps)).toBeGreaterThan(1);
+  });
+
+  it('is louder and longer the worse a hit is', () => {
+    const hits = (['hurt-light', 'hurt', 'hurt-heavy'] as const).map((name) => renderEffect(name));
+    const loudness = hits.map(loudnessOf);
+    expect(loudness).toEqual(loudness.toSorted((a, b) => a - b));
+    const lengths = hits.map(({ length }) => length);
+    expect(lengths).toEqual(lengths.toSorted((a, b) => a - b));
+  });
+
+  it('renders versions that differ, but are equally loud', () => {
+    const [one, two, three] = [0, 1, 2].map((variant) => renderEffect('shoot-mage', variant));
+    expect(one).not.toEqual(two);
+    expect(two).not.toEqual(three);
+    expect(peakOf(two as Float32Array)).toBeCloseTo(EFFECTS['shoot-mage'].peak);
+  });
+
+  it('gives every class its own shot and power', () => {
+    const names = effectNames.filter((name) => /^(shoot|power)-/.test(name));
+    expect(names).toHaveLength(12);
+    const notes = [...names, 'enemy-shot' as const].map((name) =>
+      JSON.stringify(EFFECTS[name].notes),
+    );
+    expect(new Set(notes).size).toBe(13);
+    const quietest = Math.min(
+      ...names.filter((name) => name.startsWith('shoot')).map((name) => EFFECTS[name].peak),
+    );
+    expect(EFFECTS['enemy-shot'].peak).toBeLessThan(quietest);
+  });
+
+  it('never lets a light hit silence a heavier one', () => {
+    const allows = createLimiter();
+    expect(allows('hurt-light', 0, 0.1)).toBe(true);
+    expect(allows('hurt-light', 0.4, 0.1)).toBe(false);
+    expect(allows('hurt', 0.4, 0.2)).toBe(true);
+    expect(allows('hurt', 0.45, 0.2)).toBe(false);
+    expect(allows('hurt-heavy', 0.45, 0.4)).toBe(true);
+    // The other way round it would only be noise.
+    expect(allows('hurt', 0.5, 0.2)).toBe(false);
+    expect(allows('hurt-light', 0.9, 0.1)).toBe(false);
+    expect(allows('hurt-light', 1, 0.1)).toBe(true);
+  });
+
   it('leaves out effects that a large fight has too many of', () => {
     const allows = createLimiter();
     let started = 0;
     // 200 hits spread over a tenth of a second.
-    for (let i = 0; i < 200; i++) if (allows('shoot', i / 2000, 0.12)) started++;
-    expect(started).toBe(EFFECTS.shoot.limit);
+    for (let i = 0; i < 200; i++) if (allows('shoot-archer', i / 2000, 0.12)) started++;
+    expect(started).toBe(EFFECTS['shoot-archer'].limit);
     // Rare effects are not crowded out, and later there is room again.
     expect(allows('levelUp', 0.1, 1)).toBe(true);
-    expect(allows('shoot', 1, 0.1)).toBe(true);
+    expect(allows('shoot-archer', 1, 0.1)).toBe(true);
   });
 
   it('counts the cries of all monsters together, but not with their deaths', () => {
@@ -96,6 +150,47 @@ describe('effects', () => {
     const allows = createLimiter();
     const times = [0, 0.05, 0.1, 0.15];
     expect(times.filter((time) => allows('wolf-hurt', time, 0.2))).toEqual([0, 0.15]);
+  });
+});
+
+describe('health', () => {
+  it('counts a hail of small losses together', () => {
+    const { feel } = createPainMeter();
+    expect([0, 1, 2, 3].map((tick) => feel(tick, 0.015))).toEqual([
+      'hurt-light',
+      'hurt-light',
+      'hurt',
+      'hurt-light',
+    ]);
+    expect(feel(100, 0.05)).toBe('hurt');
+    expect(feel(101, 0.12)).toBe('hurt-heavy');
+    // Fire takes a little all the time.
+    const burning = Array.from({ length: 40 }, (_, i) => feel(200 + i, 0.007));
+    expect(new Set(burning)).toEqual(new Set(['hurt-light']));
+  });
+
+  it('beats faster with less health, and more quietly after a while', () => {
+    const beats = (health: number, from: number, ticks: number) => {
+      const pulse = createPulse();
+      return Array.from({ length: ticks }, (_, i) => pulse.next(from + i, health)).filter(Boolean);
+    };
+    expect(beats(0.3, 0, 100)).toEqual([]);
+    expect(beats(0.299, 0, 100)).toHaveLength(5);
+    expect(beats(0.1, 0, 100)).toHaveLength(10);
+    expect(beats(0.01, 0, 100)).toHaveLength(10);
+    expect(beats(0.1, 0, 200).slice(-4)).toEqual([0.5, 0.5, 0.5, 0.5]);
+    expect(beats(0, 0, 100)).toEqual([]);
+  });
+
+  it('keeps beating until health is clearly better', () => {
+    const { next, isLow } = createPulse();
+    next(0, 0.32);
+    expect(isLow()).toBe(false);
+    next(1, 0.29);
+    next(2, 0.32);
+    expect(isLow()).toBe(true);
+    next(3, 0.35);
+    expect(isLow()).toBe(false);
   });
 });
 
@@ -123,9 +218,11 @@ describe('world sounds', () => {
   function start() {
     const heard: { name: EffectName; placement?: Placement }[] = [];
     const music: TrackName[] = [];
+    const tension = { isTense: false };
     const sounds = createWorldSounds({
       play: (name, placement) => heard.push({ name, placement }),
       setMusic: (name) => music.push(name),
+      setTense: (tense) => (tension.isTense = tense),
     });
     const receive = (message: WorldMessage) => {
       heard.length = 0;
@@ -160,7 +257,12 @@ describe('world sounds', () => {
         tiles: new Uint8Array(),
       });
     enter();
-    return { own, heard, music, receive, snapshot, enter };
+    const shoot = () => {
+      heard.length = 0;
+      sounds.shoot();
+      return heard[0];
+    };
+    return { own, heard, music, tension, receive, snapshot, enter, shoot };
   }
 
   it('hears the own death instead of the way to town', () => {
@@ -210,11 +312,83 @@ describe('world sounds', () => {
     };
 
     expect(health(100, 100)).toEqual([]);
-    expect(health(60, 100)).toEqual(['hurt']);
+    expect(health(98, 100)).toEqual(['hurt-light']);
+    expect(health(90, 100)).toEqual(['hurt']);
+    expect(health(60, 100)).toEqual(['hurt-heavy']);
     expect(health(80, 100)).toEqual([]);
     expect(health(70, 90)).toEqual([]);
     enter(Location.outlands);
-    expect(health(20, 90)).toEqual([]);
+    expect(health(40, 90)).toEqual([]);
+  });
+
+  it('hears the own heart and makes the music quieter when health is low', () => {
+    const { own, receive, enter, tension } = start();
+    const health = (tick: number, hp: number) =>
+      receive({ t: 'snapshot', tick, steps: 0, ...own, hp, maxHp: 100, entities: [] });
+    expect(health(0, 25)).toEqual(['heartbeat']);
+    expect(tension.isTense).toBe(true);
+    expect(health(1, 25)).toEqual([]);
+    expect(health(40, 25)).toEqual(['heartbeat']);
+    expect(health(41, 50)).toEqual([]);
+    expect(tension.isTense).toBe(false);
+    health(42, 20);
+    enter(Location.town);
+    expect(tension.isTense).toBe(false);
+  });
+
+  it('warns of what is about to happen to the floor, once for each kind', () => {
+    const { receive, enter, heard } = start();
+    const change = (...tiles: Tile[]) =>
+      receive({ t: 'tiles', tiles: tiles.map((tile, x) => ({ x: x + 12, y: 0, tile })) });
+    // A well of the Outlands has its own rumble.
+    expect(change(Tile.waking)).toEqual([]);
+    enter(Location.crypt);
+    expect(change(Tile.lane, Tile.lane)).toEqual(['warn-lane']);
+    expect(heard[0]?.placement?.volume).toBe(0.6);
+    expect(change(Tile.waking)).toEqual(['warn-well']);
+    expect(change(Tile.rising, Tile.crypt)).toEqual(['warn-water']);
+    expect(change(Tile.embers)).toEqual(['warn-fire']);
+    expect(change(Tile.sprouts)).toEqual(['warn-sprouts']);
+    // By now it is too late.
+    expect(change(Tile.flood, Tile.fire, Tile.brambles, Tile.crypt)).toEqual([]);
+  });
+
+  it('hears a portal that opens, but not one that was there before', () => {
+    const { receive, snapshot } = start();
+    const portals = (...ids: number[]) =>
+      receive({
+        t: 'portals',
+        portals: ids.map((id) => ({ id, x: 1, y: 0, to: Location.crypt, isFull: false })),
+      });
+    snapshot(player);
+    expect(portals(1)).toEqual([]);
+    snapshot(player);
+    expect(portals(1, 2)).toEqual(['portal']);
+    expect(portals(2)).toEqual([]);
+  });
+
+  it('hears a mission that is done, but not one that already was', () => {
+    const { receive } = start();
+    const [first, second] = QUESTS;
+    const quests = (...counts: number[]) =>
+      receive({
+        t: 'quests',
+        quests: [first, second].flatMap((quest, i) =>
+          quest ? [{ id: quest.id, count: counts[i] ?? 0, claimed: false }] : [],
+        ),
+      });
+    expect(quests(first?.amount ?? 0, 0)).toEqual([]);
+    expect(quests(first?.amount ?? 0, 1)).toEqual([]);
+    expect(quests(first?.amount ?? 0, second?.amount ?? 0)).toEqual(['mission']);
+  });
+
+  it('shoots like the class, and deeper with a better weapon', () => {
+    const { receive, shoot } = start();
+    const wield = (item: string) => receive({ t: 'inventory', items: [{ position: 0, item }] });
+    wield('staff-0');
+    expect(shoot()).toEqual({ name: 'shoot-mage', placement: { volume: 1, pan: 0, pitch: 1 } });
+    wield('staff-7');
+    expect(shoot()?.placement?.pitch).toBeLessThan(1);
   });
 
   it('hears hits and deaths of monsters, but not players leaving', () => {
@@ -317,26 +491,56 @@ describe('world sounds', () => {
       { id: 2, class: 'shade', special: null, player: 2, x: 0, y: 0 },
       { id: 3, class: 'shade', special: null, player: 3, x: 20, y: 0 },
     ] as const;
-    expect(receive({ t: 'effects', effects: effects.slice(0, 1) })).toEqual(['explosion']);
-    expect(receive({ t: 'effects', effects: [...effects] })).toEqual(['item']);
+    expect(receive({ t: 'effects', effects: effects.slice(0, 1) })).toEqual(['power-mage']);
+    expect(receive({ t: 'effects', effects: [...effects] })).toEqual(['power-shade']);
     expect(receive({ t: 'effects', effects: [] })).toEqual([]);
   });
 
-  it('hears shots of others nearby', () => {
+  it('hears every feat and every special', () => {
     const { receive } = start();
-    const shot = {
-      look: Look.pickaxe,
-      motion: Motion.straight,
-      mirrored: false,
-      piercing: true,
-      hostile: false,
-      x: 3,
-      y: 0,
-      angle: 0,
-      speed: 1,
-      range: 1,
-    };
-    expect(receive({ t: 'fired', tick: 0, shooter: 2, shot })).toEqual(['shoot']);
-    expect(receive({ t: 'fired', tick: 0, shooter: 2, shot: { ...shot, x: 20 } })).toEqual([]);
+    for (const feat of FEATS)
+      expect(receive({ t: 'feat', feat, player: 1, x: 0, y: 0, spots: [] })).toHaveLength(1);
+    expect(receive({ t: 'wave', x: 0, y: 0 })).toEqual(['wave']);
+    SPECIAL_IDS.forEach((special, i) => {
+      const name = `special-${specialOf(special).kind}`;
+      const spots = [{ x: 1, y: 0 }];
+      expect(receive({ t: 'strikes', special, spots })).toEqual([name]);
+      const effect = { id: i, class: 'archer', special, player: 1, x: 0, y: 0 } as const;
+      const isSilent = ['slow', 'haste', 'heal'].includes(specialOf(special).kind);
+      expect(receive({ t: 'effects', effects: [effect] })).toEqual([
+        'power-archer',
+        ...(isSilent ? [name] : []),
+      ]);
+    });
+  });
+
+  const shot = {
+    look: Look.pickaxe,
+    motion: Motion.straight,
+    mirrored: false,
+    piercing: true,
+    hostile: false,
+    x: 3,
+    y: 0,
+    angle: 0,
+    speed: 1,
+    range: 1,
+  };
+
+  it('hears shots of others nearby by their class', () => {
+    const { receive, snapshot } = start();
+    snapshot(player, { ...player, id: 3, class: 'welldigger' });
+    expect(receive({ t: 'fired', tick: 0, shooter: 3, shot })).toEqual(['shoot-welldigger']);
+    expect(receive({ t: 'fired', tick: 0, shooter: 3, shot: { ...shot, x: 20 } })).toEqual([]);
+  });
+
+  it('hears a monster shoot once per tick, and more when it fires a whole ring', () => {
+    const { receive } = start();
+    const fire = (tick: number, count: number) =>
+      Array.from({ length: count }, () =>
+        receive({ t: 'fired', tick, shooter: 2, shot: { ...shot, hostile: true } }),
+      ).flat();
+    expect(fire(1, 5)).toEqual(['enemy-shot']);
+    expect(fire(2, 30)).toEqual(['enemy-shot', 'enemy-volley']);
   });
 });

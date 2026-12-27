@@ -54,6 +54,8 @@ test.each<ClientMessage>([
   { t: 'buy', ware: 8 },
   { t: 'wear', dye: 'curse' },
   { t: 'wear', dye: null },
+  { t: 'admin', order: 'boss', value: 19 },
+  { t: 'admin', order: 'give', value: 700 },
   { t: 'drink', potion: 'health' },
   { t: 'drink', potion: 'mana' },
   { t: 'drinkElixir', position: 11 },
@@ -73,6 +75,7 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'coins', coins: 3_000_000_000 },
+  { t: 'admin', isImmortal: true },
   { t: 'unlocks', unlocks: ['dye-moss', 'chest-page-7'] },
   {
     t: 'elixirs',
@@ -159,6 +162,8 @@ test.each<ServerMessage>([
   },
   { t: 'struck', monsters: [7, 70_000] },
   { t: 'disarmed', shooter: 4_000_000_000 },
+  { t: 'windup', started: [7, 4_000_000_000], stopped: [] },
+  { t: 'windup', started: [], stopped: [70_000] },
   {
     t: 'fired',
     tick: 4_000_000_000,
@@ -244,7 +249,6 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'afflictions', afflictions: [] },
-  { t: 'streak', kills: 300 },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4, fans: true },
   {
     t: 'players',

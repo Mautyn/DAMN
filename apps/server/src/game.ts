@@ -6,6 +6,7 @@ import {
   CLOSE_REPLACED,
   decodeClientMessage,
   encodeServerMessage,
+  isDungeon,
   Location,
   placeName,
   PROTOCOL_VERSION,
@@ -21,6 +22,7 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
+import { obey } from './admin.js';
 import { coinsOf } from './coins.js';
 import { forgetTold } from './effects.js';
 import { carry, createInventory, type Carried, type ItemStore } from './items.js';
@@ -47,6 +49,8 @@ const HEARTBEAT_MS = 30_000;
  * middle of a fight.
  */
 const LINGER_MS = 30_000;
+/** The same in a dungeon or in a party, which would be lost, so also after closing the page. */
+const LONG_LINGER_MS = 120_000;
 /** What the server sees when a connection breaks without a goodbye. */
 const CLOSE_BROKEN = 1006;
 /** A client this far behind skips snapshots instead of filling the server's memory. */
@@ -96,6 +100,8 @@ interface Connection {
     coins?: number;
     nemesis?: Nemesis | null;
     unlocks?: readonly string[];
+    /** Only for admins. */
+    isImmortal?: boolean;
   };
   /** The nemeses nearby its client knows, to notice changes. */
   crowned: CrownedState[];
@@ -168,29 +174,38 @@ export function createGame(
     for (const [ws, { greeted }] of connections) if (greeted) send(ws, { t: 'online', count });
   };
 
-  const save = ({ character, player, instance: { location, map } }: Playing) => {
+  const save = ({ character, player, instance }: Playing) => {
+    const { location, map, descent } = instance;
+    if (!descent) player.progress.reward = world.rewardLeaving(instance, player);
     const distance = Math.hypot(player.x - map.width / 2, player.y - map.height / 2);
     player.progress.lastPlace = placeName(location, distance);
     return store.save(character, player.progress);
   };
 
-  /** Takes a character out of the world and saves it. */
-  function leave(playing: Playing) {
+  /** Takes a character out of the world and saves it, with the reward that it keeps. */
+  function leave(playing: Playing, reward = world.rewardLeaving(playing.instance, playing.player)) {
     // It may have left already, for example because the character was deleted.
     if (games.get(playing.character) !== playing) return;
     games.delete(playing.character);
     clearTimeout(playing.leaving);
+    playing.player.progress.reward = reward;
     world.parties.forget(playing.player);
     world.leave(playing.instance, playing.player);
     sendPlayers(playing.instance);
     void save(playing);
   }
 
+  /** Whether leaving would end more than the walk of this character. */
+  const hasMuchToLose = ({ instance, player }: Playing) =>
+    isDungeon(instance.location) || world.parties.membersOf(player).size > 0;
+
   /** Keeps a character in the world for a while, so that its player can come back to it. */
   function linger(playing: Playing) {
     if (games.get(playing.character) !== playing || playing.leaving) return;
+    playing.player.isAway = true;
     void save(playing);
-    playing.leaving = setTimeout(() => leave(playing), LINGER_MS);
+    const wait = hasMuchToLose(playing) ? LONG_LINGER_MS : LINGER_MS;
+    playing.leaving = setTimeout(() => leave(playing), wait);
   }
 
   /** Ends the game of a player who wants to leave, but not in time to avoid death in a fight. */
@@ -254,6 +269,7 @@ export function createGame(
       running.leaving = undefined;
       const { player } = running;
       // Sent by the previous connection. The new one counts its steps from here.
+      player.isAway = false;
       player.queue = [];
       player.shots = [];
       player.item.wanted = null;
@@ -263,6 +279,7 @@ export function createGame(
     }
     const loaded = await store.load(accountId, character);
     if (!loaded) return null;
+    loaded.progress.reward = await itemStore.unclaimed(owner, loaded.progress.reward);
     const items = await itemStore.load(owner);
     const elixirs = await itemStore.loadElixirs(owner);
     const shared = await loadShared();
@@ -399,6 +416,7 @@ export function createGame(
       inventory.drink(playing, message.position);
       return true;
     }
+    if (message.t === 'admin' && connection.session?.role !== 'admin') return false;
     // Sent before the client learned that the character is somewhere else.
     if (!connection.arrived) return true;
     switch (message.t) {
@@ -434,6 +452,9 @@ export function createGame(
         break;
       case 'wear':
         if (wear(instance, player, message.dye)) sendPlayers(instance);
+        break;
+      case 'admin':
+        obey(playing, message, inventory, (to) => travel(playing, to));
         break;
       case 'invite':
         world.parties.invite(instance, player, message.player);
@@ -484,6 +505,13 @@ export function createGame(
       send(ws, { t: 'drops', drops: list });
       known.drops = drops;
     }
+  }
+
+  /** Tells an admin that there is a panel for them, and what is on. */
+  function sendAdmin(ws: WebSocket, { session, known }: Connection, { isImmortal }: Player) {
+    if (session?.role !== 'admin' || known.isImmortal === isImmortal) return;
+    send(ws, { t: 'admin', isImmortal });
+    known.isImmortal = isImmortal;
   }
 
   /** Tells a player about the open portals nearby, if anything changed. */
@@ -573,9 +601,12 @@ export function createGame(
     ws.on('close', (code) => {
       connections.delete(ws);
       const { playing } = connection;
-      if (playing && (code === CLOSE_BROKEN || code === CLOSE_RECONNECTING)) {
-        linger(playing);
-      } else if (playing) quit(playing);
+      if (playing) {
+        const isBroken = code === CLOSE_BROKEN || code === CLOSE_RECONNECTING;
+        // Logging out does not get here, see `expel`.
+        if (isBroken || hasMuchToLose(playing)) linger(playing);
+        else quit(playing);
+      }
       if (connection.greeted) broadcastOnline();
     });
   });
@@ -600,6 +631,7 @@ export function createGame(
       // Everything goes to the system at once, because each call to it costs more than a snapshot.
       connection.socket?.cork();
       sendItems(ws, known, playing.player);
+      sendAdmin(ws, connection, playing.player);
       // Before the snapshot, because it says how far the player sees.
       sendDescent(ws, connection, playing);
       send(ws, playing.instance.snapshot(playing.player));
@@ -611,6 +643,8 @@ export function createGame(
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       const struck = playing.instance.struckBy(playing.player);
       if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });
+      const windup = playing.instance.windupsNear(playing.player);
+      if (windup) send(ws, windup);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       // After the shots, because the monster may have fired in the tick in which it died.
       for (const shooter of playing.instance.disarmed) send(ws, { t: 'disarmed', shooter });
@@ -662,7 +696,8 @@ export function createGame(
     stopLoop();
     clearInterval(autosave);
     clearInterval(heartbeat);
-    for (const playing of games.values()) leave(playing);
+    // Nobody pays for a restart, so everyone keeps the whole reward.
+    for (const playing of games.values()) leave(playing, playing.player.progress.reward);
     for (const ws of wss.clients) ws.close(1012, 'Server restarting');
     // A client that never finishes closing must not block a deployment.
     setTimeout(() => wss.clients.forEach((ws) => ws.terminate()), 2000).unref();

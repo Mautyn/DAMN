@@ -1,4 +1,4 @@
-import { bind, RESERVED_KEYS, type Action, type SettingsStore } from './settings.js';
+import { bind, canBind, type Action, type SettingsStore } from './settings.js';
 import { createButton, el } from './ui/components.js';
 
 const ACTIONS: Record<Action, string> = {
@@ -44,7 +44,7 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
   // Lets the player hear how loud effects are now.
   effects.input.addEventListener('change', onEffects);
 
-  const toggle = (label: string, name: 'projectiles') => {
+  const toggle = (label: string, name: 'projectiles' | 'rim') => {
     const button = createButton('', () => settings.set({ [name]: !settings.get()[name] }));
     button.role = 'switch';
     button.ariaLabel = label;
@@ -55,11 +55,15 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     return el('div', 'option', el('span', 'caps muted', label), button);
   };
 
+  /** Why the last key was refused. */
+  const message = el('p', 'worse');
+  message.role = 'alert';
   /** The action waiting for its new key. */
   let binding: Action | null = null;
   const keys = (Object.keys(ACTIONS) as Action[]).map((action) => {
     const button = createButton('', () => {
       binding = action;
+      message.textContent = '';
       showKeys();
     });
     button.addEventListener('blur', () => {
@@ -82,7 +86,16 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     'dialog',
     'window settings',
     el('h2', 'title caps', 'Settings'),
-    el('div', 'pairs', music.row, effects.row, turning.row, toggle('Others’ shots', 'projectiles')),
+    el(
+      'div',
+      'pairs',
+      music.row,
+      effects.row,
+      turning.row,
+      toggle('Others’ shots', 'projectiles'),
+      toggle('Hero outline', 'rim'),
+      message,
+    ),
     el(
       'div',
       'pairs',
@@ -99,14 +112,15 @@ export function createSettingsWindow(settings: SettingsStore, onEffects: () => v
     if (event.code === 'Tab') return;
     // Neither closes the window nor presses the button again.
     event.preventDefault();
-    if (!RESERVED_KEYS.includes(event.code) && event.code) {
-      settings.set({ keys: bind(settings.get().keys, binding, event.code) });
-    }
+    if (canBind(event.code)) settings.set({ keys: bind(settings.get().keys, binding, event.code) });
+    else if (event.code && event.code !== 'Escape')
+      message.textContent = `${nameOf(event.code)} cannot be used`;
     binding = null;
     showKeys();
   });
   dialog.addEventListener('close', () => {
     binding = null;
+    message.textContent = '';
     showKeys();
     // Otherwise a game key such as space would press the button that opened the window.
     (document.activeElement as HTMLElement | null)?.blur();

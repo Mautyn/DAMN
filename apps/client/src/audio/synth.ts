@@ -20,6 +20,8 @@ export interface Note {
   vibrato?: boolean;
   /** How many times a second it nearly fades out: slow is a wail, fast a growl or a croak. */
   tremble?: number;
+  /** Another whole number makes other noise. */
+  seed?: number;
 }
 
 /** Fades at both ends of a note. Without them every note would click. */
@@ -40,7 +42,7 @@ export function addNote(samples: Float32Array, note: Note) {
   } = note;
   const start = Math.round(note.at * SAMPLE_RATE);
   const length = Math.round(seconds * SAMPLE_RATE);
-  const random = createRandom();
+  const random = createRandom(note.seed);
   let phase = 0;
   let noise = random();
   for (let i = 0; i < length; i++) {
@@ -80,8 +82,8 @@ function smoothEdge(phase: number, step: number) {
 }
 
 /** From -1 to 1 and the same every time, so a sound never changes between visits. */
-function createRandom() {
-  let state = 0x2545f491;
+function createRandom(seed = 0) {
+  let state = 0x2545f491 + seed;
   return () => {
     state ^= state << 13;
     state ^= state >>> 17;

@@ -35,7 +35,6 @@ import {
 import { grantCoins } from './coins.js';
 import { itemFireRate, itemSpeed } from './effects.js';
 import { damageTakenBy, leastHp, rankOf, type Monster } from './monsters.js';
-import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
@@ -67,10 +66,17 @@ export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
 /** How long a player counts as fighting after the last hit on either side. */
 export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
 
+/**
+ * Whether nobody plays this character and nothing was fighting it. It only waits for its player, so
+ * monsters leave it alone.
+ */
+export const isWaiting = ({ isAway, combat }: Player) => isAway && combat === 0;
+
 /** Takes HP away. Returns whether the target has none left. */
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   if (isPlayer) target.combat = COMBAT_TICKS;
+  if (isPlayer && target.isImmortal) return false;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
   const share = isPlayer
     ? target.curses.includes('frailty')
@@ -107,6 +113,7 @@ export function regenerate(player: Player) {
  */
 export function wither(player: Player, share: number) {
   player.combat = COMBAT_TICKS;
+  if (player.isImmortal) return false;
   const damage = (playerStats(player).hp * share) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;
@@ -148,8 +155,7 @@ export function rewardKill(player: Player, monster: Monster) {
   progress.points +=
     monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
   grantCoins(player, rollCoins({ rank: monster.species.rank, level: monster.level }, share));
-  countKill(player);
-  const xp = monsterXp(monster.level) * xpShare(monster.species) * share * streakOf(player).xp;
+  const xp = monsterXp(monster.level) * xpShare(monster.species) * share;
   // A new level heals.
   if (gainXp(progress, xp) === 0) return;
   heal(player);

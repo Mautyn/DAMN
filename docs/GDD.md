@@ -32,15 +32,17 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Teleport to town | R |
 | Map, and teleport to a player | M, or a click on the minimap |
 | Zoom the map | mouse wheel over it |
-| Interact (portal, storage, loot) | G |
+| Interact (portal, storage, stalls) | G |
 | Stats of the character | I |
-| Move an item | drag it between slots, or onto the ground to drop it |
-| Next page of the backpack | Tab, or Shift + Tab for the previous one |
+| Take an item from a bag | double click on it, or drag it to the backpack or the equipment |
+| Equip or take off an item, or drink an elixir | double click on it, or drag it to its slot |
+| Move or drop an item | drag it between slots, or onto the game to drop it |
+| Next page of the backpack, or of the chest with the mouse over it | Tab, or Shift + Tab for the previous one |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
 The camera turns around the player as far as they like, a full turn in five seconds ⚑. A slider in the settings makes it up to three times slower or faster ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
-Keys can be changed in the settings, except Tab, and Escape opens them. A mobile version is outside the first release ⚑.
+Keys can be changed in the settings, except Tab, and Escape opens them. Ctrl, Alt and Meta cannot be chosen, because together with them other keys are shortcuts of the browser. A mobile version is outside the first release ⚑.
 
 ## 4. Classes
 
@@ -81,7 +83,7 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 | Archer | Quiver | a rain of arrows at the target spot, slows by 40%; meanwhile the bow shoots three arrows at once | 2 s | 24 |
 | Shade | Cloak | a blink towards the mouse, invisible to monsters; the first attack is five daggers and +75% | 3 s | 26 |
 | Mage | Tome | an explosion at the target spot, then burning ground; whatever the item kills explodes too | 2 s | 28 |
-| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt monsters nearby | 4 s | 40 |
+| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt and weaken monsters nearby | 4 s | 40 |
 
 Details, all ⚑ until the balance tests:
 
@@ -94,7 +96,7 @@ Details, all ⚑ until the balance tests:
 - **Quiver:** up to 9 tiles away, radius 2 tiles, two hits per second with a base of 20. Each attack during the rain has 2 more arrows, and every arrow deals half of the usual damage.
 - **Cloak:** an attack ends it. The first attack has 4 more daggers. All of them pierce, and each deals half of the damage with the bonus. A kill with it gives back 15 mana, once for each use. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
 - **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12. Each monster killed by any of it explodes 0.15 s later with a base of 30 within 1.8 tiles, which can go on from monster to monster, up to 12 times for each use.
-- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 14, and each of them gives everyone healed 0.5% of full HP more.
+- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 26, and each of them gives everyone healed 0.5% of full HP more. For 2 s those monsters take 15% more damage from everyone, bosses too. The strongest weakness counts, they do not add up.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
 - Class items do not work in town. Death and going to another place end the effect.
 
@@ -115,11 +117,11 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.6→7.1 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 12→69 | 8→74 | 6.4→6.9 | 8→23 |
-| Archer | 110→796 | 100→180 | 12→84 | 2→25 | 7.0→7.7 | 12→35 |
-| Shade | 115→1050 | 100→180 | 11→81 | 3→58 | 7.5→8.2 | 14→41 |
-| Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.7→7.2 | 11→34 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→7.1 | 10→29 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→6.9 | 8→23 |
+| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→7.7 | 12→35 |
+| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→8.2 | 14→41 |
+| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→7.2 | 11→34 |
 | Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→7.3 | 10→29 |
 
 The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
@@ -147,11 +149,11 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1750 | 210 | 109 | 91 | 7.45 | 45 |
-| Welldigger | 1745 | 220 | 84 | 94 | 7.3 | 33 |
-| Archer | 936 | 250 | 104 | 37 | 8.4 | 61 |
-| Shade | 1190 | 240 | 101 | 70 | 9.0 | 67 |
-| Mage | 769 | 350 | 130 | 27 | 7.8 | 50 |
+| Warrior | 1750 | 210 | 109 | 95 | 7.45 | 45 |
+| Welldigger | 1745 | 220 | 84 | 98 | 7.3 | 33 |
+| Archer | 1090 | 250 | 104 | 50 | 8.4 | 61 |
+| Shade | 1270 | 240 | 101 | 77 | 9.0 | 67 |
+| Mage | 1040 | 350 | 130 | 46 | 7.8 | 50 |
 | Herbalist | 1011 | 370 | 96 | 37 | 7.9 | 41 |
 
 **Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
@@ -193,7 +195,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `0.3 × L³ + 5 × L² + 32 × L`, rounded. Without a kill streak the first level takes 3 kills, the tenth about 19 and the last one about 190 ⚑
+- XP to the next level: `0.3 × L³ + 5 × L² + 32 × L`, rounded. The first level takes 3 kills, the tenth about 19 and the last one about 190 ⚑
 - XP from a regular monster: `10 + 5 × level`. Elites, leaders of groups and mighty monsters give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
@@ -209,28 +211,14 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
-### Kill streaks ⚑
-
-Whoever kills one monster after another gets faster, so that it pays to run straight to the next one. A streak lasts 6 s after the last kill, and each kill after the first adds this much, up to the tenth:
-
-| | For each kill | At most |
-|---|---|---|
-| Movement | +2% | +18% |
-| Fire rate | +3% | +27% |
-| XP | +3% | +27% |
-
-- It works everywhere, and every participant of a fight gets the kill. The bonuses multiply those of class items.
-- From the second kill on, the number stands below the feet of the character over a bar of the time left. From the tenth on it is ember instead of gold. Only the player sees their own.
-- Death and going to another place end it.
-
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
-| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 13 – 100 |
-| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 9 – 42 |
-| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 8 – 39 |
+| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 17 – 100 |
+| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 11 – 46 |
+| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 11 – 43 |
 
 These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
@@ -257,15 +245,26 @@ XP does not depend on the place.
 
 ### Difficulty and equipment ⚑
 
-The hardest dungeons are meant for a party, or for someone who has collected rare items and elixirs. Fights won alone, with 3 potions of each kind, the mean of the six classes of the simulator with 8 fights each:
+The hardest dungeons are meant for a party, or for someone who has collected rare items and elixirs. Fights won alone, with 3 potions of each kind, the mean of the six classes of the simulator with 32 fights each for basic items, 24 for rare and 8 for collector items:
 
 | Equipment on level 50 | Mother of Nightmares | Koshchei the Undying | Bies of the Well |
 |---|---|---|---|
-| Basic items, no elixirs | 85% | 42% | 17% |
-| Rare items, half of the elixirs | 100% | 98% | 79% |
-| Collector items, all elixirs | 100% | 100% | 98% |
+| Basic items, no elixirs | 99% | 78% | 57% |
+| Rare items, half of the elixirs | 100% | 100% | 100% |
+| Collector items, all elixirs | 100% | 100% | 100% |
 
 The first row has the level of the dungeon and its usual items. A party of four wins all of these fights in every row.
+
+With rare items the Bies still takes 0.6 to 3 times the full HP of a player, so the potions matter: without them the Shade wins 42%, the Archer 50%, the Mage 71% and the others every time.
+
+**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12):
+
+| Basic items, fights won | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
+|---|---|---|---|---|---|---|
+| Koshchei the Undying, before | 96% | 100% | 4% | 4% | 0% | 88% |
+| Koshchei the Undying, now | 100% | 97% | 81% | 63% | 50% | 81% |
+| Bies of the Well, before | 0% | 42% | 0% | 0% | 4% | 100% |
+| Bies of the Well, now | 25% | 94% | 41% | 22% | 59% | 100% |
 
 ### Agreed ranges ⚑
 
@@ -307,18 +306,18 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 
 After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so monsters near the start lost HP, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart. Leaders of groups and other tough monsters still took too long to kill, so they lost HP by rank, see above. The toad went from 120 to 95 HP and the leshy from 110 to 90. In the simulator a fight with an elite is now about 40% shorter, one with a group 17 to 53% and a lair 3 to 46%. The hardest zone lost its small monsters, see [mighty monsters](#mighty-monsters).
 
-Later the same person asked for a faster game with its difficulty in the dungeons. That brought the places, the pace and the kill streaks above, more monsters in the Outlands, and faster players and projectiles.
+Later the same person asked for a faster game with its difficulty in the dungeons. That brought the places, and the pace above, more monsters in the Outlands, and faster players and projectiles.
 
 The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 9 min | 13 min | 9 min | 12 min | 9 min | 14 min |
-| Time to level 50 | 2.5 h | 3.6 h | 1.8 h | 2.4 h | 1.9 h | 3.0 h |
+| Time to level 20 | 13 min | 16 min | 14 min | 16 min | 12 min | 17 min |
+| Time to level 50 | 2.5 h | 3.0 h | 2.7 h | 3.0 h | 2.7 h | 3.5 h |
 | Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
 - To level 20 no class is more than 25% off the mean.
-- The Welldigger spends about 2.5 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
+- The Welldigger spends about 1.3 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
 - A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
@@ -329,12 +328,21 @@ The result of all of it, for the bot of average skill:
 
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default ⚑.
-3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.3 s after it gets in range ⚑.
+3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes at least 0.3 s after it gets in range ⚑.
 4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
 
 **Healing** is slow, so a monster that got away is still wounded when the player comes back. It starts 5 s after the last hit, only while the monster is idle or on its way home, and restores 2% of full HP per second, which is 50 s from nearly dead to full ⚑. A new fight stops it, and the wounds stay.
+
+**Warning** ⚑: before every attack a monster lights up in yellow, more and more, and holds the first picture of its attack. That takes 0.35 s for those that fight from up to 3 tiles away, whose projectiles arrive almost at once, and 0.2 s for the others. It is a part of the pause between attacks, so nobody attacks less often than before, and attacks in quick succession share one warning. Whatever stuns, holds or pushes the monster stops the attack, and then the warning starts again. Bosses do not have it: they have warnings of their own, see section 7.
+
+**Shots that lead** ⚑: in dungeons, monsters from level 20 on aim every other volley at where the player will be if they keep walking the same way. Before, holding one key to run around them was enough, in the hardest dungeons too. Bosses and their helpers do not do it, nor does anyone in the Outlands. In the simulator someone who only runs in circles around three monsters of the House of Nightmares now loses 2 to 6 times as much HP as someone who dodges, except for the Archer, who kills them before it matters:
+
+| Full HP lost | Warrior | Shade | Mage | Herbalist | Archer |
+|---|---|---|---|---|---|
+| Running in circles, before → now | 30 → 63% | 23 → 102% | 0 → 10% | 0 → 66% | 0 → 1% |
+| Dodging, before → now | 25 → 17% | 56 → 47% | 5 → 5% | 8 → 10% | 2 → 2% |
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
 
@@ -475,8 +483,8 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots, up to 9 with those [bought for groats](#groats-), and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
-- The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
-- The numbers below the slots turn the pages, also while an item is held over them. **Store** puts an item on the open page, or on the first one with room when that page is full ⚑.
+- The interaction key opens the chest next to the player. An item is dragged to and from it. A double click takes one out, Ctrl and a click also put one in, and walking away closes the chest ⚑.
+- A click on the numbers below the slots turns the pages, and so does Tab while the mouse is over the chest, also with an item in hand. Ctrl and a click put an item on the open page, or on the first one with room when that page is full ⚑.
 
 ### Moot Hall and daily missions ⚑
 
@@ -793,7 +801,7 @@ Below the three dungeons of the Blacklands there is always another one. When the
 - **Leave** through the well or by the teleport to town: the whole reward lies at the player's feet on arrival.
 - **Go deeper** with the reward still at stake. Each of the three wells leads to another dungeon and has a curse of its own, which stays until the player leaves.
 
-Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game loses the reward like anything else on the ground.
+Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game counts as leaving, and a restart of the server costs nothing. The reward is saved with the character: whatever it has not picked up by then lies at its feet when it enters the game again ⚑.
 
 - A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
 - With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
@@ -1125,7 +1133,7 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 - Everyone who fought the boss gets the luck back, before its loot is rolled ⚑. Minibosses and elites do not restore it.
 - **Death screen:** opens in town and shows who killed the character, what it lost and what is left. The character is already safe, so it can stay open. A key held at the moment of death does not close it.
-- **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
+- **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s, or 120 s in a dungeon or a party, after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
 
 ### Nemesis
 
@@ -1160,13 +1168,14 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 - Players see each other in town, in the Outlands and in dungeons.
 - One account plays one character at a time. Starting in another window moves the game there ⚑.
-- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑. Whoever leaves on purpose disappears at once, but not in a fight, see chapter 9.
+- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑. In a dungeon or in a party it stays for 120 s, also after closing or refreshing the page, so the dungeon and the party wait too ⚑. Whoever logs out or switches to another character disappears at once, but not in a fight, see chapter 9.
+- Monsters leave a character alone when its player is gone and it is not fighting ⚑. What lies on the ground for it does not disappear in that time.
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
 - Parties of up to 8: gold nicknames above their heads and gold markers on the minimap, without HP ⚑. A marker of someone far away stays on the edge of the minimap, in their direction.
 - Invitations are sent in town, in the party window (P), to players in the same copy of it. A party has no leader: anyone in it can invite, and nobody can be thrown out ⚑. Joining another party leaves the present one.
-- A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back, and so does someone who left in a fight.
+- A party always meets in the same copy of a location, even a full one. Logging out leaves the party, but whoever refreshes or closes the page, or loses the connection, has 120 s to come back to it.
 - Everyone in the same copy of the Outlands sees where the others are, on the minimap and on the map, and can [teleport to them](#wellrim-town) ⚑.
 - Chat is outside the first release because it needs moderation ⚑.
 
@@ -1178,10 +1187,11 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places. The wheel zooms the minimap out up to 8 times ⚑.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
-7. Settings: separate music and effects volume, keys, other players' projectiles.
+7. Settings: separate music and effects volume, keys, other players' projectiles, the outline of the hero.
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 10. The map (M): all of the place where the player is, zoomed with the wheel towards the mouse. In the Outlands it shows everyone else, the party in gold and the others in light blue, and next to it a list with their levels and zones ⚑.
+11. The admin panel (F2, or the button in the bottom left corner), which only admins have ⚑. It changes their own character to test the game: any level, the highest stats (level 50 and all elixirs) or none, immortality until the character leaves the game, any item or elixir in the backpack, and a way at once to any place, to a quiet spot in any zone, into a new copy of any dungeon, or to the door of its boss.
 
 A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be unique ⚑. Deleting a character requires typing its name. The interface is in English.
 
@@ -1189,11 +1199,11 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
-- **Hints** help only the first character an account ever has, up to level 10 ⚑. There are three, one at a time, at the bottom of the screen: how to shoot, on coming to a place with monsters; the class item, once a monster is in sight and there is enough mana; and the potions, below 60% HP. Each names the key from the settings and is gone for good after the first use.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one, but never while an item is dragged. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled, and a line below the player says how to take them ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The longest names take two lines, for which the minimap gives way on low screens. A zone with a long name shows its levels without "Lv", so that both fit on one line ⚑. The rest of the screen is the game, and the player stands in the middle of it.
+- **Hints** help only the first character an account ever has, up to level 10 ⚑. There are three, one at a time, at the top of the screen, away from the fight. Each is shown for 6 seconds and, until it is used, again after half a minute ⚑: how to shoot, on coming to a place with monsters; the class item, once a monster is in sight and there is enough mana; and the potions, below 60% HP. Each names the key from the settings and is gone for good after the first use.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
-- **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. A click chooses the item: its description stays when the mouse leaves and gets buttons, such as Equip and Drop. On a touch screen a tap does both. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page, and so does Tab while dragging. An item stays in the slot where it was put, on any page, also with empty slots around it.
+- **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. It has no buttons, only a line on what a double click does. On a touch screen a tap opens and closes it. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. This is the only way to drop something. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Only Tab turns the page while dragging: holding an item over the numbers of the pages does nothing. An item stays in the slot where it was put, on any page, also with empty slots around it.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
@@ -1218,6 +1228,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - **Bosses of dungeons** are only a step richer: rounded shapes in three or four shades of a material, but still few and large parts, with no ornaments on them ⚑.
 - Dark outlines on characters and monsters. Light comes from the top left.
+- **The player's own character** is always easy to find ⚑: a pale rim one pixel wide runs around it, which the settings can turn off, and behind scenery its silhouette shows through.
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
@@ -1227,14 +1238,24 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - Effects of other players are half transparent.
   - Particles are blocks of 2 to 4 pixels in muted colours, at most 400 at once: in a larger fight the oldest make room for new ones ⚑.
   - A projectile that hits something throws off four small splinters for about 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
-  - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
+  - A monster hurt by the player turns pale for 0.12 s. It is thrown back by 3 pixels, away from the player, stops there for 0.05 s and then catches up with where it really is ⚑. Bosses of dungeons are too heavy for that and only jerk by a pixel. Only the picture stops, never the world, and an attack goes on, so its warning is never late. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
+  - A monster about to attack turns yellow, more and more. This is the only thing besides projectiles that uses a reserved colour, because it is a threat too ⚑.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
-  - Every loss of HP also has a sound of its own, at most every 0.3 s. Below 30% HP the edge of the game view stays red, in narrow steps ⚑.
+  - Every loss of HP also has a sound, see below. Below 30% HP the edge of the game view stays red, in narrow steps ⚑.
+  - The picture of a dying monster stands still for 0.08 s, pale, before it bursts ⚑.
+  - When one blow of the player kills at least three monsters, a bigger burst of gold and ember spreads on the ground between them, with a deep boom ⚑.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
   - When a kill gives the player XP, a few pale blocks fly from the monster to the player ⚑.
   - A bag with a rare item lands in a blue fountain and one with a collector item in a larger golden one. Both glimmer for as long as they lie there, so the best loot is seen from afar ⚑.
-- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
+- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left. For a second after an attack they look at the closest player instead. Bosses of dungeons are drawn from the front and never mirrored ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.
+- **Sounds tell how much something matters** ⚑:
+  - The player being hit has three sounds: a quiet tick for less than 4% of the full HP, at most every 0.5 s, a blow, and a long heavy one from 12%. Losses within a quarter of a second count together. A lighter hit never silences a heavier one. A blow and a heavy one make the music and all other effects 6 dB quieter for 0.2 s.
+  - Below 30% HP a heart beats, once per second and twice per second from 10% down, until HP is back at 35%. The music is 3 dB quieter for as long. After 8 s the beats are half as loud.
+  - Every kind of floor that is about to become dangerous in an arena has its own rising warning: the lane of a charge, a well or a glowing wall, water, fire, and brambles or webs.
+  - Each class has its own shot, in three versions that never repeat twice in a row, deeper from weapons of tier 7. Shots of monsters are duller and quieter, and 12 or more at once add a heavy one.
+  - Each class item, everything it does, and each kind of special has a sound of its own.
+  - Rewards are the louder the better they are: picking something up, a basic bag, a rare bag, a new level, a collector bag. The music steps back for the last one. A portal that opens and a finished daily mission are heard too.
 - Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf yelps, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. The leader of a group and a mighty monster are deeper than the regular monster they resemble and minions are higher ⚑.

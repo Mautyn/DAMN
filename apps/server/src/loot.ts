@@ -13,6 +13,7 @@ import {
   type ClassId,
   type Difficulty,
   type Elixir,
+  type HeldItem,
   type Item,
   type ItemKind,
   type MonsterRank,
@@ -218,19 +219,23 @@ export interface Drop extends Vector {
  * Adds to what a player will get on the way out of the dungeons. It has to fit on the ground there,
  * so with too much of it basic items are left behind first.
  */
-export function addReward(reward: readonly Carriable[], items: readonly Carriable[]) {
-  const all = [...reward, ...items];
-  const isBasic = (item: Carriable) => item.kind !== 'elixir' && item.rarity === 'basic';
+export function addReward(reward: readonly HeldItem[], items: readonly Carriable[]): HeldItem[] {
+  const all = [...reward, ...items.map((item) => ({ id: crypto.randomUUID(), item }))];
+  const isBasic = ({ item }: HeldItem) => item.kind !== 'elixir' && item.rarity === 'basic';
   while (all.length > MAX_DROPS) all.splice(Math.max(0, all.findIndex(isBasic)), 1);
   return all;
 }
 
 /** What is left of a reward when the well keeps half of it, at random and rounded down. */
-export function halve(reward: readonly Carriable[], random: () => number = Math.random) {
+export function halve(reward: readonly HeldItem[], random: () => number = Math.random) {
   const left = [...reward];
   while (left.length > reward.length / 2) left.splice(Math.floor(random() * left.length), 1);
   return left;
 }
+
+/** What is left of a reward on the ground, after some of it was picked up or disappeared. */
+export const onGround = (reward: readonly HeldItem[], drops: readonly Drop[]) =>
+  reward.filter(({ id }) => drops.some(({ itemId }) => itemId === id));
 
 const DROP_TICKS = 120 * TICKS_PER_SECOND;
 /** With more on the ground the oldest ones disappear. */
@@ -260,6 +265,11 @@ export function addDrop(
 export function expireDrops(owner: Owner, tick: number) {
   if (owner.drops.some(({ expires }) => expires <= tick))
     owner.drops = owner.drops.filter(({ expires }) => expires > tick);
+}
+
+/** Lets items wait for an owner who is away. Call it instead of `expireDrops`. */
+export function keepDrops({ drops }: Owner) {
+  for (const drop of drops) drop.expires++;
 }
 
 /** Finds an item that its owner can reach. */

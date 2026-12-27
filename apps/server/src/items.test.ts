@@ -247,3 +247,13 @@ test('only an elixir that the character carries can be drunk, and none can be eq
   await store.drink(owner, 'mage', POSITIONS);
   expect(await store.loadElixirs(owner)).toEqual({});
 });
+
+test('an admin sets the elixirs that a character has drunk', async () => {
+  const full = ELIXIR_LIMITS.mage;
+  expect(await store.setElixirs(owner, { hp: 3 })).toEqual({ hp: 3 });
+  expect(await store.setElixirs(owner, full)).toEqual(full);
+  expect(await store.setElixirs(owner, { mana: 2 })).toEqual({ mana: 2 });
+  expect(await store.setElixirs({ accountId: 1, character: 2 }, { hp: 1 })).toEqual({ hp: 1 });
+  expect(await store.setElixirs(owner, {})).toEqual({});
+  expect(await store.loadElixirs({ accountId: 1, character: 2 })).toEqual({ hp: 1 });
+});

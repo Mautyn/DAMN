@@ -3,6 +3,7 @@ import { Application, type Texture } from 'pixi.js';
 // Lets Pixi work under our Content-Security-Policy, which forbids making code from text.
 import 'pixi.js/unsafe-eval';
 import { createAccountWindow } from './accountWindow.js';
+import { createAdminWindow } from './adminWindow.js';
 import { loadAtlas } from './atlas.js';
 import { createBossBar } from './bossBar.js';
 import { createCampScene } from './campScene.js';
@@ -46,6 +47,7 @@ import { createIconButton, el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
+const ADMIN_KEY = 'F2';
 const STALL_PROMPTS = { potions: 'Buy potions', dyes: 'Buy dyes' };
 
 const status = document.querySelector<HTMLElement>('#status');
@@ -64,7 +66,7 @@ try {
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const exploration = createExploration();
-  const world = createWorldScene(atlas, exploration, createDresser());
+  const world = createWorldScene(atlas, exploration, createDresser(), () => audio.play('triple'));
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio, world.toScreen);
@@ -112,6 +114,7 @@ try {
   const quests = createQuests((quest) => connection.claimQuest(quest));
   const death = createDeathScreen();
   const account = createAccountWindow();
+  const admin = createAdminWindow((order, value) => connection.admin(order, value));
   // The chest opens in the same place.
   const toggleCharacter = () => {
     inventory.closeChest();
@@ -147,16 +150,21 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  const notices = el('div', 'notices', secrets.root, nemesis.root, overflow.root);
+  const notices = el(
+    'div',
+    'notices',
+    el('div', 'top', hints.root),
+    secrets.root,
+    nemesis.root,
+    overflow.root,
+  );
   document.body.append(vitals.edge, travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
-  document.body.append(map.dialog, quests.dialog, quests.notice, hints.root, shop.dialog);
+  document.body.append(map.dialog, quests.dialog, quests.notice, shop.dialog);
   document.body.append(account.dialog);
-  /** What the key for interacting does now. A bag comes before a well and the chest. */
+  /** What the key for interacting does now, or without `run` only what to tell the player. */
   const interaction = () => {
-    const isByBag = !inventory.bag.hidden;
-    if (isByBag && !inventory.isFull()) return { label: 'Take', run: inventory.takeFromBag };
     const passage = world.passage();
     if (passage) {
       const name = LOCATION_NAMES[passage.to];
@@ -174,7 +182,10 @@ try {
     if (stall === 'potions' || stall === 'dyes')
       return { label: STALL_PROMPTS[stall], run: () => shop.open(stall) };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
-    if (isByBag) return { label: 'Your backpack is full', run: null };
+    if (!inventory.bag.hidden) {
+      const label = inventory.isFull() ? 'Your backpack is full' : 'Double-click loot to take it';
+      return { label, run: null };
+    }
     const hint = world.hint();
     if (hint) return { label: hint, run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;
@@ -218,6 +229,7 @@ try {
     ranking.isOpen() ||
     quests.isOpen() ||
     shop.isOpen() ||
+    admin.isOpen() ||
     death.isOpen();
   const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
@@ -278,14 +290,16 @@ try {
       shop.receive(message);
       death.receive(message);
       hints.receive(message);
+      admin.receive(message);
       start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
     },
   });
-  settings.subscribe(({ music, effects, projectiles }) => {
+  settings.subscribe(({ music, effects, projectiles, rim }) => {
     audio.setVolume('music', music);
     audio.setVolume('effects', effects);
     connection.showProjectiles(projectiles);
+    world.showRim(rim);
   });
   const actions = {
     step: connection.step,
@@ -330,6 +344,10 @@ try {
   listenToAction('party', keys, () => toggleWindow(party));
   listenToAction('ranking', keys, () => toggleWindow(ranking));
   listenToAction('map', keys, () => toggleWindow(map));
+  // Not in the settings, because hardly anyone is an admin.
+  window.addEventListener('keydown', ({ code, repeat }) => {
+    if (code === ADMIN_KEY && !repeat && admin.isAllowed()) toggleWindow(admin);
+  });
   listenToTab(() => inWorld() && !isWindowOpen(), inventory.turnPage);
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
   // Beside the game, which would otherwise have to load again.

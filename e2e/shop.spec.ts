@@ -56,8 +56,9 @@ for (const [width, height] of [
       expect(await window.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     };
 
-    // Along the open middle of the square, below the upper stall on the right.
-    await walkTo(page, seen, 'y', 22.6, 0.4);
+    // Along the open middle of the square to the upper stall on the right. On a slow page the
+    // shortest step is longer than a tile, so no place here is narrower than two.
+    await walkTo(page, seen, 'y', 21.7, 1.1);
     await walk(page, 'KeyD', seenText('G: Buy potions'));
     await page.keyboard.press('KeyG');
     const potions = page.getByRole('dialog', { name: 'Potions' });
@@ -68,9 +69,9 @@ for (const [width, height] of [
     await expect(potions).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Settings' })).toBeHidden();
 
-    // Down between the stalls and along the way below the lower ones.
-    await walkTo(page, seen, 'x', 25, 0.6);
-    await walkTo(page, seen, 'y', 26.6, 0.4);
+    // Down along the stalls to the lower one.
+    await walkTo(page, seen, 'x', 28, 1);
+    await walkTo(page, seen, 'y', 24.6, 1.4);
     await walk(page, 'KeyD', seenText('G: Buy dyes'));
     await page.keyboard.press('KeyG');
     const dyes = page.getByRole('dialog', { name: 'Dyes' });

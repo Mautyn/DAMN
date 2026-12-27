@@ -17,8 +17,10 @@ import {
   type Carriable,
   type ClassId,
   type Elixirs,
+  type HeldItem,
   type Stats,
 } from '@damn/shared';
+import { heal } from './combat.js';
 import type { Db } from './db/migrate.js';
 import { reachableDrop } from './loot.js';
 import { unlocksOf } from './shop.js';
@@ -94,6 +96,23 @@ export function createItemStore(db: Db) {
 
     /** How many elixirs the character has drunk. */
     loadElixirs: (owner: Owner) => inOrder(owner, () => readElixirs(owner)),
+
+    /**
+     * Leaves out of a reward what has already been picked up. The game may have ended before it
+     * could note that in the progress, and nobody may get an item twice.
+     */
+    unclaimed: (owner: Owner, reward: readonly HeldItem[]) =>
+      inOrder(owner, async () => {
+        if (reward.length === 0) return reward;
+        // The history also knows those that are gone by now. The demo does not keep it.
+        const { rows } = await db.query(
+          `SELECT item_id AS id FROM item_log WHERE item_id = ANY($1::uuid[])
+           UNION SELECT id FROM items WHERE id = ANY($1::uuid[])`,
+          [reward.map(({ id }) => id)],
+        );
+        const claimed = new Set((rows as { id: string }[]).map(({ id }) => id));
+        return reward.filter(({ id }) => !claimed.has(id));
+      }),
 
     /** Puts an item in the backpack, unless it is full. Doing it again changes nothing. */
     add: (owner: Owner, id: string, item: Carriable) =>
@@ -208,6 +227,23 @@ export function createItemStore(db: Db) {
         return { carried: await read(owner), elixirs: await readElixirs(owner) };
       }),
 
+    /** Makes these the elixirs that the character has drunk, for an admin. */
+    setElixirs: (owner: Owner, elixirs: Elixirs) =>
+      inOrder(owner, async () => {
+        await db.query(
+          `WITH wanted AS (
+             SELECT key AS stat, value::smallint AS count FROM json_each_text($2::json)
+           ), gone AS (
+             DELETE FROM elixirs WHERE character_id = $1 AND stat NOT IN (SELECT stat FROM wanted)
+           )
+           INSERT INTO elixirs (character_id, stat, count)
+           SELECT $1::integer, stat, count FROM wanted
+           ON CONFLICT (character_id, stat) DO UPDATE SET count = excluded.count`,
+          [owner.character, JSON.stringify(elixirs)],
+        );
+        return readElixirs(owner);
+      }),
+
     /** Resolves once every change so far is in the database. */
     async idle() {
       await Promise.all(last.values());
@@ -215,6 +251,7 @@ export function createItemStore(db: Db) {
   };
 }
 
+export type Inventory = ReturnType<typeof createInventory>;
 export type ItemStore = ReturnType<typeof createItemStore>;
 
 /** Gives a player these items. The list is always replaced, which tells the game to send it. */
@@ -226,7 +263,7 @@ export function carry(player: Player, items: Carried) {
 }
 
 /** A character in the game, whose items change one request at a time. */
-interface Bearer extends Owner {
+export interface Bearer extends Owner {
   player: Player;
   instance: Instance;
   /** Whether a change is on its way to the database. */
@@ -253,6 +290,11 @@ export function createInventory(store: ItemStore) {
         const carried = new Set(items.map((item) => item?.id));
         if (player.drops.some(({ itemId }) => carried.has(itemId)))
           player.drops = player.drops.filter(({ itemId }) => !carried.has(itemId));
+        const { reward } = player.progress;
+        if (reward.some(({ id }) => carried.has(id))) {
+          player.progress.reward = reward.filter(({ id }) => !carried.has(id));
+          player.mustSave = true;
+        }
       });
   }
 
@@ -308,6 +350,19 @@ export function createInventory(store: ItemStore) {
         // The same object as long as nothing changed, which tells the game not to send it.
         if (ELIXIR_STATS.some((stat) => elixirs[stat] !== before[stat])) player.elixirs = elixirs;
         return carried;
+      }),
+
+    /** Puts a new item in the backpack, unless it is full. */
+    give: (bearer: Bearer, item: Carriable) =>
+      change(bearer, () => store.add(bearer, crypto.randomUUID(), item)),
+
+    /** Changes how many elixirs the player has drunk, and heals up to the new stats. */
+    setElixirs: (bearer: Bearer, elixirs: Elixirs) =>
+      change(bearer, async () => {
+        const { player } = bearer;
+        player.elixirs = await store.setElixirs(bearer, elixirs);
+        if (!player.isDead) heal(player);
+        return player.items;
       }),
 
     /** The item leaves the database before it lies on the ground, so there are never two. */

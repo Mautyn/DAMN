@@ -87,3 +87,15 @@ test('a player sees a dungeon and the portals in it', async ({ page }, info) => 
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath('descent.png') });
 });
+
+test('refreshing the page leads back to the same dungeon', async ({ page }) => {
+  const seen = watch(page);
+  await signInToPlay(page.context());
+  await page.goto('/');
+  await enter(page, seen, 'Hero');
+  const { self } = seen;
+  await page.reload();
+  await enter(page, seen, 'Hero');
+  // Another game would have given the character a new number.
+  expect(seen.self).toBe(self);
+});

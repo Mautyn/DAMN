@@ -33,10 +33,17 @@ export interface Settings {
   keys: Keys;
   /** The projectiles of other players. */
   projectiles: boolean;
+  /** A rim around the player's own character. */
+  rim: boolean;
 }
 
-/** These close windows and move between controls, so they cannot be bound. */
-export const RESERVED_KEYS = ['Escape', 'Tab'];
+/**
+ * Escape and Tab close windows and move between controls. The others belong to shortcuts of the
+ * browser, such as Ctrl+W, and the game ignores what is pressed together with them.
+ */
+const RESERVED_KEYS = /^(Escape|Tab|(Control|Alt|Meta|OS)(Left|Right))$/;
+/** Whether an action can have this key. */
+export const canBind = (code: string) => code !== '' && !RESERVED_KEYS.test(code);
 
 const STORAGE_KEY = 'damn.settings';
 
@@ -46,6 +53,7 @@ const defaults = (): Settings => ({
   turning: 0.5,
   keys: { ...DEFAULT_KEYS },
   projectiles: false,
+  rim: true,
 });
 
 /** Takes over whatever is valid, because the stored text may be old or edited by hand. */
@@ -63,7 +71,10 @@ function parse(text: string | null): Settings {
     const value = stored[name];
     if (typeof value === 'number' && value >= 0 && value <= 1) settings[name] = value;
   }
-  if (typeof stored.projectiles === 'boolean') settings.projectiles = stored.projectiles;
+  for (const name of ['projectiles', 'rim'] as const) {
+    const value = stored[name];
+    if (typeof value === 'boolean') settings[name] = value;
+  }
   const keys = (stored.keys ?? {}) as Partial<Keys>;
   // E was the default for interacting before the camera could turn. All keys are stored together,
   // so nobody chose it and it would only take E away from the camera.
@@ -73,7 +84,7 @@ function parse(text: string | null): Settings {
     const code = keys[action];
     // Like when the player chooses it, so that two actions never share a key. An action added after
     // the keys were stored may find its default taken.
-    if (typeof code === 'string' && !RESERVED_KEYS.includes(code))
+    if (typeof code === 'string' && canBind(code))
       settings.keys = bind(settings.keys, action, code);
   }
   return settings;

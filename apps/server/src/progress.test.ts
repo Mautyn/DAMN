@@ -1,4 +1,4 @@
-import { newProgress, xpToNext } from '@damn/shared';
+import { ELIXIRS, itemFor, newProgress, xpToNext } from '@damn/shared';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createProgressStore } from './progress.js';
 
@@ -13,11 +13,21 @@ const db = {
     if (sql.startsWith('SELECT'))
       return { rows: params?.[1] === 1 ? [{ class: 'mage', ...row }] : [] };
     const [, level, xp, points, luck, healthPotions, manaPotions, ...rest] = params as number[];
-    const [deaths, bosses, lastPlace, storedQuests, coins, storedNemesis, unlocks, dye] =
+    const [deaths, bosses, lastPlace, storedQuests, coins, storedNemesis, unlocks, dye, reward] =
       rest as unknown[];
     const quests = JSON.parse(storedQuests as string) as unknown;
     const nemesis = JSON.parse((storedNemesis as string | null) ?? 'null') as unknown;
-    const history = { deaths, bosses, lastPlace, quests, coins, nemesis, unlocks, dye };
+    const history = {
+      deaths,
+      bosses,
+      lastPlace,
+      quests,
+      coins,
+      nemesis,
+      unlocks,
+      dye,
+      reward: JSON.parse(reward as string) as unknown,
+    };
     const { newcomer } = row;
     const basics = { level, xp, points, luck, healthPotions, manaPotions, newcomer };
     row = { ...basics, ...history } as typeof row;
@@ -69,6 +79,18 @@ test('XP saved when levels were more expensive becomes levels', async () => {
   row = { ...newProgress(), level: 5, xp: xpToNext(5) + 7 };
   const loaded = await createProgressStore(db).load(1, 5);
   expect(loaded?.progress).toMatchObject({ level: 6, xp: 7 });
+});
+
+test('a held reward is saved, without what this version does not know', async () => {
+  const store = createProgressStore(db);
+  const reward = [
+    { id: 'a', item: ELIXIRS.hp },
+    { id: 'b', item: itemFor('mage', 'weapon', 3, 'rare') },
+  ];
+  await store.save(5, { ...newProgress(), reward });
+  expect((await store.load(1, 5))?.progress.reward).toEqual(reward);
+  row = { ...newProgress(), reward: [{ id: 'c', item: 'sword-of-tomorrow' }] as never };
+  expect((await store.load(1, 5))?.progress.reward).toEqual([]);
 });
 
 test('only the account of the character loads it', async () => {

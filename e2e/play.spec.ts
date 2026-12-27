@@ -23,15 +23,17 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
   const seenByB = await play(b);
   await expect.poll(() => seenByA.players.length).toBe(2);
   await expect.poll(() => seenByB.players.length).toBe(2);
+  // Hints come and go in the part of the picture that is compared below.
+  for (const page of [a, b]) await page.locator('.hint').evaluate((hint) => hint.remove());
 
   const yOf = ({ self, players }: typeof seenByA) => players.find((e) => e.id === self)?.y ?? NaN;
-  // Players start within 2 tiles of each other, so the top of the screen shows only grass.
+  // Players within 3 tiles of each other are not there, so the top of the screen shows only grass.
   // Cut out here, because with `clip` the browser in CI leaves the canvas out of the picture.
   const topOfScreen = async (page: Page) => {
     const { data, width } = PNG.sync.read(await page.screenshot());
     // Without the panel, whose minimap shows the other player too.
     const row = (y: number) => data.subarray(y * width * 4, (y * width + 1016) * 4);
-    return Buffer.concat(Array.from({ length: 190 }, (_, y) => row(y)));
+    return Buffer.concat(Array.from({ length: 120 }, (_, y) => row(y)));
   };
 
   for (const [walker, seenByWalker, watcher, seenByWatcher] of [
@@ -49,12 +51,12 @@ test('two browsers see each other move', async ({ page: a, browser }) => {
       .toBe(true);
     await walker.bringToFront();
     // Far enough to stand in the top of the picture, but not beyond it. On a slow page the shortest
-    // step is longer than a tile, so nothing here needs a more exact place.
-    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) - 5, 1.2);
+    // step is up to three tiles long, so nothing here needs a more exact place.
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) - 5.5, 1.7);
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(false);
 
-    // Level again, so the other player can take a turn.
-    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher), 1.2);
+    // Close again, so the other player can take a turn.
+    await walkTo(walker, seenByWalker, 'y', yOf(seenByWatcher) + 1, 2);
     await expect.poll(async () => (await topOfScreen(watcher)).equals(before)).toBe(true);
   }
 

@@ -1,17 +1,22 @@
-import { Location, monsterLevelsAt, placeName, type Vector } from '@damn/shared';
+import { Location, monsterLevelsAt, placeName, zoneAt, type Vector } from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import { el } from './ui/components.js';
 
-/** The levels of the monsters around, such as `Lv 9–15`. */
-function levelsAt(distance: number) {
+/** The most letters a name can have to leave room for the longest levels with `Lv`. */
+const SHORT_NAME = 8;
+
+/** The levels of the monsters around, such as `Lv 9–15`, on one line with the name of the zone. */
+export function levelsAt(distance: number) {
   const { min, max } = monsterLevelsAt(distance);
-  return min === max ? `Lv ${min}` : `Lv ${min}–${max}`;
+  const levels = min === max ? `${min}` : `${min}–${max}`;
+  return zoneAt(distance).name.length > SHORT_NAME ? levels : `Lv ${levels}`;
 }
 
 /** Where the player is: the location, or the zone of the Outlands with the levels of its monsters. */
 export function createPlace() {
   const name = el('span');
   const level = el('span', 'muted');
+  level.title = 'Levels of the monsters here';
   const root = el('p', 'row place', name, level);
   let location: Location = Location.town;
   /** The middle of the Outlands, where the zones start. */

@@ -110,7 +110,8 @@ body:has(> .side-panel:not([hidden])) > #status {
  * scrolled to, and the first row always fits.
  */
 .bag {
-  flex: 0 1 auto;
+  /* Gives way before the minimap does. */
+  flex: 0 1000 auto;
   min-height: calc(20 * var(--px));
   overflow: auto;
   scrollbar-width: none;
@@ -120,7 +121,7 @@ body:has(> .side-panel:not([hidden])) > #status {
   display: none;
 }
 
-/* What the chosen item does, next to the panel. */
+/* What the item under the mouse does, next to the panel. */
 .item-description {
   position: fixed;
   right: calc(91 * var(--px));
@@ -138,7 +139,6 @@ body:has(> .side-panel:not([hidden])) > #status {
 
 .item-description > * {
   flex: none;
-  pointer-events: auto;
 }
 
 /* On the other side of the screen from the panel. */
@@ -196,7 +196,8 @@ body:has(> .side-panel:not([hidden])) > #status {
   text-align: center;
   white-space: pre-line;
   padding: calc(1 * var(--px)) calc(4 * var(--px));
-  background: var(--color-0);
+  /* Shots stay visible through it. */
+  background: rgb(from var(--color-0) r g b / 60%);
 }
 
 #travel > .bar {
@@ -206,7 +207,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 /* High above the player, because they say what happens elsewhere. */
 .notices {
   position: fixed;
-  inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
+  inset: calc(3 * var(--px)) calc(88 * var(--px)) auto 0;
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--px));
@@ -256,8 +257,9 @@ body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
 
 .minimap {
   width: calc(79 * var(--px));
-  /* Lower where the panel would not fit otherwise. */
-  height: min(41 * var(--px), 100vh - 170 * var(--px));
+  /* Lower where the panel would not fit otherwise, also while a long name takes two lines. */
+  flex: 0 1 calc(41 * var(--px));
+  min-height: calc(15 * var(--px));
   border: var(--px) solid var(--color-0);
   cursor: pointer;
 }
@@ -453,7 +455,12 @@ dialog.window.settings {
 
 /* Closer together for the same reason. */
 .settings.window[open] {
-  gap: calc(2 * var(--px));
+  gap: calc(1 * var(--px));
+}
+
+/* As high as their thumbs. */
+.settings input[type='range'] {
+  height: calc(13 * var(--px));
 }
 
 /* What has just been done. */
@@ -604,18 +611,20 @@ dialog.window.shop {
   pointer-events: none;
 }
 
-/* Above the notices about missions. Shots stay visible through it. */
+/* The line above the notices, which stay in their place without a hint. */
+.notices > .top {
+  min-height: calc(19 * var(--px));
+}
+
+/* Shots stay visible through it. */
 .hint {
-  position: fixed;
-  inset: auto calc(88 * var(--px)) calc(26 * var(--px)) 0;
-  margin: auto;
-  width: max-content;
-  max-width: calc(200 * var(--px));
+  max-width: calc(228 * var(--px));
   padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: rgb(from var(--color-0) r g b / 60%);
+  /* Each sentence has a line, so that it is no wider than its text. */
+  white-space: pre-line;
   text-align: center;
   text-wrap: balance;
-  pointer-events: none;
 }
 
 /* The curses and the reward, in the corner away from the panel. It never catches a click. */
@@ -636,4 +645,75 @@ dialog.window.shop {
   display: flex;
   flex-wrap: wrap;
   gap: calc(1 * var(--px));
+}
+
+/* Only for admins. In the corner that nothing else uses. */
+.admin-opener {
+  position: fixed;
+  inset: auto auto calc(3 * var(--px)) calc(3 * var(--px));
+}
+
+dialog.window.admin {
+  width: calc(284 * var(--px));
+}
+
+.admin :is(.tab, .grid, .list) {
+  display: grid;
+  gap: calc(2 * var(--px));
+}
+
+.admin .grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.admin .places {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.admin button[aria-pressed='true']:not(.slot) {
+  color: var(--text-title);
+}
+
+/* Lower than elsewhere, so that everything fits on the smallest screen. */
+.admin :is(.tab, nav) :is(button, input[type='text']):not(.slot) {
+  height: calc(13 * var(--px));
+  padding: 0 calc(3 * var(--px));
+  line-height: calc(7 * var(--px));
+}
+
+.admin .level {
+  display: grid;
+  grid-template-columns: calc(48 * var(--px)) 1fr auto;
+  gap: calc(4 * var(--px));
+  align-items: center;
+}
+
+/* What the rest of the window leaves. */
+.admin :is(.list, .found) {
+  height: calc(100vh - 146 * var(--px));
+  max-height: calc(120 * var(--px));
+  overflow: auto;
+}
+
+.admin .list > section {
+  display: grid;
+  grid-template-columns: 1fr calc(32 * var(--px)) auto auto;
+  gap: calc(3 * var(--px));
+  align-items: center;
+}
+
+.admin .found {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(20 * var(--px)));
+  align-content: start;
+}
+
+.admin .found > p {
+  grid-column: 1 / -1;
+}
+
+/* Takes its place also while it is empty, so that nothing moves under the mouse. */
+.admin > [role='status'] {
+  min-height: calc(12 * var(--px));
+  text-align: center;
 }

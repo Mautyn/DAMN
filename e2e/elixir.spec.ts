@@ -54,20 +54,24 @@ for (const [width, height] of [
     const elixir = page
       .getByRole('group', { name: 'Backpack' })
       .getByRole('button', { name: 'Elixir of Defence' });
-    await elixir.first().click();
+    await elixir.first().hover();
     const item = page.getByRole('article');
     await expect(item.getByText('+1 defence forever')).toBeVisible();
     await page.screenshot({ path: info.outputPath('elixir.png') });
     const box = await item.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(height);
-    await item.getByRole('button', { name: 'Drink' }).click();
+    // One click does nothing, so that nobody drinks it by accident.
+    await expect(item.getByText('Double-click to drink')).toBeVisible();
+    await elixir.first().click();
+    await expect(elixir).toHaveCount(2);
+    await elixir.first().dblclick();
     await expect(character.getByText(`${limit}/${limit}`)).toBeVisible();
 
     // The class has reached its limit, so the other one stays.
     await expect(elixir).toHaveCount(1);
-    await elixir.click();
+    await elixir.hover();
     await expect(item.getByText('The Welldigger cannot drink more of these.')).toBeVisible();
-    await expect(item.getByRole('button', { name: 'Drink' })).toBeDisabled();
+    await expect(item.getByText('Double-click to drink')).toBeHidden();
     await page.screenshot({ path: info.outputPath('limit.png') });
   });

@@ -16,7 +16,7 @@ import {
   type TileMap,
   type Vector,
 } from '@damn/shared';
-import { drown, hurt } from './combat.js';
+import { drown, hurt, isWaiting } from './combat.js';
 import { createMonster, leap, reset, type Charge, type Monster } from './monsters.js';
 import { RiteRun } from './rite.js';
 import type { Player } from './world.js';
@@ -35,6 +35,8 @@ export interface Arena {
 
 /** From the first sign of a fight to the shut gate, so that a whole party can get in. */
 export const GATE_TICKS = 4 * TICKS_PER_SECOND;
+/** How far outside the door a player is who goes straight to the boss, in tiles. */
+const DOORSTEP = 3;
 /** How far from the boss its helpers appear, in tiles. */
 const SUMMON_DISTANCE = 4;
 /** How far from the walls the water of `edge` reaches, in tiles. */
@@ -152,7 +154,9 @@ export class BossFight {
   };
 
   private playersInside = () =>
-    [...this.place.players].filter((player) => !player.isDead && this.isInside(player));
+    [...this.place.players].filter(
+      (player) => !player.isDead && !isWaiting(player) && this.isInside(player),
+    );
 
   /** The boss cares only about those in its arena, or it could be lured out of it. */
   targets<T extends EntityState>(monster: Monster, players: ReadonlySet<T>): ReadonlySet<T> {
@@ -281,6 +285,23 @@ export class BossFight {
       fire: place.fire,
       kill: place.kill,
     });
+  }
+
+  /** A place in the corridor right in front of the door, or null when the boss is dead. */
+  doorstep(): Vector | null {
+    const { left, top, width, height, door } = this.arena;
+    const middle = door[Math.floor(door.length / 2)];
+    if (!middle || this.boss.hp <= 0) return null;
+    const out = {
+      x: Number(middle.x === left + width - 1) - Number(middle.x === left),
+      y: Number(middle.y === top + height - 1) - Number(middle.y === top),
+    };
+    // A corridor may turn right behind the door.
+    for (let steps = DOORSTEP; steps > 0; steps--) {
+      const spot = { x: middle.x + 0.5 + out.x * steps, y: middle.y + 0.7 + out.y * steps };
+      if (!this.changes.isBlocked(spot)) return spot;
+    }
+    return null;
   }
 
   /** What the clients have to know about the rite, or null when there is none. */

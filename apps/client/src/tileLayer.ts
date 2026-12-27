@@ -296,6 +296,8 @@ export function createTileLayer(
   const animated = new Map<Sprite, { name: AnimationName; fps: number }>();
   /** Places the things that do not lie on the ground. Called whenever the camera turns. */
   const placed = new Map<Sprite, () => void>();
+  /** The objects that stand on tiles, without the walls. */
+  const objects = new Set<Sprite>();
   let lastVersion = view.version();
   let lastArea = '';
   /** The keys of the tiles with an open chest. */
@@ -374,6 +376,7 @@ export function createTileLayer(
         // Whoever walks through a low plant is drawn over it, wherever in the tile the feet are.
         object.zIndex = WALKED_THROUGH.has(tile) ? depth - 1 : depth;
       });
+      objects.add(object);
       if (fps) animated.set(object, { name, fps });
       sprites.push(object);
     }
@@ -383,6 +386,7 @@ export function createTileLayer(
   function erase(key: string, sprites: Sprite[]) {
     for (const sprite of sprites) {
       animated.delete(sprite);
+      objects.delete(sprite);
       placed.delete(sprite);
       sprite.destroy();
     }
@@ -428,6 +432,13 @@ export function createTileLayer(
           return { x, y };
         }),
       );
+    },
+    /** The objects nearer than `depth` whose pictures reach into this rectangle, in art pixels. */
+    covers(depth: number, left: number, top: number, right: number, bottom: number) {
+      return [...objects].filter(({ zIndex, position: { x, y }, texture: { width, height } }) => {
+        const isAcross = x - width / 2 < right && x + width / 2 > left;
+        return zIndex > depth && isAcross && y - height < bottom && y > top;
+      });
     },
     /** The centre and the size of the screen in tiles, time in seconds. */
     update(centre: Vector, screen: { width: number; height: number }, time: number) {

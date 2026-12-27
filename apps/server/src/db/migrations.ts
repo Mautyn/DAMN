@@ -274,4 +274,9 @@ export const migrations: readonly Migration[] = [
       ALTER TABLE characters ADD COLUMN newcomer boolean NOT NULL DEFAULT false;
     `,
   },
+  {
+    name: '022-held-reward',
+    // What a character has won but not picked up yet: a list of `{id, item}`, see `HeldItem`.
+    sql: `ALTER TABLE characters ADD COLUMN reward jsonb NOT NULL DEFAULT '[]'`,
+  },
 ];

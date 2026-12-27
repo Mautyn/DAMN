@@ -1,4 +1,12 @@
-import { CLASS_ITEMS, classOf, isSafe, Kind, Location, type Character } from '@damn/shared';
+import {
+  CLASS_ITEMS,
+  classOf,
+  isSafe,
+  Kind,
+  Location,
+  TICKS_PER_SECOND,
+  type Character,
+} from '@damn/shared';
 import type { WorldMessage } from './connection.js';
 import type { Action } from './settings.js';
 import { el } from './ui/components.js';
@@ -12,6 +20,10 @@ export type Hint = (typeof HINTS)[number];
 const LAST_LEVEL = 10;
 /** The share of the health below which the potions are worth a hint. */
 const LOW_HEALTH = 0.6;
+
+/** How long a hint is shown, and how long it then stays away before it comes back, in ticks. */
+const SHOWN_TICKS = 6 * TICKS_PER_SECOND;
+const AWAY_TICKS = 30 * TICKS_PER_SECOND;
 
 const STORAGE_KEY = 'damn.hints';
 
@@ -41,6 +53,23 @@ export function hintFor(now: Situation, done: ReadonlySet<Hint>): Hint | null {
   return HINTS.find((hint) => helps[hint] && !done.has(hint)) ?? null;
 }
 
+/** A hint that helps right now, since when, and the last moment when it did. */
+export interface Turn {
+  hint: Hint;
+  since: number;
+  last: number;
+}
+
+/** Goes on with the turn of a hint, or starts one, also when it has not helped for a while. */
+export const turnAt = (before: Turn | null, hint: Hint, tick: number): Turn =>
+  before?.hint === hint && tick - before.last < SHOWN_TICKS
+    ? { ...before, last: tick }
+    : { hint, since: tick, last: tick };
+
+/** A hint is shown only for a moment, takes a break and comes back. */
+export const isShown = ({ since, last }: Turn) =>
+  (last - since) % (SHOWN_TICKS + AWAY_TICKS) < SHOWN_TICKS;
+
 /** Reads which hints this character is done with. The text may be missing or edited by hand. */
 export function parseDone(text: string | null, character: number): Set<Hint> {
   try {
@@ -67,6 +96,7 @@ export function createHints(
   let done = new Set<Hint>();
   let location: Location = Location.town;
   let potions = 0;
+  let turn: Turn | null = null;
   /** What is shown, because snapshots come 20 times per second and rarely change it. */
   let shown = '';
 
@@ -82,7 +112,7 @@ export function createHints(
       case 'shoot':
         return 'Hold the left mouse button to attack';
       case 'item':
-        return `Press ${keyName('item')} to use your class item. ${itemEffect}.`;
+        return `Press ${keyName('item')} to use your class item.\n${itemEffect}.`;
       case 'potion':
         return `Press ${keyName('healthPotion')} to drink a health potion, or ${keyName('manaPotion')} for mana`;
     }
@@ -118,10 +148,11 @@ export function createHints(
       if (!character) return;
       if (message.t === 'entered') {
         location = message.location;
+        turn = null;
         show('');
       }
       if (message.t !== 'snapshot') return;
-      const { level, hp, maxHp, mana, healthPotions, manaPotions, entities } = message;
+      const { tick, level, hp, maxHp, mana, healthPotions, manaPotions, entities } = message;
       // Nothing but drinking takes them away.
       if (healthPotions + manaPotions < potions) finish('potion');
       potions = healthPotions + manaPotions;
@@ -134,7 +165,9 @@ export function createHints(
         healthPotions,
       };
       const hint = hintFor(now, done);
-      show(hint ? textOf(hint, classOf(character.class)) : '');
+      if (!hint) return show('');
+      turn = turnAt(turn, hint, tick);
+      show(isShown(turn) ? textOf(hint, classOf(character.class)) : '');
     },
   };
 }

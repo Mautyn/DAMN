@@ -60,13 +60,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'zone-levels-line',
-    status: 'proposed',
-    title: 'Zone name and levels on one line',
-    text: 'In the Cinderlands and the Blacklands the levels, such as 28-40, no longer fit next to the name. They wrap to a second line, and everything below in the panel moves down.',
-    by: 'Game tester',
-  },
-  {
     id: 'great-wolf-pack',
     status: 'proposed',
     title: 'A gentler great wolf',
@@ -74,6 +67,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'zone-levels-line',
+    status: 'done',
+    title: 'Zone name and levels on one line',
+    text: 'In the Cinderlands and the Blacklands the levels, such as 28-40, now fit next to the name. They used to wrap to a second line, and everything below in the panel moved down.',
+    by: 'Game tester',
+  },
   {
     id: 'boss-reward-upgrade',
     status: 'done',
@@ -86,6 +86,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     status: 'done',
     title: 'Feel it when you get hit',
     text: 'Getting hit has a sound of its own, and below 30% health the edge of the screen turns red. Before, the character only blinked red.',
+    by: 'Game tester',
+  },
+  {
+    id: 'telling-sounds',
+    status: 'done',
+    title: 'Sounds that tell more',
+    text: 'The worse the hit, the heavier its sound, and a heart beats below 30% health. Dangerous floors in boss fights are heard before they hurt. Every class has its own shots and powers, and the best loot is the loudest.',
     by: 'Game tester',
   },
   {
@@ -116,10 +123,24 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'kill-streak',
+    id: 'attack-warnings',
     status: 'done',
-    title: 'Kill streaks',
-    text: 'Whoever kills one monster after another gets faster, up to the tenth in a row. The streak ends 6 s after the last kill.',
+    title: 'Monsters show that they are about to attack',
+    text: 'Ordinary monsters light up for a moment before every attack, longer when they fight from close by. Stunning or pushing them stops the attack. In dungeons from level 20 on every other shot goes to where you are heading, so running in circles is no longer enough.',
+    by: 'Game tester',
+  },
+  {
+    id: 'even-classes',
+    status: 'done',
+    title: 'Fairer classes against the last bosses',
+    text: 'The Mage, the Archer and the Shade get more health and defence on high levels, and the Warrior more defence. The thorns of the Herbalist hurt more, and monsters caught by them take 15% more damage from everyone for 2 s.',
+    by: 'Game tester',
+  },
+  {
+    id: 'heavier-hits',
+    status: 'done',
+    title: 'Hits with more weight',
+    text: 'A monster that is hit is thrown back a little and stops for a moment, and a dying one stands still before it bursts. One blow that kills three ends in a bigger burst. The screen still never shakes.',
     by: 'Game tester',
   },
   {

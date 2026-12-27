@@ -7,6 +7,7 @@ import {
   TICKS_PER_SECOND,
   Tile,
   TileMap,
+  WINDUP,
   type Species,
   type Vector,
 } from '@damn/shared';
@@ -14,10 +15,12 @@ import { expect, test } from 'vitest';
 import {
   HEALING,
   HEALING_DELAY,
+  hold,
   provoke,
   RESPAWN_TICKS,
   WANDER_RADIUS,
   type Monster,
+  type Spawn,
 } from './monsters.js';
 import { isClear, nextWaypoint } from './route.js';
 import { Instance, VIEW, World, type Player } from './world.js';
@@ -352,6 +355,101 @@ test('attacks in the order and at the pace of its pattern, towards the player', 
     const pause = Math.round((attack?.pause ?? NaN) * TICKS_PER_SECOND) / TICKS_PER_SECOND;
     if (next) expect(next.time - time).toBeCloseTo(pause);
   });
+});
+
+/** When the monster warned, was stopped and attacked, in ticks. */
+function warnings(changes: Partial<Species>, seconds = 6, eachTick?: (monster: Monster) => void) {
+  const { instance, monster, addPlayer, run } = arena({ speed: 0, ...changes });
+  const player = addPlayer(2);
+  const started: number[] = [];
+  const stopped: number[] = [];
+  const attacks: number[] = [];
+  let tick = 0;
+  run(seconds, () => {
+    tick++;
+    Object.assign(player, { hp: 1e6 });
+    const windup = instance.windupsNear(player);
+    if (windup?.started.includes(monster.id)) started.push(tick);
+    if (windup?.stopped.includes(monster.id)) stopped.push(tick);
+    if (instance.firedNear(player).length > 0) attacks.push(tick);
+    eachTick?.(monster);
+  });
+  return { started, stopped, attacks };
+}
+
+test.each([
+  [2, WINDUP.close],
+  [6, WINDUP.far],
+])('a monster that fights from %s tiles away warns for %s s before every attack', (away, time) => {
+  const [shot] = DROWNER.pattern;
+  if (!shot) throw new Error('No attack');
+  const { started, stopped, attacks } = warnings({ distance: away, pattern: [shot] });
+  expect(attacks.length).toBeGreaterThan(3);
+  attacks.forEach((attack, i) =>
+    expect(attack - (started[i] ?? NaN)).toBe(Math.round(time * TICKS_PER_SECOND)),
+  );
+  expect(stopped).toEqual([]);
+});
+
+test('attacks in quick succession share a warning, and a boss gives none', () => {
+  const [shot] = DROWNER.pattern;
+  if (!shot) throw new Error('No attack');
+  const pattern = [
+    { ...shot, pause: 0.15 },
+    { ...shot, pause: 1 },
+  ];
+  const { started, attacks } = warnings({ pattern });
+  expect(attacks.length).toBeGreaterThan(5);
+  const ended = started.filter((tick) => tick < (attacks.at(-1) ?? 0));
+  expect(ended).toHaveLength(Math.ceil(attacks.length / 2));
+  expect(warnings({ pattern, rank: 'boss' }).started).toEqual([]);
+});
+
+test('whoever stuns a monster during its warning stops the attack, and it has to warn again', () => {
+  let held = false;
+  const { started, stopped, attacks } = warnings({ distance: 2 }, 6, (monster) => {
+    if (!held && monster.isWindingUp) held = hold(monster, TICKS_PER_SECOND);
+  });
+  const [first = NaN, second = NaN] = started;
+  expect(stopped).toEqual([first + 1]);
+  expect(attacks[0]).toBe(second + Math.round(WINDUP.close * TICKS_PER_SECOND));
+  expect(second - first).toBeGreaterThanOrEqual(TICKS_PER_SECOND);
+});
+
+/** The angles at which a monster shoots at a player who walks to the right, straight below it. */
+function aims(changes: Partial<Spawn>, isWalking = true) {
+  const [shot] = DROWNER.pattern;
+  if (!shot) throw new Error('No attack');
+  const { instance, monster, addPlayer, run } = arena({ speed: 0, pattern: [shot], leash: 99 });
+  monster.level = 20;
+  monster.home = { ...monster.home, ...changes };
+  if (changes.isBoss) monster.species = { ...monster.species, rank: 'boss' };
+  const player = addPlayer(0, 4);
+  const ahead: number[] = [];
+  run(6, () => {
+    Object.assign(player, { hp: 1e6 });
+    for (const { shot } of instance.firedNear(player))
+      ahead.push(Math.atan2(player.y - monster.y, player.x - monster.x) - shot.angle);
+    if (!isWalking) return;
+    // Always below the monster, so that only the walking matters.
+    instance.queueStep(player, { x: 1, y: 0 });
+    monster.x = player.x;
+  });
+  return ahead;
+}
+
+test('in the harder dungeons every other shot goes to where the player will be', () => {
+  const ahead = aims({ isInDungeon: true });
+  expect(ahead.length).toBeGreaterThan(5);
+  const leads = ahead.map((angle) => angle > 0.3);
+  expect(leads).toEqual(leads.map((_, i) => (i % 2 === 0) === leads[0]));
+  for (const angle of aims({ isInDungeon: true }, false)) expect(angle).toBeCloseTo(0);
+  for (const place of [
+    {},
+    { isInDungeon: true, isHelper: true },
+    { isInDungeon: true, isBoss: true },
+  ])
+    for (const angle of aims(place)) expect(Math.abs(angle)).toBeLessThan(0.15);
 });
 
 test('projectiles of a monster stop at a player and fly through other monsters', () => {

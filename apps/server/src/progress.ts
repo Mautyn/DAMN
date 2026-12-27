@@ -1,8 +1,29 @@
-import { DYES, gainXp, type ClassId, type Dye, type Progress } from '@damn/shared';
+import {
+  carriableOf,
+  DYES,
+  gainXp,
+  type ClassId,
+  type Dye,
+  type HeldItem,
+  type Progress,
+} from '@damn/shared';
 import type { Db } from './db/migrate.js';
 import type { Player } from './world.js';
 
 const MAX_ID = 2 ** 31 - 1;
+
+/** A reward in the database, with the definitions of its items. */
+type StoredReward = { id: string; item: string }[];
+
+const storeReward = (reward: readonly HeldItem[]): StoredReward =>
+  reward.map(({ id, item }) => ({ id, item: item.id }));
+
+/** Leaves out what this version does not know, for example after a rollback. */
+const restoreReward = (reward: StoredReward): HeldItem[] =>
+  reward.flatMap(({ id, item: definition }) => {
+    const item = carriableOf(definition);
+    return item ? [{ id, item }] : [];
+  });
 
 /** What a player has from the other characters of the account. */
 type Shared = Pick<Player, 'otherCoins' | 'otherUnlocks'>;
@@ -19,13 +40,13 @@ export function createProgressStore(db: Db) {
   async function write(character: number) {
     for (let next; (next = unsaved.get(character));) {
       const { level, xp, points, luck, healthPotions, manaPotions } = next;
-      const { deaths, bosses, lastPlace, quests, coins, nemesis, unlocks, dye } = next;
+      const { deaths, bosses, lastPlace, quests, coins, nemesis, unlocks, dye, reward } = next;
       try {
         await db.query(
           `UPDATE characters SET level = $2, xp = $3, points = $4, luck = $5,
              health_potions = $6, mana_potions = $7, deaths = $8, bosses = $9::integer[],
              last_place = $10, quests = $11::jsonb, coins = $12, nemesis = $13::jsonb,
-             unlocks = $14::text[], dye = $15 WHERE id = $1`,
+             unlocks = $14::text[], dye = $15, reward = $16::jsonb WHERE id = $1`,
           [
             character,
             level,
@@ -42,6 +63,7 @@ export function createProgressStore(db: Db) {
             nemesis && JSON.stringify(nemesis),
             unlocks,
             dye,
+            JSON.stringify(storeReward(reward)),
           ],
         );
       } catch (error) {
@@ -86,13 +108,18 @@ export function createProgressStore(db: Db) {
       const { rows } = await db.query(
         `SELECT name, class, level, xp, points, luck,
            health_potions AS "healthPotions", mana_potions AS "manaPotions",
-           deaths, bosses, last_place AS "lastPlace", quests, coins, nemesis, unlocks, dye, newcomer
+           deaths, bosses, last_place AS "lastPlace", quests, coins, nemesis, unlocks, dye, newcomer,
+           reward
          FROM characters WHERE id = $1 AND account_id = $2`,
         [character, accountId],
       );
-      const [row] = rows as ({ name: string; class: ClassId } & Progress)[];
+      const [row] = rows as ({ name: string; class: ClassId; reward: StoredReward } & Omit<
+        Progress,
+        'reward'
+      >)[];
       if (!row) return null;
-      const { name, class: classId, ...progress } = row;
+      const { name, class: classId, reward, ...rest } = row;
+      const progress: Progress = { ...rest, reward: restoreReward(reward) };
       // Levels may have become cheaper since the XP was saved.
       gainXp(progress, 0);
       // One that this version does not know, for example after a rollback.
