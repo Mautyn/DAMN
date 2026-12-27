@@ -73,7 +73,9 @@ export async function walk(page: Page, key: string, until: () => Promise<boolean
 
 /**
  * Walks along one axis of the world until the player stands still within `near` tiles of a place. A
- * slow page lets go of a key late, even by several tiles, so whoever goes too far comes back.
+ * slow page lets go of a key late, even by several tiles, so whoever goes too far comes back. Its
+ * shortest step can be longer than the place is wide. Whoever has passed the place a few times then
+ * takes steps of other lengths, to get away from the two points that they go between.
  */
 export async function walkTo(
   page: Page,
@@ -84,6 +86,8 @@ export async function walkTo(
 ) {
   const at = () => seen.players.find(({ id }) => id === seen.self)?.[axis] ?? NaN;
   const [back, forth] = axis === 'x' ? ['KeyA', 'KeyD'] : ['KeyW', 'KeyS'];
+  let last = 0;
+  let passes = 0;
   await expect(async () => {
     const before = at();
     await page.waitForTimeout(500);
@@ -91,8 +95,12 @@ export async function walkTo(
     expect(now).toBe(before);
     const away = target - now;
     // A bit less than it takes at about 6 tiles per second.
-    if (Math.abs(away) > near)
-      await page.keyboard.press(away > 0 ? forth : back, { delay: Math.abs(away) * 130 });
+    if (Math.abs(away) > near) {
+      if (away * last < 0) passes++;
+      last = away;
+      const delay = Math.abs(away) * 130 + (passes > 3 ? Math.random() * 400 : 0);
+      await page.keyboard.press(away > 0 ? forth : back, { delay });
+    }
     expect(Math.abs(away)).toBeLessThanOrEqual(near);
   }).toPass({ intervals: [100], timeout: 40_000 });
 }
