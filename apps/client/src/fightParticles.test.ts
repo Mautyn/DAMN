@@ -1,4 +1,4 @@
-import type { Carriable } from '@damn/shared';
+import type { Carriable, Vector } from '@damn/shared';
 import { expect, test } from 'vitest';
 import type { Bag } from './bags.js';
 import type { Burst } from './burst.js';
@@ -10,10 +10,19 @@ const HERE = { x: 4, y: 5 };
 
 function setup() {
   const thrown: Burst[] = [];
-  const fight = createFightParticles({ burst: (_, burst) => void thrown.push(burst) });
+  const triples: Vector[] = [];
+  const fight = createFightParticles(
+    {
+      burst(at, burst) {
+        thrown.push(burst);
+        if (burst === BURSTS.triple) triples.push(at);
+      },
+    },
+    () => {},
+  );
   /** Everything thrown since the last call. */
   const news = () => thrown.splice(0);
-  return { fight, news };
+  return { fight, news, triples };
 }
 const bag = (rarity: Bag['rarity'], id: number): Bag => ({
   at: { x: 5, y: 5 },
@@ -40,6 +49,25 @@ test('only a kill that gives XP sends something to the player', () => {
   fight.death(2, BODY, () => HERE);
   fight.update(0.02, HERE);
   expect(news()).toEqual([BURSTS.death, BURSTS.dust, BURSTS.xp]);
+});
+
+test('three monsters killed by one blow of the player burst together, in the middle', () => {
+  const { fight, triples } = setup();
+  const kill = (x: number, heir?: () => Vector) =>
+    fight.death(x, { ...BODY, at: { x, y: 5 } }, heir);
+  // One after another is not one blow, however quick.
+  for (const x of [1, 2, 3]) {
+    kill(x, () => HERE);
+    fight.update(0.02, HERE);
+  }
+  // Those of others do not count.
+  for (const x of [4, 5]) kill(x, () => HERE);
+  kill(6);
+  fight.update(0.02, HERE);
+  expect(triples).toEqual([]);
+  for (const x of [3, 4, 8]) kill(x, () => HERE);
+  fight.update(0.02, HERE);
+  expect(triples).toEqual([{ x: 5, y: 5 }]);
 });
 
 test('a boss dies in several blows, and none of them follows the player elsewhere', () => {

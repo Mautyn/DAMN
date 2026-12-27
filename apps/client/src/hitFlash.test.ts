@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
+import { flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH, recoilAt } from './hitFlash.js';
 
 const moments = Array.from({ length: 100 }, (_, i) => i / 200);
 
@@ -27,4 +27,14 @@ describe.each([
 it('the flash of the player lasts longer than that of a monster', () => {
   const lengthOf = (flash: typeof PLAYER_FLASH) => flash.steps.length * flash.stepSeconds;
   expect(lengthOf(PLAYER_FLASH)).toBeGreaterThan(2 * lengthOf(MONSTER_FLASH) - 0.01);
+});
+
+it('a hit stops a monster for 0.05 s, and it recovers before the flash is over', () => {
+  expect(recoilAt(0)).toEqual({ isStopped: true, left: 1, shift: 3 });
+  expect(recoilAt(0.049)).toEqual({ isStopped: true, left: 1, shift: 3 });
+  expect(recoilAt(0.051)?.isStopped).toBe(false);
+  const lefts = moments.map((age) => recoilAt(age)?.left ?? 0);
+  expect(lefts).toEqual(lefts.toSorted((a, b) => b - a));
+  expect(recoilAt(MONSTER_FLASH.steps.length * MONSTER_FLASH.stepSeconds)).toBeNull();
+  expect(recoilAt(Infinity)).toBeNull();
 });

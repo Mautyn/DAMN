@@ -17,10 +17,12 @@ export interface Body {
 /** Quick hits on the same monster throw chips only this often, in seconds. */
 const HIT_INTERVAL = 0.09;
 /** Someone this big dies in several blows, which come this long one after another. */
-const HUGE = 3;
+export const HUGE = 3;
 const BLOWS = 6;
 const BLOW_SECONDS = 0.13;
 const BLOW_SCALE = 1.6;
+/** One blow that kills this many monsters gets a burst of its own. */
+const TRIPLE = 3;
 /** Seconds between two glimmers of a bag, by the rarest item in it. */
 const GLIMMERS = {
   basic: null,
@@ -31,12 +33,18 @@ const GLIMMERS = {
 const SIGHT = 14;
 
 /** Throws particles for whatever happens in a fight. */
-export function createFightParticles(particles: Pick<Particles, 'burst'>) {
+export function createFightParticles(
+  particles: Pick<Particles, 'burst'>,
+  /** One blow of the player has killed at least three monsters. */
+  onTriple: () => void,
+) {
   let time = 0;
   /** When each monster was last seen losing chips. */
   let hits = new Map<number, number>();
   /** What still has to happen, such as the later blows of the death of a boss. */
   let later: { time: number; run: () => void }[] = [];
+  /** Where the player has killed monsters since the last frame. One blow kills them together. */
+  let kills: Vector[] = [];
   let bags: readonly Bag[] = [];
   /** The IDs of what lies on the ground. Unknown until the first list. */
   let drops: Set<number> | null = null;
@@ -44,6 +52,13 @@ export function createFightParticles(particles: Pick<Particles, 'burst'>) {
   function explode({ at, height, colours }: Body, scale: number) {
     particles.burst(at, BURSTS.death, { height, colours, scale });
     particles.burst(at, BURSTS.dust, { scale });
+  }
+
+  function celebrate(spots: Vector[]) {
+    const middle = (axis: 'x' | 'y') =>
+      spots.reduce((sum, spot) => sum + spot[axis], 0) / spots.length;
+    particles.burst({ x: middle('x'), y: middle('y') }, BURSTS.triple);
+    onTriple();
   }
 
   return {
@@ -57,6 +72,7 @@ export function createFightParticles(particles: Pick<Particles, 'burst'>) {
     /** A monster has died. `heir` is the player who gets the XP for it, if it is this one. */
     death(id: number, body: Body, heir?: () => Vector | undefined) {
       hits.delete(id);
+      if (heir) kills.push(body.at);
       const { at, height, size } = body;
       const isHuge = size >= HUGE;
       if (isHuge)
@@ -116,6 +132,7 @@ export function createFightParticles(particles: Pick<Particles, 'burst'>) {
     clear() {
       hits = new Map();
       later = [];
+      kills = [];
       bags = [];
       drops = null;
     },
@@ -124,6 +141,8 @@ export function createFightParticles(particles: Pick<Particles, 'burst'>) {
     update(seconds: number, player: Vector) {
       const before = time;
       time += seconds;
+      if (kills.length >= TRIPLE) celebrate(kills);
+      kills = [];
       const due = later.filter((one) => one.time <= time);
       later = later.filter((one) => one.time > time);
       for (const { run } of due) run();
