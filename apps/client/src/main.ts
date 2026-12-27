@@ -155,7 +155,7 @@ try {
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(map.dialog, quests.dialog, quests.notice, hints.root, shop.dialog);
-  document.body.append(account.dialog, admin.opener, admin.dialog);
+  document.body.append(account.dialog);
   /** What the key for interacting does now. A bag comes before a well and the chest. */
   const interaction = () => {
     const isByBag = !inventory.bag.hidden;

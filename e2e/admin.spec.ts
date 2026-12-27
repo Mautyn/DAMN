@@ -76,6 +76,5 @@ test('nobody else sees the panel', async ({ page }) => {
   test.setTimeout(120_000);
   await play(page, '/DAMN/');
   await page.keyboard.press('F2');
-  await expect(page.getByRole('dialog', { name: 'Admin' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Admin (F2)' })).toBeHidden();
+  await expect(page.locator('.admin, .admin-opener')).toHaveCount(0);
 });

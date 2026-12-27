@@ -226,10 +226,8 @@ export function createAdminWindow(send: (order: AdminOrder, value: number) => vo
     dialog.showModal();
   };
   const opener = createButton('', toggle, 'admin-opener');
-  opener.hidden = true;
 
   function show() {
-    opener.hidden = !isAdmin;
     opener.textContent = isImmortal ? 'Admin (F2): immortal' : 'Admin (F2)';
     immortal.textContent = isImmortal ? 'On' : 'Off';
     immortal.ariaChecked = String(isImmortal);
@@ -238,9 +236,6 @@ export function createAdminWindow(send: (order: AdminOrder, value: number) => vo
   show();
 
   return {
-    dialog,
-    /** Hidden for everyone but admins. */
-    opener,
     isAllowed: () => isAdmin,
     /** While it is open the character neither walks nor shoots. */
     isOpen: () => dialog.open,
@@ -252,6 +247,8 @@ export function createAdminWindow(send: (order: AdminOrder, value: number) => vo
           itemClass = message.class;
           return show();
         case 'admin':
+          // Nobody else has any of it on the page.
+          if (!isAdmin) document.body.append(opener, dialog);
           isAdmin = true;
           isImmortal = message.isImmortal;
           return show();
