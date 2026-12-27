@@ -35,6 +35,30 @@ export function flashAt({ steps, stepSeconds }: Flash, age: number) {
 export const flashStart = (flash: Flash, started: number, time: number) =>
   flashAt(flash, time - started) ? started : time;
 
+/** How a monster takes a hit of the player: it is thrown back, stops for a moment and recovers. */
+const RECOIL = {
+  /** How far it is thrown, in art pixels. */
+  pixels: 3,
+  stopSeconds: 0.05,
+  /** All of it, as long as the flash. */
+  seconds: 0.12,
+};
+/** How long the picture of a dying monster stands still before it bursts. */
+export const LAST_STAND_SECONDS = 0.08;
+
+/**
+ * What a hit still does to a monster this long after it, or null when it is over. Only its picture
+ * is held: the world goes on, because others play in it too.
+ */
+export function recoilAt(age: number) {
+  const { pixels, stopSeconds, seconds } = RECOIL;
+  if (age >= seconds) return null;
+  const isStopped = age < stopSeconds;
+  /** How much of the way back to where it really is by now is left. */
+  const left = isStopped ? 1 : (seconds - age) / (seconds - stopSeconds);
+  return { isStopped, left, shift: Math.round(pixels * left) };
+}
+
 /** Makes white shapes of pictures. A tint can only darken a picture, but colours these freely. */
 export function createShapes() {
   const sheets = new Map<Texture['source'], Texture['source']>();

@@ -56,10 +56,18 @@ import { createDebris } from './debris.js';
 import type { Dresser } from './dyes.js';
 import { createDrops } from './drops.js';
 import { createEffects } from './effects.js';
-import { createShapes, flashAt, flashStart, MONSTER_FLASH, PLAYER_FLASH } from './hitFlash.js';
+import {
+  createShapes,
+  flashAt,
+  flashStart,
+  LAST_STAND_SECONDS,
+  MONSTER_FLASH,
+  PLAYER_FLASH,
+  recoilAt,
+} from './hitFlash.js';
 import type { Exploration } from './exploration.js';
 import { facingOf, mirrorOf, turn, WATCH_SECONDS, type Facing as Side } from './facing.js';
-import { createFightParticles, type Body } from './fightParticles.js';
+import { createFightParticles, HUGE, type Body } from './fightParticles.js';
 import { createFarewells } from './farewells.js';
 import { createHallDecorations } from './hallDecorations.js';
 import { createHeroOutline } from './heroOutline.js';
@@ -96,6 +104,8 @@ const HANDS = MIDDLE + 0.3;
 const TRAIL_GAP = 0.6;
 /** How long after gaining XP a monster that disappears is taken for the one that gave it. */
 const XP_SECONDS = 0.5;
+/** Whoever is farther from where it was hit has jumped, and is not held there, in tiles. */
+const MAX_HOLD = 1;
 /** How visible the trails and splinters of others are. */
 const OTHERS_ALPHA = 0.5;
 /** How long the attack animation lasts. */
@@ -147,6 +157,10 @@ interface Actor {
   escapes: boolean;
   /** The colour that covers it after a hit, and when that started. */
   flash: { cover: Sprite; time: number };
+  /** When the player's last hit threw it back, where it was then and which way, in the world. */
+  recoil: { time: number; at: Vector; heading: number };
+  /** Since when it has been dead and only stands there, and whether the player gets XP for it. */
+  end: { time: number; isMine: boolean } | null;
 }
 
 export interface Input {
@@ -170,6 +184,8 @@ export function createWorldScene(
   frames: (name: AnimationName) => Texture[],
   exploration: Exploration,
   dress: Dresser,
+  /** One blow of the player has killed at least three monsters. */
+  onTriple: () => void,
 ) {
   const root = new Container();
   root.visible = false;
@@ -207,7 +223,7 @@ export function createWorldScene(
     },
     view,
   );
-  const fight = createFightParticles(particles);
+  const fight = createFightParticles(particles, onTriple);
   const coloursOf = createPictureColours();
   /** Covers everything but nicknames and threats. */
   let night: ReturnType<typeof createTownNight> | null = null;
@@ -358,8 +374,14 @@ export function createWorldScene(
     flash(id);
     const actor = actors.get(id);
     const from = prediction?.position();
-    if (!actor?.root.visible || !from) return;
-    fight.hit(id, bodyOf(actor), Math.atan2(actor.at.y - from.y, actor.at.x - from.x));
+    if (!actor?.root.visible || actor.end || !from) return;
+    const { at, recoil } = actor;
+    const body = bodyOf(actor);
+    const heading = Math.atan2(at.y - from.y, at.x - from.x);
+    fight.hit(id, body, heading);
+    // Nothing stops someone huge. Like the flash, a recoil ends before the next one.
+    if (body.size < HUGE && !recoilAt(lastTime - recoil.time))
+      actor.recoil = { time: lastTime, at, heading };
   }
 
   function equip({ items }: Extract<WorldMessage, { t: 'inventory' }>) {
@@ -398,6 +420,8 @@ export function createWorldScene(
       windup: { glow, time: null },
       escapes: false,
       flash: { cover, time: -Infinity },
+      recoil: { time: -Infinity, at: { x: 0, y: 0 }, heading: 0 },
+      end: null,
     };
     // The health of a boss is in the panel, see `createBossBar`.
     if (kind === Kind.player || MONSTERS[kind].name) return { ...actor, health: null };
@@ -425,7 +449,10 @@ export function createWorldScene(
 
   function animateMonster(actor: Actor, kind: MonsterKind, walking: boolean, time: number) {
     const list = frames(monsterFrames(kind, walking ? 'walk' : 'idle'));
-    const frame = list[Math.floor(time * (walking ? 8 : 2)) % list.length] as Texture;
+    const { recoil } = actor;
+    // Only its steps stop. An attack goes on, or its warning would come late.
+    const now = recoilAt(time - recoil.time)?.isStopped ? recoil.time : time;
+    const frame = list[Math.floor(now * (walking ? 8 : 2)) % list.length] as Texture;
     const attack = monsterFrames(kind, 'attack');
     const last = actor.escapes ? frames(attack).at(-1) : null;
     const ready = actor.windup.time === null ? null : frames(attack)[0];
@@ -505,16 +532,54 @@ export function createWorldScene(
     glow.alpha = from + (to - from) * Math.min(1, age / windupOf(MONSTERS[kind]));
   }
 
-  /** Covers a character that was just hit, in the picture it has right now. */
-  function drawFlash({ sprite, flash: { cover, time: start } }: Actor, kind: Kind, time: number) {
-    const now = flashAt(kind === Kind.player ? PLAYER_FLASH : MONSTER_FLASH, time - start);
-    sprite.position.x = now?.shift ?? 0;
-    cover.visible = !!now;
-    if (!now) return;
+  /** Moves and covers a character that was just hit, in the picture it has right now. */
+  function drawFlash(actor: Actor, kind: Kind, time: number) {
+    const { sprite, flash, recoil } = actor;
+    const now = flashAt(kind === Kind.player ? PLAYER_FLASH : MONSTER_FLASH, time - flash.time);
+    const thrown = recoilAt(time - recoil.time);
+    if (thrown) {
+      const { x, y } = view.toScreen({ x: Math.cos(recoil.heading), y: Math.sin(recoil.heading) });
+      sprite.position.set(Math.round(x * thrown.shift), Math.round(y * thrown.shift));
+    } else sprite.position.set(now?.shift ?? 0, 0);
+    coverWith(actor, now?.alpha ?? 0);
+  }
+
+  /** Covers this much of a character with the colour of its flash. */
+  function coverWith({ sprite, flash: { cover } }: Actor, alpha: number) {
+    cover.visible = alpha > 0;
+    if (!cover.visible) return;
     cover.texture = shapeOf(sprite.texture);
     cover.position.copyFrom(sprite.position);
     cover.scale.copyFrom(sprite.scale);
-    cover.alpha = now.alpha * sprite.alpha;
+    cover.alpha = alpha * sprite.alpha;
+  }
+
+  /** Where a character is drawn that is at this point. A hit holds it where it was. */
+  function heldAt({ recoil }: Actor, at: Vector, time: number): Vector {
+    const left = recoilAt(time - recoil.time)?.left ?? 0;
+    const x = recoil.at.x - at.x;
+    const y = recoil.at.y - at.y;
+    return Math.hypot(x, y) > MAX_HOLD ? at : { x: at.x + x * left, y: at.y + y * left };
+  }
+
+  function place({ root, at, feet }: Actor) {
+    root.position.copyFrom(view.place(at, { x: 0, y: feet }));
+    root.zIndex = view.depth(at) + feet;
+  }
+
+  /** The picture of a monster that has just died stands still for a moment. */
+  function stand(actor: Actor, isMine: boolean, time: number) {
+    actor.end = { time, isMine };
+    if (actor.health) actor.health.bar.visible = false;
+    actor.windup.glow.visible = false;
+    coverWith(actor, MONSTER_FLASH.steps[0] ?? 0);
+  }
+
+  /** Then it bursts. */
+  function burst(id: number, actor: Actor, isMine: boolean) {
+    const { sprite, at, feet } = actor;
+    debris.shatter(sprite.texture, at, feet, sprite.scale.x < 0);
+    fight.death(id, bodyOf(actor), isMine ? () => prediction?.position() : undefined);
   }
 
   function draw(entity: EntityState, dx: number, dy: number, time: number) {
@@ -544,12 +609,11 @@ export function createWorldScene(
       actor.health.bar.visible = health > 0 && health < 1;
       actor.health.fill.width = Math.ceil((HEALTH_BAR.width - 2) * health);
     }
-    const { feet } = actor;
     // Players are always there to be found, but a monster in the dark would give its room away.
     actor.root.visible = kind === Kind.player || exploration.isKnown(Math.floor(x), Math.floor(y));
-    actor.at = { x, y: y - feet };
-    actor.root.position.copyFrom(view.place(actor.at, { x: 0, y: feet }));
-    actor.root.zIndex = view.depth(actor.at) + feet;
+    actor.at = heldAt(actor, { x, y: y - actor.feet }, time);
+    actor.end = null;
+    place(actor);
     if (id !== self) return;
     const { zIndex } = actor.root;
     outline.update(actor.root, actor.sprite, (...area) => tiles.covers(zIndex, ...area));
@@ -796,14 +860,15 @@ export function createWorldScene(
       const visible = new Set([self, ...others.map(({ id }) => id)]);
       for (const [id, actor] of actors)
         if (!visible.has(id)) {
-          const { root, sprite, at, feet } = actor;
           // What happens in the dark stays there.
-          if (root.visible && hasDied(actor, position)) {
-            debris.shatter(sprite.texture, at, feet, sprite.scale.x < 0);
-            const isMine = time - xpGained < XP_SECONDS;
-            fight.death(id, bodyOf(actor), isMine ? () => prediction?.position() : undefined);
+          if (!actor.end && actor.root.visible && hasDied(actor, position))
+            stand(actor, time - xpGained < XP_SECONDS, time);
+          if (actor.end && time - actor.end.time < LAST_STAND_SECONDS) {
+            place(actor);
+            continue;
           }
-          root.destroy({ children: true });
+          if (actor.end) burst(id, actor, actor.end.isMine);
+          actor.root.destroy({ children: true });
           actors.delete(id);
         }
 

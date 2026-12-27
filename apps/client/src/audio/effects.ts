@@ -17,6 +17,7 @@ type CommonEffect =
   | 'travel'
   | 'item'
   | 'explosion'
+  | 'triple'
   | 'slam'
   | 'cleave'
   | 'hurl'
@@ -109,6 +110,24 @@ export const EFFECTS: Record<EffectName, Effect> = {
     ],
     peak: 0.45,
     limit: 2,
+  },
+  /** One blow kills three monsters. Deeper than any of their cries, so that it is heard under them. */
+  triple: {
+    notes: [
+      { wave: 'triangle', frequency: 98, slideTo: 33, at: 0, seconds: 0.6, volume: 1.4 },
+      { wave: 'pulse', frequency: 73, slideTo: 49, at: 0, seconds: 0.4, volume: 0.4, decay: 0.15 },
+      {
+        wave: 'noise',
+        frequency: 1200,
+        slideTo: 150,
+        at: 0,
+        seconds: 0.4,
+        volume: 0.6,
+        decay: 0.1,
+      },
+    ],
+    peak: 0.48,
+    limit: 1,
   },
   /** Someone lands hard, or the ground shakes. */
   slam: {

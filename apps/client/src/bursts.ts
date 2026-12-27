@@ -80,6 +80,19 @@ export const BURSTS = {
     rise: [0, 0.1],
     layer: 'ground',
   },
+  /** One blow kills three monsters. On the ground, in the middle between them. */
+  triple: {
+    colours: [GOLD, ORANGE, BONE],
+    fade: ORANGE,
+    count: 32,
+    size: 4,
+    seconds: [0.4, 0.7],
+    reach: [1.6, 2.6],
+    radius: 0.4,
+    ring: true,
+    jump: [0.4, 1.2],
+    layer: 'ground',
+  },
   /** What is left of a monster flies to the player who gets the XP for it. */
   xp: {
     colours: [BONE, WATER],

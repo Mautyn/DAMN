@@ -66,7 +66,7 @@ try {
   const camp = createCampScene(atlas);
   const settings = createSettings(() => localStorage);
   const exploration = createExploration();
-  const world = createWorldScene(atlas, exploration, createDresser());
+  const world = createWorldScene(atlas, exploration, createDresser(), () => audio.play('triple'));
   const audio = createAudio();
   audio.setMusic('town');
   const sounds = createWorldSounds(audio, world.toScreen);

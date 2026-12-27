@@ -137,6 +137,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
+    id: 'heavier-hits',
+    status: 'done',
+    title: 'Hits with more weight',
+    text: 'A monster that is hit is thrown back a little and stops for a moment, and a dying one stands still before it bursts. One blow that kills three ends in a bigger burst. The screen still never shakes.',
+    by: 'Game tester',
+  },
+  {
     id: 'well-overflows',
     status: 'done',
     title: 'A well overflows',
