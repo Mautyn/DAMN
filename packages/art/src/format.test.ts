@@ -47,7 +47,7 @@ test('a monster projectile may use the reserved colour', () => {
   expect(parseSprite('monster-projectiles/x', 'size 2 1\nframe a-0\nuv').frames.size).toBe(1);
 });
 
-test('sprites in the atlas do not overlap', () => {
+test('sprites in the atlas and the borders around them do not overlap', () => {
   const rects = Array.from({ length: 60 }, (_, i) => ({ w: 5 + (i % 7), h: 4 + (i % 11) }));
   const { placed, height } = pack(rects, 64);
   const used = new Set<number>();
@@ -55,8 +55,9 @@ test('sprites in the atlas do not overlap', () => {
   placed.forEach((p) => {
     expect(p.x + p.w).toBeLessThan(64);
     expect(p.y + p.h).toBeLessThan(height);
-    for (let y = p.y; y < p.y + p.h; y++)
-      for (let x = p.x; x < p.x + p.w; x++) {
+    // With the border of a tile.
+    for (let y = p.y - 1; y <= p.y + p.h; y++)
+      for (let x = p.x - 1; x <= p.x + p.w; x++) {
         expect(used.has(y * 64 + x)).toBe(false);
         used.add(y * 64 + x);
       }

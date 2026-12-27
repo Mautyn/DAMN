@@ -110,7 +110,8 @@ body:has(> .side-panel:not([hidden])) > #status {
  * scrolled to, and the first row always fits.
  */
 .bag {
-  flex: 0 1 auto;
+  /* Gives way before the minimap does. */
+  flex: 0 1000 auto;
   min-height: calc(20 * var(--px));
   overflow: auto;
   scrollbar-width: none;
@@ -196,7 +197,8 @@ body:has(> .side-panel:not([hidden])) > #status {
   text-align: center;
   white-space: pre-line;
   padding: calc(1 * var(--px)) calc(4 * var(--px));
-  background: var(--color-0);
+  /* Shots stay visible through it. */
+  background: rgb(from var(--color-0) r g b / 60%);
 }
 
 #travel > .bar {
@@ -206,7 +208,7 @@ body:has(> .side-panel:not([hidden])) > #status {
 /* High above the player, because they say what happens elsewhere. */
 .notices {
   position: fixed;
-  inset: calc(24 * var(--px)) calc(88 * var(--px)) auto 0;
+  inset: calc(3 * var(--px)) calc(88 * var(--px)) auto 0;
   display: flex;
   flex-direction: column;
   gap: calc(2 * var(--px));
@@ -256,8 +258,9 @@ body:has(> :is(#menu, .side-panel):not([hidden])) > #settings {
 
 .minimap {
   width: calc(79 * var(--px));
-  /* Lower where the panel would not fit otherwise. */
-  height: min(41 * var(--px), 100vh - 170 * var(--px));
+  /* Lower where the panel would not fit otherwise, also while a long name takes two lines. */
+  flex: 0 1 calc(41 * var(--px));
+  min-height: calc(15 * var(--px));
   border: var(--px) solid var(--color-0);
   cursor: pointer;
 }
@@ -604,18 +607,18 @@ dialog.window.shop {
   pointer-events: none;
 }
 
-/* Above the notices about missions. Shots stay visible through it. */
+/* The line above the notices, which stay in their place without a hint. */
+.notices > .top {
+  min-height: calc(19 * var(--px));
+}
+
+/* Shots stay visible through it. */
 .hint {
-  position: fixed;
-  inset: auto calc(88 * var(--px)) calc(26 * var(--px)) 0;
-  margin: auto;
-  width: max-content;
   max-width: calc(200 * var(--px));
   padding: calc(1 * var(--px)) calc(4 * var(--px));
   background: rgb(from var(--color-0) r g b / 60%);
   text-align: center;
   text-wrap: balance;
-  pointer-events: none;
 }
 
 /* The curses and the reward, in the corner away from the panel. It never catches a click. */

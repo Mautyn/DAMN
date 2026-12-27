@@ -65,9 +65,11 @@ import {
   recoilAt,
 } from './hitFlash.js';
 import type { Exploration } from './exploration.js';
+import { facingOf, mirrorOf, turn, WATCH_SECONDS, type Facing as Side } from './facing.js';
 import { createFightParticles, HUGE, type Body } from './fightParticles.js';
 import { createFarewells } from './farewells.js';
 import { createHallDecorations } from './hallDecorations.js';
+import { createHeroOutline } from './heroOutline.js';
 import { createInterpolation } from './interpolation.js';
 import { createLevelUp } from './levelUp.js';
 import { LOOKS, rotationOf } from './looks.js';
@@ -115,8 +117,9 @@ const CLOAKED_ALPHA = 0.35;
 /** Pixels. The colours are the outline and red of the palette. */
 const HEALTH_BAR = { width: 14, height: 3, border: '#08070c', fill: '#881f2a' };
 
+const nameOf = (kind: MonsterKind) => MONSTER_NAMES.get(kind) as MonsterName;
 const monsterFrames = (kind: MonsterKind, animation: 'idle' | 'walk' | 'attack'): AnimationName =>
-  `monsters/${MONSTER_NAMES.get(kind) as MonsterName}/${animation}`;
+  `monsters/${nameOf(kind)}/${animation}`;
 
 type Facing = 'up' | 'down' | 'side';
 interface Actor {
@@ -138,6 +141,8 @@ interface Actor {
    * or down.
    */
   look: Vector & { sideways: number };
+  /** Which way a monster looks on the screen. Players have pictures for every direction instead. */
+  facing: Side | null;
   /** The last shot, for the attack animation. */
   attack: { time: number; angle: number };
   /** Whether it is getting away right now, which looks like its attack. */
@@ -188,6 +193,8 @@ export function createWorldScene(
   const marks = camera.addChild(new Container());
   /** Whatever stands on the ground, sorted so that nearer things cover farther ones. */
   const standing = camera.addChild(new Container({ sortableChildren: true }));
+  const silhouettes = camera.addChild(new Container());
+  const outline = createHeroOutline(standing, silhouettes);
   /** Above everything else, so that a threat never hides behind a tree. */
   const threats = camera.addChild(new Container());
   const nicknames = createNicknames(
@@ -287,7 +294,7 @@ export function createWorldScene(
     // Home, the vault and the Moot Hall are dark places with lights.
     if (isSafe(location)) {
       night = createTownNight(map, view);
-      camera.addChildAt(night.root, camera.getChildIndex(standing) + 1);
+      camera.addChildAt(night.root, camera.getChildIndex(silhouettes) + 1);
     }
     interpolation = createInterpolation();
     projectiles = createProjectiles(map);
@@ -399,6 +406,7 @@ export function createWorldScene(
       at: { x: 0, y: 0 },
       feet: hitRadius(kind) - HIT_RADIUS,
       look: { x: 0, y: 1, sideways: 1 },
+      facing: null,
       attack: { time: -Infinity, angle: 0 },
       escapes: false,
       flash: { cover, time: -Infinity },
@@ -440,10 +448,35 @@ export function createWorldScene(
     return attackFrame(actor, attack, time) ?? last ?? frame;
   }
 
-  /** Turns a runaway, drawn running to the left, so that it carries its sack behind itself. */
-  function turnRunaway({ sprite }: Actor, direction: Vector) {
-    const { x } = view.toScreen(direction);
-    if (Math.abs(x) > 0.01) sprite.scale.x = -Math.sign(x);
+  /** Turns a monster to the closest player after an attack, and otherwise to where it walks. */
+  function turnMonster(
+    actor: Actor,
+    kind: MonsterKind,
+    position: Vector,
+    step: Vector,
+    time: number,
+  ) {
+    // Bosses are drawn from the front, and what they hold would change hands all the time.
+    if (MONSTERS[kind].rank === 'boss') return;
+    const isWatching = !actor.escapes && time - actor.attack.time < WATCH_SECONDS;
+    const target = isWatching ? closestPlayer(position) : null;
+    const across = target && view.toScreen({ x: target.x - position.x, y: target.y - position.y });
+    const speed = view.toScreen(step).x * TICKS_PER_SECOND;
+    const name = nameOf(kind);
+    actor.facing = turn(actor.facing ?? facingOf(name), across && across.x, speed, time);
+    actor.sprite.scale.x = mirrorOf(name, actor.facing);
+  }
+
+  function closestPlayer({ x, y }: Vector) {
+    let closest: Vector | null = null;
+    let least = Infinity;
+    for (const { kind, at } of actors.values()) {
+      const distance = Math.hypot(at.x - x, at.y - y);
+      if (kind !== Kind.player || distance >= least) continue;
+      closest = at;
+      least = distance;
+    }
+    return closest;
   }
 
   /** Picks the animation and turns the character, by its last shot or by where it walks. */
@@ -531,8 +564,7 @@ export function createWorldScene(
       actor.attack = { time, angle: 0 };
       farewells.add({ x, y });
     }
-    if (kind !== Kind.player && MONSTERS[kind].rank === 'runaway')
-      turnRunaway(actor, { x: dx, y: dy });
+    if (kind !== Kind.player) turnMonster(actor, kind, entity, { x: dx, y: dy }, time);
     actor.sprite.texture =
       kind === Kind.player
         ? dress(
@@ -554,6 +586,9 @@ export function createWorldScene(
     actor.at = heldAt(actor, { x, y: y - actor.feet }, time);
     actor.end = null;
     place(actor);
+    if (id !== self) return;
+    const { zIndex } = actor.root;
+    outline.update(actor.root, actor.sprite, (...area) => tiles.covers(zIndex, ...area));
   }
 
   /** The point where the feet are of whoever a projectile at this point would hit in the middle. */
@@ -722,6 +757,8 @@ export function createWorldScene(
     angle: view.angle,
     /** From a direction in the world to one on the screen. */
     toScreen: view.toScreen,
+    /** Whether a rim shows the player's own character. */
+    showRim: outline.showRim,
     /** Turns the camera back to where north is up. */
     resetView: view.reset,
     /** Where the player is, or null before that is known. */
