@@ -1,16 +1,18 @@
 import type { MonsterName, Rarity } from '@damn/shared';
+import { COMBAT_EFFECTS } from './combatSounds.js';
 import { VOICES } from './monsterVoices.js';
 import { addNote, frequencyOf, normalise, pitchOf, SAMPLE_RATE, type Note } from './synth.js';
 
 type Cry = 'hurt' | 'death';
 type MonsterEffect = `${MonsterName}-${Cry}`;
 type CommonEffect =
-  | 'shoot'
-  | 'hurt'
+  | keyof typeof COMBAT_EFFECTS
   | 'loot'
   | 'coins'
   | `bag-${Rarity}`
   | 'levelUp'
+  | 'mission'
+  | 'portal'
   | 'death'
   | 'travel'
   | 'item'
@@ -28,20 +30,36 @@ type CommonEffect =
   | 'spent';
 export type EffectName = CommonEffect | MonsterEffect;
 
-interface Effect {
+/** How everything else gives way to an effect. */
+export interface Duck {
+  seconds: number;
+  /** Whether other effects do it too, and not only the music. */
+  effects: boolean;
+}
+
+export interface Effect {
   notes: Note[];
   /** The loudest sample, 0 to 1. */
   peak: number;
   /** How many may sound at once. More would only add noise, so the rest are left out. */
   limit: number;
   /** Effects of the same crowd share their limit. */
-  crowd?: Cry;
+  crowd?: string;
   /** Seconds before the same effect may start again. */
   gap?: number;
+  /** The gap counts from everything in the crowd that weighs as much or more, but not from less. */
+  weight?: number;
+  /** How many versions there are, which never repeat twice in a row. One when left out. */
+  variants?: number;
+  /** Never made quieter by other effects. */
+  isUrgent?: boolean;
+  duck?: Duck;
 }
 
 /** The same effect started twice within this time only sounds louder, not like two. */
 const MIN_GAP = 0.03;
+/** No gap is longer. */
+const LONGEST_GAP = 0.5;
 /** A cry with every hit of a fast weapon would be a stutter. */
 const HURT_GAP = 0.12;
 
@@ -69,32 +87,13 @@ const THUD: Note[] = [
   { wave: 'noise', frequency: 2200, slideTo: 500, at: 0, seconds: 0.16, volume: 0.5, decay: 0.05 },
 ];
 /** What rings inside it, just after the thud. */
-const ring = (names: string, step: number, seconds: number, volume: number) =>
-  tune(names, step, seconds).map((note) => ({ ...note, at: note.at + 0.1, volume }));
+const ring = (names: string, step: number, seconds: number, volume: number, at = 0.1) =>
+  tune(names, step, seconds).map((note) => ({ ...note, at: note.at + at, volume }));
 
 /** The effects heard all the time are short and quiet, the rare ones may stand out. */
 export const EFFECTS: Record<EffectName, Effect> = {
   ...MONSTER_EFFECTS,
-  shoot: {
-    notes: [
-      { wave: 'noise', frequency: 3000, slideTo: 9000, at: 0, seconds: 0.12, volume: 0.6 },
-      { wave: 'triangle', frequency: 420, slideTo: 150, at: 0, seconds: 0.1, volume: 0.8 },
-    ],
-    peak: 0.22,
-    limit: 4,
-  },
-  /** The player is hit. Low and harsh, unlike any cry of a monster. */
-  hurt: {
-    notes: [
-      { wave: 'pulse', frequency: 233, slideTo: 82, at: 0, seconds: 0.16, volume: 0.7 },
-      { wave: 'triangle', frequency: 117, slideTo: 41, at: 0, seconds: 0.2, volume: 1.2 },
-      { wave: 'noise', frequency: 1400, slideTo: 300, at: 0, seconds: 0.09, volume: 0.8 },
-    ],
-    peak: 0.45,
-    limit: 1,
-    // Fire and poison take a little health all the time.
-    gap: 0.3,
-  },
+  ...COMBAT_EFFECTS,
   item: {
     notes: [
       { wave: 'triangle', frequency: 262, slideTo: 523, at: 0, seconds: 0.25, volume: 1 },
@@ -250,22 +249,52 @@ export const EFFECTS: Record<EffectName, Effect> = {
     peak: 0.4,
     limit: 1,
   },
-  loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.35, limit: 2 },
+  loot: { notes: tune('E5 B5 E6', 0.07, 0.35), peak: 0.18, limit: 2 },
   /** Two coins in a palm. Quiet, because it follows many kills. */
   coins: { notes: tune('B6 E7', 0.05, 0.18), peak: 0.16, limit: 1 },
   // The rarer, the longer and the brighter, so that nobody has to look.
   'bag-basic': { notes: THUD, peak: 0.3, limit: 3 },
-  'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 0.5)], peak: 0.4, limit: 2 },
+  'bag-rare': { notes: [...THUD, ...ring('A4 E5 A5', 0.08, 0.5, 1)], peak: 0.55, limit: 2 },
   'bag-collector': {
     notes: [
       ...THUD,
-      ...ring('D4 A4 D5 F#5 A5 D6', 0.09, 1.2, 0.5),
-      { wave: 'triangle', frequency: 147, at: 0.1, seconds: 1.6, volume: 0.6, decay: 0.7 },
+      // Later than in a rare bag, so that the music is out of the way by then.
+      ...ring('D4 A4 D5 F#5 A5 D6', 0.09, 1.2, 1, 0.25),
+      { wave: 'triangle', frequency: 147, at: 0.25, seconds: 1.6, volume: 0.6, decay: 0.7 },
     ],
-    peak: 0.5,
+    peak: 0.6,
+    limit: 1,
+    duck: { seconds: 0.9, effects: false },
+  },
+  /** The reeve owes the player something. */
+  mission: { notes: tune('G5 B5 D6 G6', 0.1, 0.6), peak: 0.27, limit: 1 },
+  /** The air tears open. */
+  portal: {
+    notes: [
+      {
+        wave: 'triangle',
+        frequency: 131,
+        slideTo: 392,
+        at: 0,
+        seconds: 0.8,
+        volume: 1,
+        tremble: 7,
+      },
+      {
+        wave: 'pulse',
+        frequency: 392,
+        slideTo: 784,
+        at: 0.1,
+        seconds: 0.8,
+        volume: 0.4,
+        tremble: 7,
+      },
+      { wave: 'noise', frequency: 600, slideTo: 3800, at: 0, seconds: 0.9, volume: 0.4 },
+    ],
+    peak: 0.4,
     limit: 1,
   },
-  levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.45, limit: 1 },
+  levelUp: { notes: tune('D5 F#5 A5 D6 A5 D6', 0.09, 0.9), peak: 0.37, limit: 1 },
   travel: {
     notes: [
       { wave: 'triangle', frequency: 90, slideTo: 520, at: 0, seconds: 0.7, volume: 1 },
@@ -284,27 +313,46 @@ export const EFFECTS: Record<EffectName, Effect> = {
   },
 };
 
-export function renderEffect(name: EffectName): Float32Array<ArrayBuffer> {
+/** Versions of an effect have other noise and slide a little further or less far. */
+const VARIANTS = [
+  { frequency: 1, slide: 1 },
+  { frequency: 1.04, slide: 1.18 },
+  { frequency: 0.96, slide: 0.85 },
+];
+
+export function renderEffect(name: EffectName, variant = 0): Float32Array<ArrayBuffer> {
   const { notes, peak } = EFFECTS[name];
   const seconds = Math.max(...notes.map((note) => note.at + note.seconds));
   // One sample more, so that rounding never moves the end of the sound to its start.
   const samples = new Float32Array(Math.ceil(seconds * SAMPLE_RATE) + 1);
-  for (const note of notes) addNote(samples, note);
+  const { frequency, slide } = VARIANTS[variant % VARIANTS.length] ?? { frequency: 1, slide: 1 };
+  for (const note of notes)
+    addNote(samples, {
+      ...note,
+      frequency: note.frequency * frequency,
+      ...(note.slideTo && { slideTo: note.slideTo * frequency * slide }),
+      seed: variant,
+    });
   normalise(samples, peak);
   return samples;
 }
 
 /** Decides which effects to leave out, so that a large fight neither overloads nor deafens. */
 export function createLimiter() {
-  const playing = new Map<string, { name: EffectName; start: number; end: number }[]>();
+  const started = new Map<string, { name: EffectName; start: number; end: number }[]>();
   /** Times in seconds. */
   return (name: EffectName, now: number, seconds: number) => {
-    const { limit, crowd = name, gap = MIN_GAP } = EFFECTS[name];
-    const active = (playing.get(crowd) ?? []).filter(({ end }) => end > now);
-    playing.set(crowd, active);
-    if (active.length >= limit) return false;
-    if (active.some((other) => other.name === name && now - other.start < gap)) return false;
-    active.push({ name, start: now, end: now + seconds });
+    const { limit, crowd = name, gap = MIN_GAP, weight } = EFFECTS[name];
+    // Longer than they sound, because the gap after a short one may be longer.
+    const recent = (started.get(crowd) ?? []).filter(
+      ({ start, end }) => end > now || now - start < LONGEST_GAP,
+    );
+    started.set(crowd, recent);
+    if (recent.filter(({ end }) => end > now).length >= limit) return false;
+    const isInTheWay = (other: EffectName) =>
+      other === name || (weight !== undefined && (EFFECTS[other].weight ?? 0) >= weight);
+    if (recent.some((other) => now - other.start < gap && isInTheWay(other.name))) return false;
+    recent.push({ name, start: now, end: now + seconds });
     return true;
   };
 }

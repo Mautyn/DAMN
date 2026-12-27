@@ -1,18 +1,24 @@
 import {
+  isQuestDone,
+  ITEMS,
   Location,
   MONSTER_NAMES,
   OverflowStage,
+  specialOf,
   Tile,
   TileMap,
-  type EffectState,
+  type ClassId,
   type EntityState,
   type Feat,
+  type SpecialEffect,
+  type SpecialId,
   type Vector,
 } from '@damn/shared';
 import { bagsOf } from '../bags.js';
 import type { WorldMessage } from '../connection.js';
 import type { Audio, Placement } from './audio.js';
 import type { EffectName } from './effects.js';
+import { createPainMeter, createPulse } from './health.js';
 import type { TrackName } from './music.js';
 
 /**
@@ -25,14 +31,31 @@ const MAX_PAN = 0.7;
 const JINGLE_TICKS = 8;
 /** Loot is never quieter than this, however far away its monster died. */
 const MIN_LOOT_VOLUME = 0.6;
-/** Thorns are quiet, because they grow every second. */
-const FEAT_SOUNDS: Partial<Record<Feat, EffectName>> = {
+const FEAT_SOUNDS: Record<Feat, EffectName> = {
   cleave: 'cleave',
+  stun: 'stun',
   raise: 'slam',
   hurl: 'hurl',
   blink: 'blink',
   blast: 'explosion',
+  thorns: 'thorns',
 };
+/** The floor that is about to become dangerous. */
+const WARNINGS: Partial<Record<Tile, EffectName>> = {
+  [Tile.lane]: 'warn-lane',
+  [Tile.waking]: 'warn-well',
+  [Tile.rising]: 'warn-water',
+  [Tile.embers]: 'warn-fire',
+  [Tile.sprouts]: 'warn-sprouts',
+};
+/** A warning is never quieter than this, however far away its place is. */
+const MIN_WARNING_VOLUME = 0.6;
+/** A monster that fires this many projectiles in one tick sounds heavier. */
+const VOLLEY = 12;
+/** Weapons sound deeper from this tier on. */
+const DEEPER = { tier: 7, pitch: 0.88 };
+/** Specials without the message `strikes`. */
+const SILENT_KINDS = new Set<SpecialEffect['kind']>(['slow', 'haste', 'heal']);
 /** A well that overflows is heard at least this loud, because it calls everyone around. */
 const MIN_WELL_VOLUME = 0.3;
 const MUSIC: Record<Location, TrackName> = {
@@ -57,7 +80,7 @@ const MUSIC: Record<Location, TrackName> = {
 
 /** Finds out from the server's messages what there is to hear. */
 export function createWorldSounds(
-  audio: Pick<Audio, 'play' | 'setMusic'>,
+  audio: Pick<Audio, 'play' | 'setMusic' | 'setTense'>,
   /** From a direction in the world to one on the screen, which the camera may have turned. */
   toScreen = (direction: Vector) => direction,
 ) {
@@ -72,6 +95,18 @@ export function createWorldSounds(
   let level = Infinity;
   /** The HP in the last snapshot of this place. */
   let life = { hp: 0, maxHp: 0 };
+  const pain = createPainMeter();
+  const pulse = createPulse();
+  let ownClass: ClassId = 'warrior';
+  let ownPitch = 1;
+  /** How many snapshots of this place there were. */
+  let snapshots = 0;
+  /** The IDs of the open portals. */
+  let portals = new Set<number>();
+  /** The IDs of the missions that are done. Unknown until the first list. */
+  let missions: Set<string> | null = null;
+  /** How many projectiles each monster has fired in this tick. */
+  let volleys = { tick: 0, shots: new Map<number, number>() };
   /** The IDs of what lies on the ground for the player. Unknown until the first list. */
   let drops: Set<number> | null = null;
   /** How many items the player carries. Unknown until the first list. */
@@ -90,6 +125,18 @@ export function createWorldSounds(
     };
   };
 
+  const isHeard = (at: Vector) => distanceTo(at) < HEARING;
+  /** One that must be heard, at least this loud. */
+  const playLoud = (name: EffectName, at: Vector, least: number) => {
+    const { volume, pan } = placementOf(at);
+    audio.play(name, { volume: Math.max(least, volume), pan });
+  };
+  /** What a special does. */
+  const playSpecial = (id: SpecialId, at: Vector) =>
+    audio.play(`special-${specialOf(id).kind}`, placementOf(at));
+  const nearestOf = (spots: readonly Vector[]) =>
+    spots.toSorted((a, b) => distanceTo(a) - distanceTo(b))[0];
+
   /** The gate of an arena is shut for as long as the boss fights. */
   const playMusic = () => {
     if (location !== null) audio.setMusic(map.tiles.includes(Tile.gate) ? 'boss' : MUSIC[location]);
@@ -106,17 +153,30 @@ export function createWorldSounds(
           level = Infinity;
           life = { hp: 0, maxHp: 0 };
           potions = null;
+          portals = new Set();
+          snapshots = 0;
+          ownClass = message.class;
+          pain.reset();
+          pulse.reset();
+          audio.setTense(false);
           if (location !== null && location !== message.location) audio.play('travel');
           location = message.location;
           map = new TileMap(message.width, message.height, message.tiles);
           return playMusic();
         case 'died':
           audio.play('death');
+          audio.setTense(false);
           // The way back to town is part of it and has no sound of its own.
           location = null;
           return;
         case 'tiles':
           for (const { x, y, tile } of message.tiles) map.fill(tile, x, y);
+          // The wells of the Outlands that wake have a sound of their own, see `overflow`.
+          if (location !== Location.outlands)
+            for (const [tile, name] of Object.entries(WARNINGS)) {
+              const nearest = nearestOf(message.tiles.filter((one) => one.tile === Number(tile)));
+              if (nearest) playLoud(name, nearest, MIN_WARNING_VOLUME);
+            }
           return playMusic();
         case 'rite':
           if (message.rite) audio.play(message.rite.isWarded ? 'ward' : 'spent');
@@ -124,16 +184,19 @@ export function createWorldSounds(
         case 'inventory':
           if (message.items.length > items) audio.play('loot');
           items = message.items.length;
+          {
+            const weapon = message.items.find(({ position }) => position === 0);
+            const { tier = 0 } = (weapon && ITEMS.get(weapon.item)) ?? {};
+            ownPitch = tier >= DEEPER.tier ? DEEPER.pitch : 1;
+          }
           return;
         case 'drops': {
           const before = drops;
           drops = new Set(message.drops.map(({ id }) => id));
           // Those that already lay there before a lost connection are not news.
           if (!before) return;
-          for (const { at, rarity } of bagsOf(message.drops.filter(({ id }) => !before.has(id)))) {
-            const { volume, pan } = placementOf(at);
-            audio.play(`bag-${rarity}`, { volume: Math.max(MIN_LOOT_VOLUME, volume), pan });
-          }
+          for (const { at, rarity } of bagsOf(message.drops.filter(({ id }) => !before.has(id))))
+            playLoud(`bag-${rarity}`, at, MIN_LOOT_VOLUME);
           return;
         }
         case 'elixirs': {
@@ -152,27 +215,59 @@ export function createWorldSounds(
         }
         case 'overflow': {
           if (!message.well) return;
-          const { volume, pan } = placementOf(message.well);
           const isStart = message.well.stage === OverflowStage.rumble;
-          audio.play(isStart ? 'rumble' : 'gush', {
-            volume: Math.max(MIN_WELL_VOLUME, volume),
-            pan,
-          });
+          return playLoud(isStart ? 'rumble' : 'gush', message.well, MIN_WELL_VOLUME);
+        }
+        case 'portals': {
+          const before = portals;
+          portals = new Set(message.portals.map(({ id }) => id));
+          // Those that were open before the player came are not news.
+          if (snapshots <= 1) return;
+          for (const portal of message.portals)
+            if (!before.has(portal.id) && isHeard(portal))
+              audio.play('portal', placementOf(portal));
           return;
         }
-        case 'fired':
-          if (distanceTo(message.shot) < HEARING) audio.play('shoot', placementOf(message.shot));
+        case 'quests': {
+          const before = missions;
+          missions = new Set(message.quests.filter(isQuestDone).map(({ id }) => id));
+          if (before && [...missions].some((id) => !before.has(id))) audio.play('mission');
           return;
-        case 'feat': {
-          const name = FEAT_SOUNDS[message.feat];
-          if (name && distanceTo(message) < HEARING) audio.play(name, placementOf(message));
+        }
+        case 'fired': {
+          const { shot, shooter, tick } = message;
+          if (!shot.hostile) {
+            const classId = known.get(shooter)?.class;
+            if (classId && isHeard(shot)) audio.play(`shoot-${classId}`, placementOf(shot));
+            return;
+          }
+          if (volleys.tick !== tick) volleys = { tick, shots: new Map() };
+          const count = (volleys.shots.get(shooter) ?? 0) + 1;
+          volleys.shots.set(shooter, count);
+          if (!isHeard(shot)) return;
+          if (count === 1) audio.play('enemy-shot', placementOf(shot));
+          if (count === VOLLEY) audio.play('enemy-volley', placementOf(shot));
+          return;
+        }
+        case 'feat':
+          if (isHeard(message)) audio.play(FEAT_SOUNDS[message.feat], placementOf(message));
+          return;
+        case 'wave':
+          if (isHeard(message)) audio.play('wave', placementOf(message));
+          return;
+        case 'strikes': {
+          const nearest = nearestOf(message.spots);
+          if (nearest && isHeard(nearest)) playSpecial(message.special, nearest);
           return;
         }
         case 'effects': {
-          const isNew = ({ id }: EffectState) => !effects.has(id);
-          for (const effect of message.effects.filter(isNew))
-            if (distanceTo(effect) < HEARING)
-              audio.play(effect.class === 'mage' ? 'explosion' : 'item', placementOf(effect));
+          for (const effect of message.effects) {
+            if (effects.has(effect.id) || !isHeard(effect)) continue;
+            audio.play(`power-${effect.class}`, placementOf(effect));
+            // These strike no monster, so nothing else would tell.
+            const { special } = effect;
+            if (special && SILENT_KINDS.has(specialOf(special).kind)) playSpecial(special, effect);
+          }
           effects = new Set(message.effects.map(({ id }) => id));
           return;
         }
@@ -180,8 +275,13 @@ export function createWorldSounds(
           if (message.level > level) audio.play('levelUp');
           level = message.level;
           // Taking off a ring lowers both, which does not hurt.
-          if (message.hp < life.hp && message.maxHp >= life.maxHp) audio.play('hurt');
+          if (message.hp < life.hp && message.maxHp >= life.maxHp)
+            audio.play(pain.feel(message.tick, (life.hp - message.hp) / message.maxHp));
           life = { hp: message.hp, maxHp: message.maxHp };
+          snapshots++;
+          const beat = pulse.next(message.tick, message.hp / message.maxHp);
+          audio.setTense(pulse.isLow());
+          if (beat) audio.play('heartbeat', { volume: beat, pan: 0 });
           const { healthPotions, manaPotions } = message;
           if (potions) {
             const [health, mana] = potions;
@@ -218,7 +318,7 @@ export function createWorldSounds(
     },
     /** The player's own shot, which the server does not announce. */
     shoot() {
-      audio.play('shoot');
+      audio.play(`shoot-${ownClass}`, { volume: 1, pan: 0, pitch: ownPitch });
     },
   };
 }

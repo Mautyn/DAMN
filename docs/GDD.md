@@ -1229,7 +1229,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - A projectile that hits something throws off four small splinters for about 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
   - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
-  - Every loss of HP also has a sound of its own, at most every 0.3 s. Below 30% HP the edge of the game view stays red, in narrow steps ⚑.
+  - Every loss of HP also has a sound, see below. Below 30% HP the edge of the game view stays red, in narrow steps ⚑.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
   - When a kill gives the player XP, a few pale blocks fly from the monster to the player ⚑.
   - A bag with a rare item lands in a blue fountain and one with a collector item in a larger golden one. Both glimmer for as long as they lie there, so the best loot is seen from afar ⚑.
@@ -1237,4 +1237,11 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.
+- **Sounds tell how much something matters** ⚑:
+  - The player being hit has three sounds: a quiet tick for less than 4% of the full HP, at most every 0.5 s, a blow, and a long heavy one from 12%. Losses within a quarter of a second count together. A lighter hit never silences a heavier one. A blow and a heavy one make the music and all other effects 6 dB quieter for 0.2 s.
+  - Below 30% HP a heart beats, once per second and twice per second from 10% down, until HP is back at 35%. The music is 3 dB quieter for as long. After 8 s the beats are half as loud.
+  - Every kind of floor that is about to become dangerous in an arena has its own rising warning: the lane of a charge, a well or a glowing wall, water, fire, and brambles or webs.
+  - Each class has its own shot, in three versions that never repeat twice in a row, deeper from weapons of tier 7. Shots of monsters are duller and quieter, and 12 or more at once add a heavy one.
+  - Each class item, everything it does, and each kind of special has a sound of its own.
+  - Rewards are the louder the better they are: picking something up, a basic bag, a rare bag, a new level, a collector bag. The music steps back for the last one. A portal that opens and a finished daily mission are heard too.
 - Every monster has its own sound of being hurt and of dying, which fits what it looks like: the drowner gurgles, the wolf yelps, the scarecrow only rustles and its pole breaks, Koshchei falls apart into bones and his crown rolls away. The leader of a group and a mighty monster are deeper than the regular monster they resemble and minions are higher ⚑.
