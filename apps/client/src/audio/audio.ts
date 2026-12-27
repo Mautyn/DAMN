@@ -1,4 +1,4 @@
-import { createLimiter, renderEffect, type EffectName } from './effects.js';
+import { createLimiter, EFFECTS, renderEffect, type Duck, type EffectName } from './effects.js';
 import type { TrackName } from './music.js';
 import { SAMPLE_RATE } from './synth.js';
 
@@ -10,11 +10,19 @@ export interface Placement {
   volume: number;
   /** -1 is left and 1 is right. */
   pan: number;
+  /** How many times as high as usual, 1 when left out. */
+  pitch?: number;
 }
 
 const CROSSFADE_SECONDS = 1.5;
 /** Repeated effects differ a little in pitch, or they would sound like a machine. */
 const PITCH_SPREAD = 0.08;
+/** What is left of the volume while something more important is heard: 6 dB less. */
+const DUCKED = 0.5;
+/** The same for the music while the player is close to death: 3 dB less. */
+const TENSE = 0.7;
+/** How quickly the volume goes down and comes back, in seconds. */
+const DUCKING = { down: 0.01, up: 0.08 };
 /** What the browser accepts as a player action. A touch only counts once it ends. */
 const ACTIONS = ['pointerdown', 'pointerup', 'keydown'] as const;
 
@@ -28,11 +36,13 @@ export function createAudio() {
   const volumes: Record<Channel, number> = { music: 0.45, effects: 0.8 };
   let track: TrackName | null = null;
   let output: Output | null = null;
+  let isTense = false;
 
   const unlock = () => {
     if (!output) {
       output = createOutput(volumes);
       if (track) output.setMusic(track);
+      output.setTense(isTense);
     }
     void output.context.resume();
     if (output.context.state === 'running')
@@ -50,6 +60,12 @@ export function createAudio() {
     },
     play(name: EffectName, placement: Placement = { volume: 1, pan: 0 }) {
       output?.play(name, placement);
+    },
+    /** Whether the player is close to death, which makes the music quieter. */
+    setTense(tense: boolean) {
+      if (tense === isTense) return;
+      isTense = tense;
+      output?.setTense(tense);
     },
     /** From 0 to 1. */
     setVolume(channel: Channel, volume: number) {
@@ -85,6 +101,38 @@ function createOutput(volumes: Record<Channel, number>) {
     music: channel('music'),
     effects: channel('effects'),
   };
+  /** In front of each channel, what gives way to something more important. */
+  const createSwell = (into: GainNode) => {
+    const node = new GainNode(context);
+    node.connect(into);
+    let usual = 1;
+    /** When it comes back to the usual volume. */
+    let until = 0;
+    return {
+      node,
+      duck(seconds: number) {
+        const now = context.currentTime;
+        until = Math.max(until, now + seconds);
+        node.gain.cancelScheduledValues(now);
+        node.gain.setTargetAtTime(usual * DUCKED, now, DUCKING.down);
+        node.gain.setTargetAtTime(usual, until, DUCKING.up);
+      },
+      setUsual(volume: number) {
+        usual = volume;
+        const now = context.currentTime;
+        if (until <= now) node.gain.cancelScheduledValues(now);
+        node.gain.setTargetAtTime(usual, Math.max(now, until), DUCKING.up);
+      },
+    };
+  };
+  const swells = {
+    music: createSwell(channels.music),
+    effects: createSwell(channels.effects),
+  };
+  const duck = ({ seconds, effects }: Duck) => {
+    swells.music.duck(seconds);
+    if (effects) swells.effects.duck(seconds);
+  };
 
   const toBuffer = (samples: Float32Array<ArrayBuffer>) => {
     const buffer = new AudioBuffer({ length: samples.length, sampleRate: SAMPLE_RATE });
@@ -92,11 +140,20 @@ function createOutput(volumes: Record<Channel, number>) {
     return buffer;
   };
   // Computed when first heard. All monsters at once would hold up the first click.
-  const effects = new Map<EffectName, AudioBuffer>();
-  const effectBuffer = (name: EffectName) => {
-    let buffer = effects.get(name);
-    if (!buffer) effects.set(name, (buffer = toBuffer(renderEffect(name))));
+  const effects = new Map<string, AudioBuffer>();
+  const effectBuffer = (name: EffectName, variant: number) => {
+    const key = `${name} ${variant}`;
+    let buffer = effects.get(key);
+    if (!buffer) effects.set(key, (buffer = toBuffer(renderEffect(name, variant))));
     return buffer;
+  };
+  /** The version of each effect that was heard last. */
+  const heard = new Map<EffectName, number>();
+  /** Any version but the last one. */
+  const nextVariant = (name: EffectName, count: number) => {
+    const last = heard.get(name);
+    if (count === 1 || last === undefined) return 0;
+    return (last + 1 + Math.floor(Math.random() * (count - 1))) % count;
   };
   const allows = createLimiter();
 
@@ -139,22 +196,30 @@ function createOutput(volumes: Record<Channel, number>) {
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(1, end);
       const source = new AudioBufferSourceNode(context, { buffer, loop: true });
-      source.connect(gain).connect(channels.music);
+      source.connect(gain).connect(swells.music.node);
       source.start();
       current = { source, gain };
     },
 
-    play(name: EffectName, { volume, pan }: Placement) {
+    play(name: EffectName, { volume, pan, pitch = 1 }: Placement) {
       if (context.state !== 'running') return;
-      const buffer = effectBuffer(name);
-      const playbackRate = 1 + (Math.random() - 0.5) * PITCH_SPREAD;
+      const { variants = 1, isUrgent, duck: ducking } = EFFECTS[name];
+      const variant = nextVariant(name, variants);
+      const buffer = effectBuffer(name, variant);
+      const playbackRate = pitch * (1 + (Math.random() - 0.5) * PITCH_SPREAD);
       if (!allows(name, context.currentTime, buffer.duration / playbackRate)) return;
+      heard.set(name, variant);
+      if (ducking) duck(ducking);
       const source = new AudioBufferSourceNode(context, { buffer, playbackRate });
       source
         .connect(new GainNode(context, { gain: volume }))
         .connect(new StereoPannerNode(context, { pan }))
-        .connect(channels.effects);
+        .connect(isUrgent || ducking ? channels.effects : swells.effects.node);
       source.start();
+    },
+
+    setTense(tense: boolean) {
+      swells.music.setUsual(tense ? TENSE : 1);
     },
 
     setVolume(name: Channel, volume: number) {

@@ -89,6 +89,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
+    id: 'telling-sounds',
+    status: 'done',
+    title: 'Sounds that tell more',
+    text: 'The worse the hit, the heavier its sound, and a heart beats below 30% health. Dangerous floors in boss fights are heard before they hurt. Every class has its own shots and powers, and the best loot is the loudest.',
+    by: 'Game tester',
+  },
+  {
     id: 'better-first-loot',
     status: 'done',
     title: 'First loot better than the starting gear',
