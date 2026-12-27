@@ -1,3 +1,4 @@
+import type { Carriable } from './item.js';
 import type { MonsterKind } from './monster.js';
 import type { Nemesis } from './nemesis.js';
 import type { DailyQuests } from './quest.js';
@@ -66,6 +67,12 @@ export interface Character extends Omit<
 }
 
 /** What a character has achieved. The server keeps it in memory during play and saves it. */
+/** An item that the well holds for a character. `id` is what it will have in the database. */
+export interface HeldItem {
+  id: string;
+  item: Carriable;
+}
+
 export interface Progress {
   level: number;
   /** Towards the next level. */
@@ -94,6 +101,12 @@ export interface Progress {
   unlocks: readonly string[];
   /** The colour of its clothes, or null for the usual one. */
   dye: Dye | null;
+  /**
+   * What the bosses of a dungeon with others below it have left for it. The well holds that until
+   * the player leaves them, and then it stays here for as long as it lies on the ground, so that
+   * nothing is lost with the game. Replaced on every change.
+   */
+  reward: readonly HeldItem[];
   /** The first character its account has ever had. It gets help with the start. Never changes. */
   newcomer: boolean;
 }
@@ -114,6 +127,7 @@ export const newProgress = (): Progress => ({
   coins: 0,
   unlocks: [],
   dye: null,
+  reward: [],
   newcomer: false,
 });
 

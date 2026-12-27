@@ -88,24 +88,24 @@ test('dungeons of other zones work as before', () => {
   expect(instance.descentOf(player)).toBeNull();
   defeat(instance, player);
   expect(wayDown(instance)).toBeUndefined();
-  expect(player.reward).toEqual([]);
+  expect(player.progress.reward).toEqual([]);
   expect(player.drops.length).toBeGreaterThanOrEqual(2);
 });
 
 test('whoever leaves after the boss gets the reward where the first well was', () => {
   const { world, instance, player, at } = descend();
   defeat(instance, player);
-  const items = player.reward.map(({ id }) => id);
+  const items = player.progress.reward.map(({ item }) => item.id);
   const back = world.travel(instance, player, { to: Location.outlands });
   expect(back.location).toBe(Location.outlands);
-  expect(player).toMatchObject({ ...at, reward: [], curses: [] });
+  expect(player).toMatchObject({ ...at, curses: [] });
   expect(player.drops.map(({ item }) => item.id)).toEqual(items);
 });
 
 test('the teleport to town brings the reward too, but half of it while the boss lives', () => {
   const first = descend();
   defeat(first.instance, first.player);
-  const { length } = first.player.reward;
+  const { length } = first.player.progress.reward;
   first.world.travel(first.instance, first.player, { to: Location.town });
   expect(first.player.drops).toHaveLength(length);
 
@@ -113,17 +113,17 @@ test('the teleport to town brings the reward too, but half of it while the boss 
   defeat(instance, player);
   const portal = wayDown(instance);
   const deeper = world.travel(instance, player, { to: portal.to, portal });
-  const held = player.reward.length;
+  const held = player.progress.reward.length;
   expect(held).toBeGreaterThan(1);
   world.travel(deeper, player, { to: Location.town });
-  expect(player).toMatchObject({ reward: [], curses: [] });
+  expect(player).toMatchObject({ curses: [] });
   expect(player.drops).toHaveLength(Math.floor(held / 2));
 });
 
 test('a level down is another dungeon with a curse, and its boss adds to the reward', () => {
   const { world, instance, player, at } = descend();
   defeat(instance, player);
-  const before = player.reward;
+  const before = player.progress.reward;
   const portal = wayDown(instance);
   const next = instance.descentOf(player)?.ways.find((way) => way.portal === portal.id)?.curse;
   player.hp = 1;
@@ -134,7 +134,7 @@ test('a level down is another dungeon with a curse, and its boss adds to the rew
   expect(player.curses).toEqual([next]);
   expect([...deeper.monsters].every(({ level }) => level === LEVEL + DEEPER_LEVELS)).toBe(true);
   defeat(deeper, player);
-  expect(player.reward.length).toBeGreaterThan(before.length);
+  expect(player.progress.reward.length).toBeGreaterThan(before.length);
   // Still the way out of the first dungeon.
   world.travel(deeper, player, { to: Location.outlands });
   expect(player).toMatchObject(at);
@@ -143,7 +143,7 @@ test('a level down is another dungeon with a curse, and its boss adds to the rew
 test('death takes half of the reward, also after the boss', () => {
   const { world, instance, player } = descend();
   defeat(instance, player);
-  const held = player.reward.length;
+  const held = player.progress.reward.length;
   player.hp = 1;
   const [monster] = instance.monsters;
   if (!monster) throw new Error('No monster');
@@ -154,8 +154,38 @@ test('death takes half of the reward, also after the boss', () => {
   }
   expect(player.isDead).toBe(true);
   world.travel(instance, player, { to: Location.town });
-  expect(player.reward).toEqual([]);
   expect(player.drops).toHaveLength(Math.floor(held / 2));
+  // Still saved with the character until it is picked up.
+  expect(player.drops.map(({ itemId }) => itemId)).toEqual(
+    player.progress.reward.map(({ id }) => id),
+  );
+});
+
+test('whoever waits for their player in the arena is spared and does not keep the fight going', () => {
+  const { instance, player } = descend();
+  const boss = bossOf(instance);
+  Object.assign(player, { x: boss.x, y: boss.y + 2, isAway: true });
+  const { hp } = player;
+  for (let i = 0; i < 200; i++) instance.tick();
+  expect(player.hp).toBe(hp);
+  expect(boss.state).toBe('idle');
+  // Leaving in a fight saves nobody.
+  player.combat = 100;
+  for (let i = 0; i < 400 && !player.isDead; i++) instance.tick();
+  expect(player.isDead).toBe(true);
+});
+
+test('a reward on the ground waits for a player who is away, but not for one who walks off', () => {
+  const { world, instance, player } = descend();
+  defeat(instance, player);
+  const { length } = player.progress.reward;
+  const outlands = world.travel(instance, player, { to: Location.outlands });
+  outlands.monsters.clear();
+  player.isAway = true;
+  for (let i = 0; i < 3000; i++) outlands.tick();
+  expect(player.drops).toHaveLength(length);
+  world.travel(outlands, player, { to: Location.town });
+  expect(player).toMatchObject({ drops: [], progress: { reward: [] } });
 });
 
 test('a party goes down together, and everyone has a reward of their own', () => {
@@ -171,18 +201,21 @@ test('a party goes down together, and everyone has a reward of their own', () =>
   defeat(instance, player);
   const portal = wayDown(instance);
   const deeper = world.travel(instance, player, { to: portal.to, portal });
-  expect(friend.reward.length).toBeGreaterThanOrEqual(2);
+  expect(friend.progress.reward.length).toBeGreaterThanOrEqual(2);
   expect(world.travel(instance, friend, { to: portal.to, portal })).toBe(deeper);
 });
 
 test('too much of a reward leaves out basic items first', () => {
   const basic = itemFor('mage', 'weapon', 14, 'basic');
   const reward = addReward(
-    Array.from({ length: MAX_DROPS - 1 }, () => basic),
+    addReward(
+      [],
+      Array.from({ length: MAX_DROPS - 1 }, () => basic),
+    ),
     [ELIXIRS.hp, ELIXIRS.mana, ELIXIRS.attack],
   );
   expect(reward).toHaveLength(MAX_DROPS);
-  expect(reward.filter(({ kind }) => kind === 'elixir')).toHaveLength(3);
+  expect(reward.filter(({ item }) => item.kind === 'elixir')).toHaveLength(3);
   const elixirs = Array.from({ length: MAX_DROPS + 2 }, () => ELIXIRS.hp);
   expect(addReward([], elixirs)).toHaveLength(MAX_DROPS);
 });

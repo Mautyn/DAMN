@@ -37,6 +37,7 @@ import {
   type Elixirs,
   type EntityState,
   type Equipment,
+  type HeldItem,
   type Losses,
   type Potion,
   type PortalState,
@@ -56,6 +57,7 @@ import {
   damageOf,
   heal,
   hurt,
+  isWaiting,
   playerStats,
   regenerate,
   rewardKill,
@@ -83,6 +85,8 @@ import {
   CHEST_ROLLS,
   expireDrops,
   halve,
+  keepDrops,
+  onGround,
   rollBossElixirs,
   rollElixir,
   rollLoot,
@@ -204,11 +208,8 @@ export interface Player extends EntityState {
   origin: Origin | null;
   /** What works on it in the dungeon where it is. */
   curses: readonly CurseId[];
-  /**
-   * What the bosses of a dungeon with others below it have left for it. It gets that on leaving
-   * them after the death of a boss, and only half of it by dying or by leaving earlier.
-   */
-  reward: readonly Carriable[];
+  /** Whether its player is gone and may still come back. */
+  isAway: boolean;
   /** Set after an event too important to wait, such as a new level. Saves after this tick. */
   mustSave: boolean;
 }
@@ -258,13 +259,14 @@ interface Projectile {
 /** How far from a wall a projectile that hit it bursts, in tiles, so that the pieces can fly. */
 const WALL_MARGIN = 0.2;
 
-/** Whether projectiles still fly through this one. */
-const hasJustCome = (target: Player | Monster) => target.kind === Kind.player && target.arrival > 0;
+/** Whether projectiles fly through this one, who has just come or waits for its player. */
+const isSpared = (target: Player | Monster) =>
+  target.kind === Kind.player && (target.arrival > 0 || isWaiting(target));
 
 type Fired = Extract<ServerMessage, { t: 'fired' }>;
 
-/** Whether monsters cannot see this player, who hides or has just come. */
-const isUnseen = (player: Player) => isHidden(player) || player.arrival > 0;
+/** Whether monsters cannot see this player, who hides, has just come or waits for its player. */
+const isUnseen = (player: Player) => isHidden(player) || isSpared(player);
 
 const isAlive = (target: Player | Monster) =>
   target.kind === Kind.player ? !target.isDead : target.health > 0;
@@ -461,7 +463,8 @@ export class Instance {
     if (this.location === Location.outlands) this.nemeses.tick(this.ticks);
     this.moveProjectiles();
     for (const player of this.players) {
-      expireDrops(player, this.ticks);
+      if (player.isAway) keepDrops(player);
+      else expireDrops(player, this.ticks);
       if (player.isDead) continue;
       if (player.potionPause > 0) player.potionPause--;
       if (player.combat > 0) player.combat--;
@@ -578,7 +581,7 @@ export class Instance {
       // More than the radius, because a target's position is the point under its feet.
       const targets = (flight.shot.hostile ? players : monsters)
         .between(flight.at(from), flight.at(to), 2 * MAX_HIT_RADIUS + 1)
-        .filter((target) => isAlive(target) && !hit.has(target) && !hasJustCome(target))
+        .filter((target) => isAlive(target) && !hit.has(target) && !isSpared(target))
         .map((target) => ({
           target,
           distance: flight.hit(target, from, to, hitRadius(target.kind)) ?? Infinity,
@@ -740,8 +743,10 @@ export class Instance {
       const potion = rollPotion(source);
       // The loot of a miniboss lies in front of its chest. Items on one spot share a bag.
       const { x, y } = chest ? { x: chest.x + 0.5, y: chest.y + 1.9 } : monster;
-      if (isGuardian) player.reward = addReward(player.reward, items);
-      else for (const item of items) this.drop(player, { x, y }, item);
+      if (isGuardian) {
+        progress.reward = addReward(progress.reward, items);
+        player.mustSave = true;
+      } else for (const item of items) this.drop(player, { x, y }, item);
       if (potion) this.drop(player, { x: x - 0.6, y }, potion);
     }
     for (const fight of this.fights) fight.end(monster);
@@ -824,11 +829,11 @@ export class Instance {
   }
 
   /** What this player should know about the levels below, or null where there are none. */
-  descentOf({ reward }: Player): DescentState | null {
+  descentOf({ progress: { reward } }: Player): DescentState | null {
     if (!this.descent) return null;
     const { depth, curses } = this.descent;
     const { isCleared, waysDown: ways } = this;
-    return { depth, curses, isCleared, ways, reward: reward.map(({ id }) => id) };
+    return { depth, curses, isCleared, ways, reward: reward.map(({ item }) => item.id) };
   }
 
   /** The tiles of the open chests. A new list after every change. */
@@ -1060,12 +1065,14 @@ export class World {
       calm: firstCalm(),
       origin: null,
       curses: [],
-      reward: [],
+      isAway: false,
       mustSave: false,
     };
     carry(player, items);
     heal(player);
     instance.enter(player);
+    // Its last game ended before it could pick everything up.
+    this.pay(instance, player, progress.reward);
     return { instance, player };
   }
 
@@ -1074,7 +1081,8 @@ export class World {
    * leads to the place where the player entered the first one, if need be in another copy.
    */
   travel(from: Instance, player: Player, { to, portal }: Passage) {
-    const keepsAll = from.isCleared && !player.isDead;
+    // Whatever still lies on the ground stays behind.
+    const reward = from.descent ? this.rewardLeaving(from, player) : [];
     const origin = to === Location.outlands ? player.origin : null;
     const { x, y } = player;
     this.leave(from, player);
@@ -1091,14 +1099,26 @@ export class World {
       player.origin = null;
     }
     instance.enter(player, origin ?? undefined);
-    if (!instance.descent) {
-      // At the feet of the player, all in one bag.
-      const reward = keepsAll ? player.reward : halve(player.reward);
-      for (const item of reward) instance.drop(player, player, item);
-      player.reward = [];
-    }
+    if (!instance.descent) this.pay(instance, player, reward);
+    else if (!from.descent) player.progress.reward = [];
     player.mustSave = true;
     return instance;
+  }
+
+  /**
+   * What a player who leaves this place now has of the reward: all of it after the death of the
+   * boss, only half by dying or by leaving earlier, and elsewhere what still lies on the ground.
+   */
+  rewardLeaving({ descent, isCleared }: Instance, player: Player): readonly HeldItem[] {
+    const { progress, drops, isDead } = player;
+    if (!descent) return onGround(progress.reward, drops);
+    return isCleared && !isDead ? progress.reward : halve(progress.reward);
+  }
+
+  /** Puts a reward at the feet of the player, all in one bag. */
+  private pay(instance: Instance, player: Player, reward: readonly HeldItem[]) {
+    player.progress.reward = reward;
+    for (const { id, item } of reward) instance.drop(player, player, item, id);
   }
 
   leave(instance: Instance, player: Player) {

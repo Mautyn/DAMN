@@ -17,6 +17,7 @@ import {
   type Carriable,
   type ClassId,
   type Elixirs,
+  type HeldItem,
   type Stats,
 } from '@damn/shared';
 import type { Db } from './db/migrate.js';
@@ -94,6 +95,23 @@ export function createItemStore(db: Db) {
 
     /** How many elixirs the character has drunk. */
     loadElixirs: (owner: Owner) => inOrder(owner, () => readElixirs(owner)),
+
+    /**
+     * Leaves out of a reward what has already been picked up. The game may have ended before it
+     * could note that in the progress, and nobody may get an item twice.
+     */
+    unclaimed: (owner: Owner, reward: readonly HeldItem[]) =>
+      inOrder(owner, async () => {
+        if (reward.length === 0) return reward;
+        // The history also knows those that are gone by now. The demo does not keep it.
+        const { rows } = await db.query(
+          `SELECT item_id AS id FROM item_log WHERE item_id = ANY($1::uuid[])
+           UNION SELECT id FROM items WHERE id = ANY($1::uuid[])`,
+          [reward.map(({ id }) => id)],
+        );
+        const claimed = new Set((rows as { id: string }[]).map(({ id }) => id));
+        return reward.filter(({ id }) => !claimed.has(id));
+      }),
 
     /** Puts an item in the backpack, unless it is full. Doing it again changes nothing. */
     add: (owner: Owner, id: string, item: Carriable) =>
@@ -253,6 +271,11 @@ export function createInventory(store: ItemStore) {
         const carried = new Set(items.map((item) => item?.id));
         if (player.drops.some(({ itemId }) => carried.has(itemId)))
           player.drops = player.drops.filter(({ itemId }) => !carried.has(itemId));
+        const { reward } = player.progress;
+        if (reward.some(({ id }) => carried.has(id))) {
+          player.progress.reward = reward.filter(({ id }) => !carried.has(id));
+          player.mustSave = true;
+        }
       });
   }
 

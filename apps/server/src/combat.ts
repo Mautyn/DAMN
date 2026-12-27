@@ -67,6 +67,12 @@ export const damageOf = (shooter: Player | Monster, { damage }: Volley) =>
 /** How long a player counts as fighting after the last hit on either side. */
 export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
 
+/**
+ * Whether nobody plays this character and nothing was fighting it. It only waits for its player, so
+ * monsters leave it alone.
+ */
+export const isWaiting = ({ isAway, combat }: Player) => isAway && combat === 0;
+
 /** Takes HP away. Returns whether the target has none left. */
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;

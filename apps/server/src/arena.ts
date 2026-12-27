@@ -16,7 +16,7 @@ import {
   type TileMap,
   type Vector,
 } from '@damn/shared';
-import { drown, hurt } from './combat.js';
+import { drown, hurt, isWaiting } from './combat.js';
 import { createMonster, leap, reset, type Charge, type Monster } from './monsters.js';
 import { RiteRun } from './rite.js';
 import type { Player } from './world.js';
@@ -152,7 +152,9 @@ export class BossFight {
   };
 
   private playersInside = () =>
-    [...this.place.players].filter((player) => !player.isDead && this.isInside(player));
+    [...this.place.players].filter(
+      (player) => !player.isDead && !isWaiting(player) && this.isInside(player),
+    );
 
   /** The boss cares only about those in its arena, or it could be lured out of it. */
   targets<T extends EntityState>(monster: Monster, players: ReadonlySet<T>): ReadonlySet<T> {

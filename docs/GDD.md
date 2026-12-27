@@ -793,7 +793,7 @@ Below the three dungeons of the Blacklands there is always another one. When the
 - **Leave** through the well or by the teleport to town: the whole reward lies at the player's feet on arrival.
 - **Go deeper** with the reward still at stake. Each of the three wells leads to another dungeon and has a curse of its own, which stays until the player leaves.
 
-Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game loses the reward like anything else on the ground.
+Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game counts as leaving, and a restart of the server costs nothing. The reward is saved with the character: whatever it has not picked up by then lies at its feet when it enters the game again ⚑.
 
 - A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
 - With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
@@ -1125,7 +1125,7 @@ Luck starts at 1.0 and **never drops below 0.5**, so the 5% chance falls to 2.5%
 
 - Everyone who fought the boss gets the luck back, before its loot is rolled ⚑. Minibosses and elites do not restore it.
 - **Death screen:** opens in town and shows who killed the character, what it lost and what is left. The character is already safe, so it can stay open. A key held at the moment of death does not close it.
-- **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
+- **Leaving does not save anyone:** a character that is fighting stays in the world for 30 s, or 120 s in a dungeon or a party, after its player closes the page, logs out or switches to another character, and can die there. Fighting means being chased by a monster, or a hit given or taken in the last 5 s ⚑. Whoever comes back in that time continues the same game, and sees the death screen if it came to that.
 
 ### Nemesis
 
@@ -1160,13 +1160,14 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 
 - Players see each other in town, in the Outlands and in dungeons.
 - One account plays one character at a time. Starting in another window moves the game there ⚑.
-- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑. Whoever leaves on purpose disappears at once, but not in a fight, see chapter 9.
+- A character whose player lost the connection stays in the world for 30 s, so that they can come back and pulling the plug does not save anyone from death ⚑. In a dungeon or in a party it stays for 120 s, also after closing or refreshing the page, so the dungeon and the party wait too ⚑. Whoever logs out or switches to another character disappears at once, but not in a fight, see chapter 9.
+- Monsters leave a character alone when its player is gone and it is not fighting ⚑. What lies on the ground for it does not disappear in that time.
 - **No PvP:** the server does not check player-on-player hits at all.
 - **Other players' projectiles are hidden by default.** The server does not send them, which also saves bandwidth. They can be turned on in the settings.
 - Monster projectiles and class effects that affect the party are always visible.
 - Parties of up to 8: gold nicknames above their heads and gold markers on the minimap, without HP ⚑. A marker of someone far away stays on the edge of the minimap, in their direction.
 - Invitations are sent in town, in the party window (P), to players in the same copy of it. A party has no leader: anyone in it can invite, and nobody can be thrown out ⚑. Joining another party leaves the present one.
-- A party always meets in the same copy of a location, even a full one. Leaving the game, also by refreshing the page, leaves the party, but a broken connection has 30 s to come back, and so does someone who left in a fight.
+- A party always meets in the same copy of a location, even a full one. Logging out leaves the party, but whoever refreshes or closes the page, or loses the connection, has 120 s to come back to it.
 - Everyone in the same copy of the Outlands sees where the others are, on the minimap and on the map, and can [teleport to them](#wellrim-town) ⚑.
 - Chat is outside the first release because it needs moderation ⚑.
 

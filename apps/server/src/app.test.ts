@@ -522,7 +522,7 @@ test('after a server restart a character returns with its level, items and point
 
   const after = await play(me);
   await expect.poll(() => after.last('snapshot')).toBeDefined();
-  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests, newcomer: false });
+  expect(onlyPlayer().progress).toEqual({ ...ADVANCED, quests, reward: [], newcomer: false });
   const items = 'SELECT definition, place, slot FROM items WHERE character_id = $1';
   expect((await db.query(items, [me.character])).rows).toEqual([
     { definition: 'staff-2', place: 'equipped', slot: 0 },
@@ -875,8 +875,10 @@ test('a teleport finishes while its player is disconnected', async () => {
 test('a party gathers in town, meets in the Outlands and learns when it is over', async () => {
   await app.close();
   await start(undefined, Location.town);
-  const [a, b] = [await connect(hello, joinAs), await connect(hello, joinAs)];
-  const id = (player: typeof a) => player.last('entered')?.self ?? 0;
+  const first = await addPlayer();
+  let a = await play(first);
+  const b = await connect(hello, joinAs);
+  const id = (player: typeof b) => player.last('entered')?.self ?? 0;
   await expect.poll(() => a.last('players')?.players).toHaveLength(2);
   await expect.poll(() => b.last('entered')).toBeDefined();
   expect(a.last('players')?.players).toContainEqual({ id: id(b), name: 'Oleg', dye: null });
@@ -898,7 +900,158 @@ test('a party gathers in town, meets in the Outlands and learns when it is over'
     .poll(() => b.last('party')?.members)
     .toMatchObject([{ id: id(a), location: Location.outlands, isHere: true }]);
 
-  a.ws.close();
+  // Someone who refreshes the page comes back to the same party.
+  a.ws.close(1001);
+  await a.closed;
+  a = await play(first);
+  await expect.poll(() => a.last('party')?.members).toMatchObject([{ id: id(b), isHere: true }]);
+  expect(b.last('party')?.members).toMatchObject([{ id: id(a), isHere: true }]);
+
+  await logOut(first);
   await expect.poll(() => b.last('party')?.members).toEqual([]);
   expect(b.last('players')?.players).toEqual([{ id: id(b), name: 'Oleg', dye: null }]);
+});
+
+const logOut = ({ cookie }: { cookie: string }) =>
+  fetch(`http://localhost:${port}/api/logout`, { method: 'POST', headers: { cookie } });
+
+/** A new player in a dungeon of the Blacklands whose boss has just left a reward. */
+async function winReward() {
+  const me = await addPlayer();
+  const player = await play(me);
+  await expect.poll(() => player.last('snapshot')).toBeDefined();
+  const [outlands] = app.world.instances;
+  outlands?.monsters.clear();
+  outlands?.open(Location.bottom, onlyPlayer(), Infinity);
+  player.ws.send(interact);
+  const dungeon = () =>
+    [...app.world.instances].find(({ location }) => location === Location.bottom);
+  await expect.poll(() => dungeon()?.players.size).toBe(1);
+  await expect.poll(() => player.last('entered')?.location).toBe(Location.bottom);
+  const winner = onlyPlayer();
+  const boss = [...(dungeon()?.monsters ?? [])].find(({ home }) => home.isBoss);
+  if (!boss) throw new Error('No boss');
+  boss.attackers.add(winner);
+  await expect
+    .poll(() => {
+      Object.assign(boss, { wait: 1000, hp: 1, phase: 9 });
+      Object.assign(winner, { x: boss.x, y: boss.y + 2, hp: 1e6 });
+      player.ws.send(encodeClientMessage({ t: 'shoot', angle: -Math.PI / 2 }));
+      return winner.progress.reward.length;
+    })
+    .toBeGreaterThan(1);
+  const reward = winner.progress.reward.map(({ id }) => id).sort();
+  await expect.poll(() => heldBy(me.character)).toEqual(reward);
+  winner.combat = 0;
+  return { me, player, winner, reward };
+}
+
+const heldBy = async (character: number) => {
+  const { rows } = await db.query('SELECT reward FROM characters WHERE id = $1', [character]);
+  return (rows as [{ reward: { id: string }[] }])[0].reward.map(({ id }) => id).sort();
+};
+const itemsOf = async (character: number) => {
+  const { rows } = await db.query('SELECT id FROM items WHERE character_id = $1', [character]);
+  return (rows as { id: string }[]).map(({ id }) => id).sort();
+};
+const onGround = () =>
+  onlyPlayer()
+    .drops.map(({ itemId }) => itemId)
+    .sort();
+
+test('refreshing the page after a boss continues in the same dungeon with the reward', async () => {
+  const { me, player, winner, reward } = await winReward();
+  player.ws.close(1001);
+  await player.closed;
+  await expect.poll(() => winner.isAway).toBe(true);
+  const again = await play(me);
+  await expect.poll(() => again.last('entered')?.location).toBe(Location.bottom);
+  expect(onlyPlayer()).toBe(winner);
+  expect(winner.isAway).toBe(false);
+  await expect.poll(() => again.last('descent')?.reward).toHaveLength(reward.length);
+});
+
+test('a player who does not come back finds the whole reward in the next game', async () => {
+  const timers = vi.spyOn(globalThis, 'setTimeout');
+  const { me, player, reward } = await winReward();
+  player.ws.close(1001);
+  await player.closed;
+  const wait = () => timers.mock.calls.find(([, ms]) => ms === 120_000)?.[0] as () => void;
+  await expect.poll(wait).toBeDefined();
+  wait()();
+  timers.mockRestore();
+  expect(app.world.instances.size).toBe(0);
+
+  await play(me);
+  await expect.poll(() => app.world.instances.size).toBe(1);
+  expect(onGround()).toEqual(reward);
+});
+
+test('logging out after a boss keeps the reward, and before the next one half of it', async () => {
+  const { me, winner, reward } = await winReward();
+  await logOut(me);
+  await expect.poll(() => app.world.instances.size).toBe(0);
+  const cookie = await addSession(me.account, '1 day');
+  const player = await play({ ...me, cookie });
+  await expect.poll(() => app.world.instances.size).toBe(1);
+  expect(onGround()).toEqual(reward);
+  expect(winner.progress.reward).toHaveLength(reward.length);
+  player.ws.close();
+  await player.closed;
+
+  const second = await winReward();
+  const [dungeon] = [...app.world.instances].filter(({ descent }) => descent);
+  if (dungeon) dungeon.isCleared = false;
+  await logOut(second.me);
+  await expect
+    .poll(() => heldBy(second.me.character))
+    .toHaveLength(Math.floor(second.reward.length / 2));
+});
+
+test('after a server restart the reward is there once, however often the game ends', async () => {
+  const { me, reward } = await winReward();
+  // Also with the next boss still alive.
+  for (const instance of app.world.instances) instance.isCleared = false;
+  const restart = async () => {
+    await app.close();
+    await start(undefined, Location.town);
+    const player = await play(me);
+    await expect.poll(() => player.last('drops')).toBeDefined();
+    return player;
+  };
+  let player = await restart();
+  expect(onGround()).toEqual(reward);
+  player = await restart();
+  expect(onGround()).toEqual(reward);
+
+  // One is picked up, but the server stops before it notes that down.
+  const [first, ...others] = reward;
+  const drop = onlyPlayer().drops.find(({ itemId }) => itemId === first)?.id ?? 0;
+  player.ws.send(encodeClientMessage({ t: 'pickUp', drop }));
+  await expect.poll(() => itemsOf(me.character)).toEqual([first]);
+  await expect.poll(() => heldBy(me.character)).toEqual(others);
+  const { rows } = await db.query('SELECT id, definition AS item FROM items WHERE id = $1', [
+    first,
+  ]);
+  await app.close();
+  const undo = `UPDATE characters SET reward = reward || $2::jsonb WHERE id = $1`;
+  await db.query(undo, [me.character, JSON.stringify(rows)]);
+  // Not even if it is gone by now.
+  await db.query('DELETE FROM items WHERE id = $1', [first]);
+  await start(undefined, Location.town);
+  player = await play(me);
+  await expect.poll(() => player.last('drops')).toBeDefined();
+  expect(onGround()).toEqual(others);
+
+  for (const { id } of onlyPlayer().drops) {
+    const before = (await itemsOf(me.character)).length;
+    player.ws.send(encodeClientMessage({ t: 'pickUp', drop: id }));
+    await expect.poll(async () => (await itemsOf(me.character)).length).toBe(before + 1);
+    await expect.poll(() => onlyPlayer().drops.some((left) => left.id === id)).toBe(false);
+  }
+  expect(await itemsOf(me.character)).toEqual(others);
+  await expect.poll(() => heldBy(me.character)).toEqual([]);
+  player = await restart();
+  expect(onGround()).toEqual([]);
+  expect(await itemsOf(me.character)).toEqual(others);
 });
