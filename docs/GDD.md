@@ -117,14 +117,16 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→7.1 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→6.9 | 8→23 |
-| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→7.7 | 12→35 |
-| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→8.2 | 14→41 |
-| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→7.2 | 11→34 |
-| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→7.3 | 10→29 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→8.8 | 10→60 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→8.5 | 8→48 |
+| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→9.5 | 12→75 |
+| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→10.2 | 14→85 |
+| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→9.0 | 11→68 |
+| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→9.1 | 10→60 |
 
 The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
+
+**Speed and dexterity** have to be felt ⚑: up to level 50 a class becomes about a third faster and shoots 50 to 80% more often than on level 1, and 60 to 110% more often with all elixirs. Before, levels added only 8 to 10% and 18 to 30%, which nobody noticed.
 
 Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
@@ -134,7 +136,7 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Elixir of | Health | Mana | Attack | Defence | Speed | Dexterity |
 |---|---|---|---|---|---|---|
-| One gives | +10 | +5 | +1 | +1 | +0.05 | +1 |
+| One gives | +10 | +5 | +1 | +1 | +0.1 | +1 |
 
 **Limits:** every class can drink 100 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
 
@@ -149,12 +151,12 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1750 | 210 | 109 | 95 | 7.45 | 45 |
-| Welldigger | 1745 | 220 | 84 | 98 | 7.3 | 33 |
-| Archer | 1090 | 250 | 104 | 50 | 8.4 | 61 |
-| Shade | 1270 | 240 | 101 | 77 | 9.0 | 67 |
-| Mage | 1040 | 350 | 130 | 46 | 7.8 | 50 |
-| Herbalist | 1011 | 370 | 96 | 37 | 7.9 | 41 |
+| Warrior | 1750 | 210 | 109 | 95 | 9.5 | 76 |
+| Welldigger | 1745 | 220 | 84 | 98 | 9.3 | 58 |
+| Archer | 1090 | 250 | 104 | 50 | 10.9 | 101 |
+| Shade | 1270 | 240 | 101 | 77 | 11.8 | 111 |
+| Mage | 1040 | 350 | 130 | 46 | 10.2 | 84 |
+| Herbalist | 1011 | 370 | 96 | 37 | 10.3 | 72 |
 
 **Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
 

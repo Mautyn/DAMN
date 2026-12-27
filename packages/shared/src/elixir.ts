@@ -30,7 +30,7 @@ export const ELIXIRS: Record<keyof Stats, Elixir> = {
   mana: elixir('mana', 'Mana', 5),
   attack: elixir('attack', 'Attack', 1),
   defence: elixir('defence', 'Defence', 1),
-  speed: elixir('speed', 'Speed', 0.05),
+  speed: elixir('speed', 'Speed', 0.1),
   dexterity: elixir('dexterity', 'Dexterity', 1),
 };
 /** The order in which their numbers travel. */
