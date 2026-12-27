@@ -81,7 +81,7 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 | Archer | Quiver | a rain of arrows at the target spot, slows by 40%; meanwhile the bow shoots three arrows at once | 2 s | 24 |
 | Shade | Cloak | a blink towards the mouse, invisible to monsters; the first attack is five daggers and +75% | 3 s | 26 |
 | Mage | Tome | an explosion at the target spot, then burning ground; whatever the item kills explodes too | 2 s | 28 |
-| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt monsters nearby | 4 s | 40 |
+| Herbalist | Censer | heals the user and allies within 5 tiles, while thorns hurt and weaken monsters nearby | 4 s | 40 |
 
 Details, all ⚑ until the balance tests:
 
@@ -94,7 +94,7 @@ Details, all ⚑ until the balance tests:
 - **Quiver:** up to 9 tiles away, radius 2 tiles, two hits per second with a base of 20. Each attack during the rain has 2 more arrows, and every arrow deals half of the usual damage.
 - **Cloak:** an attack ends it. The first attack has 4 more daggers. All of them pierce, and each deals half of the damage with the bonus. A kill with it gives back 15 mana, once for each use. The bonus waits for the first attack, also after the cloak ends. Monsters that chased the player stop and look around, and go home if nobody turns up.
 - **Tome:** up to 8 tiles away, radius 2 tiles. The explosion has a base of 45, and the ground then burns once per second with a base of 12. Each monster killed by any of it explodes 0.15 s later with a base of 30 within 1.8 tiles, which can go on from monster to monster, up to 12 times for each use.
-- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 14, and each of them gives everyone healed 0.5% of full HP more.
+- **Censer:** restores 30% of full HP over the whole duration. Once per second thorns hurt the 5 nearest monsters within 4.5 tiles with a base of 26, and each of them gives everyone healed 0.5% of full HP more. For 2 s those monsters take 15% more damage from everyone, bosses too. The strongest weakness counts, they do not add up.
 - Arrows and fire come from above, so walls do not stop them. A spot out of range moves closer.
 - Class items do not work in town. Death and going to another place end the effect.
 
@@ -115,11 +115,11 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1500 | 100→160 | 12→84 | 6→74 | 6.6→7.1 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 12→69 | 8→74 | 6.4→6.9 | 8→23 |
-| Archer | 110→796 | 100→180 | 12→84 | 2→25 | 7.0→7.7 | 12→35 |
-| Shade | 115→1050 | 100→180 | 11→81 | 3→58 | 7.5→8.2 | 14→41 |
-| Mage | 90→629 | 120→240 | 15→104 | 1→17 | 6.7→7.2 | 11→34 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→7.1 | 10→29 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→6.9 | 8→23 |
+| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→7.7 | 12→35 |
+| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→8.2 | 14→41 |
+| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→7.2 | 11→34 |
 | Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→7.3 | 10→29 |
 
 The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
@@ -147,11 +147,11 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1750 | 210 | 109 | 91 | 7.45 | 45 |
-| Welldigger | 1745 | 220 | 84 | 94 | 7.3 | 33 |
-| Archer | 936 | 250 | 104 | 37 | 8.4 | 61 |
-| Shade | 1190 | 240 | 101 | 70 | 9.0 | 67 |
-| Mage | 769 | 350 | 130 | 27 | 7.8 | 50 |
+| Warrior | 1750 | 210 | 109 | 95 | 7.45 | 45 |
+| Welldigger | 1745 | 220 | 84 | 98 | 7.3 | 33 |
+| Archer | 1090 | 250 | 104 | 50 | 8.4 | 61 |
+| Shade | 1270 | 240 | 101 | 77 | 9.0 | 67 |
+| Mage | 1040 | 350 | 130 | 46 | 7.8 | 50 |
 | Herbalist | 1011 | 370 | 96 | 37 | 7.9 | 41 |
 
 **Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
@@ -193,7 +193,7 @@ The weapon bases in section 4 follow from the times to kill in section 6 ⚑. Fr
 
 The maximum level is 50. After that, progress comes from equipment and ranking.
 
-- XP to the next level: `0.3 × L³ + 5 × L² + 32 × L`, rounded. Without a kill streak the first level takes 3 kills, the tenth about 19 and the last one about 190 ⚑
+- XP to the next level: `0.3 × L³ + 5 × L² + 32 × L`, rounded. The first level takes 3 kills, the tenth about 19 and the last one about 190 ⚑
 - XP from a regular monster: `10 + 5 × level`. Elites, leaders of groups and mighty monsters give more, minions less, see section 6
 - Everyone who took part in a fight gets the XP, without splitting it, so playing together pays off ⚑
 - Taking part means having hurt the monster, drawn it with the Lantern or healed someone who takes part, since it was last at full health at its spawn point ⚑
@@ -209,28 +209,14 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
-### Kill streaks ⚑
-
-Whoever kills one monster after another gets faster, so that it pays to run straight to the next one. A streak lasts 6 s after the last kill, and each kill after the first adds this much, up to the tenth:
-
-| | For each kill | At most |
-|---|---|---|
-| Movement | +2% | +18% |
-| Fire rate | +3% | +27% |
-| XP | +3% | +27% |
-
-- It works everywhere, and every participant of a fight gets the kill. The bonuses multiply those of class items.
-- From the second kill on, the number stands below the feet of the character over a bar of the time left. From the tenth on it is ember instead of gold. Only the player sees their own.
-- Death and going to another place end it.
-
 ## 6. Monsters
 
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
-| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 13 – 100 |
-| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 9 – 42 |
-| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 8 – 39 |
+| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 17 – 100 |
+| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 11 – 46 |
+| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 11 – 43 |
 
 These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
@@ -257,15 +243,26 @@ XP does not depend on the place.
 
 ### Difficulty and equipment ⚑
 
-The hardest dungeons are meant for a party, or for someone who has collected rare items and elixirs. Fights won alone, with 3 potions of each kind, the mean of the six classes of the simulator with 8 fights each:
+The hardest dungeons are meant for a party, or for someone who has collected rare items and elixirs. Fights won alone, with 3 potions of each kind, the mean of the six classes of the simulator with 32 fights each for basic items, 24 for rare and 8 for collector items:
 
 | Equipment on level 50 | Mother of Nightmares | Koshchei the Undying | Bies of the Well |
 |---|---|---|---|
-| Basic items, no elixirs | 85% | 42% | 17% |
-| Rare items, half of the elixirs | 100% | 98% | 79% |
-| Collector items, all elixirs | 100% | 100% | 98% |
+| Basic items, no elixirs | 99% | 78% | 57% |
+| Rare items, half of the elixirs | 100% | 100% | 100% |
+| Collector items, all elixirs | 100% | 100% | 100% |
 
 The first row has the level of the dungeon and its usual items. A party of four wins all of these fights in every row.
+
+With rare items the Bies still takes 0.6 to 3 times the full HP of a player, so the potions matter: without them the Shade wins 42%, the Archer 50%, the Mage 71% and the others every time.
+
+**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12):
+
+| Basic items, fights won | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
+|---|---|---|---|---|---|---|
+| Koshchei the Undying, before | 96% | 100% | 4% | 4% | 0% | 88% |
+| Koshchei the Undying, now | 100% | 97% | 81% | 63% | 50% | 81% |
+| Bies of the Well, before | 0% | 42% | 0% | 0% | 4% | 100% |
+| Bies of the Well, now | 25% | 94% | 41% | 22% | 59% | 100% |
 
 ### Agreed ranges ⚑
 
@@ -307,18 +304,18 @@ The test added groups, lairs, bosses and a beginner to the simulator, which knew
 
 After that a person played the game twice. First they found the monsters too tough for their number, and their levels rising too fast with the distance. That counts for more than the bot, so monsters near the start lost HP, and the levels in the Outlands rise more slowly and mix more, see section 7. Then they still reached monsters that were too strong too soon, so every zone became twice as wide, and the monsters live farther apart. Leaders of groups and other tough monsters still took too long to kill, so they lost HP by rank, see above. The toad went from 120 to 95 HP and the leshy from 110 to 90. In the simulator a fight with an elite is now about 40% shorter, one with a group 17 to 53% and a lair 3 to 46%. The hardest zone lost its small monsters, see [mighty monsters](#mighty-monsters).
 
-Later the same person asked for a faster game with its difficulty in the dungeons. That brought the places, the pace and the kill streaks above, more monsters in the Outlands, and faster players and projectiles.
+Later the same person asked for a faster game with its difficulty in the dungeons. That brought the places, and the pace above, more monsters in the Outlands, and faster players and projectiles.
 
 The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 9 min | 13 min | 9 min | 12 min | 9 min | 14 min |
-| Time to level 50 | 2.5 h | 3.6 h | 1.8 h | 2.4 h | 1.9 h | 3.0 h |
+| Time to level 20 | 13 min | 16 min | 14 min | 16 min | 12 min | 17 min |
+| Time to level 50 | 2.5 h | 3.0 h | 2.7 h | 3.0 h | 2.7 h | 3.5 h |
 | Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
 - To level 20 no class is more than 25% off the mean.
-- The Welldigger spends about 2.5 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
+- The Welldigger spends about 1.3 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
 - A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
@@ -329,12 +326,21 @@ The result of all of it, for the bot of average skill:
 
 1. **Idle:** the monster wanders around its spawn point.
 2. **Chase:** a player entered its detection range, 8 tiles by default ⚑.
-3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes 0.3 s after it gets in range ⚑.
+3. **Fight:** the monster keeps the distance typical of its kind, backing away at 40% of its speed, and shoots its own pattern, as long as no wall is in the way. The first shot comes at least 0.3 s after it gets in range ⚑.
 4. **Return:** the player got more than 14 tiles away, or the monster strayed more than 20 tiles from its spawn point. It goes back without stopping or chasing anyone who does not hit it, but keeps shooting at the closest player in range of its attacks, as long as no wall is in the way. It does not charge on the way ⚑.
 
 A monster hit from beyond its detection range chases whoever hit it ⚑. One hit on its way home does the same, but only within half of its leash, or it would run back and forth at the end of it ⚑.
 
 **Healing** is slow, so a monster that got away is still wounded when the player comes back. It starts 5 s after the last hit, only while the monster is idle or on its way home, and restores 2% of full HP per second, which is 50 s from nearly dead to full ⚑. A new fight stops it, and the wounds stay.
+
+**Warning** ⚑: before every attack a monster lights up in yellow, more and more, and holds the first picture of its attack. That takes 0.35 s for those that fight from up to 3 tiles away, whose projectiles arrive almost at once, and 0.2 s for the others. It is a part of the pause between attacks, so nobody attacks less often than before, and attacks in quick succession share one warning. Whatever stuns, holds or pushes the monster stops the attack, and then the warning starts again. Bosses do not have it: they have warnings of their own, see section 7.
+
+**Shots that lead** ⚑: in dungeons, monsters from level 20 on aim every other volley at where the player will be if they keep walking the same way. Before, holding one key to run around them was enough, in the hardest dungeons too. Bosses and their helpers do not do it, nor does anyone in the Outlands. In the simulator someone who only runs in circles around three monsters of the House of Nightmares now loses 2 to 6 times as much HP as someone who dodges, except for the Archer, who kills them before it matters:
+
+| Full HP lost | Warrior | Shade | Mage | Herbalist | Archer |
+|---|---|---|---|---|---|
+| Running in circles, before → now | 30 → 63% | 23 → 102% | 0 → 10% | 0 → 66% | 0 → 1% |
+| Dodging, before → now | 25 → 17% | 56 → 47% | 5 → 5% | 8 → 10% | 2 → 2% |
 
 The give-up range is larger than the detection range so that a monster does not flicker between states at the boundary.
 
@@ -1228,6 +1234,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - Particles are blocks of 2 to 4 pixels in muted colours, at most 400 at once: in a larger fight the oldest make room for new ones ⚑.
   - A projectile that hits something throws off four small splinters for about 0.2 s. Those of monsters are a muted shade of the projectile, never the reserved colours, and leave no trail.
   - A monster hurt by the player turns pale for 0.12 s and jerks by a pixel ⚑. Only the player's own hits do this, by the weapon or the class item, and only when the server has counted them, so it is a proof of a hit. With the flash, five chips in its own colours fly off it, away from the player, at most every 0.09 s.
+  - A monster about to attack turns yellow, more and more. This is the only thing besides projectiles that uses a reserved colour, because it is a threat too ⚑.
   - The player's character blinks red for 0.3 s whenever it loses HP ⚑. The screen itself never shakes. A hit during a flash does not start it again, so quick hits blink instead of hiding the character.
   - Every loss of HP also has a sound of its own, at most every 0.3 s. Below 30% HP the edge of the game view stays red, in narrow steps ⚑.
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
