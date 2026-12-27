@@ -112,7 +112,7 @@ export function createHints(
       case 'shoot':
         return 'Hold the left mouse button to attack';
       case 'item':
-        return `Press ${keyName('item')} to use your class item. ${itemEffect}.`;
+        return `Press ${keyName('item')} to use your class item.\n${itemEffect}.`;
       case 'potion':
         return `Press ${keyName('healthPotion')} to drink a health potion, or ${keyName('manaPotion')} for mana`;
     }

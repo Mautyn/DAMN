@@ -44,6 +44,10 @@ for (const [width, height] of [
     const hint = page.locator('.hint');
 
     await expect(hint).toHaveText('Hold the left mouse button to attack');
+    // At the top, where it does not cover the fight, and not much wider than its text.
+    const first = await hint.boundingBox();
+    expect((first?.y ?? NaN) + (first?.height ?? NaN)).toBeLessThan(height / 4);
+    expect(first?.width).toBeLessThan(width * 0.6);
     await page.screenshot({ path: info.outputPath('shoot.png') });
     await page.mouse.move(width / 4, height / 3);
     await page.mouse.down();
