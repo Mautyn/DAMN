@@ -642,6 +642,27 @@ test('thorns hurt monsters nearby every second and heal more for each', () => {
   expect(instance.monsters.size).toBe(1);
 });
 
+test('monsters caught by thorns take more damage from everyone for a while', () => {
+  const { instance, monster, addPlayer, run, use } = arena();
+  const herbalist = addPlayer('herbalist');
+  // Too far away for the thorns to heal.
+  const archer = addPlayer('archer', -6, 1);
+  const hit = () => {
+    const before = monster.hp;
+    // @ts-expect-error Private, because only projectiles and items decide when to hit.
+    instance.hit(monster, archer, 50);
+    return before - monster.hp;
+  };
+  const usual = hit();
+  use(herbalist);
+  run(TICKS_PER_SECOND);
+  const { weakness, seconds } = CLASS_ITEMS.herbalist.thorns;
+  expect(hit()).toBeCloseTo(usual * (1 + weakness));
+  // After the last thorns.
+  run(toTicks(CLASS_ITEMS.herbalist.duration + seconds));
+  expect(hit()).toBeCloseTo(usual);
+});
+
 /** Equips this many parts of the Drowned Crown. */
 function crown(player: Player, count: number) {
   const parts = partsOf('crown', player.class).slice(0, count);

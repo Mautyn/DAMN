@@ -28,6 +28,19 @@ export const CHARGE_SPEED = 18;
 export const CHARGE_WIDTH = 1.4;
 
 /**
+ * Seconds for which a monster shows that it is about to attack. Whoever fights from close by warns
+ * for longer, because its projectiles arrive almost at once. This time is a part of the pause
+ * between two attacks, and attacks that follow each other faster than that share one warning.
+ */
+export const WINDUP = { close: 0.35, far: 0.2, closeDistance: 3 };
+/** The same for this kind of monster. Bosses have warnings of their own, or fill the arena. */
+export const windupOf = ({ rank, distance }: Pick<Species, 'rank' | 'distance'>) =>
+  rank === 'boss' ? 0 : distance <= WINDUP.closeDistance ? WINDUP.close : WINDUP.far;
+
+/** From this level on, monsters of dungeons aim every other volley at where their target will be. */
+export const LEADING_LEVEL = 20;
+
+/**
  * Decides what a monster drops and how much XP it gives. A leader and its minions live together as
  * a group, a miniboss lives in a lair or in a well that overflows, and a mighty monster walks alone
  * in the hardest zone. A runaway never fights, see `treasurer.ts` of the server.
@@ -238,7 +251,7 @@ const plumage = (arms: number, steps: number, step: number, changes: Partial<Att
   spiral(arms, steps, step, { ...PLUME, pause: 0.3, ...changes });
 
 /** Everything the Bies of the Well throws crosses its whole arena. */
-const HURL = { range: 12, damage: 12 } as const;
+const HURL = { range: 12, damage: 11.5 } as const;
 /** Two fans at once. The slower one flies through the gaps of the other. */
 const horns = (speed: number, pause: number) => [
   fan(5, degrees(28), { ...HURL, ...HORN, speed, pause: 0.05 }),

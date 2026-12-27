@@ -32,6 +32,7 @@ export type WorldMessage = Extract<
       | 'snapshot'
       | 'fired'
       | 'disarmed'
+      | 'windup'
       | 'struck'
       | 'effects'
       | 'rite'
@@ -46,7 +47,6 @@ export type WorldMessage = Extract<
       | 'elixirs'
       | 'quests'
       | 'coins'
-      | 'streak'
       | 'nemesis'
       | 'unlocks'
       | 'drops'
@@ -121,12 +121,12 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'snapshot':
         case 'fired':
         case 'disarmed':
+        case 'windup':
         case 'struck':
         case 'inventory':
         case 'elixirs':
         case 'quests':
         case 'coins':
-        case 'streak':
         case 'nemesis':
         case 'unlocks':
         case 'rite':

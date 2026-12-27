@@ -64,6 +64,8 @@ function shootAt({ instance, monster, run }: Arena, player: Player) {
   monster.target = player;
   monster.state = 'fight';
   monster.wait = 0;
+  // It has already warned.
+  monster.isWindingUp = true;
   run(1);
   monster.species = { ...monster.species, pattern: [], detection: 0 };
   run(TICKS_PER_SECOND);

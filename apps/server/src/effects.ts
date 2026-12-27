@@ -22,7 +22,6 @@ import {
 import { afflictedSpeed } from './afflictions.js';
 import { damageBy, playerStats } from './combat.js';
 import { expose, hold, lose, lure, push, type Monster } from './monsters.js';
-import { streakOf } from './streak.js';
 import type { Player } from './world.js';
 
 /** What the class items of `@damn/shared` do to players and monsters in the world. */
@@ -70,15 +69,14 @@ const isUsing = ({ class: classId, item }: Player, wanted: ClassId) =>
 /** Whether monsters cannot see this player. */
 export const isHidden = (player: Player) => isUsing(player, 'shade');
 
-/** The multiplier of the speed of this player, also from a kill streak and afflictions. */
+/** The multiplier of the speed of this player, also from afflictions. */
 export const itemSpeed = (player: Player) => {
   const { boost, haste } = player.item;
-  return Math.max(boost.speed, haste.speed) * streakOf(player).speed * afflictedSpeed(player);
+  return Math.max(boost.speed, haste.speed) * afflictedSpeed(player);
 };
 
 /** The same for the fire rate. */
-export const itemFireRate = (player: Player) =>
-  player.item.boost.fireRate * streakOf(player).fireRate;
+export const itemFireRate = (player: Player) => player.item.boost.fireRate;
 
 /** Whether the item changes the next attack of this player. */
 const fans = (player: Player) =>
@@ -437,13 +435,14 @@ export class Effects {
 
   /** Thorns hurt the nearest monsters and heal everyone around the user. */
   private growThorns(user: Player) {
-    const { damage, radius, targets, healing } = CLASS_ITEMS.herbalist.thorns;
+    const { damage, radius, targets, healing, weakness, seconds } = CLASS_ITEMS.herbalist.thorns;
     const nearest = this.monstersNear(user, radius)
       .sort((a, b) => distance(a, user) - distance(b, user))
       .slice(0, targets);
     if (nearest.length === 0) return;
     this.perform('thorns', user, user, nearest);
     this.hurtAll(user, nearest, damage);
+    for (const monster of nearest) expose(monster, weakness, toTicks(seconds));
     this.healAround(user, healing * nearest.length);
   }
 

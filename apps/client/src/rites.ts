@@ -143,8 +143,8 @@ const AILING: Record<Affliction, string> = {
   drain: '#40748c',
   dread: '#9863b3',
 };
-/** How far below the feet the first word is, under the kill streak. */
-const BELOW = 18;
+/** How far below the feet the first word is. */
+const BELOW = 6;
 
 /** What ails the player's own character, in words below its feet. */
 export function createAfflictions(layer: Container, view: View) {

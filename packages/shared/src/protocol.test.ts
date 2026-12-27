@@ -159,6 +159,8 @@ test.each<ServerMessage>([
   },
   { t: 'struck', monsters: [7, 70_000] },
   { t: 'disarmed', shooter: 4_000_000_000 },
+  { t: 'windup', started: [7, 4_000_000_000], stopped: [] },
+  { t: 'windup', started: [], stopped: [70_000] },
   {
     t: 'fired',
     tick: 4_000_000_000,
@@ -244,7 +246,6 @@ test.each<ServerMessage>([
     ],
   },
   { t: 'afflictions', afflictions: [] },
-  { t: 'streak', kills: 300 },
   { t: 'status', active: 80, cooldown: 320, speed: 1 + 0.15 * 1.1, fireRate: 1.4, fans: true },
   {
     t: 'players',

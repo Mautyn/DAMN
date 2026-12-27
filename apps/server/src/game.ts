@@ -611,6 +611,8 @@ export function createGame(
       for (const change of playing.instance.effectsNear(playing.player)) send(ws, change);
       const struck = playing.instance.struckBy(playing.player);
       if (struck.length > 0) send(ws, { t: 'struck', monsters: struck });
+      const windup = playing.instance.windupsNear(playing.player);
+      if (windup) send(ws, windup);
       for (const fired of playing.instance.firedNear(playing.player)) send(ws, fired);
       // After the shots, because the monster may have fired in the tick in which it died.
       for (const shooter of playing.instance.disarmed) send(ws, { t: 'disarmed', shooter });

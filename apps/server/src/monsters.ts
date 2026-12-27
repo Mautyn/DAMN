@@ -3,12 +3,14 @@ import {
   CHARGE_WARNING,
   isBlocked,
   isInSight,
+  LEADING_LEVEL,
   monsterHp,
   MONSTERS,
   riteOf,
   TICKS_PER_SECOND,
   walk,
   WAVE,
+  windupOf,
   type Attack,
   type EntityState,
   type MonsterKind,
@@ -57,6 +59,12 @@ const TOLERANCE = 1;
 const BACKING_SPEED = 0.4;
 /** How fast a boss gets to the middle for a rite, in tiles per second. */
 const GATHERING_SPEED = 11;
+/** How much of the speed of a target, as seen in the last tick, counts for where it is going. */
+const ATTENTION = 0.3;
+/** Whoever moves farther than this in one tick has not walked there, in tiles. */
+const JUMP = 2;
+/** The longest flight for which a monster guesses where its target will be, in seconds. */
+const MAX_LEAD = 1;
 
 const ticks = (seconds: number) => Math.round(seconds * TICKS_PER_SECOND);
 export const distance = (a: Vector, b: Vector) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -118,6 +126,12 @@ export interface Monster extends EntityState {
   attack: number;
   /** Ticks until the next attack. */
   wait: number;
+  /** Whether it shows that it is about to attack, see `windupOf`. */
+  isWindingUp: boolean;
+  /** Whether its next volley goes to where the target will be. */
+  leads: boolean;
+  /** Its target in the last tick, and how fast that goes, in tiles per second. */
+  watched: { target: EntityState | null; at: Vector; velocity: Vector };
   /** Ticks until its wounds start to heal. */
   sore: number;
   /** Where it is about to run or runs, until it gets there. */
@@ -169,6 +183,10 @@ export function createMonster(id: number, home: Spawn, group = new Set<Monster>(
     phase: -1,
     attack: 0,
     wait: 0,
+    isWindingUp: false,
+    // Not all of a group at the same time.
+    leads: id % 2 === 0,
+    watched: { target: null, at: { x: 0, y: 0 }, velocity: { x: 0, y: 0 } },
     sore: 0,
     charge: null,
     pace: 1,
@@ -298,7 +316,15 @@ export function slide(monster: Monster, map: TileMap) {
 }
 
 /** Runs one tick of a monster. Returns the attack it makes, if any. */
-export function act(
+export function act(monster: Monster, map: TileMap, players: ReadonlySet<EntityState>) {
+  const attack = behave(monster, map, players);
+  const { state, pushed } = monster;
+  // Whatever interrupts it makes it start the warning again.
+  if (pushed.ticks > 0 || (state !== 'fight' && state !== 'return')) monster.isWindingUp = false;
+  return attack;
+}
+
+function behave(
   monster: Monster,
   map: TileMap,
   players: ReadonlySet<EntityState>,
@@ -340,6 +366,7 @@ export function act(
     return null;
   }
 
+  watch(monster, target);
   const away = distance(monster, target);
   const reach = central ? Infinity : Math.min(...pattern.map(({ range }) => range));
   const canAttack = central || isInSight(map, monster, target);
@@ -365,7 +392,7 @@ export function act(
   }
 
   const volley = pattern[monster.attack];
-  if (monster.state !== 'fight' || monster.wait > 0 || !volley) return null;
+  if (monster.state !== 'fight' || !volley || !isReady(monster)) return null;
   prepareNext(monster, pattern, volley.pause);
   if (volley.charge) {
     const aim = angleTo(monster, target);
@@ -374,7 +401,52 @@ export function act(
     monster.charge = { from: { x, y }, to: endOfRun(map, monster, aim), warning, attack: volley };
     return null;
   }
-  return aimAt(monster, target, volley);
+  return aimAt(monster, volley.fixed ? target : foresee(monster, target, volley), volley);
+}
+
+/**
+ * Runs one tick of the warning before an attack. Returns whether the attack comes now. The warning
+ * is a part of the pause, so it only delays the attack of a monster that was interrupted.
+ */
+function isReady(monster: Monster) {
+  const windup = ticks(windupOf(monster.species));
+  if (!monster.isWindingUp && windup > 0) {
+    if (monster.wait > windup) return false;
+    monster.isWindingUp = true;
+    monster.wait = windup;
+  }
+  return monster.wait <= 0;
+}
+
+/** Keeps an eye on where the target is going. */
+function watch(monster: Monster, target: EntityState) {
+  const { watched } = monster;
+  const { x, y } = target;
+  const isKnown = watched.target === target && distance(watched.at, target) <= JUMP;
+  const seen = (now: number, before: number, speed: number) =>
+    isKnown ? speed + ATTENTION * ((now - before) * TICKS_PER_SECOND - speed) : 0;
+  const { at, velocity } = watched;
+  monster.watched = {
+    target,
+    at: { x, y },
+    velocity: { x: seen(x, at.x, velocity.x), y: seen(y, at.y, velocity.y) },
+  };
+}
+
+/**
+ * Where to aim this volley. In the harder dungeons every other one goes to where the target will be
+ * if it keeps going, so that running around a monster is not enough. Bosses and their helpers do
+ * without it, because they fill the arena.
+ */
+function foresee(monster: Monster, target: Vector, { speed }: Attack): Vector {
+  const { level, home, species, watched } = monster;
+  const isBossFight = species.rank === 'boss' || home.isHelper;
+  if (!home.isInDungeon || level < LEADING_LEVEL || isBossFight) return target;
+  monster.leads = !monster.leads;
+  if (!monster.leads) return target;
+  const seconds = Math.min(MAX_LEAD, distance(monster, target) / speed);
+  const { x, y } = watched.velocity;
+  return { x: target.x + x * seconds, y: target.y + y * seconds };
 }
 
 /**
@@ -388,13 +460,15 @@ function shootOnTheWay(
   pattern: Attack[],
 ) {
   const volley = pattern[monster.attack];
-  if (monster.state !== 'return' || monster.wait > 0 || !volley) return null;
+  const isSoon = monster.wait <= ticks(windupOf(monster.species));
+  if (monster.state !== 'return' || !volley || !isSoon) return null;
   if (volley.charge) {
-    prepareNext(monster, pattern, 0);
+    if (monster.wait <= 0) prepareNext(monster, pattern, 0);
     return null;
   }
   const target = nearest(monster, players, volley.range, map);
-  if (!target) return null;
+  if (!target) monster.isWindingUp = false;
+  if (!target || !isReady(monster)) return null;
   prepareNext(monster, pattern, volley.pause);
   return aimAt(monster, target, volley);
 }
@@ -402,6 +476,8 @@ function shootOnTheWay(
 /** Moves on to the next attack of the pattern, which comes after this many seconds. */
 function prepareNext(monster: Monster, pattern: Attack[], pause: number) {
   monster.wait = ticks(pause);
+  // Attacks in quick succession share one warning.
+  monster.isWindingUp = monster.isWindingUp && monster.wait <= ticks(windupOf(monster.species));
   monster.attack = (monster.attack + 1) % pattern.length;
 }
 
