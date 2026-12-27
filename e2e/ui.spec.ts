@@ -43,10 +43,6 @@ test('the gallery shows every component', async ({ page }) => {
   await expect(item.locator('.worse')).toHaveText('-0.1');
   await expect(page.getByRole('progressbar', { name: 'Health' })).toHaveText('312/376');
 
-  const slot = page.getByRole('button', { name: 'Ring' }).last();
-  await slot.click();
-  await expect(slot).toHaveAttribute('aria-pressed', 'true');
-
   expect(await nativeControls(page)).toEqual([]);
   expect(errors).toEqual([]);
 });

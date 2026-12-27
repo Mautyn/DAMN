@@ -156,10 +156,8 @@ try {
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
   document.body.append(map.dialog, quests.dialog, quests.notice, hints.root, shop.dialog);
   document.body.append(account.dialog);
-  /** What the key for interacting does now. A bag comes before a well and the chest. */
+  /** What the key for interacting does now, or without `run` only what to tell the player. */
   const interaction = () => {
-    const isByBag = !inventory.bag.hidden;
-    if (isByBag && !inventory.isFull()) return { label: 'Take', run: inventory.takeFromBag };
     const passage = world.passage();
     if (passage) {
       const name = LOCATION_NAMES[passage.to];
@@ -177,7 +175,10 @@ try {
     if (stall === 'potions' || stall === 'dyes')
       return { label: STALL_PROMPTS[stall], run: () => shop.open(stall) };
     if (world.atBoard()) return { label: 'Read the ranking', run: ranking.toggle };
-    if (isByBag) return { label: 'Your backpack is full', run: null };
+    if (!inventory.bag.hidden) {
+      const label = inventory.isFull() ? 'Your backpack is full' : 'Double-click loot to take it';
+      return { label, run: null };
+    }
     const hint = world.hint();
     if (hint) return { label: hint, run: null };
     return world.atClosedChest() ? { label: 'Opens when its guardian dies', run: null } : null;

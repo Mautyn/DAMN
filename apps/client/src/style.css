@@ -120,7 +120,7 @@ body:has(> .side-panel:not([hidden])) > #status {
   display: none;
 }
 
-/* What the chosen item does, next to the panel. */
+/* What the item under the mouse does, next to the panel. */
 .item-description {
   position: fixed;
   right: calc(91 * var(--px));
@@ -138,7 +138,6 @@ body:has(> .side-panel:not([hidden])) > #status {
 
 .item-description > * {
   flex: none;
-  pointer-events: auto;
 }
 
 /* On the other side of the screen from the panel. */
