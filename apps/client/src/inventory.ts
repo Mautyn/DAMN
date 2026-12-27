@@ -295,7 +295,7 @@ export function createInventory(actions: Actions, itemKeyName: () => string) {
         onDoubleClick.run ? `Double-click to ${onDoubleClick.label}` : 'Your backpack is full',
       );
     if (canStore(position)) gestures.push(`${SHORTCUT_KEY} + click to store`);
-    if (chest.hidden && !isInBag(position)) gestures.push('Drag onto the game to drop');
+    if (chest.hidden && !isInBag(position)) gestures.push('Drag out to drop');
     return gestures;
   }
 
