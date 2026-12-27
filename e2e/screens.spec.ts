@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type WebSocketRoute } from '@playwright/test';
+import { PNG } from 'pngjs';
 import { CLASSES } from '../packages/shared/src/character.js';
 import {
   decodeServerMessage,
@@ -143,12 +144,13 @@ test.describe('in the Outlands', () => {
   }, info) => {
     // Getting to a boss takes long, so this test puts one next to the player.
     let isBossNear = false;
+    let kind: Kind = Kind['well-bies'];
     await page.routeWebSocket('**/ws', (ws: WebSocketRoute) => {
       ws.connectToServer().onMessage((data) => {
         const message = decodeServerMessage(data as Buffer);
         if (message.t !== 'snapshot' || !isBossNear) return ws.send(data);
         const { x, y } = message;
-        const boss = { id: 9999, kind: Kind['well-bies'], x: x + 4, y, health: 0.55 };
+        const boss = { id: 9999, kind, x: x + 4, y, health: 0.55 };
         const snapshot: Snapshot = { ...message, entities: [...message.entities, boss] };
         ws.send(Buffer.from(encodeServerMessage(snapshot)));
       });
@@ -172,8 +174,46 @@ test.describe('in the Outlands', () => {
     await expect(zone).toBeHidden();
     await expectToFit(page, panel);
     await page.screenshot({ path: info.outputPath('boss.png') });
+    // The longest names take two lines and move what is below them.
+    const level = panel.getByText('Lv 1', { exact: true }).last();
+    for (const [longest, name] of [
+      [Kind['dream-mother'], 'Mother of Nightmares'],
+      [Kind['deathless-king'], 'Koshchei the Undying'],
+    ] as const) {
+      kind = longest;
+      const bar = panel.getByRole('progressbar', { name: `Health of ${name}` });
+      await expect(bar).toHaveText(name);
+      await expectToFit(page, panel);
+      const box = await bar.locator('span').boundingBox();
+      const end = (box?.y ?? NaN) + (box?.height ?? NaN);
+      // The pixel around the text of the bar.
+      expect((await level.boundingBox())?.y).toBeGreaterThanOrEqual(end - 7);
+      await page.screenshot({ path: info.outputPath(`${longest}.png`) });
+    }
     isBossNear = false;
     await expect(health).toBeHidden();
     await expect(zone).toBeVisible();
+  });
+
+  test('no dark lines cross the ground in 1366 × 768', async ({ page, context }) => {
+    // Among the common sizes only this one had them, see the borders in packages/art/src/build.ts.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const seen = watch(page);
+    await signIn(context);
+    const data = { slot: 1, class: 'mage', name: 'Hero' };
+    expect((await context.request.post('/api/characters', { data })).status()).toBe(201);
+    await page.goto('/');
+    await enter(page, seen, 'Hero');
+    const { width, height, data: pixels } = PNG.sync.read(await page.screenshot());
+    const isDark = (x: number, y: number) => {
+      const at = (y * width + x) * 4;
+      return pixels.subarray(at, at + 3).every((value) => value < 16);
+    };
+    // Left of the panel.
+    const columns = Array.from({ length: 1000 }, (_, x) => x);
+    const lines = Array.from({ length: height }, (_, y) => y).filter(
+      (y) => columns.filter((x) => isDark(x, y)).length > 800,
+    );
+    expect(lines).toEqual([]);
   });
 });

@@ -14,6 +14,7 @@ test('settings survive a page refresh', async ({ page }) => {
   await dialog.getByRole('slider', { name: 'Effects' }).fill('0');
   await dialog.getByRole('slider', { name: 'Turn speed' }).fill('20');
   await dialog.getByRole('switch', { name: 'Others’ shots' }).click();
+  await dialog.getByRole('switch', { name: 'Hero outline' }).click();
   await dialog.getByRole('button', { name: 'Up: W' }).click();
   await page.keyboard.press('ArrowUp');
 
@@ -23,7 +24,20 @@ test('settings survive a page refresh', async ({ page }) => {
   await expect(dialog.getByRole('slider', { name: 'Effects' })).toHaveValue('0');
   await expect(dialog.getByRole('slider', { name: 'Turn speed' })).toHaveValue('20');
   await expect(dialog.getByRole('switch', { name: 'Others’ shots' })).toBeChecked();
+  await expect(dialog.getByRole('switch', { name: 'Hero outline' })).not.toBeChecked();
   await expect(dialog.getByRole('button', { name: 'Up: Arrow Up' })).toBeVisible();
+});
+
+test('a key of browser shortcuts is refused with a reason', async ({ page }) => {
+  await page.goto('/');
+  const dialog = await open(page);
+  await dialog.getByRole('button', { name: 'Heal: F' }).click();
+  await page.keyboard.press('ControlLeft');
+  await expect(dialog.getByRole('alert')).toHaveText('Control Left cannot be used');
+  await dialog.getByRole('button', { name: 'Heal: F' }).click();
+  await expect(dialog.getByRole('alert')).toBeEmpty();
+  await page.keyboard.press('KeyH');
+  await expect(dialog.getByRole('button', { name: 'Heal: H' })).toBeVisible();
 });
 
 test('escape cancels choosing a key before it closes the window', async ({ page }) => {

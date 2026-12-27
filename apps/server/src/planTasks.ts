@@ -60,13 +60,6 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'zone-levels-line',
-    status: 'proposed',
-    title: 'Zone name and levels on one line',
-    text: 'In the Cinderlands and the Blacklands the levels, such as 28-40, no longer fit next to the name. They wrap to a second line, and everything below in the panel moves down.',
-    by: 'Game tester',
-  },
-  {
     id: 'great-wolf-pack',
     status: 'proposed',
     title: 'A gentler great wolf',
@@ -74,6 +67,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
 
+  {
+    id: 'zone-levels-line',
+    status: 'done',
+    title: 'Zone name and levels on one line',
+    text: 'In the Cinderlands and the Blacklands the levels, such as 28-40, now fit next to the name. They used to wrap to a second line, and everything below in the panel moved down.',
+    by: 'Game tester',
+  },
   {
     id: 'boss-reward-upgrade',
     status: 'done',
