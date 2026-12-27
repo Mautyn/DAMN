@@ -20,7 +20,7 @@ export const RANGES = {
     { level: 1, seconds: { min: 0.7, max: 1.3 } },
     { level: 10, seconds: { min: 1, max: 1.9 } },
     { level: 20, seconds: { min: 1.5, max: 2.7 } },
-    { level: 50, seconds: { min: 2, max: 3.9 } },
+    { level: 50, seconds: { min: 1.6, max: 3.2 } },
   ],
   /** Hits of a regular monster that kill a player, on every level. Packs are the danger, not one. */
   hitsToDie: { min: 5, max: 180 },

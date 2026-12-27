@@ -21,12 +21,15 @@ import { World, type Player } from './world.js';
 
 /** Only for tests: a player who fights the boss of a dungeon. */
 
+/** Standing still, or walking in 16 directions at full speed or in short steps. */
 const DIRECTIONS: Vector[] = [
   { x: 0, y: 0 },
-  ...Array.from({ length: 16 }, (_, i) => ({
-    x: Math.cos((i * Math.PI) / 8),
-    y: Math.sin((i * Math.PI) / 8),
-  })),
+  ...[1, 0.5].flatMap((pace) =>
+    Array.from({ length: 16 }, (_, i) => ({
+      x: pace * Math.cos((i * Math.PI) / 8),
+      y: pace * Math.sin((i * Math.PI) / 8),
+    })),
+  ),
 ];
 
 /**

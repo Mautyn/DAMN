@@ -284,7 +284,7 @@ test('a higher level walks and shoots faster', () => {
     return { distance: x - player.x, shots: shotsPerTick(player) };
   };
   expect(paceAt(1).distance).toBeCloseTo(7.5 / TICKS_PER_SECOND);
-  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(8.2 / TICKS_PER_SECOND);
+  expect(paceAt(MAX_LEVEL).distance).toBeCloseTo(10.2 / TICKS_PER_SECOND);
   expect(paceAt(MAX_LEVEL).shots).toBeGreaterThan(paceAt(1).shots);
 });
 

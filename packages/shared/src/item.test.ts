@@ -27,8 +27,9 @@ import { fireRate, monsterDefence, playerDamage, reduceDamage } from './formulas
 import { MAX_TIER, MODELS, SETS, type SetId } from './itemModels.js';
 import { TileMap } from './map.js';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
+import { TICKS_PER_SECOND } from './movement.js';
 import { Flight, volley } from './projectile.js';
-import { statsOf } from './stats.js';
+import { statsOf, statLimits } from './stats.js';
 import { WEAPONS } from './weapon.js';
 
 test('every class has basic and rare items of each kind and tier', () => {
@@ -104,6 +105,22 @@ test('only equipped items count', () => {
   const armour = itemFor('mage', 'armour', 3, 'basic');
   expect(equipmentOf([null, undefined, armour, null, armour])).toEqual({ armour });
   expect(equipmentOf([null, null, null, null, armour])).toEqual({});
+});
+
+test('nobody is so fast that a step could jump over a wall', () => {
+  for (const { id } of CLASSES) {
+    const best = (kind: (typeof ITEM_KINDS)[number]) =>
+      Math.max(
+        0,
+        ...[...ITEMS.values()]
+          .filter((item) => item.kind === kind && (!item.class || item.class === id))
+          .map((item) => equippedStats(id, 1, { [kind]: item }).speed - statsOf(id, 1).speed),
+      );
+    const items = ITEM_KINDS.reduce((sum, kind) => sum + best(kind), 0);
+    // The strongest effects of class items make players less than 1.5 times as fast.
+    const fastest = 1.5 * (statLimits(id).full.speed + items);
+    expect(fastest / TICKS_PER_SECOND, id).toBeLessThan(1);
+  }
 });
 
 test('without equipment a character is as strong as its level', () => {

@@ -218,9 +218,9 @@ The times come from the balance simulator, whose bot fights alone whatever it me
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
-| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 17 – 100 |
-| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 11 – 46 |
-| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 11 – 43 |
+| 10 | 103 | 8 | 29 | 60 | 1.2–1.6 s | 17 – 100 |
+| 20 | 266 | 16 | 63 | 110 | 1.5–2.2 s | 11 – 46 |
+| 50 | 1299 | 40 | 148 | 260 | 1.8–2.9 s | 11 – 43 |
 
 These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
@@ -251,22 +251,22 @@ The hardest dungeons are meant for a party, or for someone who has collected rar
 
 | Equipment on level 50 | Mother of Nightmares | Koshchei the Undying | Bies of the Well |
 |---|---|---|---|
-| Basic items, no elixirs | 99% | 78% | 57% |
-| Rare items, half of the elixirs | 100% | 100% | 100% |
-| Collector items, all elixirs | 100% | 100% | 100% |
+| Basic items, no elixirs | 99% | 88% | 72% |
+| Rare items, half of the elixirs | 100% | 99% | 100% |
+| Collector items, all elixirs | 100% | 98% | 100% |
 
 The first row has the level of the dungeon and its usual items. A party of four wins all of these fights in every row.
 
-With rare items the Bies still takes 0.6 to 3 times the full HP of a player, so the potions matter: without them the Shade wins 42%, the Archer 50%, the Mage 71% and the others every time.
+With rare items the Bies still takes 0.5 to 2.6 times the full HP of a player, so the potions matter: without them the Shade wins 63%, the Mage 83%, the Archer 88%, the Warrior 92% and the others every time.
 
-**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12):
+**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12). Being faster and shooting more often, see [Stats](#stats), then helped everyone:
 
 | Basic items, fights won | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
 | Koshchei the Undying, before | 96% | 100% | 4% | 4% | 0% | 88% |
-| Koshchei the Undying, now | 100% | 97% | 81% | 63% | 50% | 81% |
+| Koshchei the Undying, now | 100% | 100% | 94% | 69% | 63% | 100% |
 | Bies of the Well, before | 0% | 42% | 0% | 0% | 4% | 100% |
-| Bies of the Well, now | 25% | 94% | 41% | 22% | 59% | 100% |
+| Bies of the Well, now | 44% | 100% | 66% | 59% | 66% | 100% |
 
 ### Agreed ranges ⚑
 
@@ -314,15 +314,15 @@ The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 13 min | 16 min | 14 min | 16 min | 12 min | 17 min |
-| Time to level 50 | 2.5 h | 3.0 h | 2.7 h | 3.0 h | 2.7 h | 3.5 h |
+| Time to level 20 | 12 min | 17 min | 13 min | 15 min | 13 min | 16 min |
+| Time to level 50 | 2.3 h | 2.9 h | 2.4 h | 2.5 h | 2.6 h | 2.9 h |
 | Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
 - To level 20 no class is more than 25% off the mean.
 - The Welldigger spends about 1.3 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
 - Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
-- A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
+- A party of four needs 25 to 106 s for a boss, in spite of the additional HP, and one player 32 to 223 s.
 - Regular monsters of the three dungeons of the Blacklands, room by room, alone with basic items of the level and 3 potions of each kind: the bot kills 16 a minute, 9 before they got less HP and more damage. It gets through twelve rooms in 64% of the tries, 52% before. The Warrior got through in only 40%, because it fought from close by, and the Welldigger in 95%. With the attacks that fly farther and the stones instead of protection both get through in about 67%, like the Archer; the other three in 57 to 62%. With rare items and half of the elixirs nearly everyone gets through, as before.
 - Not measured: whole dungeons with elites on the way to the boss, and parties outside the arenas.
 
@@ -898,7 +898,7 @@ The mother of all strigas, a pale undead with a wild red mane, the purple wings 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 3 to 5 minutes, and most classes need better equipment. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 2 to 3.5 minutes, and most classes win only some of the tries without better equipment. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
