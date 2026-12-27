@@ -40,10 +40,13 @@ for (const [width, height] of [
 
     await enter(page, seen, 'Hero');
     await openChest();
-    await page.getByRole('group', { name: 'Equipment' }).getByRole('button', pickaxe).click();
-    await item.getByRole('button', { name: 'Store' }).click();
+    await page
+      .getByRole('group', { name: 'Equipment' })
+      .getByRole('button', pickaxe)
+      .dragTo(chest.getByRole('button', { name: 'Empty chest slot' }).first());
     await expect(chest.getByRole('button', pickaxe)).toBeVisible();
-    await chest.getByRole('button', pickaxe).click();
+    await chest.getByRole('button', pickaxe).hover();
+    await expect(item.getByText('Double-click to take')).toBeVisible();
     await page.screenshot({ path: info.outputPath('chest.png') });
     // Both windows fit on the screen.
     for (const part of [chest, item]) {
@@ -72,7 +75,7 @@ for (const [width, height] of [
     await backpack.getByRole('button', pickaxe).click(quickly);
     await expect(chest.getByRole('button', pickaxe)).toBeVisible();
 
-    // The chest has more pages. An item dragged over the number of one gets there.
+    // The chest has more pages. Tab turns them while the mouse is over the chest.
     const turnTo = (number: number) => chest.getByRole('button', { name: `Chest page ${number}` });
     await turnTo(6).click();
     await expect(chest.getByRole('button', pickaxe)).toBeHidden();
@@ -80,7 +83,11 @@ for (const [width, height] of [
     await turnTo(1).click();
     await chest.getByRole('button', pickaxe).hover();
     await page.mouse.down();
+    // The number of a page does nothing to an item held over it.
     await turnTo(6).hover();
+    await expect(turnTo(1)).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Shift+Tab');
+    await expect(turnTo(6)).toHaveAttribute('aria-pressed', 'true');
     const last = chest.getByRole('button', { name: 'Empty chest slot' }).last();
     await last.hover();
     await page.mouse.up();
@@ -96,8 +103,7 @@ for (const [width, height] of [
     await page.reload();
     await enter(page, seen, 'Friend');
     await openChest();
-    await chest.getByRole('button', pickaxe).click();
-    await item.getByRole('button', { name: 'Take' }).click();
+    await chest.getByRole('button', pickaxe).dblclick();
     await expect(backpack.getByRole('button', pickaxe)).toBeVisible();
     await expect(chest.getByRole('button', pickaxe)).toHaveCount(0);
   });

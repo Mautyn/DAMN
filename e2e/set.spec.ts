@@ -42,7 +42,7 @@ test('a player sees which bonuses of a set work, and the wave', async ({ page },
   const first = item.getByText('2 parts: +10% health');
   const second = item.getByText('4 parts: Your class item pushes monsters back');
   wear(4);
-  await page.getByRole('button', { name: 'Drowned King’s Lantern' }).click();
+  await page.getByRole('button', { name: 'Drowned King’s Lantern' }).hover();
   await expect(item.getByRole('heading', { name: 'Drowned Crown 4/4' })).toBeVisible();
   await expect(first).toHaveClass('better');
   await expect(second).toHaveClass('better');

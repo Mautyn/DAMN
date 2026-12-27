@@ -318,10 +318,6 @@ input:autofill {
   border-image-source: var(--art-slot-collector);
 }
 
-.slot[aria-pressed='true'] {
-  outline: var(--px) solid var(--text);
-}
-
 /* While an item is dragged: where it can go, and where it comes from. */
 .slot.target {
   outline: var(--px) solid var(--text-better);
@@ -354,7 +350,7 @@ input:autofill {
 
 .item {
   display: grid;
-  gap: calc(5 * var(--px));
+  gap: calc(4 * var(--px));
   width: calc(136 * var(--px));
 }
 
@@ -404,13 +400,6 @@ input:autofill {
 
 .item h4 {
   color: var(--text-title);
-}
-
-.item > footer {
-  display: grid;
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
-  gap: calc(4 * var(--px));
 }
 
 /* Names and values, such as those of a character. */

@@ -116,7 +116,7 @@ for (const [width, height] of [
     const character = page.getByRole('region', { name: 'Character' });
     await page.keyboard.press('KeyI');
     await expect(character.getByRole('heading', { name: 'Borys' })).toBeVisible();
-    await page.getByRole('button', { name: 'Worn Bow' }).click();
+    await page.getByRole('button', { name: 'Worn Bow' }).hover();
     await expectToFit(page, character);
     await expectToFit(page, page.getByRole('article'));
     await shoot('character');

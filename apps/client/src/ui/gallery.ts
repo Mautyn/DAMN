@@ -52,7 +52,7 @@ const quiver: SlotContent = { name: 'Quiver', icon: 'ui/class-items/quiver', rar
 
 const slots = (label: string, items: (SlotContent | null)[]) =>
   items.map((item) => {
-    const slot = createSlot(label, () => slot.select(slot.root.ariaPressed !== 'true'));
+    const slot = createSlot(label);
     slot.set(item);
     return slot;
   });
@@ -61,7 +61,6 @@ const shapes = slots('Empty equipment slot', [null, null, null, null]);
 const equipment = slots('Empty equipment slot', [quiver, bow, armour, ring]);
 equipment[0]?.setCooldown(4.2);
 const backpack = slots('Empty backpack slot', [bow, ring, armour, null, null, null, null, null]);
-backpack[0]?.select(true);
 
 const hp = createBar('hp', 'Health');
 hp.set(312, 376);
@@ -108,10 +107,7 @@ document.body.append(
       disabled,
       createButton('Log in instead', nothing, 'link'),
     ),
-    createItemWindow(bow, [
-      createButton('Equip', nothing, 'primary'),
-      createButton('Drop', nothing),
-    ]),
+    createItemWindow(bow),
     createItemWindow(signet),
     el(
       'section',

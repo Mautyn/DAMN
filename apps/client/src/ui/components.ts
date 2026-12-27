@@ -130,9 +130,6 @@ export function createSlot(emptyLabel: string, onClick?: (event: MouseEvent) => 
     set,
     /** Seconds until the item can be used again. */
     setCooldown,
-    select(selected: boolean) {
-      root.ariaPressed = String(selected);
-    },
   };
 }
 
@@ -164,7 +161,7 @@ const createSetInfo = ({ name, worn, size, bonuses }: NonNullable<ItemDescriptio
   );
 
 /** A window that describes an item and compares it with the equipped one. */
-export function createItemWindow(item: ItemDescription, actions: HTMLButtonElement[] = []) {
+export function createItemWindow(item: ItemDescription) {
   const slot = el('span', `slot ${item.rarity}`, createIcon(item.icon));
   const rows = item.stats.flatMap(({ label, value, equipped }) => {
     const change = equipped === undefined ? null : formatChange(value, equipped);
@@ -193,6 +190,5 @@ export function createItemWindow(item: ItemDescription, actions: HTMLButtonEleme
       ? [el('div', '', ...item.effects.map((effect) => el('p', '', effect)))]
       : []),
     ...(item.set ? [createSetInfo(item.set)] : []),
-    ...(actions.length ? [el('footer', '', ...actions)] : []),
   );
 }

@@ -32,10 +32,12 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 | Teleport to town | R |
 | Map, and teleport to a player | M, or a click on the minimap |
 | Zoom the map | mouse wheel over it |
-| Interact (portal, storage, loot) | G |
+| Interact (portal, storage, stalls) | G |
 | Stats of the character | I |
-| Move an item | drag it between slots, or onto the ground to drop it |
-| Next page of the backpack | Tab, or Shift + Tab for the previous one |
+| Take an item from a bag | double click on it, or drag it to the backpack or the equipment |
+| Equip or take off an item, or drink an elixir | double click on it, or drag it to its slot |
+| Move or drop an item | drag it between slots, or onto the game to drop it |
+| Next page of the backpack, or of the chest with the mouse over it | Tab, or Shift + Tab for the previous one |
 | Take or store an item at once | Ctrl (Cmd on a Mac) + left click on it in a bag or in the chest, or in the backpack while the chest is open |
 
 The camera turns around the player as far as they like, a full turn in five seconds ⚑. A slider in the settings makes it up to three times slower or faster ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
@@ -475,8 +477,8 @@ Bosses and minibosses mix a few of them, and then each colour is a different att
 A separate location reached from town through a round door that is a well set in a wall ⚑. The chest has 6 pages of 24 slots, up to 9 with those [bought for groats](#groats-), and is shared by all characters on the account, so it is how items move between them.
 
 - The vault is a small hexagonal treasury: the chest on steps with a rug before it, a shelf across from a rack of weapons, old armour, gold and sacks in the light of braziers. The sides balance each other but are not mirror images ⚑. The way back to town is a small hatch in the floor across from the chest ⚑. It is not a well, so that nobody takes it for the way to the Outlands. All of that is only decoration ⚑. It is as safe as the town: no monsters, no shooting, entering heals to full ⚑. Like the town it is shared, so players see each other there, and each sees only the chest of their own account ⚑.
-- The interaction key opens the chest next to the player. An item moves with **Store** and **Take**, and walking away closes the chest ⚑.
-- The numbers below the slots turn the pages, also while an item is held over them. **Store** puts an item on the open page, or on the first one with room when that page is full ⚑.
+- The interaction key opens the chest next to the player. An item is dragged to and from it. A double click takes one out, Ctrl and a click also put one in, and walking away closes the chest ⚑.
+- A click on the numbers below the slots turns the pages, and so does Tab while the mouse is over the chest, also with an item in hand. Ctrl and a click put an item on the open page, or on the first one with room when that page is full ⚑.
 
 ### Moot Hall and daily missions ⚑
 
@@ -1189,11 +1191,11 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one, but never while an item is dragged. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled, and a line below the player says how to take them ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
 - **Hints** help only the first character an account ever has, up to level 10 ⚑. There are three, one at a time, at the bottom of the screen: how to shoot, on coming to a place with monsters; the class item, once a monster is in sight and there is enough mana; and the potions, below 60% HP. Each names the key from the settings and is gone for good after the first use.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
-- **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. A click chooses the item: its description stays when the mouse leaves and gets buttons, such as Equip and Drop. On a touch screen a tap does both. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
-- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Holding an item over the number of a page turns to that page, and so does Tab while dragging. An item stays in the slot where it was put, on any page, also with empty slots around it.
+- **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. It has no buttons, only a line on what a double click does. On a touch screen a tap opens and closes it. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
+- **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. This is the only way to drop something. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Only Tab turns the page while dragging: holding an item over the numbers of the pages does nothing. An item stays in the slot where it was put, on any page, also with empty slots around it.
 - **Class ratings** in character creation, 1 to 5, are computed from the balance tables: the worst class at something has 1 and the best 5.
 - **Menu:** the login form stands next to a panorama of Wellrim: the Bies of the Well breathes and blinks behind the houses, in front of the moon, while the curse rises from the well and the heroes watch it. A lantern before the well is lit when the server answers. The character select is a night camp in Deepwood, with a tent for each slot. Creating and deleting a character darkens it.
 - **Windows:** flat dark panels with a thin stone border and gold corners. The main action of a screen is red and there is only one.
