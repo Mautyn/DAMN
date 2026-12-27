@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bind, createSettings, DEFAULT_KEYS, turnRate } from './settings.js';
+import { bind, canBind, createSettings, DEFAULT_KEYS, turnRate } from './settings.js';
 
 function memory(text: string | null = null) {
   let stored = text;
@@ -30,10 +30,16 @@ test.each([
   'not json',
   'null',
   '7',
-  '{"music":2,"effects":"loud","turning":-1,"projectiles":1,"keys":{"up":"Escape"}}',
+  '{"music":2,"effects":"loud","turning":-1,"projectiles":1,"rim":"no","keys":{"up":"Escape","down":"ControlLeft"}}',
 ])('falls back to the defaults for %s', (text) => {
   const fresh = createSettings(() => memory()).get();
   expect(createSettings(() => memory(text)).get()).toEqual(fresh);
+});
+
+test('keys of browser shortcuts cannot be chosen', () => {
+  for (const code of ['ControlLeft', 'AltRight', 'MetaLeft', 'Escape', 'Tab', ''])
+    expect(canBind(code)).toBe(false);
+  for (const code of ['ShiftLeft', 'Space', 'KeyW', 'F4']) expect(canBind(code)).toBe(true);
 });
 
 test('works when the browser refuses to store anything', () => {

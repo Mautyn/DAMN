@@ -150,11 +150,18 @@ try {
   );
   panel.hidden = true;
   // First what the windows may cover.
-  const notices = el('div', 'notices', secrets.root, nemesis.root, overflow.root);
+  const notices = el(
+    'div',
+    'notices',
+    el('div', 'top', hints.root),
+    secrets.root,
+    nemesis.root,
+    overflow.root,
+  );
   document.body.append(vitals.edge, travel.root, notices, coins.root, descent.root);
   document.body.append(panel, inventory.chest, character.root, inventory.description);
   document.body.append(party.invitations, party.dialog, ranking.dialog, death.dialog);
-  document.body.append(map.dialog, quests.dialog, quests.notice, hints.root, shop.dialog);
+  document.body.append(map.dialog, quests.dialog, quests.notice, shop.dialog);
   document.body.append(account.dialog);
   /** What the key for interacting does now, or without `run` only what to tell the player. */
   const interaction = () => {
@@ -288,10 +295,11 @@ try {
       menu.hidden = status.hidden = true;
     },
   });
-  settings.subscribe(({ music, effects, projectiles }) => {
+  settings.subscribe(({ music, effects, projectiles, rim }) => {
     audio.setVolume('music', music);
     audio.setVolume('effects', effects);
     connection.showProjectiles(projectiles);
+    world.showRim(rim);
   });
   const actions = {
     step: connection.step,

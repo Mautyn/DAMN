@@ -42,7 +42,7 @@ The town of **Wellrim** stands around the Great Well. Someone cursed it, and now
 
 The camera turns around the player as far as they like, a full turn in five seconds ⚑. A slider in the settings makes it up to three times slower or faster ⚑. The ground turns, and everything that stands on it stays upright: objects, characters, monsters and the fronts of walls. Walking and aiming follow the screen, so W always walks up. The minimap keeps north up, and a pointer on the player shows what is up on the screen.
 
-Keys can be changed in the settings, except Tab, and Escape opens them. A mobile version is outside the first release ⚑.
+Keys can be changed in the settings, except Tab, and Escape opens them. Ctrl, Alt and Meta cannot be chosen, because together with them other keys are shortcuts of the browser. A mobile version is outside the first release ⚑.
 
 ## 4. Classes
 
@@ -1181,7 +1181,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 4. HUD: HP, mana, XP, potions, class item with cooldown, equipment, backpack, minimap (dark in dungeons where nobody has been), luck, and groats in safe places. The wheel zooms the minimap out up to 8 times ⚑.
 5. Storage, dragging items, item description compared with the equipped one.
 6. Ranking.
-7. Settings: separate music and effects volume, keys, other players' projectiles.
+7. Settings: separate music and effects volume, keys, other players' projectiles, the outline of the hero.
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 10. The map (M): all of the place where the player is, zoomed with the wheel towards the mouse. In the Outlands it shows everyone else, the party in gold and the others in light blue, and next to it a list with their levels and zones ⚑.
@@ -1193,8 +1193,8 @@ A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be
 
 The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 art pixels. Every screen is readable from 1280 × 720 to 2560 × 1440 and still fits in 640 × 400.
 
-- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one, but never while an item is dragged. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled, and a line below the player says how to take them ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The rest of the screen is the game, and the player stands in the middle of it.
-- **Hints** help only the first character an account ever has, up to level 10 ⚑. There are three, one at a time, at the bottom of the screen: how to shoot, on coming to a place with monsters; the class item, once a monster is in sight and there is enough mana; and the potions, below 60% HP. Each names the key from the settings and is gone for good after the first use.
+- **HUD:** one panel on the right, 88 px wide, holds everything: minimap, zone and monster level, the player's HP, mana and XP, potions with their keys next to the bar they fill, equipment with the class item cooldown, a page of the backpack with the numbers of all pages below it, and luck. The page turns by itself when something lands on another one, but never while an item is dragged. On the lowest screens the minimap is lower, to make room ⚑. By a bag its items take the place of the buttons at the bottom, two rows of them or, on the lowest screens, one that can be scrolled, and a line below the player says how to take them ⚑. A row of small buttons at the bottom leads to town, to the character, the party, the ranking and the settings. The health of a boss, with its name, takes the place of the zone. The longest names take two lines, for which the minimap gives way on low screens. A zone with a long name shows its levels without "Lv", so that both fit on one line ⚑. The rest of the screen is the game, and the player stands in the middle of it.
+- **Hints** help only the first character an account ever has, up to level 10 ⚑. There are three, one at a time, at the top of the screen, away from the fight. Each is shown for 6 seconds and, until it is used, again after half a minute ⚑: how to shoot, on coming to a place with monsters; the class item, once a monster is in sight and there is enough mana; and the potions, below 60% HP. Each names the key from the settings and is gone for good after the first use.
 - **Other players** have only a nickname above their head. Their HP is never shown, not even in a party.
 - **Item description** opens next to the panel while the mouse is over an item, in the equipment, the backpack, the chest or a bag. It has no buttons, only a line on what a double click does. On a touch screen a tap opens and closes it. The character key opens the character's stats on the other side of the screen, and the game goes on behind them, so items can be tried on while watching the numbers.
 - **Dragging:** an item can be dragged between equipment, backpack and chest, where it changes places with what is there. Slots that accept it turn green. Dropped on the game, it falls to the ground, except from the chest. This is the only way to drop something. Between a bag and the backpack or the equipment it changes places too: what was there falls into the bag. Only Tab turns the page while dragging: holding an item over the numbers of the pages does nothing. An item stays in the slot where it was put, on any page, also with empty slots around it.
@@ -1222,6 +1222,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
 - **Few details:** flat areas of colour, at most two or three shades of a material, no texture and no single-pixel decoration apart from eyes. If a detail does not help to recognise the thing, it is left out.
 - **Bosses of dungeons** are only a step richer: rounded shapes in three or four shades of a material, but still few and large parts, with no ornaments on them ⚑.
 - Dark outlines on characters and monsters. Light comes from the top left.
+- **The player's own character** is always easy to find ⚑: a pale rim one pixel wide runs around it, which the settings can turn off, and behind scenery its silhouette shows through.
 - **Readability:** monster projectiles have a bright core and vivid colours reserved only for them. Tests check that each of these is more vivid than anything else, and its contrast against every ground tile.
 - **Effects never compete with threats.** This holds for class items and every later effect, because bosses fill the screen with projectiles in several phases and the player has to read all of them:
   - An effect lies on the ground, below characters and all projectiles, and lasts no longer than it has to.
@@ -1237,7 +1238,7 @@ The pictures show the game's view on a 1920 × 1080 screen, which is 384 × 216 
   - A dying monster breaks into 16 blocks of its own picture, a little darker, which fall to the ground and are gone after 0.6 s ⚑. Chips in its colours and a ring of dust burst out of it, more of them the bigger it is. A boss of a dungeon goes in six blows and a last big one, within a second.
   - When a kill gives the player XP, a few pale blocks fly from the monster to the player ⚑.
   - A bag with a rare item lands in a blue fountain and one with a collector item in a larger golden one. Both glimmer for as long as they lie there, so the best loot is seen from afar ⚑.
-- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left ⚑.
+- Animations: idle 2 frames, walk 4, attack 2, and for bosses of dungeons 4, 4 and 3, facing down, up and sideways (mirrored). Monsters have one view, mirrored when they move left. For a second after an attack they look at the closest player instead. Bosses of dungeons are drawn from the front and never mirrored ⚑.
 - Our own pixel font, 12 px high with 7 px capitals. It covers ASCII and Polish letters so that names display correctly ⚑. Labels and buttons are in capitals, sentences and names are not.
 - All art is made in this repository as text files (a grid of palette indices), from which a script builds a PNG atlas. We use no third-party assets.
 - Music and effects: chiptune generated in the browser, with no external recordings ⚑. Separate themes for the town, the Outlands, dungeons and bosses.

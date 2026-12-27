@@ -228,6 +228,19 @@ input:autofill {
   height: calc(6 * var(--px));
 }
 
+/* The longest names take two lines. */
+.bar.boss {
+  height: auto;
+}
+
+.bar.boss > span {
+  position: relative;
+  display: block;
+  inset: auto;
+  margin-block: calc(-1 * var(--px));
+  text-wrap: balance;
+}
+
 /* Nobody can hurt the boss right now. */
 .bar.boss.warded {
   --fill: var(--color-3);
