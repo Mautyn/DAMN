@@ -6,6 +6,7 @@ import {
   decodeServerMessage,
   encodeClientMessage,
   PROTOCOL_VERSION,
+  type AdminOrder,
   type ClientMessage,
   type Dye,
   type PotionKind,
@@ -55,7 +56,8 @@ export type WorldMessage = Extract<
       | 'chests'
       | 'tiles'
       | 'players'
-      | 'party';
+      | 'party'
+      | 'admin';
   }
 >;
 
@@ -145,6 +147,7 @@ export function connect({ onState, onWorld }: Handlers) {
         case 'players':
         case 'party':
         case 'whereabouts':
+        case 'admin':
           return onWorld(message);
       }
     };
@@ -260,6 +263,10 @@ export function connect({ onState, onWorld }: Handlers) {
     },
     drink(potion: PotionKind) {
       if (entered) send({ t: 'drink', potion });
+    },
+    /** Only for admins, see `ADMIN_ORDERS`. */
+    admin(order: AdminOrder, value: number) {
+      if (entered) send({ t: 'admin', order, value });
     },
     /** Uses the class item, aimed at this spot. */
     useItem({ x, y }: Vector) {

@@ -1182,6 +1182,7 @@ The maximum is +64%. We read the "equipment class" of the requirements as its ti
 8. Death screen showing what was lost.
 9. The plan, a page of its own at `/plan`: what is proposed, queued, in progress and done. Anyone can read it, and players suggest changes and react to them ⚑.
 10. The map (M): all of the place where the player is, zoomed with the wheel towards the mouse. In the Outlands it shows everyone else, the party in gold and the others in light blue, and next to it a list with their levels and zones ⚑.
+11. The admin panel (F2, or the button in the bottom left corner), which only admins have ⚑. It changes their own character to test the game: any level, the highest stats (level 50 and all elixirs) or none, immortality until the character leaves the game, any item or elixir in the backpack, and a way at once to any place, to a quiet spot in any zone, into a new copy of any dungeon, or to the door of its boss.
 
 A character has a name of 3 to 16 letters, digits, "_" or "-", which need not be unique ⚑. Deleting a character requires typing its name. The interface is in English.
 

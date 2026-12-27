@@ -280,6 +280,7 @@ The server applies pending migrations (`apps/server/src/db/migrations.ts`) in on
 - Emails go through any SMTP server (`apps/server/src/mailer.ts`). A link holds a random token after `#`, so it never reaches a log. The database holds only its hash. A link for a new password works once, for an hour, and one for confirming an address for 72 hours. Asking for a new password gets the same answer whether or not the address has an account. Without a mail server these requests are refused and everything else works.
 - An unconfirmed address does not limit the player, the account window only says so.
 - Roles are `player` and `admin`, in `Session.role`. Only a database query makes someone an admin, see `docs/DEPLOY.md`.
+- The admin panel sends the message `admin` with an order and a number (`packages/shared/src/admin.ts`), which `apps/server/src/admin.ts` carries out on the admin's own character. The server checks the role of the session for every order and disconnects anyone else. The client shows the panel only after the server has sent its own `admin`. The role is read when the connection opens.
 - Every response has a `Content-Security-Policy` that allows only our own files: no scripts or styles written in HTML. A WebSocket whose `Origin` is another host is refused.
 - The account API is `POST /api/register`, `/api/login` and `/api/logout`, `/api/forgot`, `/api/reset` and `/api/confirm` for the links, `GET /api/account`, and `POST /api/account/password`, `/email`, `/confirm` (sends the link again), `/logout-others` and `/delete`, with JSON bodies. Logging out also closes the game connections of that session.
 - The character API is `GET /api/characters` (with the progress and the equipped items), `POST /api/characters` (slot, class, name) and `POST /api/characters/delete` (ID and name), all for the account of the session. The database allows one character per slot, so an account has three at most.
@@ -306,6 +307,7 @@ The one-time setup is described in [DEPLOY.md](DEPLOY.md).
 
 GitHub Pages serves only files, so `apps/demo` runs the server code in the player's browser: the same world, character API and migrations, with PGlite in memory instead of PostgreSQL. A local stand-in replaces the WebSocket and `fetch('/api/…')`, so the client does not know the difference, and game changes reach the demo by themselves.
 
+- `?admin` at the end of the address makes the player of the demo an admin. Everyone plays alone there, so it can hurt nobody.
 - There is one player and no login. Characters stay in that browser and never move to the real game.
 - Server code that the demo uses must not need Node.js at run time. The build or `e2e/demo.spec.ts` fails if it does.
 - The rows of all tables are saved as JSON in IndexedDB every 2 s. The next visit applies the migrations they were saved with, inserts them and then applies the newer migrations. The history of items is left out, because it only grows and saving it made long games stutter.

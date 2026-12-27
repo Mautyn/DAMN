@@ -184,6 +184,8 @@ export interface Player extends EntityState {
   otherUnlocks: readonly string[];
   /** Has run out of HP. It does nothing until the game moves it to town after this tick. */
   isDead: boolean;
+  /** Loses no HP. Only an admin can ask for it, and it ends when the character leaves the game. */
+  isImmortal: boolean;
   /** What the client still has to be told about the last death. */
   death: Death | null;
   /** Ticks for which it still counts as fighting. Leaving the game does not save it then. */
@@ -831,6 +833,11 @@ export class Instance {
     return { depth, curses, isCleared, ways, reward: reward.map(({ id }) => id) };
   }
 
+  /** In front of the arena of the boss of a dungeon, or null without a living one. */
+  get bossDoor(): Vector | null {
+    return this.fights[0]?.doorstep() ?? null;
+  }
+
   /** The tiles of the open chests. A new list after every change. */
   get openChests() {
     const ofLairs = this.lairs.openChests;
@@ -1050,6 +1057,7 @@ export class World {
       otherCoins: 0,
       otherUnlocks: [],
       isDead: false,
+      isImmortal: false,
       death: null,
       combat: 0,
       teleport: null,
@@ -1082,8 +1090,8 @@ export class World {
     let instance: Instance;
     if (portal && isDungeon(to)) {
       instance = this.dungeonBehind(portal);
-      // Deeper down it stays the way out of all the levels.
-      if (!isDungeon(from.location)) player.origin = { instance: from, x, y };
+      // Deeper down it stays the way out of all the levels. An admin can also come from the town.
+      if (from.location === Location.outlands) player.origin = { instance: from, x, y };
     } else {
       const isOpen = origin && this.instances.has(origin.instance);
       const hasPlace = origin && origin.instance.players.size < INSTANCE_CAPACITY;

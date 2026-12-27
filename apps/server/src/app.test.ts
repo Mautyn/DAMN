@@ -902,3 +902,40 @@ test('a party gathers in town, meets in the Outlands and learns when it is over'
   await expect.poll(() => b.last('party')?.members).toEqual([]);
   expect(b.last('players')?.players).toEqual([{ id: id(b), name: 'Oleg', dye: null }]);
 });
+
+const makeAdmin = (account: number) =>
+  db.query("UPDATE accounts SET role = 'admin' WHERE id = $1", [account]);
+const immortal = encodeClientMessage({ t: 'admin', order: 'immortal', value: 1 });
+
+test('an admin gets the panel and what they ask for', async () => {
+  const player = await addPlayer();
+  await makeAdmin(player.account);
+  const client = await play(player);
+  await expect.poll(() => client.last('admin')).toEqual({ t: 'admin', isImmortal: false });
+  client.ws.send(immortal);
+  await expect.poll(() => client.last('admin')?.isImmortal).toBe(true);
+
+  client.ws.send(encodeClientMessage({ t: 'admin', order: 'stats', value: 1 }));
+  await expect.poll(() => client.last('snapshot')?.level).toBe(50);
+  await expect.poll(() => client.last('elixirs')?.elixirs.mana).toBe(22);
+  const { maxHp } = client.last('snapshot') ?? {};
+  await expect.poll(() => client.last('snapshot')?.hp).toBe(maxHp);
+
+  client.ws.send(encodeClientMessage({ t: 'admin', order: 'give', value: 0 }));
+  await expect.poll(() => client.last('inventory')?.items.length).toBe(1);
+
+  client.ws.send(encodeClientMessage({ t: 'admin', order: 'boss', value: Location.crypt }));
+  await expect.poll(() => client.last('entered')?.location).toBe(Location.crypt);
+});
+
+test('a player who gives orders like an admin is disconnected, and nothing happens', async () => {
+  const player = await addPlayer();
+  const client = await play(player);
+  await expect.poll(() => client.last('snapshot')).toBeDefined();
+  client.ws.send(encodeClientMessage({ t: 'admin', order: 'level', value: 50 }));
+  expect(await client.closed).toBe(1008);
+  expect(client.last('admin')).toBeUndefined();
+
+  const again = await play(player);
+  await expect.poll(() => again.last('snapshot')?.level).toBe(1);
+});

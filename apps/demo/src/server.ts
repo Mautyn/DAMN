@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import { Location } from '@damn/shared';
+import type { Session } from '../../server/src/accounts.js';
 import { createCharacters } from '../../server/src/characters.js';
 import { createGame } from '../../server/src/game.js';
 import { createItemStore } from '../../server/src/items.js';
@@ -21,7 +22,9 @@ export async function startServer() {
     const save = await dump();
     if (save) await storage.write(save);
   };
-  const session = await openDemoAccount(db);
+  // Everyone plays alone here, so whoever knows the address may test the game as an admin.
+  const isAdmin = new URLSearchParams(window.location.search).has('admin');
+  const session: Session = { ...(await openDemoAccount(db)), role: isAdmin ? 'admin' : 'player' };
   const authenticate = async () => session;
 
   const server: LocalServer = {};

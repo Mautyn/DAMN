@@ -71,6 +71,7 @@ export const COMBAT_TICKS = 5 * TICKS_PER_SECOND;
 export function hurt(target: Player | Monster, damage: number) {
   const isPlayer = target.kind === Kind.player;
   if (isPlayer) target.combat = COMBAT_TICKS;
+  if (isPlayer && target.isImmortal) return false;
   const defence = isPlayer ? playerStats(target).defence : monsterDefence(target.level);
   const share = isPlayer
     ? target.curses.includes('frailty')
@@ -107,6 +108,7 @@ export function regenerate(player: Player) {
  */
 export function wither(player: Player, share: number) {
   player.combat = COMBAT_TICKS;
+  if (player.isImmortal) return false;
   const damage = (playerStats(player).hp * share) / TICKS_PER_SECOND;
   player.hp = Math.max(0, player.hp - damage);
   return player.hp === 0;

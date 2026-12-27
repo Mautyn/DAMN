@@ -637,3 +637,74 @@ dialog.window.shop {
   flex-wrap: wrap;
   gap: calc(1 * var(--px));
 }
+
+/* Only for admins. In the corner that nothing else uses. */
+.admin-opener {
+  position: fixed;
+  inset: auto auto calc(3 * var(--px)) calc(3 * var(--px));
+}
+
+dialog.window.admin {
+  width: calc(284 * var(--px));
+}
+
+.admin :is(.tab, .grid, .list) {
+  display: grid;
+  gap: calc(2 * var(--px));
+}
+
+.admin .grid {
+  grid-template-columns: 1fr 1fr;
+}
+
+.admin .places {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.admin button[aria-pressed='true']:not(.slot) {
+  color: var(--text-title);
+}
+
+/* Lower than elsewhere, so that everything fits on the smallest screen. */
+.admin :is(.tab, nav) :is(button, input[type='text']):not(.slot) {
+  height: calc(13 * var(--px));
+  padding: 0 calc(3 * var(--px));
+  line-height: calc(7 * var(--px));
+}
+
+.admin .level {
+  display: grid;
+  grid-template-columns: calc(48 * var(--px)) 1fr auto;
+  gap: calc(4 * var(--px));
+  align-items: center;
+}
+
+/* What the rest of the window leaves. */
+.admin :is(.list, .found) {
+  height: calc(100vh - 146 * var(--px));
+  max-height: calc(120 * var(--px));
+  overflow: auto;
+}
+
+.admin .list > section {
+  display: grid;
+  grid-template-columns: 1fr calc(32 * var(--px)) auto auto;
+  gap: calc(3 * var(--px));
+  align-items: center;
+}
+
+.admin .found {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, calc(20 * var(--px)));
+  align-content: start;
+}
+
+.admin .found > p {
+  grid-column: 1 / -1;
+}
+
+/* Takes its place also while it is empty, so that nothing moves under the mouse. */
+.admin > [role='status'] {
+  min-height: calc(12 * var(--px));
+  text-align: center;
+}
