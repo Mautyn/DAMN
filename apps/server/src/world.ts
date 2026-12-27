@@ -108,7 +108,6 @@ import { createOutlands } from './outlands.js';
 import { firstCalm, Overflows } from './overflow.js';
 import { Parties } from './parties.js';
 import { collectPotions } from './potions.js';
-import { noStreak, passStreak, tellStreak, type Streak } from './streak.js';
 import { Surroundings } from './surroundings.js';
 import { createMootHall } from './mootHall.js';
 import { countForQuests } from './quests.js';
@@ -173,7 +172,6 @@ export interface Player extends EntityState {
   hits: number;
   item: ItemState;
   afflictions: Afflictions;
-  streak: Streak;
   /** Whether to send this player the projectiles of other players. */
   showsProjectiles: boolean;
   /** Changed here during play. The game saves it every 30 s and when the player leaves. */
@@ -280,6 +278,8 @@ export class Instance {
   private fired: { shooter: Player | Monster; message: Fired }[] = [];
   /** The IDs of the monsters whose projectiles were taken away in the last tick. */
   disarmed: number[] = [];
+  /** The monsters that began to show their attack in the last tick, and those that were stopped. */
+  private windups: { started: Monster[]; stopped: Monster[] } = { started: [], stopped: [] };
   /** The monsters that each player has hurt in the last tick. */
   private struck = new Map<Player, Set<Monster>>();
   /** The monsters by place, until they move or a new one appears. */
@@ -447,6 +447,7 @@ export class Instance {
     this.ticks++;
     this.fired = [];
     this.disarmed = [];
+    this.windups = { started: [], stopped: [] };
     this.struck.clear();
     while (this.respawns[0] && this.respawns[0].tick <= this.ticks) {
       const { monster } = this.respawns.shift() as { monster: Monster };
@@ -465,7 +466,6 @@ export class Instance {
       if (player.isDead) continue;
       if (player.potionPause > 0) player.potionPause--;
       if (player.combat > 0) player.combat--;
-      passStreak(player);
       player.allowance = Math.min(MAX_SAVED_STEPS, player.allowance + 1);
       regenerate(player);
       if (player.followPause > 0) player.followPause--;
@@ -512,7 +512,11 @@ export class Instance {
         this.treasurers?.act(monster, targets);
         continue;
       }
+      const wasWindingUp = monster.isWindingUp;
       const attack = act(monster, this.map, targets);
+      if (!wasWindingUp && monster.isWindingUp) this.windups.started.push(monster);
+      // An attack ends the warning by itself.
+      if (wasWindingUp && !monster.isWindingUp && !attack) this.windups.stopped.push(monster);
       if (monster.target?.kind === Kind.player) (monster.target as Player).combat = COMBAT_TICKS;
       if (attack) this.fire(monster, attack.volley, attack.angle);
     }
@@ -656,7 +660,6 @@ export class Instance {
     // Every step down starts fresh, so that the curses decide how far someone gets.
     if (this.descent?.depth) heal(player);
     forgetTold(player);
-    player.streak.told = 0;
     this.players.add(player);
   }
 
@@ -901,7 +904,7 @@ export class Instance {
 
   /** What has changed in everything that is at work here, for this player. */
   effectsNear(player: Player) {
-    return [...this.effects.tell(player, VIEW), ...tellStreak(player), ...this.tellRites(player)];
+    return [...this.effects.tell(player, VIEW), ...this.tellRites(player)];
   }
 
   /** What has changed in the rite of a boss and in what ails this player. */
@@ -928,6 +931,19 @@ export class Instance {
   /** The IDs of the monsters that this player has hurt in the last tick, in any way. */
   struckBy(player: Player): number[] {
     return Array.from(this.struck.get(player) ?? [], ({ id }) => id);
+  }
+
+  /** What to tell this player about monsters that are about to attack, or null for nothing. */
+  windupsNear({ x, y }: Player): Extract<ServerMessage, { t: 'windup' }> | null {
+    const idsOf = (monsters: Monster[]) =>
+      monsters
+        .filter((other) => Math.abs(other.x - x) <= VIEW.x && Math.abs(other.y - y) <= VIEW.y)
+        .map(({ id }) => id)
+        // As many as fit in a message.
+        .slice(0, 255);
+    const started = idsOf(this.windups.started);
+    const stopped = idsOf(this.windups.stopped);
+    return started.length + stopped.length > 0 ? { t: 'windup', started, stopped } : null;
   }
 
   /** The shots of the last tick a player should be told about. */
@@ -1044,7 +1060,6 @@ export class World {
       hits: 0,
       item: createItemState(),
       afflictions: {},
-      streak: noStreak(),
       showsProjectiles: false,
       progress,
       otherCoins: 0,

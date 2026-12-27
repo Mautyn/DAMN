@@ -25,7 +25,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -401,6 +401,11 @@ export type ServerMessage =
   | { t: 'fired'; tick: number; shooter: number; shot: Shot }
   /** Everything that this monster has fired and that still flies is gone. */
   | { t: 'disarmed'; shooter: number }
+  /**
+   * These monsters begin to show that they are about to attack, and those are stopped before they
+   * could. An attack itself ends its warning. Only for the eye.
+   */
+  | { t: 'windup'; started: number[]; stopped: number[] }
   /** The player has just hurt these monsters, with a weapon or a class item. Only for the eye. */
   | { t: 'struck'; monsters: number[] }
   /**
@@ -471,8 +476,6 @@ export type ServerMessage =
   | { t: 'rite'; rite: RiteState | null }
   /** Everything that ails the player and for how many ticks. Sent only when one comes or ends. */
   | { t: 'afflictions'; afflictions: { id: Affliction; left: number }[] }
-  /** The player's kill streak, sent for every kill and with 0 when it is over, see `STREAK`. */
-  | { t: 'streak'; kills: number }
   /** Everyone in the instance, including the player. Sent whenever someone comes, goes or changes clothes. */
   | { t: 'players'; players: (NamedPlayer & { dye: Dye | null })[] }
   /**
@@ -561,13 +564,13 @@ const SERVER = {
   feat: 20,
   coins: 31,
   overflow: 40,
-  streak: 32,
   descent: 43,
   nemesis: 41,
   unlocks: 44,
   rite: 50,
   afflictions: 51,
   disarmed: 52,
+  windup: 54,
   whereabouts: 53,
 } as const;
 
@@ -906,6 +909,13 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = frame(type, 4);
       view.setUint32(1, message.shooter);
       break;
+    case 'windup': {
+      const to = new Writer();
+      to.list(message.started, (id) => to.u32(id));
+      to.list(message.stopped, (id) => to.u32(id));
+      view = to.frame(type);
+      break;
+    }
     case 'struck':
       view = frame(type, message.monsters.length * 4);
       message.monsters.forEach((id, i) => view.setUint32(1 + 4 * i, id));
@@ -1032,10 +1042,6 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
-    case 'streak':
-      view = frame(type, 2);
-      view.setUint16(1, Math.min(0xffff, message.kills));
-      break;
     case 'descent': {
       const to = new Writer();
       to.u8(message.depth);
@@ -1203,6 +1209,10 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
     }
     case SERVER.disarmed:
       return { t: 'disarmed', shooter: view.getUint32(1) };
+    case SERVER.windup: {
+      const from = new Reader(view);
+      return { t: 'windup', started: from.list(from.u32), stopped: from.list(from.u32) };
+    }
     case SERVER.struck: {
       const monsters: number[] = [];
       for (let at = 1; at < data.length; at += 4) monsters.push(view.getUint32(at));
@@ -1326,8 +1336,6 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
         afflictions: from.list(() => ({ id: AFFLICTIONS[from.u8()] ?? 'chill', left: from.u16() })),
       };
     }
-    case SERVER.streak:
-      return { t: 'streak', kills: view.getUint16(1) };
     case SERVER.descent: {
       const from = new Reader(view);
       return {

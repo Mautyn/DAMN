@@ -126,8 +126,11 @@ export const CLASS_ITEMS = {
     range: 0,
     /** The part of the full HP restored over the whole duration. */
     healing: 0.3,
-    /** Once per second they hurt the nearest monsters, and each gives everyone healed this share. */
-    thorns: { damage: 14, radius: 4.5, targets: 5, healing: 0.005 },
+    /**
+     * Once per second they hurt the nearest monsters, and each gives everyone healed this share.
+     * For a while those monsters take more damage from everyone, `weakness` on every tier.
+     */
+    thorns: { damage: 26, radius: 4.5, targets: 5, healing: 0.005, weakness: 0.15, seconds: 2 },
   },
 } as const satisfies Record<ClassId, ClassItem & Record<string, unknown>>;
 
