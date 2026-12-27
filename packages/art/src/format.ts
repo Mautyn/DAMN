@@ -135,7 +135,10 @@ export interface Placement {
   y: number;
 }
 
-/** Packs rectangles into rows, tallest first, with 1 px gaps to prevent colour bleeding. */
+/** Pixels between two pictures in the atlas: one for the border that each tile gets around it. */
+const GAP = 2;
+
+/** Packs rectangles into rows, tallest first, with gaps to prevent colour bleeding. */
 export function pack<T extends { w: number; h: number }>(rects: T[], width: number) {
   const placed: (T & Placement)[] = [];
   let x = 1;
@@ -146,11 +149,11 @@ export function pack<T extends { w: number; h: number }>(rects: T[], width: numb
     if (w + 2 > width) throw new Error(`A sprite ${w} px wide does not fit in the atlas`);
     if (x + w + 1 > width) {
       x = 1;
-      y += rowHeight + 1;
+      y += rowHeight + GAP;
       rowHeight = 0;
     }
     placed.push({ ...rect, x, y });
-    x += w + 1;
+    x += w + GAP;
     rowHeight = Math.max(rowHeight, h);
   }
   return { placed, height: y + rowHeight + 1 };

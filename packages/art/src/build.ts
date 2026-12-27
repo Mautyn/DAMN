@@ -26,6 +26,7 @@ const frames = sprites.flatMap((s) =>
     h: s.height,
   })),
 );
+const clamp = (at: number, size: number) => Math.min(size - 1, Math.max(0, at));
 const { placed, height } = pack(frames, ATLAS_WIDTH);
 
 const png = new PNG({ width: ATLAS_WIDTH, height });
@@ -38,13 +39,16 @@ const sheet = {
 for (const { key } of frames) (sheet.animations[key.replace(/-\d+$/, '')] ??= []).push(key);
 placed.forEach(({ key, rows, w, h, x, y }) => {
   sheet.frames[key] = { frame: { x, y, w, h } };
-  rows.forEach((row, dy) =>
-    [...row].forEach((c, dx) => {
-      if (c === '.') return;
+  // The graphics card may miss the edge of a picture by a hair. For a tile, which has others right
+  // next to it, that would be a dark line across the ground, so its edge goes on for one more pixel.
+  const border = key.startsWith('tiles/') ? 1 : 0;
+  for (let dy = -border; dy < h + border; dy++)
+    for (let dx = -border; dx < w + border; dx++) {
+      const c = rows[clamp(dy, h)]?.[clamp(dx, w)] ?? '.';
+      if (c === '.') continue;
       const rgb = parseInt(PALETTE[c as keyof typeof PALETTE].slice(1), 16);
       png.data.writeUInt32BE(((rgb << 8) | 0xff) >>> 0, ((y + dy) * ATLAS_WIDTH + x + dx) * 4);
-    }),
-  );
+    }
 });
 
 mkdirSync(out, { recursive: true });
