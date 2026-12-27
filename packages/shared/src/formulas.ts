@@ -1,4 +1,5 @@
 import type { Progress } from './character.js';
+import { MAX_TIER } from './itemModels.js';
 import type { MonsterRank, Species } from './monster.js';
 import { MAX_LEVEL } from './stats.js';
 
@@ -6,7 +7,27 @@ import { MAX_LEVEL } from './stats.js';
 
 /** The damage of one projectile of a player, before the target's defence. */
 export const playerDamage = (weaponBase: number, tier: number, attack: number) =>
-  weaponBase * (1 + 0.22 * tier) * (0.5 + attack / 50);
+  weaponBase * tierDamage(tier) * (0.5 + attack / 50);
+
+/** Every tier adds the same part to the damage, so a better item is felt at every point of the game. */
+export const tierDamage = (tier: number) => 1.18 ** tier;
+
+/** The tier of the basic items that players of this level usually wear, not rounded. */
+const usualTier = (level: number) => Math.min(MAX_TIER, 0.3 * level);
+
+/**
+ * How many times tougher monsters are than their design, which knew items that added 22% of the
+ * damage of tier 0 per tier. With the usual basic items a fight takes as long as it was designed to,
+ * and whatever is better than those makes it shorter.
+ */
+const toughness = (level: number) => tierDamage(usualTier(level)) / (1 + 0.22 * usualTier(level));
+
+/**
+ * The same for their damage, because armour and rings give more than the design knew: nothing on
+ * the first level and this much on the highest one.
+ */
+const FIERCENESS = 0.23;
+const fierceness = (level: number) => 1 + FIERCENESS * (usualTier(level) / MAX_TIER);
 
 /** What is left of the damage of a hit. Never nothing, so no target is immune. */
 export const reduceDamage = (damage: number, defence: number) =>
@@ -36,6 +57,14 @@ const DUNGEON_BOSS: typeof DUNGEON = {
   hp: { first: 0.8, last: 1.3 },
   damage: { first: 0.85, last: 1 },
 };
+/**
+ * Below the hardest dungeons there are levels for those with the best items. From this level on
+ * each one makes all monsters this many times stronger, on top of the usual.
+ */
+const ABYSS = { from: 52, hp: 1.05, damage: 1.02 };
+const abyss = (what: 'hp' | 'damage', level: number) =>
+  ABYSS[what] ** Math.max(0, level - ABYSS.from);
+
 /** Up to the first level dungeons are the easiest, and from the last one on they are the hardest. */
 const DUNGEON_LEVELS = { first: 10, last: 44 };
 /**
@@ -50,7 +79,7 @@ function inDungeon(what: keyof typeof DUNGEON, level: number, rank: MonsterRank)
   const way = (level - DUNGEON_LEVELS.first) / (DUNGEON_LEVELS.last - DUNGEON_LEVELS.first);
   const share = first + (last - first) * Math.max(0, Math.min(1, way)) ** 2;
   const isHardestRegular = rank === 'regular' && level >= DUNGEON_LEVELS.last;
-  return share * (isHardestRegular ? HARDEST_REGULAR[what] : 1);
+  return share * abyss(what, level) * (isHardestRegular ? HARDEST_REGULAR[what] : 1);
 }
 
 /**
@@ -80,7 +109,11 @@ export function monsterHp(
 ) {
   const share = isInDungeon ? inDungeon('hp', level, rank) : OUTLANDS.hp;
   return Math.round(
-    (RANK_HP[rank] ?? 1) * share * baseHp * (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2),
+    (RANK_HP[rank] ?? 1) *
+      share *
+      toughness(level) *
+      baseHp *
+      (1 + 0.1 * (level - 1) + 0.013 * (level - 1) ** 2),
   );
 }
 
@@ -93,10 +126,11 @@ export const monsterDamage = (
 ) =>
   (isInDungeon ? inDungeon('damage', level, rank) : OUTLANDS.damage) *
   gentle(level) *
+  fierceness(level) *
   baseDamage *
   (1 + (3.3 / 12) * (level - 1));
 
-export const monsterDefence = (level: number) => 0.8 * level;
+export const monsterDefence = (level: number) => 0.8 * level * toughness(level);
 
 /** What a regular monster is worth to a character of a similar level. */
 export const monsterXp = (level: number) => 10 + 5 * level;

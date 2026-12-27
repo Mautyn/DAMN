@@ -2,6 +2,7 @@ import {
   CLASS_ITEMS,
   ITEMS,
   Kind,
+  monsterDefence,
   newProgress,
   playerDamage,
   reduceDamage,
@@ -56,7 +57,7 @@ function arena(...distances: number[]) {
 }
 
 const damageOf = (player: Player, base: number) =>
-  reduceDamage(playerDamage(base, player.item.tier, playerStats(player).attack), 0.8);
+  reduceDamage(playerDamage(base, player.item.tier, playerStats(player).attack), monsterDefence(1));
 
 const strikesFor = (instance: Instance, player: Player) =>
   instance.effectsNear(player).flatMap((message) => (message.t === 'strikes' ? [message] : []));
@@ -110,7 +111,7 @@ test('lost souls heal more when there are more monsters, up to a limit', () => {
     return (player.hp - 10) / playerStats(player).hp - 0.02 / TICKS_PER_SECOND / 2;
   };
   expect(healed(0)).toBeCloseTo(0, 2);
-  expect(healed(2)).toBeCloseTo(0.04, 2);
+  expect(healed(2)).toBeCloseTo(2 * SPECIALS.souls.share, 2);
   expect(healed(9)).toBeCloseTo(SPECIALS.souls.most, 2);
 });
 
@@ -123,9 +124,9 @@ test('wisps speed up only the user, and a dance also allies nearby', () => {
   const faster = () =>
     [welldigger, mage, far, herbalist].map((player) => speedOf(player) / playerStats(player).speed);
   use(welldigger);
-  expect(faster()).toEqual([expect.closeTo(1.2), 1, 1, 1]);
+  expect(faster()).toEqual([expect.closeTo(1.3), 1, 1, 1]);
   use(herbalist);
-  expect(faster()).toEqual([1.2, 1.15, 1, 1.15].map((speed) => expect.closeTo(speed) as number));
+  expect(faster()).toEqual([1.3, 1.25, 1, 1.25].map((speed) => expect.closeTo(speed) as number));
   run(toTicks(4));
   expect(faster()).toEqual([1, 1, 1, 1]);
 });
@@ -136,8 +137,8 @@ test('ravens bring mana for the monsters under them', () => {
   use(plain);
   use(player);
   const spent = ({ mana, class: id }: Player) => statsOf(id, 1).mana - mana;
-  expect(spent(player)).toBeGreaterThan(CLASS_ITEMS.archer.mana - 4 - 0.2);
-  expect(spent(player)).toBeLessThanOrEqual(CLASS_ITEMS.archer.mana - 4);
+  expect(spent(player)).toBeGreaterThan(CLASS_ITEMS.archer.mana - 6 - 0.2);
+  expect(spent(player)).toBeLessThanOrEqual(CLASS_ITEMS.archer.mana - 6);
   expect(spent(plain)).toBeGreaterThan(CLASS_ITEMS.archer.mana - 0.2);
 });
 
@@ -152,7 +153,7 @@ test.each([
   const player = addPlayer(id, special, { x: HOME.x + 8, y: HOME.y });
   use(player);
   const { x } = monster;
-  run(toTicks(1) - 1);
+  run(toTicks(SPECIALS[special].seconds) - 1);
   expect(monster.x).toBe(x);
   expect(boss.x).toBeGreaterThan(HOME.x);
   run(10);
@@ -175,7 +176,7 @@ test('the last star falls when the rain ends', () => {
 test('mist and a spring heal at once, and only the spring heals allies', () => {
   for (const [id, special, ally] of [
     ['shade', 'mist', 0],
-    ['herbalist', 'spring', 0.1],
+    ['herbalist', 'spring', 0.15],
   ] as const) {
     const { addPlayer, use } = arena();
     const players = [addPlayer(id, special), addPlayer('warrior', null)];
@@ -194,7 +195,7 @@ test('the evil eye makes monsters take more damage for a while', () => {
   const mage = addPlayer('mage', null);
   use(shade);
   use(mage);
-  expect(lost()[0]).toBeCloseTo(1.15 * damageOf(mage, CLASS_ITEMS.mage.explosion));
+  expect(lost()[0]).toBeCloseTo(1.3 * damageOf(mage, CLASS_ITEMS.mage.explosion));
   run(toTicks(4));
   expect(monsters[0]?.exposed.ticks).toBe(0);
 });
@@ -210,7 +211,7 @@ test('a flock hurts monsters without showing them the player', () => {
 test('hands of the dead slow monsters while the ground burns', () => {
   const { monsters, addPlayer, run, use } = arena(1, 3);
   use(addPlayer('mage', 'hands'));
-  expect(monsters.map(({ pace }) => pace)).toEqual([0.65, 1]);
+  expect(monsters.map(({ pace }) => pace)).toEqual([0.5, 1]);
   run(toTicks(2));
   expect(monsters.map(({ pace }) => pace)).toEqual([1, 1]);
 });
@@ -236,7 +237,7 @@ test('the parts of sets work around the user, wherever the item is aimed', () =>
   const spot = { x: HOME.x + 8, y: HOME.y };
   const slow = arena(2);
   slow.use(slow.addPlayer('archer', 'tide'), spot);
-  expect(slow.monsters[0]?.pace).toBeCloseTo(0.65);
+  expect(slow.monsters[0]?.pace).toBeCloseTo(0.5);
 
   const torn = arena(2);
   const mage = torn.addPlayer('mage', 'talons');

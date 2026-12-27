@@ -350,18 +350,18 @@ test('armour protects, a ring adds health, and rare ones also heal', () => {
   const armour = itemFor('mage', 'armour', 3, 'rare');
   equip(player, null, null, armour, itemFor('mage', 'ring', 3, 'rare'));
   const { hp, defence } = playerStats(player);
-  expect({ hp, defence }).toEqual({ hp: 90 + 50, defence: 1 + 11 });
-  expect(fight.instance.snapshot(player).maxHp).toBe(140);
+  expect({ hp, defence }).toEqual({ hp: 90 + 111, defence: 1 + 18 });
+  expect(fight.instance.snapshot(player).maxHp).toBe(201);
 
   player.hp = 50;
   fight.run(TICKS_PER_SECOND);
-  expect(player.hp).toBeCloseTo(50 + hp * 0.02);
+  expect(player.hp).toBeCloseTo(50 + hp * 0.03);
   const before = player.hp;
   fight.monster.hp = 1;
   fight.instance.queueShot(player, 0);
   fight.run(10);
   expect(fight.instance.monsters.size).toBe(0);
-  expect(player.hp).toBeCloseTo(before + hp * 0.03 + hp * 0.01);
+  expect(player.hp).toBeCloseTo(before + hp * 0.05 + (hp * 0.03) / 2);
 
   // Taking the ring off takes its health away.
   player.hp = hp;
@@ -386,7 +386,7 @@ test('a bonus of a set ends as soon as a part is taken off', () => {
   const { hp } = playerStats(player);
   wear(player, 'crown', 2);
   heal(player);
-  expect(player.hp).toBe(Math.round(hp * 1.1));
+  expect(player.hp).toBe(Math.round(hp * 1.2));
   wear(player, 'crown', 1);
   run(1);
   expect(player.hp).toBe(hp);
@@ -394,7 +394,7 @@ test('a bonus of a set ends as soon as a part is taken off', () => {
 
   const usual = shotsPerTick(player);
   wear(player, 'talons', 2);
-  expect(shotsPerTick(player)).toBeCloseTo(usual * 1.08);
+  expect(shotsPerTick(player)).toBeCloseTo(usual * 1.2);
   wear(player, 'talons', 1);
   expect(shotsPerTick(player)).toBe(usual);
 });
@@ -434,7 +434,7 @@ test('the curse adds damage, and with all parts a kill restores mana', () => {
     run(TICKS_PER_SECOND);
     return monster.maxHp - monster.hp + monsterDefence(1);
   };
-  expect(damageWith(2)).toBeCloseTo(damageWith(1) * 1.08);
+  expect(damageWith(2)).toBeCloseTo(damageWith(1) * 1.2);
 
   const manaAfterKill = (count: number) => {
     const { instance, monster, addPlayer, run } = arena();
@@ -448,7 +448,7 @@ test('the curse adds damage, and with all parts a kill restores mana', () => {
     return player.mana;
   };
   const { mana } = statsOf('warrior', 1);
-  expect(manaAfterKill(4) - manaAfterKill(3)).toBeCloseTo(mana * 0.05);
+  expect(manaAfterKill(4) - manaAfterKill(3)).toBeCloseTo(mana * 0.15);
 });
 
 test('everyone who hurt a monster gets points, and equipped items add to them', () => {

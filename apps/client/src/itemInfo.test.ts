@@ -65,7 +65,7 @@ test('a weapon is compared with the equipped one', () => {
     name: 'Three-Eyed Staff',
     tier: 1,
     stats: [
-      { label: 'Damage', value: 55, equipped: 28 },
+      { label: 'Damage', value: 64, equipped: 28 },
       { label: 'Shots/s', value: 1.6, equipped: 1.6 },
       { label: 'Range', value: 8, equipped: 8 },
     ],
@@ -76,7 +76,7 @@ test('a weapon is compared with the equipped one', () => {
 test('an equipped item is compared with nothing, and an empty slot counts as zero', () => {
   const ring = itemFor('mage', 'ring', 2, 'basic');
   const [alone] = describeItem(ring, 'mage', { compare: false, equipment: { ring } }).stats;
-  expect(alone).toEqual({ label: 'Health', value: 26, equipped: undefined });
+  expect(alone).toEqual({ label: 'Health', value: 37, equipped: undefined });
   const [first] = describeItem(ring, 'mage', { compare: true, equipment: {} }).stats;
   expect(first?.equipped).toBe(0);
 });
@@ -91,7 +91,7 @@ test('a part of a set tells which bonuses work now', () => {
     worn: 1,
     size: 4,
     bonuses: [
-      { parts: 2, text: '+10% health', works: false },
+      { parts: 2, text: '+20% health', works: false },
       { parts: 4, works: false },
     ],
   });
@@ -127,7 +127,7 @@ test('a class item tells its cost, its key when it is worn, and what is special 
     'Flying blades that reach far',
     'Costs 33 mana',
     'Ghost hounds bite 2 monsters within 5 tiles every second',
-    '+4 attack',
+    '+6 attack',
   ]);
   expect(effects('Space')).toContain('Costs 33 mana, press Space');
 });

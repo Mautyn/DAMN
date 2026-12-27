@@ -23,7 +23,7 @@ test('the description of a special has its numbers', () => {
   expect(describeSpecial('hounds')).toBe(
     'Ghost hounds bite 2 monsters within 5 tiles every second',
   );
-  expect(describeSpecial('mist')).toBe('The mist restores 6% health');
-  expect(describeSpecial('tide')).toBe('Cold water slows monsters within 4 tiles of you by 35%');
+  expect(describeSpecial('mist')).toBe('The mist restores 12% health');
+  expect(describeSpecial('tide')).toBe('Cold water slows monsters within 4 tiles of you by 50%');
   for (const id of SPECIAL_IDS) expect(describeSpecial(id)).not.toMatch(/undefined|NaN/);
 });

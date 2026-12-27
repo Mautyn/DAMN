@@ -42,33 +42,33 @@ export type SpecialEffect = Reach &
 
 export const SPECIALS = {
   // Warrior
-  hounds: { kind: 'bolts', damage: 9, radius: 5, targets: 2 },
-  stampede: { kind: 'burst', damage: 18, radius: 3, pushes: true },
-  thunder: { kind: 'bolts', damage: 11, radius: 6, targets: 3 },
+  hounds: { kind: 'bolts', damage: 16, radius: 5, targets: 2 },
+  stampede: { kind: 'burst', damage: 36, radius: 3, pushes: true },
+  thunder: { kind: 'bolts', damage: 20, radius: 6, targets: 3 },
   // Welldigger
-  souls: { kind: 'leech', share: 0.02, most: 0.08, radius: 4 },
-  wisps: { kind: 'haste', share: 0.2, radius: 0 },
-  dragonfire: { kind: 'bolts', damage: 9, radius: 3 },
+  souls: { kind: 'leech', share: 0.04, most: 0.16, radius: 4 },
+  wisps: { kind: 'haste', share: 0.3, radius: 0 },
+  dragonfire: { kind: 'bolts', damage: 18, radius: 3 },
   // Archer
-  ravens: { kind: 'mana', amount: 2, most: 8, radius: 2 },
-  jaws: { kind: 'freeze', seconds: 1, radius: 2 },
-  stars: { kind: 'finale', damage: 28, radius: 2 },
+  ravens: { kind: 'mana', amount: 3, most: 15, radius: 2 },
+  jaws: { kind: 'freeze', seconds: 1.5, radius: 2 },
+  stars: { kind: 'finale', damage: 55, radius: 2 },
   // Shade
-  mist: { kind: 'heal', share: 0.06, radius: 0 },
-  likho: { kind: 'expose', share: 0.15, seconds: 4, radius: 4 },
-  flock: { kind: 'burst', damage: 28, radius: 3 },
+  mist: { kind: 'heal', share: 0.12, radius: 0 },
+  likho: { kind: 'expose', share: 0.3, seconds: 4, radius: 4 },
+  flock: { kind: 'burst', damage: 55, radius: 3 },
   // Mage
-  hands: { kind: 'slow', share: 0.35, radius: 2 },
-  gaze: { kind: 'freeze', seconds: 1, radius: 2 },
-  skulls: { kind: 'bolts', damage: 12, radius: 4, targets: 3 },
+  hands: { kind: 'slow', share: 0.5, radius: 2 },
+  gaze: { kind: 'freeze', seconds: 1.5, radius: 2 },
+  skulls: { kind: 'bolts', damage: 22, radius: 4, targets: 3 },
   // Herbalist
-  poison: { kind: 'bolts', damage: 8, radius: 3 },
-  dance: { kind: 'haste', share: 0.15, radius: 5 },
-  spring: { kind: 'heal', share: 0.1, radius: 5 },
+  poison: { kind: 'bolts', damage: 16, radius: 3 },
+  dance: { kind: 'haste', share: 0.25, radius: 5 },
+  spring: { kind: 'heal', share: 0.15, radius: 5 },
   // The sets, for every class
-  tide: { kind: 'slow', share: 0.35, radius: 4, aroundUser: true },
-  talons: { kind: 'burst', damage: 24, radius: 3, aroundUser: true },
-  curse: { kind: 'bolts', damage: 10, radius: 5, targets: 3, aroundUser: true },
+  tide: { kind: 'slow', share: 0.5, radius: 4, aroundUser: true },
+  talons: { kind: 'burst', damage: 48, radius: 3, aroundUser: true },
+  curse: { kind: 'bolts', damage: 20, radius: 5, targets: 3, aroundUser: true },
 } as const satisfies Record<string, SpecialEffect>;
 
 export type SpecialId = keyof typeof SPECIALS;

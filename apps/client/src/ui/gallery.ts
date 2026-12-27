@@ -41,8 +41,8 @@ const signet: ItemDescription = {
     worn: 2,
     size: 4,
     bonuses: [
-      { parts: 2, text: '+10% health', works: true },
-      { parts: 4, text: 'Your class item pushes monsters back', works: false },
+      { parts: 2, text: '+20% health', works: true },
+      { parts: 4, text: '+20% damage, your class item pushes monsters back', works: false },
     ],
   },
 };

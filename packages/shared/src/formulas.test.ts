@@ -19,7 +19,7 @@ import { MAX_LEVEL } from './stats.js';
 test('the damage of a player grows with the weapon, its tier and attack', () => {
   expect(playerDamage(100, 0, 0)).toBe(50);
   expect(playerDamage(100, 0, 25)).toBe(100);
-  expect(playerDamage(100, 5, 25)).toBeCloseTo(210);
+  expect(playerDamage(100, 5, 25)).toBeCloseTo(228.78);
 });
 
 test('defence reduces damage, but never below 15%', () => {
@@ -36,9 +36,9 @@ test('dexterity raises the fire rate', () => {
 test.each([
   // The table in docs/GDD.md, section 6.
   { level: 1, hp: 35, defence: 1, damage: 7, xp: 15 },
-  { level: 10, hp: 103, defence: 8, damage: 29, xp: 60 },
-  { level: 20, hp: 266, defence: 16, damage: 63, xp: 110 },
-  { level: 50, hp: 1299, defence: 40, damage: 148, xp: 260 },
+  { level: 10, hp: 102, defence: 8, damage: 30, xp: 60 },
+  { level: 20, hp: 309, defence: 19, damage: 69, xp: 110 },
+  { level: 50, hp: 3617, defence: 111, damage: 182, xp: 260 },
 ])('a monster of level $level is as strong as designed', ({ level, hp, defence, damage, xp }) => {
   expect(monsterHp(70, level)).toBe(hp);
   expect(Math.round(monsterDefence(level))).toBe(defence);
@@ -60,6 +60,13 @@ test('the higher the level, the harder dungeons are compared to the Outlands', (
     const middle = shares[Math.floor(shares.length / 2)] as number;
     expect(share(44) - middle).toBeGreaterThan(2 * (middle - (shares[0] as number)));
   }
+});
+
+test('below the hardest dungeons every level adds more than usual', () => {
+  const growth = (level: number) =>
+    monsterHp(1e6, level + 2, 'boss', true) / monsterHp(1e6, level, 'boss', true);
+  expect(growth(52)).toBeGreaterThan(1.05 * growth(50));
+  expect(growth(60)).toBeGreaterThan(1.05 * growth(50));
 });
 
 test('only regular monsters of the hardest dungeons have less HP and hit harder', () => {

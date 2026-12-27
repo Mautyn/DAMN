@@ -168,6 +168,9 @@ interface Room {
   top: number;
 }
 
+/** How many levels a secret boss is above its dungeon. It is meant for the best items. */
+export const SECRET_LEVELS = 6;
+
 /** The room of a secret boss. The tiles of its door are cracked walls until it opens. */
 export interface SecretRoom {
   arena: Arena;
@@ -364,6 +367,7 @@ export function generateDungeon(
     });
   }
   const secretBoss = secret && secretRoom && build(secretRoom, secret.boss).home;
+  if (secretBoss) secretBoss.level += SECRET_LEVELS;
   for (const [from, to] of corridors) dig(map, floor, from, to);
   // Only now, because a corridor clears the first tiles of a room.
   if (touch) for (const { x, y } of objects) map.fill(touch.object, Math.floor(x), Math.floor(y));

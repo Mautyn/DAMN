@@ -1,6 +1,14 @@
 import type { ClassId } from './character.js';
 import { elixirOf, type Elixir, type Elixirs } from './elixir.js';
-import { MODELS, SETS, TIER_NAMES, type Model, type SetId, type Trait } from './itemModels.js';
+import {
+  MODELS,
+  SETS,
+  TIER_NAMES,
+  type Model,
+  traitOf,
+  type SetId,
+  type Trait,
+} from './itemModels.js';
 import type { SpecialId } from './special.js';
 import { statsOf, type Stats } from './stats.js';
 import { WEAPONS, type Weapon } from './weapon.js';
@@ -54,11 +62,20 @@ export interface Item {
   set?: SetId;
 }
 
-const createItems = ({ id, tiers: [from, to], ...model }: Model): Item[] =>
+/** How many tiers better than a basic item one of this rarity is. */
+const RARITY_TIERS: Record<Rarity, number> = { basic: 0, rare: 3, collector: 5 };
+
+const createItems = ({ id, tiers: [from, to], trait, ...model }: Model): Item[] =>
   Array.from({ length: to - from + 1 }, (_, i) => {
     const tier = from + i;
     const name = model.rarity === 'basic' ? `${TIER_NAMES[tier]} ${model.name}` : model.name;
-    return { ...model, id: `${id ?? model.type}-${tier}`, name, tier };
+    return {
+      ...model,
+      id: `${id ?? model.type}-${tier}`,
+      name,
+      tier,
+      ...(trait && { trait: traitOf(trait, tier + RARITY_TIERS[model.rarity]) }),
+    };
   });
 
 /** Every item in the game, by its ID. */
@@ -137,17 +154,18 @@ export function equipmentOf(carried: readonly (Carriable | null | undefined)[]):
   return equipment;
 }
 
-/** How many tiers better than a basic item one of this rarity is. */
-const RARITY_TIERS: Record<Rarity, number> = { basic: 0, rare: 2, collector: 3 };
 /** The tier an item is as strong as. */
 export const powerOf = (item: Item | undefined) =>
   item ? item.tier + RARITY_TIERS[item.rarity] : 0;
 
+/** Every tier adds more than the one before: 1 on the first ones and about 3 on the last ones. */
+const rise = (power: number) => power * (1 + power / 15);
+
 /** What an item adds to the stats, without its trait. */
 export const armourDefence = (armour: Item | undefined) =>
-  armour ? Math.round((1 + 2 * powerOf(armour)) * (armour.share ?? 1)) : 0;
+  armour ? Math.round((1 + 2 * rise(powerOf(armour))) * (armour.share ?? 1)) : 0;
 export const ringHealth = (ring: Item | undefined) =>
-  ring ? Math.round((10 + 8 * powerOf(ring)) * (ring.share ?? 1)) : 0;
+  ring ? Math.round((10 + 12 * rise(powerOf(ring))) * (ring.share ?? 1)) : 0;
 
 /** How many parts of a set a character wears. */
 export const partsWorn = (equipment: Equipment, set: SetId) =>

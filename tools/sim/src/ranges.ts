@@ -46,9 +46,10 @@ export const RANGES = {
   spread: { min: 1, max: 2.6 },
   /**
    * How far the items a player finds are from the tier the other fights assume. A little behind,
-   * because so far the player has fought only weaker monsters.
+   * because so far the player has fought only weaker monsters. Later rare items, which count as
+   * three tiers more, put them ahead.
    */
-  tierLag: { min: -1.8, max: 1.5 },
+  tierLag: { min: -1.8, max: 2.5 },
 };
 
 const isIn = (value: number, { min, max }: Range) => value >= min && value <= max;
