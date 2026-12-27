@@ -35,7 +35,6 @@ import {
 import { grantCoins } from './coins.js';
 import { itemFireRate, itemSpeed } from './effects.js';
 import { damageTakenBy, leastHp, rankOf, type Monster } from './monsters.js';
-import { countKill, streakOf } from './streak.js';
 import type { Player } from './world.js';
 
 /** Applies the formulas of `@damn/shared` to players and monsters in the world. */
@@ -156,8 +155,7 @@ export function rewardKill(player: Player, monster: Monster) {
   progress.points +=
     monsterPoints(monster.level, monster.species.rank) * share * (1 + pointsBonus(equipment));
   grantCoins(player, rollCoins({ rank: monster.species.rank, level: monster.level }, share));
-  countKill(player);
-  const xp = monsterXp(monster.level) * xpShare(monster.species) * share * streakOf(player).xp;
+  const xp = monsterXp(monster.level) * xpShare(monster.species) * share;
   // A new level heals.
   if (gainXp(progress, xp) === 0) return;
   heal(player);

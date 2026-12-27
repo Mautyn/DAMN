@@ -123,10 +123,17 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     by: 'Game tester',
   },
   {
-    id: 'kill-streak',
+    id: 'attack-warnings',
     status: 'done',
-    title: 'Kill streaks',
-    text: 'Whoever kills one monster after another gets faster, up to the tenth in a row. The streak ends 6 s after the last kill.',
+    title: 'Monsters show that they are about to attack',
+    text: 'Ordinary monsters light up for a moment before every attack, longer when they fight from close by. Stunning or pushing them stops the attack. In dungeons from level 20 on every other shot goes to where you are heading, so running in circles is no longer enough.',
+    by: 'Game tester',
+  },
+  {
+    id: 'even-classes',
+    status: 'done',
+    title: 'Fairer classes against the last bosses',
+    text: 'The Mage, the Archer and the Shade get more health and defence on high levels, and the Warrior more defence. The thorns of the Herbalist hurt more, and monsters caught by them take 15% more damage from everyone for 2 s.',
     by: 'Game tester',
   },
   {

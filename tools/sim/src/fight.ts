@@ -19,7 +19,6 @@ import { endEffects } from '../../../apps/server/src/effects.js';
 import { carry } from '../../../apps/server/src/items.js';
 import type { Spawn } from '../../../apps/server/src/monsters.js';
 import { createRandom } from '../../../apps/server/src/random.js';
-import { passStreak } from '../../../apps/server/src/streak.js';
 import { Instance, World, type Player } from '../../../apps/server/src/world.js';
 import { Bot, type Skill } from './bot.js';
 
@@ -173,6 +172,5 @@ export function rest(player: Player, seconds: number) {
   const { mana } = playerStats(player);
   player.mana = Math.min(mana, player.mana + mana * MANA_REGENERATION * seconds);
   player.potionPause = 0;
-  passStreak(player, Math.round(seconds * TICKS_PER_SECOND));
   item.cooldown = Math.max(0, item.cooldown - Math.round(seconds * TICKS_PER_SECOND));
 }
