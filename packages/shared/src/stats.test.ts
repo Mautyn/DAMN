@@ -16,8 +16,8 @@ test('stats go from the first to the last value of the table in equal steps', ()
     mana: 240,
     attack: 104,
     defence: 36,
-    speed: 7.2,
-    dexterity: 34,
+    speed: 9,
+    dexterity: 68,
   });
   expect(statsOf('welldigger', 2).hp).toBe(195);
   expect(statsOf('welldigger', 11).hp).toBe(420);

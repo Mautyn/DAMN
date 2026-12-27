@@ -20,7 +20,7 @@ export const RANGES = {
     { level: 1, seconds: { min: 0.7, max: 1.3 } },
     { level: 10, seconds: { min: 1, max: 1.9 } },
     { level: 20, seconds: { min: 1.5, max: 2.7 } },
-    { level: 50, seconds: { min: 2, max: 3.9 } },
+    { level: 50, seconds: { min: 1.6, max: 3.2 } },
   ],
   /** Hits of a regular monster that kill a player, on every level. Packs are the danger, not one. */
   hitsToDie: { min: 5, max: 180 },
@@ -46,9 +46,10 @@ export const RANGES = {
   spread: { min: 1, max: 2.6 },
   /**
    * How far the items a player finds are from the tier the other fights assume. A little behind,
-   * because so far the player has fought only weaker monsters.
+   * because so far the player has fought only weaker monsters. Later rare items, which count as
+   * three tiers more, put them ahead.
    */
-  tierLag: { min: -1.8, max: 1.5 },
+  tierLag: { min: -1.8, max: 2.5 },
 };
 
 const isIn = (value: number, { min, max }: Range) => value >= min && value <= max;

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { CLASSES } from './character.js';
+import { CLASSES, type ClassId } from './character.js';
 import {
   damageOfEquipment,
   equipmentOf,
@@ -27,8 +27,9 @@ import { fireRate, monsterDefence, playerDamage, reduceDamage } from './formulas
 import { MAX_TIER, MODELS, SETS, type SetId } from './itemModels.js';
 import { TileMap } from './map.js';
 import { MAX_MONSTER_SPEED, MONSTERS } from './monster.js';
+import { TICKS_PER_SECOND } from './movement.js';
 import { Flight, volley } from './projectile.js';
-import { statsOf } from './stats.js';
+import { MAX_LEVEL, statsOf, statLimits } from './stats.js';
 import { WEAPONS } from './weapon.js';
 
 test('every class has basic and rare items of each kind and tier', () => {
@@ -106,6 +107,41 @@ test('only equipped items count', () => {
   expect(equipmentOf([null, null, null, null, armour])).toEqual({});
 });
 
+test('a better tier, a rare item and a whole set each make a player much stronger', () => {
+  /** Damage per second against a monster of the highest level. */
+  const strength = (id: ClassId, equipment: Equipment) => {
+    const { damage, projectiles, rate } = weaponOf(id, equipment);
+    const { attack, dexterity } = equippedStats(id, MAX_LEVEL, equipment);
+    const power = playerDamage(damage, powerOf(equipment.weapon), attack);
+    const hit = reduceDamage(power * damageOfEquipment(equipment), monsterDefence(MAX_LEVEL));
+    return hit * projectiles * fireRate(rate, dexterity) * fireRateOf(equipment);
+  };
+  for (const { id } of CLASSES) {
+    const dressed = (tier: number, rarity: 'basic' | 'rare') =>
+      equipmentOf(ITEM_KINDS.map((kind) => itemFor(id, kind, tier, rarity)));
+    const usual = strength(id, dressed(MAX_TIER, 'basic'));
+    expect(usual / strength(id, dressed(MAX_TIER - 1, 'basic')), id).toBeGreaterThan(1.15);
+    expect(strength(id, dressed(MAX_TIER, 'rare')) / usual, id).toBeGreaterThan(1.7);
+    expect(strength(id, equipmentOf(partsOf('curse', id))) / usual, id).toBeGreaterThan(3.5);
+  }
+});
+
+test('nobody is so fast that a step could jump over a wall', () => {
+  for (const { id } of CLASSES) {
+    const best = (kind: (typeof ITEM_KINDS)[number]) =>
+      Math.max(
+        0,
+        ...[...ITEMS.values()]
+          .filter((item) => item.kind === kind && (!item.class || item.class === id))
+          .map((item) => equippedStats(id, 1, { [kind]: item }).speed - statsOf(id, 1).speed),
+      );
+    const items = ITEM_KINDS.reduce((sum, kind) => sum + best(kind), 0);
+    // The strongest effects of class items make players less than 1.5 times as fast.
+    const fastest = 1.5 * (statLimits(id).full.speed + items);
+    expect(fastest / TICKS_PER_SECOND, id).toBeLessThan(1);
+  }
+});
+
 test('without equipment a character is as strong as its level', () => {
   for (const { id } of CLASSES) {
     expect(equippedStats(id, 7, {})).toEqual(statsOf(id, 7));
@@ -118,7 +154,7 @@ test('without equipment a character is as strong as its level', () => {
   }
 });
 
-test('armour adds 2 defence per tier, rings add health, and rare ones count as two tiers more', () => {
+test('armour and rings add more with every tier, and rare ones count as three tiers more', () => {
   const plain = statsOf('mage', 5);
   const worn = (rarity: 'basic' | 'rare', tier: number) =>
     equippedStats('mage', 5, {
@@ -126,8 +162,9 @@ test('armour adds 2 defence per tier, rings add health, and rare ones count as t
       ring: itemFor('mage', 'ring', tier, rarity),
     });
   expect(worn('basic', 0)).toMatchObject({ defence: plain.defence + 1, hp: plain.hp + 10 });
-  expect(worn('basic', 6)).toMatchObject({ defence: plain.defence + 13, hp: plain.hp + 58 });
-  expect(worn('rare', 3)).toMatchObject(worn('basic', 5));
+  expect(worn('basic', 6)).toMatchObject({ defence: plain.defence + 18, hp: plain.hp + 111 });
+  expect(worn('basic', 15)).toMatchObject({ defence: plain.defence + 61, hp: plain.hp + 370 });
+  expect(worn('rare', 3)).toMatchObject(worn('basic', 6));
 });
 
 test('traits work only while the item is equipped', () => {
@@ -138,9 +175,9 @@ test('traits work only while the item is equipped', () => {
     piercing: true,
   });
   const cloak = { classItem: rare('shade', 'classItem') };
-  expect(equippedStats('shade', 1, cloak).speed).toBeCloseTo(statsOf('shade', 1).speed + 0.3);
-  expect(regenerationOf({ armour: rare('archer', 'armour') })).toBe(2);
-  expect(healOnKillOf({ ring: rare('archer', 'ring') })).toBeCloseTo(0.03);
+  expect(equippedStats('shade', 1, cloak).speed).toBeCloseTo(statsOf('shade', 1).speed + 0.5);
+  expect(regenerationOf({ armour: rare('archer', 'armour') })).toBe(3);
+  expect(healOnKillOf({ ring: rare('archer', 'ring') })).toBeCloseTo(0.05);
   expect([regenerationOf({}), healOnKillOf({})]).toEqual([1, 0]);
 });
 
@@ -209,11 +246,15 @@ test('a set gives its bonuses from 2 and from 4 parts, and only while they are w
   const plain = bonuses(undefined, 4);
   expect(plain).toMatchObject({ wave: false, fireRate: 1, healOnHits: 0, damage: 1 });
   const two = {
-    crown: { hp: Math.round(plain.hp * 1.1) },
-    talons: { fireRate: 1.08 },
-    curse: { damage: 1.08 },
+    crown: { hp: Math.round(plain.hp * 1.2) },
+    talons: { fireRate: 1.2 },
+    curse: { damage: 1.2 },
   };
-  const four = { crown: { wave: true }, talons: { healOnHits: 0.03 }, curse: { manaOnKill: 0.05 } };
+  const four = {
+    crown: { wave: true, damage: 1.2 },
+    talons: { healOnHits: 0.05, damage: 1.2 },
+    curse: { manaOnKill: 0.15, fireRate: 1.2 },
+  };
   for (const set of Object.keys(SETS) as SetId[]) {
     expect(partsWorn(wear(set, 3), set)).toBe(3);
     for (const count of [0, 1]) expect(bonuses(set, count)).toEqual(plain);
@@ -229,7 +270,7 @@ test('two parts of two sets give the smaller bonus of both', () => {
     armour: wear('talons', 4).armour,
     ring: wear('talons', 4).ring,
   };
-  expect(fireRateOf(mixed)).toBe(1.08);
-  expect(damageOfEquipment(mixed)).toBe(1.08);
+  expect(fireRateOf(mixed)).toBe(1.2);
+  expect(damageOfEquipment(mixed)).toBe(1.2);
   expect(healOnHitsOf(mixed) + manaOnKillOf(mixed)).toBe(0);
 });

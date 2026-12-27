@@ -6,6 +6,7 @@ import {
   Kind,
   Location,
   MONSTERS,
+  monsterDefence,
   newProgress,
   partsOf,
   playerDamage,
@@ -153,7 +154,7 @@ test('a second explosion does not end the first fire', () => {
   expect(mage.item.active).toBe(toTicks(CLASS_ITEMS.mage.duration));
   run(toTicks(CLASS_ITEMS.mage.duration));
   const { attack } = statsOf('mage', 1);
-  const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), 0.8);
+  const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), monsterDefence(1));
   expect(10_000 - monster.hp).toBeCloseTo(2 * damage(45) + 4 * damage(12));
 });
 
@@ -190,7 +191,7 @@ test('arrows rain on the target spot, slowing monsters while they last', () => {
   expect(monster.pace).toBeCloseTo(0.6);
   expect(monster.hp).toBe(10_000);
   run(toTicks(2));
-  const hit = reduceDamage(playerDamage(20, 0, statsOf('archer', 1).attack), 0.8);
+  const hit = reduceDamage(playerDamage(20, 0, statsOf('archer', 1).attack), monsterDefence(1));
   expect(10_000 - monster.hp).toBeCloseTo(4 * hit);
   expect(monster.pace).toBe(1);
   expect(monster.target).toBe(archer);
@@ -208,7 +209,7 @@ test('the tome explodes at once and then burns', () => {
   const { monster, addPlayer, run, use } = arena();
   const mage = addPlayer('mage');
   const { attack } = statsOf('mage', 1);
-  const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), 0.8);
+  const damage = (base: number) => reduceDamage(playerDamage(base, 0, attack), monsterDefence(1));
   use(mage);
   expect(10_000 - monster.hp).toBeCloseTo(damage(45));
   run(toTicks(2));
@@ -273,10 +274,10 @@ test('the first attack ends the cloak and throws a fan of stronger daggers, the 
   const damage = playerDamage(20, 0, attack);
   use(shade, shade);
   // Two tiles away the outer two of the five pass by.
-  expect(lostBy()).toBeCloseTo(3 * ((damage * 1.75) / 2 - 0.8));
+  expect(lostBy()).toBeCloseTo(3 * ((damage * 1.75) / 2 - monsterDefence(1)));
   expect(shade.item.active).toBe(0);
   expect(monster.target).toBe(shade);
-  expect(lostBy()).toBeCloseTo(damage - 0.8);
+  expect(lostBy()).toBeCloseTo(damage - monsterDefence(1));
 });
 
 test('a dagger thrown before hiding does not give the player away', () => {
@@ -414,7 +415,7 @@ const featsIn = (messages: ServerMessage[]) =>
   messages.flatMap((message) => (message.t === 'feat' ? [message] : []));
 /** The damage of one hit on the monster by a character of level 1. */
 const hitBy = (id: ClassId, base: number) =>
-  reduceDamage(playerDamage(base, 0, statsOf(id, 1).attack), 0.8);
+  reduceDamage(playerDamage(base, 0, statsOf(id, 1).attack), monsterDefence(1));
 
 test('the horn sends a blade that hurts and stuns everything on its way once, also a boss', () => {
   for (const rank of ['regular', 'boss'] as const) {

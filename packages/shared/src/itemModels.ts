@@ -69,25 +69,43 @@ export const SETS: Record<SetId, ItemSet> = {
   crown: {
     name: 'Drowned Crown',
     bonuses: [
-      { parts: 2, trait: { text: '+10% health', health: 1.1 } },
-      { parts: 4, trait: { text: 'Your class item pushes monsters back', wave: true } },
+      { parts: 2, trait: { text: '+20% health', health: 1.2 } },
+      {
+        parts: 4,
+        trait: {
+          text: '+20% damage, your class item pushes monsters back',
+          damage: 1.2,
+          wave: true,
+        },
+      },
     ],
   },
   talons: {
     name: 'Mother’s Talons',
     bonuses: [
-      { parts: 2, trait: { text: '+8% fire rate', fireRate: 1.08 } },
+      { parts: 2, trait: { text: '+20% fire rate', fireRate: 1.2 } },
       {
         parts: 4,
-        trait: { text: `Every ${HITS_TO_HEAL}th hit restores 3% health`, healOnHits: 0.03 },
+        trait: {
+          text: `+20% damage, every ${HITS_TO_HEAL}th hit restores 5% health`,
+          damage: 1.2,
+          healOnHits: 0.05,
+        },
       },
     ],
   },
   curse: {
     name: 'Curse of the Well',
     bonuses: [
-      { parts: 2, trait: { text: '+8% damage', damage: 1.08 } },
-      { parts: 4, trait: { text: 'A kill restores 5% mana', manaOnKill: 0.05 } },
+      { parts: 2, trait: { text: '+20% damage', damage: 1.2 } },
+      {
+        parts: 4,
+        trait: {
+          text: '+20% fire rate, a kill restores 15% mana',
+          fireRate: 1.2,
+          manaOnKill: 0.15,
+        },
+      },
     ],
   },
 };
@@ -107,7 +125,8 @@ export interface Model {
   tiers: readonly [number, number];
   /** See `Item`. */
   share?: number;
-  trait?: Trait;
+  /** What it adds to the stats grows with the power of the item, see `traitOf`. */
+  trait?: Quirk;
   /** See `Item`. */
   special?: SpecialId;
   /** The set it is a part of. Only collector items have one. */
@@ -127,29 +146,49 @@ const LABELS: Record<keyof Stats, string> = {
   dexterity: 'dexterity',
 };
 
-/** A trait described by its own numbers. */
-function bonus(stats: Partial<Stats>, others: Omit<Trait, 'text' | 'stats'> = {}): Trait {
-  const { regeneration, healOnKill } = others;
-  const parts = (Object.keys(stats) as (keyof Stats)[]).map((name) => {
-    const value = stats[name] ?? 0;
-    return `${value > 0 ? '+' : ''}${value} ${LABELS[name]}`;
-  });
+/** The same as `Trait` for the lowest power, without the text, which follows from the numbers. */
+export interface Quirk extends Omit<Trait, 'text'> {
+  /** What the numbers do not tell. */
+  words?: string;
+}
+
+/** An item of power 15 adds twice as much to the stats as its row says. */
+const DOUBLE_POWER = 15;
+
+/**
+ * What a stat of the table is worth on an item of this power. Speed does not grow, or players would
+ * outrun everything, and neither do drawbacks.
+ */
+const grow = (stat: keyof Stats, value: number, power: number) =>
+  stat === 'speed' || value < 0 ? value : Math.round(value * (1 + power / DOUBLE_POWER));
+
+/** The trait of an item of this power, see `powerOf`, described by its own numbers. */
+export function traitOf({ words, ...quirk }: Quirk, power: number): Trait {
+  const stats: Partial<Stats> = {};
+  const parts = words ? [words] : [];
+  for (const name of Object.keys(quirk.stats ?? {}) as (keyof Stats)[]) {
+    const value = grow(name, quirk.stats?.[name] ?? 0, power);
+    stats[name] = value;
+    parts.push(`${value > 0 ? '+' : ''}${value} ${LABELS[name]}`);
+  }
+  const { regeneration, healOnKill } = quirk;
   if (regeneration) parts.push(`you heal ${regeneration} times as fast`);
   if (healOnKill) parts.push(`a kill restores ${Math.round(healOnKill * 100)}% health`);
   const text = parts.join(', ');
-  return { text: text.charAt(0).toUpperCase() + text.slice(1), stats, ...others };
+  return { ...quirk, text: text.charAt(0).toUpperCase() + text.slice(1), stats };
 }
+
+const bonus = (stats: Partial<Stats>, others: Omit<Quirk, 'words' | 'stats'> = {}): Quirk => ({
+  stats,
+  ...others,
+});
 
 /** What a weapon does differently from the first one of its class. */
 const shoots = (
-  text: string,
+  words: string,
   weapon: Partial<Weapon>,
-  others: Omit<Trait, 'text'> = {},
-): Trait => ({
-  text,
-  weapon,
-  ...others,
-});
+  others: Omit<Quirk, 'words' | 'weapon'> = {},
+): Quirk => ({ words, weapon, ...others });
 
 const models = (
   classId: ClassId | null,
@@ -290,7 +329,7 @@ export const MODELS: Model[] = [
         'sword',
         'Headsman’s Sword',
         [0, 6],
-        { id: 'rare-sword', trait: { text: '+1 range', weapon: { range: 4.5 } } },
+        { id: 'rare-sword', trait: { words: '+1 range', weapon: { range: 4.5 } } },
       ],
       [
         'storm-axe',
@@ -313,11 +352,7 @@ export const MODELS: Model[] = [
         'Wolf’s Tooth',
         [6, 15],
         {
-          trait: shoots(
-            'Very fast, a kill restores 2% health',
-            { damage: 24, rate: 2.4 },
-            { healOnKill: 0.02 },
-          ),
+          trait: shoots('Very fast', { damage: 24, rate: 2.4 }, { healOnKill: 0.03 }),
         },
       ],
       [
@@ -326,7 +361,7 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots(
-            'The blade flies far, +8 defence',
+            'The blade flies far',
             { motion: Motion.straight, damage: 34, range: 6, speed: 18 },
             { stats: { defence: 8 } },
           ),
@@ -345,7 +380,7 @@ export const MODELS: Model[] = [
         'horn',
         'Horn of the Hunt',
         [0, 6],
-        { id: 'rare-horn', special: 'hounds', trait: { text: '+4 attack', stats: { attack: 4 } } },
+        { id: 'rare-horn', special: 'hounds', trait: bonus({ attack: 4 }) },
       ],
       ['aurochs-horn', 'Aurochs Horn', [4, 11], { special: 'stampede', trait: bonus({ hp: 60 }) }],
       [
@@ -413,13 +448,13 @@ export const MODELS: Model[] = [
         'pickaxe',
         'Gravebreaker',
         [0, 6],
-        { id: 'rare-pickaxe', trait: { text: '+1 range', weapon: { range: 5.5 } } },
+        { id: 'rare-pickaxe', trait: { words: '+1 range', weapon: { range: 5.5 } } },
       ],
       [
         'gilded-pick',
         'Skarbnik’s Pick',
         [3, 9],
-        { trait: shoots('+5 defence', { damage: 36, rate: 1.2 }, { stats: { defence: 5 } }) },
+        { trait: shoots('Quicker', { damage: 36, rate: 1.2 }, { stats: { defence: 5 } }) },
       ],
       [
         'bell-hammer',
@@ -442,11 +477,10 @@ export const MODELS: Model[] = [
         'Heart of the Mountain',
         [10, 15],
         {
-          trait: shoots(
-            'A kill restores 3% health',
-            { look: Look.icicle, motion: Motion.boomerang, rate: 1.3, range: 5.5 },
-            { healOnKill: 0.03 },
-          ),
+          trait: {
+            weapon: { look: Look.icicle, motion: Motion.boomerang, rate: 1.3, range: 5.5 },
+            healOnKill: 0.04,
+          },
         },
       ],
     ],
@@ -465,14 +499,14 @@ export const MODELS: Model[] = [
         {
           id: 'rare-lantern',
           special: 'souls',
-          trait: { text: '+4 defence', stats: { defence: 4 } },
+          trait: bonus({ defence: 4 }),
         },
       ],
       [
         'wisp-lantern',
         'Wisp Lantern',
         [4, 11],
-        { special: 'wisps', trait: bonus({ speed: 0.3, defence: 3 }) },
+        { special: 'wisps', trait: bonus({ speed: 0.5, defence: 3 }) },
       ],
       [
         'dragon-eye',
@@ -533,7 +567,7 @@ export const MODELS: Model[] = [
         [0, 6],
         {
           id: 'rare-bow',
-          trait: { text: 'Arrows pierce all targets', weapon: { piercing: true } },
+          trait: { words: 'Arrows pierce all targets', weapon: { piercing: true } },
         },
       ],
       [
@@ -597,7 +631,7 @@ export const MODELS: Model[] = [
         {
           id: 'rare-quiver',
           special: 'ravens',
-          trait: { text: '+8 dexterity', stats: { dexterity: 8 } },
+          trait: bonus({ dexterity: 8 }),
         },
       ],
       ['trophy', 'Hunter’s Trophy', [4, 11], { special: 'jaws', trait: bonus({ attack: 6 }) }],
@@ -671,12 +705,7 @@ export const MODELS: Model[] = [
       ],
     ],
     rare: [
-      [
-        'daggers',
-        'Mora’s Claws',
-        [0, 6],
-        { id: 'rare-daggers', trait: { text: '+10 dexterity', stats: { dexterity: 10 } } },
-      ],
+      ['daggers', 'Mora’s Claws', [0, 6], { id: 'rare-daggers', trait: bonus({ dexterity: 10 }) }],
       [
         'viper-fangs',
         'Viper Fangs',
@@ -698,7 +727,7 @@ export const MODELS: Model[] = [
         [6, 15],
         {
           trait: shoots(
-            'Reaps all targets, a kill restores 3% health',
+            'Reaps all targets',
             { look: Look.slash, motion: Motion.boomerang, damage: 25, rate: 1.7, piercing: true },
             { healOnKill: 0.03 },
           ),
@@ -732,14 +761,14 @@ export const MODELS: Model[] = [
         'cloak',
         'Mist Cloak',
         [0, 6],
-        { id: 'rare-cloak', special: 'mist', trait: { text: '+0.3 speed', stats: { speed: 0.3 } } },
+        { id: 'rare-cloak', special: 'mist', trait: bonus({ speed: 0.5 }) },
       ],
       ['likho-mask', 'Likho’s Mask', [4, 11], { special: 'likho', trait: bonus({ attack: 6 }) }],
       [
         'raven-mantle',
         'Raven Mantle',
         [9, 15],
-        { special: 'flock', trait: bonus({ speed: 0.3, dexterity: 8 }) },
+        { special: 'flock', trait: bonus({ speed: 0.5, dexterity: 8 }) },
       ],
     ],
   }),
@@ -813,7 +842,7 @@ export const MODELS: Model[] = [
         {
           id: 'rare-staff',
           trait: {
-            text: 'Fires a third bolt',
+            words: 'Fires a third bolt',
             // Just wide enough to tell them apart, so that all three can hit one target.
             weapon: { projectiles: 3, spread: 0.025, damage: 11 },
           },
@@ -878,14 +907,14 @@ export const MODELS: Model[] = [
         'tome',
         'Black Tome',
         [0, 6],
-        { id: 'rare-tome', special: 'hands', trait: { text: '+5 attack', stats: { attack: 5 } } },
+        { id: 'rare-tome', special: 'hands', trait: bonus({ attack: 5 }) },
       ],
       ['eye-jar', 'Eye in a Jar', [4, 11], { special: 'gaze', trait: bonus({ dexterity: 9 }) }],
       [
         'dead-book',
         'Book of the Dead',
         [9, 15],
-        { special: 'skulls', trait: bonus({ attack: 9 }, { healOnKill: 0.01 }) },
+        { special: 'skulls', trait: bonus({ attack: 9 }, { healOnKill: 0.03 }) },
       ],
     ],
   }),
@@ -950,7 +979,7 @@ export const MODELS: Model[] = [
         [0, 6],
         {
           id: 'rare-wand',
-          trait: { text: 'Leaves pierce all targets', weapon: { piercing: true } },
+          trait: { words: 'Leaves pierce all targets', weapon: { piercing: true } },
         },
       ],
       [
@@ -959,9 +988,9 @@ export const MODELS: Model[] = [
         [3, 9],
         {
           trait: shoots(
-            'Sends two bees, you heal 1.5 times as fast',
+            'Sends two bees',
             { look: Look.star, motion: Motion.weave, damage: 19, projectiles: 2, spread: 0 },
-            { regeneration: 1.5 },
+            { regeneration: 2.5 },
           ),
         },
       ],
@@ -970,11 +999,7 @@ export const MODELS: Model[] = [
         'Mandrake',
         [6, 15],
         {
-          trait: shoots(
-            'A kill restores 3% health',
-            { motion: Motion.boomerang, damage: 28, rate: 1.7 },
-            { healOnKill: 0.03 },
-          ),
+          trait: { weapon: { motion: Motion.boomerang, damage: 28, rate: 1.7 }, healOnKill: 0.04 },
         },
       ],
       [
@@ -983,7 +1008,7 @@ export const MODELS: Model[] = [
         [10, 15],
         {
           trait: shoots(
-            'Three leaves, +60 health',
+            'Three leaves',
             { motion: Motion.weave, damage: 16, rate: 1.3, projectiles: 3, spread: 0.05, range: 9 },
             { stats: { hp: 60 } },
           ),
@@ -1002,19 +1027,19 @@ export const MODELS: Model[] = [
         'censer',
         'Widow’s Censer',
         [0, 6],
-        { id: 'rare-censer', special: 'poison', trait: { text: '+30 health', stats: { hp: 30 } } },
+        { id: 'rare-censer', special: 'poison', trait: bonus({ hp: 30 }) },
       ],
       [
         'kupala-wreath',
         'Kupala Wreath',
         [4, 11],
-        { special: 'dance', trait: bonus({ dexterity: 6, speed: 0.2 }) },
+        { special: 'dance', trait: bonus({ dexterity: 6, speed: 0.3 }) },
       ],
       [
         'living-water',
         'Living Water',
         [9, 15],
-        { special: 'spring', trait: bonus({ hp: 80 }, { regeneration: 1.5 }) },
+        { special: 'spring', trait: bonus({ hp: 80 }, { regeneration: 2.5 }) },
       ],
     ],
   }),
@@ -1039,7 +1064,7 @@ export const MODELS: Model[] = [
         'armour',
         'Drowned Mail',
         [0, 6],
-        { id: 'rare-armour', trait: { text: 'You heal twice as fast', regeneration: 2 } },
+        { id: 'rare-armour', trait: bonus({}, { regeneration: 3 }) },
       ],
       ['bear-hide', 'Bear Hide', [3, 9], { share: 0.9, trait: bonus({ hp: 50, attack: 3 }) }],
       ['zmey-scales', 'Zmey Scales', [6, 15], { trait: bonus({ attack: 7 }) }],
@@ -1053,59 +1078,59 @@ export const MODELS: Model[] = [
         'widow-veil',
         'Widow’s Veil',
         [10, 15],
-        { share: 0.8, trait: bonus({ speed: 0.3 }, { healOnKill: 0.02 }) },
+        { share: 0.8, trait: bonus({ speed: 0.5 }, { healOnKill: 0.04 }) },
       ],
       [
         'koshchei-plate',
         'Koshchei’s Plate',
         [10, 15],
-        { share: 1.25, trait: bonus({ speed: -0.2 }, { regeneration: 2.5 }) },
+        { share: 1.25, trait: bonus({ speed: -0.2 }, { regeneration: 4 }) },
       ],
     ],
   }),
   ...models(null, 'ring', {
     basic: [
       ['ring', 'Ring', [0, 15]],
-      ['iron-band', 'Iron Band', [1, 7], { share: 0.5, trait: bonus({ defence: 3 }) }],
-      ['garnet-ring', 'Garnet Ring', [1, 8], { share: 0.4, trait: bonus({ attack: 4 }) }],
-      ['emerald-ring', 'Emerald Ring', [3, 10], { share: 0.4, trait: bonus({ dexterity: 7 }) }],
+      ['iron-band', 'Iron Band', [1, 7], { share: 0.8, trait: bonus({ defence: 3 }) }],
+      ['garnet-ring', 'Garnet Ring', [1, 8], { share: 0.6, trait: bonus({ attack: 4 }) }],
+      ['emerald-ring', 'Emerald Ring', [3, 10], { share: 0.6, trait: bonus({ dexterity: 7 }) }],
       [
         'amber-ring',
         'Amber Ring',
         [4, 11],
-        { share: 0.7, trait: bonus({}, { regeneration: 1.5 }) },
+        { share: 0.8, trait: bonus({}, { regeneration: 1.5 }) },
       ],
-      ['bone-ring', 'Bone Ring', [6, 15], { share: 0.7, trait: bonus({}, { healOnKill: 0.01 }) }],
+      ['bone-ring', 'Bone Ring', [6, 15], { share: 0.8, trait: bonus({}, { healOnKill: 0.01 }) }],
       ['sapphire-ring', 'Sapphire Ring', [8, 15], { share: 0.6, trait: bonus({ speed: 0.3 }) }],
-      ['signet-ring', 'Signet Ring', [9, 15], { share: 0.4, trait: bonus({ attack: 8 }) }],
+      ['signet-ring', 'Signet Ring', [9, 15], { share: 0.6, trait: bonus({ attack: 8 }) }],
     ],
     rare: [
       [
         'ring',
         'Gravedigger’s Ring',
         [0, 6],
-        { id: 'rare-ring', trait: { text: 'A kill restores 3% health', healOnKill: 0.03 } },
+        { id: 'rare-ring', trait: bonus({}, { healOnKill: 0.05 }) },
       ],
-      ['serpent-ring', 'Serpent Ring', [2, 9], { share: 0.7, trait: bonus({ dexterity: 10 }) }],
+      ['serpent-ring', 'Serpent Ring', [2, 9], { share: 0.8, trait: bonus({ dexterity: 10 }) }],
       [
         'pearl-ring',
         'Drowner’s Pearl',
         [4, 11],
-        { trait: bonus({ defence: 4 }, { regeneration: 1.5 }) },
+        { trait: bonus({ defence: 4 }, { regeneration: 2.5 }) },
       ],
-      ['wolf-ring', 'Wolf Ring', [6, 13], { share: 0.6, trait: bonus({ attack: 7, speed: 0.2 }) }],
+      ['wolf-ring', 'Wolf Ring', [6, 13], { share: 0.6, trait: bonus({ attack: 7, speed: 0.3 }) }],
       [
         'likho-eye',
         'Eye of Likho',
         [8, 15],
-        { share: 0.1, trait: bonus({ attack: 12, dexterity: 8 }) },
+        { share: 0.35, trait: bonus({ attack: 12, dexterity: 8 }) },
       ],
       ['frozen-tear', 'Frozen Tear', [9, 15], { share: 0.9, trait: bonus({ defence: 9 }) }],
       [
         'koshchei-ring',
         'Ring of Koshchei',
         [11, 15],
-        { share: 0.8, trait: bonus({ attack: 5 }, { healOnKill: 0.04 }) },
+        { share: 0.8, trait: bonus({ attack: 5 }, { healOnKill: 0.06 }) },
       ],
     ],
   }),

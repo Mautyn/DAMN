@@ -87,7 +87,7 @@ Each class has its own slot for an active item. Every use costs mana, and mana a
 
 Details, all ⚑ until the balance tests:
 
-- **Tiers:** each tier adds a tenth to the bonuses, slowing and healing, from tier 7 on only a fiftieth, and 22% to damage, like that of weapons.
+- **Tiers:** each tier adds a tenth to the bonuses, slowing and healing, from tier 7 on only a fiftieth, and 18% of the tier before to damage, like that of weapons.
 - **Every use has to feel strong:** something happens at once (a blade, stones out of the ground, an explosion), it works on many monsters, and each class does it in its own way. The screen never shakes.
 - **Every item has to be useful against a boss:** none makes its user stand next to one, where nobody can dodge.
 - **The jump** of the Shade (up to 4.5 tiles) ends at the mouse when it is closer, so the mouse next to the character means staying in place. Walls stop it, and it stops the teleport to town like a step.
@@ -117,16 +117,18 @@ HP, MP (mana), ATK (damage), DEF (reduction), SPD (movement, tiles/s), DEX (fire
 
 | Class | HP 1→50 | MP 1→50 | ATK 1→50 | DEF 1→50 | SPD 1→50 | DEX 1→50 |
 |---|---|---|---|---|---|---|
-| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→7.1 | 10→29 |
-| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→6.9 | 8→23 |
-| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→7.7 | 12→35 |
-| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→8.2 | 14→41 |
-| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→7.2 | 11→34 |
-| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→7.3 | 10→29 |
+| Warrior | 150→1500 | 100→160 | 12→84 | 6→78 | 6.6→8.8 | 10→60 |
+| Welldigger | 170→1395 | 100→160 | 12→69 | 8→78 | 6.4→8.5 | 8→48 |
+| Archer | 110→950 | 100→180 | 12→84 | 2→38 | 7.0→9.5 | 12→75 |
+| Shade | 115→1130 | 100→180 | 11→81 | 3→65 | 7.5→10.2 | 14→85 |
+| Mage | 90→900 | 120→240 | 15→104 | 1→36 | 6.7→9.0 | 11→68 |
+| Herbalist | 105→791 | 120→240 | 10→80 | 2→25 | 6.8→9.1 | 10→60 |
 
 The stats of level 50 are the **base limit** of a class: levels give no more than that. Only elixirs, see below, and equipment go beyond it.
 
-Each level adds the same amount. DEF excludes armour, which gives about 2 DEF per tier. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
+**Speed and dexterity** have to be felt ⚑: up to level 50 a class becomes about a third faster and shoots 50 to 80% more often than on level 1, and 60 to 110% more often with all elixirs. Before, levels added only 8 to 10% and 18 to 30%, which nobody noticed.
+
+Each level adds the same amount. DEF excludes armour, which gives 2 DEF per tier at first and 6 at the end. Until VIT is tuned, everyone regains 1% of full HP per second ⚑.
 
 ### Elixirs ⚑
 
@@ -134,7 +136,7 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Elixir of | Health | Mana | Attack | Defence | Speed | Dexterity |
 |---|---|---|---|---|---|---|
-| One gives | +10 | +5 | +1 | +1 | +0.05 | +1 |
+| One gives | +10 | +5 | +1 | +1 | +0.1 | +1 |
 
 **Limits:** every class can drink 100 of them in total, most for the stats it lives by. The second table shows the highest stats without equipment, on level 50 with all elixirs.
 
@@ -149,12 +151,12 @@ An elixir gives the character who drinks it a permanent point in one stat. It do
 
 | Class | HP | MP | ATK | DEF | SPD | DEX |
 |---|---|---|---|---|---|---|
-| Warrior | 1750 | 210 | 109 | 95 | 7.45 | 45 |
-| Welldigger | 1745 | 220 | 84 | 98 | 7.3 | 33 |
-| Archer | 1090 | 250 | 104 | 50 | 8.4 | 61 |
-| Shade | 1270 | 240 | 101 | 77 | 9.0 | 67 |
-| Mage | 1040 | 350 | 130 | 46 | 7.8 | 50 |
-| Herbalist | 1011 | 370 | 96 | 37 | 7.9 | 41 |
+| Warrior | 1750 | 210 | 109 | 95 | 9.5 | 76 |
+| Welldigger | 1745 | 220 | 84 | 98 | 9.3 | 58 |
+| Archer | 1090 | 250 | 104 | 50 | 10.9 | 101 |
+| Shade | 1270 | 240 | 101 | 77 | 11.8 | 111 |
+| Mage | 1040 | 350 | 130 | 46 | 10.2 | 84 |
+| Herbalist | 1011 | 370 | 96 | 37 | 10.3 | 72 |
 
 **Bosses and minibosses** always leave an elixir, in every zone. The harder the fight, the rarer the stat ⚑:
 
@@ -185,7 +187,8 @@ Every participant gets a roll of their own, and luck does not matter.
 
 ### Formulas
 
-- Player damage: `weapon_base × (1 + 0.22 × tier) × (0.5 + ATK / 50)`
+- Player damage: `weapon_base × 1.18^tier × (0.5 + ATK / 50)`
+- A new tier of any item with damage is always worth 18% ⚑. Before, each added 22% of tier 0, which was only 5% at the end, and nobody noticed.
 - Reduction: `max(15% of damage, damage − DEF)`, so no target is immune
 - Fire rate: `base × (1 + DEX / 75)`
 
@@ -207,7 +210,7 @@ The maximum level is 50. After that, progress comes from equipment and ranking.
 | Level | 5 | 10 | 20 | 30 | 40 | 50 |
 |---|---|---|---|---|---|---|
 | Fights won | 16 | 61 | 252 | 640 | 1223 | 2009 |
-| Total time | under 1 min | about 2 min | about 13 min | about 35 min | about 1.4 h | about 2.6 h |
+| Total time | under 1 min | about 2 min | about 14 min | about 40 min | about 1.4 h | about 2.3 h |
 
 The times come from the balance simulator, whose bot fights alone whatever it meets on its own level in the Outlands outside the lairs: single monsters, elites and groups, each of which counts as one fight. They include walking, but not the faster roads, healing and drinking the potions it finds. They are the mean of the classes. People are slower than the bot, above all at the start. The start is meant to be quick and the last levels long ⚑.
 
@@ -216,13 +219,13 @@ The times come from the balance simulator, whose bot fights alone whatever it me
 | Level | HP | DEF | Projectile damage | XP | Time to kill, 1 on 1 | Hits to kill the player |
 |---|---|---|---|---|---|---|
 | 1 | 35 | 1 | 7 | 15 | 0.9–1.1 s | 16 (Mage) – 171 (Welldigger) |
-| 10 | 103 | 8 | 29 | 60 | 1.2–1.7 s | 17 – 100 |
-| 20 | 266 | 16 | 63 | 110 | 1.7–2.5 s | 11 – 46 |
-| 50 | 1299 | 40 | 148 | 260 | 2.3–3.6 s | 11 – 43 |
+| 10 | 102 | 8 | 30 | 60 | 1.2–1.6 s | 18 – 100 |
+| 20 | 309 | 19 | 69 | 110 | 1.5–2.2 s | 12 – 47 |
+| 50 | 3617 | 111 | 182 | 260 | 1.8–2.9 s | 13 – 44 |
 
 These are monsters of the Outlands. The last two columns assume that nobody misses or dodges and that the player wears basic items of the tier usual for the level, `0.3 × level`, in all four slots.
 
-Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank`, damage `(12 + 3.3 × (L−1)) × place × beginning`, DEF `0.8 × L`. The 70 and the 12 are the designed HP and damage of a typical monster. A species with other values grows in the same proportion.
+Formulas: HP `70 × (1 + 0.1 × (L−1) + 0.013 × (L−1)²) × place × rank × items`, damage `(12 + 3.3 × (L−1)) × place × beginning × items`, DEF `0.8 × L × items`. The 70 and the 12 are the designed HP and damage of a typical monster. A species with other values grows in the same proportion.
 
 **Place** decides where the game is hard ⚑. In the Outlands monsters die quickly and come in numbers. Dungeons up to level 10 are about as easy, and from there the difficulty rises with the square of the way to level 44, so most of it is in the three dungeons of the Blacklands. Bosses throw so much at once that they are deadly with less damage:
 
@@ -239,6 +242,8 @@ XP does not depend on the place.
 
 **Beginning:** new characters have few items, but meet whole packs of quick monsters. So on level 1 monsters deal 65% of the damage above, in dungeons too, and it grows evenly to all of it on level 20 ⚑.
 
+**Items** ⚑: monsters keep up with the basic items that are usual for their level, tier `t = 0.3 × L` up to 15, so whoever wears those fights as long as before items became stronger, and everything better is a pure gain. HP and DEF are multiplied by `1.18^t / (1 + 0.22 × t)`, which is 0.93 to 1 up to level 16, 1.2 on level 27 and 2.8 on level 50. Damage grows evenly with the tier, up to 23% more on level 50.
+
 **Rank** lowers the HP of the strong ones on every level, so that no fight in the open drags on ⚑: elites and leaders of groups have 60%, minibosses 75%, mighty monsters 80%, and everybody else all of it. Their XP does not change either.
 
 **Pace:** the speeds and pauses in the table of monsters are designed values too ⚑. Monsters walk 12% faster than that. Projectiles fly 25% faster and attacks come 18% more often, but only 6% and 4% for bosses, whose arenas are full of projectiles with gaps to find.
@@ -249,22 +254,34 @@ The hardest dungeons are meant for a party, or for someone who has collected rar
 
 | Equipment on level 50 | Mother of Nightmares | Koshchei the Undying | Bies of the Well |
 |---|---|---|---|
-| Basic items, no elixirs | 99% | 78% | 57% |
+| Basic items, no elixirs | 99% | 91% | 84% |
 | Rare items, half of the elixirs | 100% | 100% | 100% |
 | Collector items, all elixirs | 100% | 100% | 100% |
 
 The first row has the level of the dungeon and its usual items. A party of four wins all of these fights in every row.
 
-With rare items the Bies still takes 0.6 to 3 times the full HP of a player, so the potions matter: without them the Shade wins 42%, the Archer 50%, the Mage 71% and the others every time.
+With rare items these bosses are quick work: the Bies takes about 45 s instead of 2 to 3 minutes and 16 to 87% of the full HP of a player, and no class needs a potion. The challenge for such equipment are the [levels below](#deeper-and-deeper-) and the [secret bosses](#secret-bosses-).
 
-**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12):
+**Every class can win** ⚑. Defence is subtracted from each hit, so it is worth far more to whoever already has a lot of it. The Mage, the Archer and the Shade used to lose almost every fight against the last two bosses in basic items and have more HP and DEF on high levels since then. The Warrior and the Welldigger got a little DEF, and the Bies of the Well throws weaker projectiles (11.5 instead of 12). Being faster and shooting more often, see [Stats](#stats), then helped everyone:
 
 | Basic items, fights won | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
 | Koshchei the Undying, before | 96% | 100% | 4% | 4% | 0% | 88% |
-| Koshchei the Undying, now | 100% | 97% | 81% | 63% | 50% | 81% |
+| Koshchei the Undying, now | 100% | 100% | 84% | 81% | 91% | 88% |
 | Bies of the Well, before | 0% | 42% | 0% | 0% | 4% | 100% |
-| Bies of the Well, now | 25% | 94% | 41% | 22% | 59% | 100% |
+| Bies of the Well, now | 44% | 100% | 94% | 78% | 91% | 100% |
+
+**What better items are worth** ⚑ on level 50, against wearing basic items of tier 15 in all four slots. "Survival" is how many hits of a regular monster a player withstands. The rare items are the first of each kind in the tables of section 8:
+
+| All four slots | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
+|---|---|---|---|---|---|---|
+| Tier 14, damage | 82% | 82% | 82% | 80% | 79% | 82% |
+| Rare items, damage | × 3.9 | × 4.9 | × 3.5 | × 3.2 | × 2.8 | × 3.2 |
+| Rare items, survival | × 1.4 | × 1.4 | × 1.1 | × 1.3 | × 1.1 | × 1.2 |
+| Curse of the Well, damage | × 5.4 | × 5.7 | × 5.6 | × 5.9 | × 5.8 | × 5.6 |
+| Curse of the Well, survival | × 1.7 | × 1.7 | × 1.9 | × 2.3 | × 1.9 | × 1.8 |
+
+Before, one tier was worth 6 to 7% of the damage, rare items 1.4 to 2.3 times the damage, and the set 1.6 times.
 
 ### Agreed ranges ⚑
 
@@ -283,7 +300,7 @@ With rare items the Bies still takes 0.6 to 3 times the full HP of a player, so 
 | Fights won alone against an elite or a group, without potions | at least 75% |
 | Fights won alone in a lair, with 3 potions of each kind | at least 60% |
 | Fights won by a party of four against a boss, with 3 potions of each kind | at least 75% |
-| Mean tier of the items found on the way against the usual one | from 1.8 below to 1.5 above |
+| Mean tier of the items found on the way against the usual one | from 1.8 below to 2.5 above, because a rare item counts as three tiers more |
 
 Weapons with a short range get their users hit much more often, so the Warrior, the Welldigger and the Shade gain more HP or DEF per level than the others ⚑. For the same reason the aimed fans of elites and minibosses are wide enough for only one projectile to hit someone close by.
 
@@ -312,15 +329,15 @@ The result of all of it, for the bot of average skill:
 
 | | Warrior | Welldigger | Archer | Shade | Mage | Herbalist |
 |---|---|---|---|---|---|---|
-| Time to level 20 | 13 min | 16 min | 14 min | 16 min | 12 min | 17 min |
-| Time to level 50 | 2.5 h | 3.0 h | 2.7 h | 3.0 h | 2.7 h | 3.5 h |
+| Time to level 20 | 12 min | 17 min | 14 min | 15 min | 12 min | 15 min |
+| Time to level 50 | 1.9 h | 2.5 h | 2.0 h | 2.1 h | 2.6 h | 2.6 h |
 | Fights won in the lairs, the worst zone | 100% | 100% | 100% | 100% | 100% | 100% |
 
 - To level 20 no class is more than 25% off the mean.
-- The Welldigger spends about 1.3 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
+- The Herbalist spends about 1.9 times as much time fighting as the Warrior up to level 50. The Warrior heals longer, so everything together differs less.
 - A beginner reaches level 10 in 2 to 4 minutes without dying.
-- Alone and with basic items every class beats the bosses up to level 39. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
-- A party of four needs 8 to 88 s for a boss, in spite of the additional HP, and one player 15 to 263 s.
+- Alone and with basic items every class beats the bosses up to level 39 in at least 85% of the tries. Those above are harder, see [Difficulty and equipment](#difficulty-and-equipment-). A party of four wins every time.
+- A party of four needs 26 to 112 s for a boss, in spite of the additional HP, and one player 32 to 235 s.
 - Regular monsters of the three dungeons of the Blacklands, room by room, alone with basic items of the level and 3 potions of each kind: the bot kills 16 a minute, 9 before they got less HP and more damage. It gets through twelve rooms in 64% of the tries, 52% before. The Warrior got through in only 40%, because it fought from close by, and the Welldigger in 95%. With the attacks that fly farther and the stones instead of protection both get through in about 67%, like the Archer; the other three in 57 to 62%. With rare items and half of the elixirs nearly everyone gets through, as before.
 - Not measured: whole dungeons with elites on the way to the boss, and parties outside the arenas.
 
@@ -804,7 +821,7 @@ Below the three dungeons of the Blacklands there is always another one. When the
 Dying, or leaving a level whose boss is still alive, costs a random half of the reward, rounded up. Death also has its usual price. XP, points, luck and potions come at once, as everywhere. Quitting the game counts as leaving, and a restart of the server costs nothing. The reward is saved with the character: whatever it has not picked up by then lies at its feet when it enters the game again ⚑.
 
 - A deeper level can look like any of the 13 dungeons, with its monsters and boss, but not like the one above it. It is shorter: 4 or 5 rooms on the way, 2 or 3 branches of one room, 1 or 2 elites. It counts as a place of the Blacklands, so elixirs drop there.
-- With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened.
+- With each level down all monsters are 2 levels higher. The first level counts from the dungeon that a monster opened. From level 52 on every level also gives them 5% more HP and 2% more damage on top of the usual, each time multiplied ⚑, so that the best items meet their match.
 - Entering a deeper level restores all HP and mana.
 - The chance of a rare item from the boss, and of a part of its set, grows by a quarter of the usual one with each level, up to three times. Below the Bottom of the Well a rare item has 50%, 60%, 70% and so on, and is certain from the sixth level down.
 - The reward has at most 20 items. When there are more, basic ones are left behind first.
@@ -826,7 +843,7 @@ Every curse, whichever it is, also takes away 12% of the healing from class item
 
 The first four are the mild ones and are offered before the others. The prompt at a black well says which curse waits there and what it does. In the corner of the screen a player sees the depth, the curses at work, what is left of healing and the reward.
 
-In the simulator most classes at level 50 with basic items beat about half of the bosses on the first two levels and almost none on the fifth. With rare items and half of the elixirs they usually get to the third to fifth level, and with collector items and all elixirs to the fifth or farther. A herbalist, who heals, gets the farthest, but hardly ever past the eighth.
+In the simulator most classes at level 50 with basic items beat the boss of the first level almost every time, about half of those on the second and almost none on the fifth. With rare items and half of the elixirs they win nearly always on the third level and about half of the time on the fifth. Collector items and all elixirs make the fifth safe, the sixth likely and the eighth a matter of luck, and hardly anyone gets past the tenth.
 
 #### Secret bosses ⚑
 
@@ -837,7 +854,7 @@ Two of the dungeons hide a second boss that nothing in the game tells about, not
 | Striga's Nest | **Firebird** | warm three painted eggs, which stand in three rooms off the way (G) | It is warm. Not all eggs here belong to strigas |
 | Bottom of the Well | **Chernobog** | kill every chained bies | Chains hold it from the other side |
 
-- A secret boss has the level of its dungeon, the rules of every fight with a boss, and more HP. It is harder than the main one, but a careful player of every class can beat it alone.
+- A secret boss is 6 levels above its dungeon ⚑, because it is meant for the best items. It has the rules of every fight with a boss, and more HP. It is much harder than the main one, but a careful player of every class can beat it alone with rare items. With basic items only the Herbalist beats Chernobog alone in the simulator.
 - Its loot is rolled twice, with the chance of parts of the set of the main boss each time. Its death opens a way out too, and the main boss can still be fought.
 - No dungeon below the Cinderlands has one, because beginners go there.
 
@@ -896,7 +913,7 @@ The mother of all strigas, a pale undead with a wild red mane, the purple wings 
 
 #### Bies of the Well ⚑
 
-The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 3 to 5 minutes, and most classes need better equipment. Its arena has four wells in the floor and nothing to hide behind.
+The lord of the bieses, a huge horned devil with long tusks, the stone ring of a well around its waist and a bucket on a chain, 56 × 56 pixels. The hardest fight in the game but for the [secret bosses](#secret-bosses-): alone at level 50 with equipment of tier 14 it takes about 2 to 3.5 minutes, and most classes win only some of the tries without better equipment. Its arena has four wells in the floor and nothing to hide behind.
 
 | Phase | HP | What happens |
 |---|---|---|
@@ -915,7 +932,7 @@ Four equipped slots: weapon, class item, armour, ring. The backpack has 3 pages 
 | Kind | Source | Traits |
 |---|---|---|
 | **Basic** | all monsters | tier 0–15, depending on monster level |
-| **Rare** | elites (3%), leaders of groups (1.5%), mighty monsters (0.5%), bosses (22–40%) | stats about 1 tier higher and a special trait |
+| **Rare** | elites (3%), leaders of groups (1.5%), mighty monsters (0.5%), bosses (22–40%) | stats 3 tiers higher and a special trait |
 | **Collector** | one specific boss only, **5%** | parts of a set with a synergy bonus |
 
 Chances apply to each player separately.
@@ -939,7 +956,7 @@ Chances apply to each player separately.
 - **For other classes** ⚑: every item has a 25% chance to bring along a weapon or a class item of the same tier and rarity for one of the other five classes, all equally likely. This also holds for parts of sets. It comes on top, so the player’s own class gets as much as without it, and about one in three weapons and class items is for another class. Through the chest in the vault it reaches the other characters of the account. The description of an item names its class if it is not the player’s own.
 - **Model:** all models of that kind which exist in the tier and suit the class are equally likely.
 - **Luck** lowers only the chance of rare items.
-- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × tier` DEF and a ring `10 + 8 × tier` HP. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as two tiers higher and a part of a set as three ⚑, so rarer equipment makes the hardest dungeons easier.
+- **Bonuses:** the tier of a weapon counts in the damage formula, armour gives `1 + 2 × t` DEF and a ring `10 + 12 × t` HP, where `t = tier × (1 + tier / 15)`, so armour of tier 15 gives 61 DEF and a ring 370 HP ⚑. Many models give only a part of that, or more, in exchange for their trait. A rare item counts as three tiers higher and a part of a set as five ⚑. What a trait adds to health, attack, defence and dexterity grows with that tier too and is twice as much at 15 as at 0 ⚑, which is why the tables below give a range. Speed and drawbacks stay the same in every tier.
 - **Names** of basic items tell the tier, from 0: Worn, Plain, Sturdy, Fine, Blessed, Runed, Cursed, Moonlit, Silvered, Bloodied, Hallowed, Dread, Nightborn, Wyrmforged, Kingly, Deathless.
 - **Look:** ⚑ every tier of a model looks different, also when its effect is the same. The shape stays, so a model is still easy to recognise.
   - **Weapons** are made of another material in every tier, blade, guard and grip alike: chipped rust, iron, riveted green bronze, steel with gold, ivory with gold studs, blue with shining runes, purple with green eyes, pale blue among stars, silver with a navy edge, dripping blood, amber in golden light, cracked black, starry purple, fire, gold with rubies and ghost light. From tier 6 spikes grow out of the blade, and from tier 11 there are more of them and the weapon glows.
@@ -963,17 +980,17 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Warrior | Greatsword | 10–15 | Cuts three times at once |
 | Warrior | **Headsman’s Sword** | 0–6 | +1 range |
 | Warrior | **Perun’s Axe** | 3–9 | Lightning strikes all targets and returns |
-| Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 2% health |
-| Warrior | **Kladenets** | 10–15 | The blade flies far, +8 defence |
+| Warrior | **Wolf’s Tooth** | 6–15 | Very fast, a kill restores 3% health |
+| Warrior | **Kladenets** | 10–15 | The blade flies far, +15–18 defence |
 | Welldigger | Pickaxe | 0–15 | – |
 | Welldigger | Shovel | 1–8 | Light and fast |
 | Welldigger | Sledgehammer | 4–11 | Very slow, very heavy |
 | Welldigger | Anchor | 7–15 | Short but crushing |
 | Welldigger | Well Chain | 10–15 | Reaches very far |
 | Welldigger | **Gravebreaker** | 0–6 | +1 range |
-| Welldigger | **Skarbnik’s Pick** | 3–9 | +5 defence |
+| Welldigger | **Skarbnik’s Pick** | 3–9 | Quicker, +7–9 defence |
 | Welldigger | **Bell Hammer** | 6–15 | Sends out three waves |
-| Welldigger | **Heart of the Mountain** | 10–15 | A kill restores 3% health |
+| Welldigger | **Heart of the Mountain** | 10–15 | A kill restores 4% health |
 | Archer | Bow | 0–15 | – |
 | Archer | Short Bow | 1–8 | Fast, but does not reach far |
 | Archer | Crossbow | 4–11 | Slow, with heavy and fast bolts |
@@ -988,7 +1005,7 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Shade | Throwing Knives | 4–11 | Reach far |
 | Shade | Iron Claws | 7–15 | Extremely fast |
 | Shade | Throwing Stars | 10–15 | Three at a time |
-| Shade | **Mora’s Claws** | 0–6 | +10 dexterity |
+| Shade | **Mora’s Claws** | 0–6 | +12–16 dexterity |
 | Shade | **Viper Fangs** | 3–9 | Always strike in pairs |
 | Shade | **Death’s Sickle** | 6–15 | Reaps all targets, a kill restores 3% health |
 | Shade | **Noon and Midnight** | 10–15 | Two daggers that pierce all targets |
@@ -1007,9 +1024,9 @@ There are 119 models. Each has its own tiers, so new ones keep appearing all the
 | Herbalist | Antler Wand | 7–15 | Reaches far |
 | Herbalist | Toadstool Staff | 10–15 | Slow spores go through all targets |
 | Herbalist | **Fern Flower Wand** | 0–6 | Leaves pierce all targets |
-| Herbalist | **Beekeeper’s Wand** | 3–9 | Sends two bees, you heal 1.5 times as fast |
-| Herbalist | **Mandrake** | 6–15 | A kill restores 3% health |
-| Herbalist | **Branch of the World Tree** | 10–15 | Three leaves, +60 health |
+| Herbalist | **Beekeeper’s Wand** | 3–9 | Sends two bees, you heal 2.5 times as fast |
+| Herbalist | **Mandrake** | 6–15 | A kill restores 4% health |
+| Herbalist | **Branch of the World Tree** | 10–15 | Three leaves, +112–132 health |
 
 #### Class items
 
@@ -1024,41 +1041,41 @@ Every rare class item, and every class item that is part of a set, does somethin
 | Class | Model | Tiers | What sets it apart | Special |
 |---|---|---|---|---|
 | Warrior | War Horn | 0–15 | – | – |
-| Warrior | War Drum | 2–15 | +5 dexterity, -2 defence | – |
-| Warrior | War Banner | 7–15 | +7 defence, -4 dexterity | – |
-| Warrior | **Horn of the Hunt** | 0–6 | +4 attack | Ghost hounds bite 2 monsters within 5 tiles every second |
-| Warrior | **Aurochs Horn** | 4–11 | +60 health | A stampede hurts and pushes away monsters within 3 tiles |
-| Warrior | **Thunder Drum** | 9–15 | +8 attack, +6 dexterity | Lightning strikes 3 monsters within 6 tiles every second |
+| Warrior | War Drum | 2–15 | +6–10 dexterity, -2 defence | – |
+| Warrior | War Banner | 7–15 | +10–14 defence, -4 dexterity | – |
+| Warrior | **Horn of the Hunt** | 0–6 | +5–6 attack | Ghost hounds bite 2 monsters within 5 tiles every second |
+| Warrior | **Aurochs Horn** | 4–11 | +88–116 health | A stampede hurts and pushes away monsters within 3 tiles |
+| Warrior | **Thunder Drum** | 9–15 | +14–18 attack, +11–13 dexterity | Lightning strikes 3 monsters within 6 tiles every second |
 | Welldigger | Lantern | 0–15 | – | – |
-| Welldigger | Miner’s Candle | 2–15 | +3 attack, -2 defence | – |
-| Welldigger | Brazier | 7–15 | +80 health, -0.1 speed | – |
-| Welldigger | **Corpse Light** | 0–6 | +4 defence | Lost souls restore 2% health for each monster within 4 tiles, up to 8% |
-| Welldigger | **Wisp Lantern** | 4–11 | +0.3 speed, +3 defence | Wisps lead you 20% faster |
-| Welldigger | **Dragon’s Eye** | 9–15 | +8 attack, +5 defence | A ring of fire burns monsters within 3 tiles every second |
+| Welldigger | Miner’s Candle | 2–15 | +3–6 attack, -2 defence | – |
+| Welldigger | Brazier | 7–15 | +117–160 health, -0.1 speed | – |
+| Welldigger | **Corpse Light** | 0–6 | +5–6 defence | Lost souls restore 4% health for each monster within 4 tiles, up to 16% |
+| Welldigger | **Wisp Lantern** | 4–11 | +0.5 speed, +4–6 defence | Wisps lead you 30% faster |
+| Welldigger | **Dragon’s Eye** | 9–15 | +14–18 attack, +9–11 defence | A ring of fire burns monsters within 3 tiles every second |
 | Archer | Quiver | 0–15 | – | – |
-| Archer | Bolt Case | 2–15 | +3 attack, -0.1 speed | – |
+| Archer | Bolt Case | 2–15 | +3–6 attack, -0.1 speed | – |
 | Archer | Feathered Quiver | 7–15 | +0.3 speed, -20 health | – |
-| Archer | **Raven Quiver** | 0–6 | +8 dexterity | Ravens bring 2 mana for each monster hit, up to 8 |
-| Archer | **Hunter’s Trophy** | 4–11 | +6 attack | Traps hold monsters within 2 tiles for 1 s |
-| Archer | **Quiver of Stars** | 9–15 | +12 dexterity, +5 attack | The last star hurts all monsters within 2 tiles |
+| Archer | **Raven Quiver** | 0–6 | +10–13 dexterity | Ravens bring 3 mana for each monster hit, up to 15 |
+| Archer | **Hunter’s Trophy** | 4–11 | +9–12 attack | Traps hold monsters within 2 tiles for 1.5 s |
+| Archer | **Quiver of Stars** | 9–15 | +22–26 dexterity, +9–11 attack | The last star hurts all monsters within 2 tiles |
 | Shade | Cloak | 0–15 | – | – |
-| Shade | Mask | 2–15 | +6 dexterity, -10 health | – |
-| Shade | Smoke Vial | 7–15 | +6 attack, -3 defence | – |
-| Shade | **Mist Cloak** | 0–6 | +0.3 speed | The mist restores 6% health |
-| Shade | **Likho’s Mask** | 4–11 | +6 attack | The evil eye makes monsters within 4 tiles take 15% more damage for 4 s |
-| Shade | **Raven Mantle** | 9–15 | +0.3 speed, +8 dexterity | A flock of ravens hurts monsters within 3 tiles |
+| Shade | Mask | 2–15 | +7–12 dexterity, -10 health | – |
+| Shade | Smoke Vial | 7–15 | +9–12 attack, -3 defence | – |
+| Shade | **Mist Cloak** | 0–6 | +0.5 speed | The mist restores 12% health |
+| Shade | **Likho’s Mask** | 4–11 | +9–12 attack | The evil eye makes monsters within 4 tiles take 30% more damage for 4 s |
+| Shade | **Raven Mantle** | 9–15 | +0.5 speed, +14–18 dexterity | A flock of ravens hurts monsters within 3 tiles |
 | Mage | Tome | 0–15 | – | – |
-| Mage | Scroll | 2–15 | +6 dexterity, -1 defence | – |
-| Mage | Rune Stone | 7–15 | +6 defence, -0.1 speed | – |
-| Mage | **Black Tome** | 0–6 | +5 attack | Hands of the dead slow monsters within 2 tiles by 35% |
-| Mage | **Eye in a Jar** | 4–11 | +9 dexterity | The eye stops monsters within 2 tiles for 1 s |
-| Mage | **Book of the Dead** | 9–15 | +9 attack, a kill restores 1% health | Skulls hunt 3 monsters within 4 tiles every second |
+| Mage | Scroll | 2–15 | +7–12 dexterity, -1 defence | – |
+| Mage | Rune Stone | 7–15 | +9–12 defence, -0.1 speed | – |
+| Mage | **Black Tome** | 0–6 | +6–8 attack | Hands of the dead slow monsters within 2 tiles by 50% |
+| Mage | **Eye in a Jar** | 4–11 | +13–17 dexterity | The eye stops monsters within 2 tiles for 1.5 s |
+| Mage | **Book of the Dead** | 9–15 | +16–20 attack, a kill restores 3% health | Skulls hunt 3 monsters within 4 tiles every second |
 | Herbalist | Censer | 0–15 | – | – |
-| Herbalist | Herb Pouch | 2–15 | +3 attack, -10 health | – |
-| Herbalist | Healing Bell | 7–15 | +6 defence, -4 dexterity | – |
-| Herbalist | **Widow’s Censer** | 0–6 | +30 health | Poisonous smoke hurts monsters within 3 tiles every second |
-| Herbalist | **Kupala Wreath** | 4–11 | +6 dexterity, +0.2 speed | The dance makes you and allies 15% faster |
-| Herbalist | **Living Water** | 9–15 | +80 health, you heal 1.5 times as fast | A spring restores 10% health to you and allies |
+| Herbalist | Herb Pouch | 2–15 | +3–6 attack, -10 health | – |
+| Herbalist | Healing Bell | 7–15 | +9–12 defence, -4 dexterity | – |
+| Herbalist | **Widow’s Censer** | 0–6 | +36–48 health | Poisonous smoke hurts monsters within 3 tiles every second |
+| Herbalist | **Kupala Wreath** | 4–11 | +9–12 dexterity, +0.3 speed | The dance makes you and allies 25% faster |
+| Herbalist | **Living Water** | 9–15 | +144–176 health, you heal 2.5 times as fast | A spring restores 15% health to you and allies |
 
 #### Armour
 
@@ -1066,42 +1083,42 @@ Every rare class item, and every class item that is part of a set, does somethin
 |---|---|---|---|
 | Armour | 0–15 | 100% | – |
 | Leather Jerkin | 1–7 | 70% | +0.2 speed |
-| Robe | 1–9 | 60% | +4 attack |
-| Chainmail | 3–10 | 90% | +25 health |
-| Fur Coat | 5–12 | 75% | +60 health |
-| Scale Armour | 7–15 | 85% | +5 attack |
+| Robe | 1–9 | 60% | +4–6 attack |
+| Chainmail | 3–10 | 90% | +30–42 health |
+| Fur Coat | 5–12 | 75% | +80–108 health |
+| Scale Armour | 7–15 | 85% | +7–10 attack |
 | Plate Armour | 8–15 | 135% | -0.3 speed |
-| Shadow Garb | 10–15 | 70% | +10 dexterity, +0.2 speed |
-| **Drowned Mail** | 0–6 | 100% | You heal twice as fast |
-| **Bear Hide** | 3–9 | 90% | +50 health, +3 attack |
-| **Zmey Scales** | 6–15 | 100% | +7 attack |
-| **Robe of Stars** | 8–15 | 70% | +10 attack, +6 dexterity |
-| **Widow’s Veil** | 10–15 | 80% | +0.3 speed, a kill restores 2% health |
-| **Koshchei’s Plate** | 10–15 | 125% | -0.2 speed, you heal 2.5 times as fast |
+| Shadow Garb | 10–15 | 70% | +17–20 dexterity, +0.2 speed |
+| **Drowned Mail** | 0–6 | 100% | You heal 3 times as fast |
+| **Bear Hide** | 3–9 | 90% | +70–90 health, +4–5 attack |
+| **Zmey Scales** | 6–15 | 100% | +11–15 attack |
+| **Robe of Stars** | 8–15 | 70% | +17–22 attack, +10–13 dexterity |
+| **Widow’s Veil** | 10–15 | 80% | +0.5 speed, a kill restores 4% health |
+| **Koshchei’s Plate** | 10–15 | 125% | -0.2 speed, you heal 4 times as fast |
 
 #### Rings
 
 | Model | Tiers | HP | What sets it apart |
 |---|---|---|---|
 | Ring | 0–15 | 100% | – |
-| Iron Band | 1–7 | 50% | +3 defence |
-| Garnet Ring | 1–8 | 40% | +4 attack |
-| Emerald Ring | 3–10 | 40% | +7 dexterity |
-| Amber Ring | 4–11 | 70% | You heal 1.5 times as fast |
-| Bone Ring | 6–15 | 70% | A kill restores 1% health |
+| Iron Band | 1–7 | 80% | +3–4 defence |
+| Garnet Ring | 1–8 | 60% | +4–6 attack |
+| Emerald Ring | 3–10 | 60% | +8–12 dexterity |
+| Amber Ring | 4–11 | 80% | You heal 1.5 times as fast |
+| Bone Ring | 6–15 | 80% | A kill restores 1% health |
 | Sapphire Ring | 8–15 | 60% | +0.3 speed |
-| Signet Ring | 9–15 | 40% | +8 attack |
-| **Gravedigger’s Ring** | 0–6 | 100% | A kill restores 3% health |
-| **Serpent Ring** | 2–9 | 70% | +10 dexterity |
-| **Drowner’s Pearl** | 4–11 | 100% | +4 defence, you heal 1.5 times as fast |
-| **Wolf Ring** | 6–13 | 60% | +7 attack, +0.2 speed |
-| **Eye of Likho** | 8–15 | 10% | +12 attack, +8 dexterity |
-| **Frozen Tear** | 9–15 | 90% | +9 defence |
-| **Ring of Koshchei** | 11–15 | 80% | +5 attack, a kill restores 4% health |
+| Signet Ring | 9–15 | 60% | +13–16 attack |
+| **Gravedigger’s Ring** | 0–6 | 100% | A kill restores 5% health |
+| **Serpent Ring** | 2–9 | 80% | +13–18 dexterity |
+| **Drowner’s Pearl** | 4–11 | 100% | +6–8 defence, you heal 2.5 times as fast |
+| **Wolf Ring** | 6–13 | 60% | +11–14 attack, +0.3 speed |
+| **Eye of Likho** | 8–15 | 35% | +21–26 attack, +14–18 dexterity |
+| **Frozen Tear** | 9–15 | 90% | +16–20 defence |
+| **Ring of Koshchei** | 11–15 | 80% | +10–11 attack, a kill restores 6% health |
 
 ### Bosses and shared rules
 
-- **Parts of a set** are of the best tier that monsters of the dungeon drop and count as three tiers higher, one more than rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 60, the ring 40, the others 30), dexterity in the Mother’s Talons (the armour 12, the ring 8, the others 6) and attack in the Curse of the Well (the armour 8, the ring 6, the others 4). A bag with one of them is golden.
+- **Parts of a set** are of the best tier that monsters of the dungeon drop and count as five tiers higher, two more than rare items. Each also adds something of its own set ⚑: health in the Drowned Crown (the armour 100, the ring 67, the others 50), dexterity in the Mother’s Talons (the armour 26, the ring 17, the others 13) and attack in the Curse of the Well (the armour 19, the ring 14, the others 9). A bag with one of them is golden.
 - **Guaranteed boss reward:** a basic item one tier above the best of the dungeon, an elixir by the difficulty of the boss, see [Elixirs](#elixirs-), and a large amount of XP.
 - **Loot is personal:** every participant gets their own roll and sees only their own items. Healing and drawing attention count as participation.
 - **5% per boss kill** means 20 fights per collector item on average ⚑. It does not apply to regular monsters, because at several kills per minute the item would stop being rare.
@@ -1112,14 +1129,14 @@ The Drowner King, the Striga Mother and the Bies of the Well have a set of 4 par
 
 | Set | 2 parts | 4 parts |
 |---|---|---|
-| Drowned Crown (Drowner King) | +10% HP | the class item leaves a wave that pushes monsters back 3 tiles |
-| Mother's Talons (Striga Mother) | +8% fire rate | every 10th hit heals 3% HP |
-| Curse of the Well (Bies of the Well) | +8% damage | killing a monster restores 5% of full mana ⚑ |
+| Drowned Crown (Drowner King) | +20% HP | +20% damage, and the class item leaves a wave that pushes monsters back 3 tiles |
+| Mother's Talons (Striga Mother) | +20% fire rate | +20% damage, and every 10th hit heals 5% HP |
+| Curse of the Well (Bies of the Well) | +20% damage | +20% fire rate, and killing a monster restores 15% of full mana ⚑ |
 
-- **The class item of a set** has a special of the set, also when worn alone ⚑. Drowned Crown: “Cold water slows monsters within 4 tiles of you by 35%”. Mother’s Talons: “Talons tear monsters within 3 tiles of you”. Curse of the Well: “The curse burns 3 monsters within 5 tiles of you every second”. See [Class items](#class-items-1).
+- **The class item of a set** has a special of the set, also when worn alone ⚑. Drowned Crown: “Cold water slows monsters within 4 tiles of you by 50%”. Mother’s Talons: “Talons tear monsters within 3 tiles of you”. Curse of the Well: “The curse burns 3 monsters within 5 tiles of you every second”. See [Class items](#class-items-1).
 - **The wave** starts at the player, wherever the class item is aimed, and reaches 4 tiles ⚑. A monster it pushes does not attack for those 0.3 s. Bosses and minibosses are too heavy for it.
 - **Every 10th hit** counts hits on all monsters together, also those of the class item. Hits without the bonus do not count.
-- **+8% damage** also applies to the class item.
+- **+20% damage** also applies to the class item.
 - The description of a part shows how many parts of the set the player wears and which bonuses work.
 
 ## 9. Death

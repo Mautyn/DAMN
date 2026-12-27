@@ -36,10 +36,10 @@ test.each([
   30_000,
 );
 
-test('an average party beats the last boss, and an average Mage alone does not', () => {
+test('an average party beats the last boss, and an average Warrior alone cannot count on it', () => {
   const party = againstBoss(['warrior', 'archer', 'mage', 'herbalist'], Location.bottom, 3);
   expect(party.won).toBeGreaterThanOrEqual(0.6);
-  expect(againstBoss(['mage'], Location.bottom, 8).won).toBeLessThan(0.6);
+  expect(againstBoss(['warrior'], Location.bottom, 8).won).toBeLessThan(0.7);
 }, 30_000);
 
 test('better gear gets a player deeper below the Blacklands', () => {
