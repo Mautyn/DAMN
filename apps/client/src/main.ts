@@ -3,6 +3,7 @@ import { Application, type Texture } from 'pixi.js';
 // Lets Pixi work under our Content-Security-Policy, which forbids making code from text.
 import 'pixi.js/unsafe-eval';
 import { createAccountWindow } from './accountWindow.js';
+import { createAdminWindow } from './adminWindow.js';
 import { loadAtlas } from './atlas.js';
 import { createBossBar } from './bossBar.js';
 import { createCampScene } from './campScene.js';
@@ -46,6 +47,7 @@ import { createIconButton, el } from './ui/components.js';
 import { createVitals } from './vitals.js';
 import { createWorldScene } from './worldScene.js';
 
+const ADMIN_KEY = 'F2';
 const STALL_PROMPTS = { potions: 'Buy potions', dyes: 'Buy dyes' };
 
 const status = document.querySelector<HTMLElement>('#status');
@@ -112,6 +114,7 @@ try {
   const quests = createQuests((quest) => connection.claimQuest(quest));
   const death = createDeathScreen();
   const account = createAccountWindow();
+  const admin = createAdminWindow((order, value) => connection.admin(order, value));
   // The chest opens in the same place.
   const toggleCharacter = () => {
     inventory.closeChest();
@@ -218,6 +221,7 @@ try {
     ranking.isOpen() ||
     quests.isOpen() ||
     shop.isOpen() ||
+    admin.isOpen() ||
     death.isOpen();
   const characters = createCharacterSelect(camp, (chosen) => {
     character.play(chosen);
@@ -278,6 +282,7 @@ try {
       shop.receive(message);
       death.receive(message);
       hints.receive(message);
+      admin.receive(message);
       start.root.visible = camp.root.visible = false;
       menu.hidden = status.hidden = true;
     },
@@ -330,6 +335,10 @@ try {
   listenToAction('party', keys, () => toggleWindow(party));
   listenToAction('ranking', keys, () => toggleWindow(ranking));
   listenToAction('map', keys, () => toggleWindow(map));
+  // Not in the settings, because hardly anyone is an admin.
+  window.addEventListener('keydown', ({ code, repeat }) => {
+    if (code === ADMIN_KEY && !repeat && admin.isAllowed()) toggleWindow(admin);
+  });
   listenToTab(() => inWorld() && !isWindowOpen(), inventory.turnPage);
   menu.querySelector('#menu-ranking')?.addEventListener('click', ranking.toggle);
   // Beside the game, which would otherwise have to load again.

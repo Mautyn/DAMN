@@ -101,4 +101,4 @@ Someone who already has an account becomes an admin with this command in `/opt/d
 IMAGE=$(cat .image) docker compose exec db psql -U damn -d damn -c "UPDATE accounts SET role = 'admin' WHERE lower(nickname) = lower('NICKNAME')"
 ```
 
-It must say `UPDATE 1`. Use `'player'` to take the role away.
+It must say `UPDATE 1`. Use `'player'` to take the role away. Both work after the page is refreshed. An admin has a panel for testing in the game, opened with F2, and moves proposals at `/plan`.

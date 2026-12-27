@@ -22,6 +22,7 @@ import {
 } from '@damn/shared';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { Session } from './accounts.js';
+import { obey } from './admin.js';
 import { coinsOf } from './coins.js';
 import { forgetTold } from './effects.js';
 import { carry, createInventory, type Carried, type ItemStore } from './items.js';
@@ -99,6 +100,8 @@ interface Connection {
     coins?: number;
     nemesis?: Nemesis | null;
     unlocks?: readonly string[];
+    /** Only for admins. */
+    isImmortal?: boolean;
   };
   /** The nemeses nearby its client knows, to notice changes. */
   crowned: CrownedState[];
@@ -413,6 +416,7 @@ export function createGame(
       inventory.drink(playing, message.position);
       return true;
     }
+    if (message.t === 'admin' && connection.session?.role !== 'admin') return false;
     // Sent before the client learned that the character is somewhere else.
     if (!connection.arrived) return true;
     switch (message.t) {
@@ -448,6 +452,9 @@ export function createGame(
         break;
       case 'wear':
         if (wear(instance, player, message.dye)) sendPlayers(instance);
+        break;
+      case 'admin':
+        obey(playing, message, inventory, (to) => travel(playing, to));
         break;
       case 'invite':
         world.parties.invite(instance, player, message.player);
@@ -498,6 +505,13 @@ export function createGame(
       send(ws, { t: 'drops', drops: list });
       known.drops = drops;
     }
+  }
+
+  /** Tells an admin that there is a panel for them, and what is on. */
+  function sendAdmin(ws: WebSocket, { session, known }: Connection, { isImmortal }: Player) {
+    if (session?.role !== 'admin' || known.isImmortal === isImmortal) return;
+    send(ws, { t: 'admin', isImmortal });
+    known.isImmortal = isImmortal;
   }
 
   /** Tells a player about the open portals nearby, if anything changed. */
@@ -617,6 +631,7 @@ export function createGame(
       // Everything goes to the system at once, because each call to it costs more than a snapshot.
       connection.socket?.cork();
       sendItems(ws, known, playing.player);
+      sendAdmin(ws, connection, playing.player);
       // Before the snapshot, because it says how far the player sees.
       sendDescent(ws, connection, playing);
       send(ws, playing.instance.snapshot(playing.player));

@@ -1,4 +1,5 @@
 export * from './account.js';
+export * from './admin.js';
 export * from './affliction.js';
 export * from './character.js';
 export * from './classItem.js';

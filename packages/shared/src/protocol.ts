@@ -1,3 +1,4 @@
+import { ADMIN_ORDERS, type AdminOrder } from './admin.js';
 import { AFFLICTIONS, type Affliction } from './affliction.js';
 import { CLASSES, type ClassId } from './character.js';
 import type { Losses } from './death.js';
@@ -25,7 +26,7 @@ import type { PortalState } from './travel.js';
  */
 
 /** Bump on every change after which an old client no longer understands the server. */
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 
 /** The WebSocket close code for a connection without a valid login session. */
 export const CLOSE_LOGGED_OUT = 4401;
@@ -127,7 +128,9 @@ export type ClientMessage =
   /** Buy something, by its place in `WARES`. Works only next to whoever sells it. */
   | { t: 'buy'; ware: number }
   /** Put on a dye that the account owns, or the usual colours. Works only by the stall with dyes. */
-  | { t: 'wear'; dye: Dye | null };
+  | { t: 'wear'; dye: Dye | null }
+  /** Only from admins, see `ADMIN_ORDERS`. Closes the connection of anyone else. */
+  | { t: 'admin'; order: AdminOrder; value: number };
 
 /** The names of monsters are also the names of their sprites. */
 export const Kind = {
@@ -485,6 +488,8 @@ export type ServerMessage =
    * there. The teleport to them does not work in a fight, nor for `pause` more ticks.
    */
   | { t: 'whereabouts'; players: Whereabouts[]; pause: number; isFighting: boolean }
+  /** The player is an admin. Sent on entering and after every change, and to nobody else. */
+  | { t: 'admin'; isImmortal: boolean }
   | Snapshot;
 
 const CLIENT = {
@@ -511,6 +516,7 @@ const CLIENT = {
   buy: 44,
   wear: 45,
   follow: 46,
+  admin: 60,
 } as const;
 const CLIENT_PAYLOAD = {
   hello: 2,
@@ -536,6 +542,7 @@ const CLIENT_PAYLOAD = {
   buy: 1,
   wear: 1,
   follow: 4,
+  admin: 3,
 } as const;
 const SERVER = {
   outdated: 1,
@@ -569,6 +576,7 @@ const SERVER = {
   afflictions: 51,
   disarmed: 52,
   whereabouts: 53,
+  admin: 60,
 } as const;
 
 const packDye = (dye: Dye | null) => (dye ? DYES.indexOf(dye) : NO_DYE);
@@ -746,6 +754,10 @@ export function encodeClientMessage(message: ClientMessage): Uint8Array<ArrayBuf
   if (message.t === 'claimQuest') view.setUint8(1, message.quest);
   if (message.t === 'buy') view.setUint8(1, message.ware);
   if (message.t === 'wear') view.setUint8(1, packDye(message.dye));
+  if (message.t === 'admin') {
+    view.setUint8(1, ADMIN_ORDERS.indexOf(message.order));
+    view.setUint16(2, message.value);
+  }
   return new Uint8Array(view.buffer);
 }
 
@@ -777,6 +789,10 @@ export function decodeClientMessage(data: Uint8Array): ClientMessage | null {
   if (type === CLIENT.drink && data.length === 2) {
     const potion = POTION_KINDS[view.getUint8(1)];
     return potion ? { t: 'drink', potion } : null;
+  }
+  if (type === CLIENT.admin && data.length === 4) {
+    const order = ADMIN_ORDERS[view.getUint8(1)];
+    return order ? { t: 'admin', order, value: view.getUint16(2) } : null;
   }
   if (type === CLIENT.pickUp && data.length === 5) return { t: 'pickUp', drop: view.getUint32(1) };
   if (type === CLIENT.swapDrop && data.length === 6 && view.getUint8(5) < POSITIONS)
@@ -1007,6 +1023,10 @@ export function encodeServerMessage(message: ServerMessage): Uint8Array<ArrayBuf
       view = to.frame(type);
       break;
     }
+    case 'admin':
+      view = frame(type, 1);
+      view.setUint8(1, Number(message.isImmortal));
+      break;
     case 'coins':
       view = frame(type, 4);
       view.setUint32(1, message.coins);
@@ -1306,6 +1326,8 @@ export function decodeServerMessage(data: Uint8Array): ServerMessage {
       const from = new Reader(view);
       return { t: 'unlocks', unlocks: from.list(() => WARES[from.u8()]?.id ?? '') };
     }
+    case SERVER.admin:
+      return { t: 'admin', isImmortal: view.getUint8(1) === 1 };
     case SERVER.coins:
       return { t: 'coins', coins: view.getUint32(1) };
     case SERVER.rite: {
