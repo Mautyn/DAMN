@@ -66,6 +66,13 @@ export const PLAN_TASKS: readonly PlanTask[] = [
     text: 'The pack of the great wolf hits a little less hard in the inner Deepwood. In the latest test it caused 4 of the 7 deaths of new characters, all on levels 7 to 10.',
     by: 'Game tester',
   },
+  {
+    id: 'one-wave-few-hits',
+    status: 'proposed',
+    title: 'One wave of shots hits only a few times',
+    text: 'At most 3 shots of one wave hit the same player. Now up to 16 do when someone stands where the wave starts. In a test one wall of skulls of Chernobog took 57% of the health of a mage with rare items at once and killed them. In the simulator an erupting well took up to 59%. Such places would still hurt, but nobody would go from half of their health to death in one moment.',
+    by: 'Game tester',
+  },
 
   {
     id: 'zone-levels-line',
